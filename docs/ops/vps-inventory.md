@@ -108,4 +108,5 @@ H-01 實際驗收：未執行。PM 確認日期：待填。H-02 可開始：待 
 
 ### 對 H-02 的影響
 
+- `office.nekonode.cloud` 是 YUI 自己的另一個服務（YUI 2026-11-17 確認），**不可中斷**。
 - 80／443 已被既有 Caddy 使用 → 走 runbook §3「已占用」分支：**優先讓既有 Caddy 加一個 `hub.nekonode.cloud` 站點**（反向代理到 mail-a），而不是再起第二個 Caddy。需要先知道既有 Caddy 是 Docker 還是系統服務、設定檔在哪、office 是什麼服務。
