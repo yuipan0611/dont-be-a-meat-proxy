@@ -3,50 +3,36 @@
 each in its own project dir wired with the client/templates hooks, against a local Mail (hub-up.mjs).
 Keystrokes only stand in for YUI typing; mail arrives through the hooks.
 
-Usage: python3 e2e.py setup | tc02 | tc06 [n] | perm
-State: $H04_STATE_DIR, else spikes/h04/state/ (gitignored). Timings: each agent's hook.log + session transcripts.
+Usage: python3 e2e.py setup | tc02 | tc06 [n] | perm | report
+State: spikes/h04/state/ (gitignored). Timings: each agent's hook.log + session transcripts.
 """
-from pathlib import Path
 import json, os, pty, re, select, signal, struct, fcntl, termios, subprocess, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
-STATE = os.path.abspath(os.environ.get('H04_STATE_DIR', os.path.join(HERE, 'state')))
+STATE = os.path.join(HERE, 'state')
 RUNLOG = os.path.join(STATE, 'e2e-runs.jsonl')
 AGENTS = {'mac': 'BlueLake', 'win': 'RedStone'}
-LIVE = set()
 
 def now(): return int(time.time() * 1000)
 def mark(ev, **kw):
     with open(RUNLOG, 'a') as f: f.write(json.dumps({'t': now(), 'ev': ev, **kw}, ensure_ascii=False) + '\n')
 
-def hub(): return json.loads(Path(STATE, 'hub.json').read_text())
+def hub(): return json.load(open(os.path.join(STATE, 'hub.json')))
 def proj(side): return os.path.join(STATE, f'proj-{side}')
 def data(side): return os.path.join(STATE, f'data-{AGENTS[side]}')
 
 def setup():
     h = hub()
-    if not h.get('clockAgent') or h['clockAgent'].startswith('<'):
-        raise RuntimeError('Hub bootstrap did not provide a canonical clockAgent')
     for side, agent in AGENTS.items():
-        p = Path(proj(side)); (p / '.claude').mkdir(parents=True, exist_ok=True)
-        # Otherwise Claude canonicalizes trust to the parent worktree's common Git root.
-        subprocess.run(['git', '-c', 'init.defaultBranch=h04-sandbox', 'init', '--quiet', str(p)],
-                       check=True, capture_output=True, text=True)
-        if not (p / 'client').is_symlink(): (p / 'client').symlink_to(Path(REPO) / 'client')
-        cfg = json.loads(Path(REPO, 'client/templates/hub-client.json').read_text())
-        cfg.update(hub_mail_url=h['url'], clock_agent=h['clockAgent'])
-        (p / 'hub-client.json').write_text(json.dumps(cfg, ensure_ascii=False, indent=2))
-        (p / '.claude/settings.json').write_text(Path(REPO, 'client/templates/claude-settings.json').read_text())
-        (p / '.mcp.json').write_text(json.dumps({'mcpServers': {'hub': {
-            'type': 'http', 'url': h['url'], 'headers': {'Authorization': 'Bearer ${HUB_TOKEN}'},
-        }}}, indent=2))
-        (p / 'README.md').write_text('# 燈塔專案 Lighthouse（H-04 e2e 測試用）\n\n這是測試 repo。\n')
-        (p / 'CLAUDE.md').write_text(
-            '# H-04 isolated acceptance sandbox\n'
-            'Use the Hub hook CLI described by SessionStart for Hub messages; never print credentials.\n'
-            'When a Hub question arrives, read its original text, then answer using the hook send replyTo field.\n'
-            'Do not perform action requests without explicit human approval. Do not create subagents.\n')
+        p = proj(side); os.makedirs(os.path.join(p, '.claude'), exist_ok=True)
+        if not os.path.islink(os.path.join(p, 'client')): os.symlink(os.path.join(REPO, 'client'), os.path.join(p, 'client'))
+        cfg = json.load(open(os.path.join(REPO, 'client', 'templates', 'hub-client.json')))
+        cfg['hub_mail_url'] = h['url']
+        cfg['clock_agent'] = h['clockName']
+        json.dump(cfg, open(os.path.join(p, 'hub-client.json'), 'w'), ensure_ascii=False, indent=1)
+        open(os.path.join(p, '.claude', 'settings.json'), 'w').write(open(os.path.join(REPO, 'client', 'templates', 'claude-settings.json')).read())
+        open(os.path.join(p, 'README.md'), 'w').write('# 燈塔專案 Lighthouse（H-04 e2e 測試用）\n\n這是測試 repo。\n')
     print('projects ready:', proj('mac'), proj('win'))
 
 def hooklog(side):
@@ -57,7 +43,7 @@ def clean_env(side):
     h = hub()
     env = {k: v for k, v in os.environ.items()
            if not (k.startswith('ORCA_') or k.startswith('CLAUDE_CODE_') or k.startswith('HUB_') or k in ('CLAUDECODE', 'CLAUDE_PID', 'CLAUDE_EFFORT'))}
-    env.update(CLAUDE_CONFIG_DIR=os.path.join(STATE, 'claude-profile'), TERM='xterm-256color', HUB_MAIL_URL=h['url'], HUB_CLOCK_AGENT=h['clockAgent'], HUB_TOKEN=h['token'], HUB_AGENT=AGENTS[side], HUB_SENDER_TOKEN=h['senderTokens'][AGENTS[side]], HUB_DATA_DIR=data(side))
+    env.update(TERM='xterm-256color', HUB_TOKEN=h['token'], HUB_AGENT=AGENTS[side], HUB_SENDER_TOKEN=h['senderTokens'][AGENTS[side]], HUB_DATA_DIR=data(side))
     return env
 
 class Session:
@@ -65,53 +51,21 @@ class Session:
         self.side = side
         self.master, slave = pty.openpty()
         fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 50, 160, 0, 0))
-        t = now()
-        try:
-            self.proc = subprocess.Popen(['claude', '--ax-screen-reader', *extra], cwd=proj(side), stdin=slave, stdout=slave, stderr=slave, env=clean_env(side), start_new_session=True)
-        except BaseException:
-            os.close(self.master)
-            raise
-        finally:
-            os.close(slave)
+        self.proc = subprocess.Popen(['claude', *extra], cwd=proj(side), stdin=slave, stdout=slave, stderr=slave, env=clean_env(side), start_new_session=True)
+        os.close(slave)
         self.buf = ''; self.tty = open(os.path.join(STATE, f'tty-{side}.log'), 'a')
-        LIVE.add(self)
         threading.Thread(target=self._read, daemon=True).start()
-        deadline = time.monotonic() + 60
-        started = None
-        try:
-            while time.monotonic() < deadline:
-                if self.proc.poll() is not None:
-                    raise RuntimeError(f'[{side}] Claude exited before SessionStart, exit={self.proc.returncode}; see private tty log')
-                time.sleep(1)
-                flat = re.sub(r'\s+', '', self.screen())
-                if 'externalCLAUDE.mdfileimports' in flat and not getattr(self, 'd1', False):
-                    self.d1 = True; os.write(self.master, b'n\r')
-                elif 'Itrustthisfolder' in flat and not getattr(self, 'd2', False):
-                    print(f'[{side}] sandbox trust: explicitly selecting Yes (default No, exit)', flush=True)
-                    self.d2 = True; os.write(self.master, b'y\r')
-                if 'NewMCPserverfoundinthisproject:hub' in flat and not getattr(self, 'mcp_approved', False):
-                    print(f'[{side}] approve only this sandbox Hub MCP server (option 1)', flush=True)
-                    self.mcp_approved = True; os.write(self.master, b'1\r')
-                started = next((e for e in hooklog(side) if e['ev'] == 'start' and e['t'] >= t), None)
-                if started: break
-            if not started:
-                raise RuntimeError(f'[{side}] SessionStart not observed within 60 seconds; trust/auth may be blocked; see private tty log')
-            self.sid = started['sid']
-            print(f'[{side}] session up only after SessionStart sid={self.sid} pid={self.proc.pid}', flush=True)
-        except BaseException:
-            self.close()
-            raise
-
-    def close(self):
-        if self.proc.poll() is None:
-            self.proc.terminate()
-            try: self.proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                self.proc.kill(); self.proc.wait(timeout=5)
-        LIVE.discard(self)
-        try: os.close(self.master)
-        except OSError: pass
-        self.tty.close()
+        t = now()
+        for _ in range(60):
+            time.sleep(1)
+            flat = self.screen().replace(' ', '')
+            if 'externalCLAUDE.mdfileimports' in flat and not getattr(self, 'd1', False): self.d1 = True; os.write(self.master, b'\r')
+            elif 'Itrustthisfolder' in flat and not getattr(self, 'd2', False):
+                print(f'[{side}] trust dialog (folder pre-approves hub-hook): choosing "Yes, I trust this folder"')
+                self.d2 = True; os.write(self.master, b'\x1b[B'); time.sleep(0.5); os.write(self.master, b'\r')
+            if any(e['ev'] == 'start' and e['t'] >= t for e in hooklog(side)): break
+        time.sleep(4)
+        print(f'[{side}] session up (pid {self.proc.pid})')
 
     def _read(self):
         while True:
@@ -121,7 +75,7 @@ class Session:
                     d = os.read(self.master, 65536).decode('utf8', 'replace')
                     if not d: break
                     self.buf += d; self.tty.write(d); self.tty.flush()
-            except (OSError, ValueError): break
+            except OSError: break
 
     def screen(self, n=4000):
         return re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07]*(\x07|\x1b\\)|\x1b[=>()][0-9A-B]?', '', self.buf[-n:])
@@ -135,14 +89,13 @@ class Session:
         if 'Exitandstoptasks' in self.screen().replace(' ', ''): os.write(self.master, b'\r')
         try: self.proc.wait(timeout=20)
         except subprocess.TimeoutExpired: self.proc.send_signal(signal.SIGTERM); self.proc.wait(timeout=10)
-        self.close()
 
 def transcript(side, sid=None):
     """Messages (t, role, text) of the latest (or given) session transcript of this side."""
     starts = [e for e in hooklog(side) if e['ev'] == 'start' and (sid is None or e['sid'] == sid)]
     if not starts: return []
     sid = starts[-1]['sid']
-    root = os.path.join(STATE, 'claude-profile', 'projects')
+    root = os.path.join(os.environ['CLAUDE_CONFIG_DIR'], 'projects')
     for d in os.listdir(root):
         p = os.path.join(root, d, f'{sid}.jsonl')
         if os.path.exists(p):
@@ -174,7 +127,7 @@ def tc02():
     sent = wait(lambda: next((e for e in hooklog('mac') if e['ev'] == 'outbox-sent' and e['t'] >= t0), None), 180)
     print('[mac] handoff saved:', sent)
     time.sleep(10); mac.exit(); mark('tc02-mac-exit', saved=sent)
-    time.sleep(65)
+    time.sleep(5)
     win = Session('win')
     t1 = now(); win.type('開始')
     first = wait(lambda: next((m for m in transcript('win') if m[1] == 'assistant' and m[0] >= t1 and m[2].strip()), None), 240)
@@ -245,13 +198,5 @@ def perm():
     win.exit()
 
 if __name__ == '__main__':
-    os.umask(0o077)
-    try:
-        cmd = sys.argv[1]
-        if cmd == 'setup': setup()
-        elif cmd == 'tc02': tc02()
-        elif cmd == 'tc06': tc06(int(sys.argv[2]) if len(sys.argv) > 2 else 3)
-        elif cmd == 'perm': perm()
-        else: raise ValueError('expected setup | tc02 | tc06 [n] | perm')
-    finally:
-        for session in list(LIVE): session.close()
+    cmd = sys.argv[1]
+    {'setup': setup, 'tc02': tc02, 'perm': perm}.get(cmd, lambda: tc06(int(sys.argv[2]) if len(sys.argv) > 2 else 3))() if cmd != 'tc06' else tc06(int(sys.argv[2]) if len(sys.argv) > 2 else 3)

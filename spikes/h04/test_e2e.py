@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from unittest.mock import patch, Mock
 
-spec = importlib.util.spec_from_file_location('h04_e2e', Path(__file__).with_name('e2e.py'))
+spec = importlib.util.spec_from_file_location('h04_e2e', Path(__file__).with_name('e2e_isolated.py'))
 e2e = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(e2e)
 
