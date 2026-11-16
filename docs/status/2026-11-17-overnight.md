@@ -30,6 +30,12 @@
 - 最終合併後（master 4b43bd3），PM 在主目錄重跑完整 local-stack 驗收（`CADDY_BIN` 指向測試用 caddy）：12 項 PASS（TC-01／05／10／11、撤銷後重新發 token、HubClock 主實例與第二實例 standby、office 不受影響），H-03 整合 8／8，exit 0，沒有殘留容器。
 - 真 session 驗證的替代方案也試算過：就算用本地安裝的 Claude CLI 繞過全域安裝，隔離 profile 仍需要 YUI 登入（Codex 實測 loggedIn=false），所以這三項確實只能等 YUI。
 
+- 收尾核對（PM）：
+  - TC-13 每方向 n=5 已完成（本機雙 hook、真 Mail）：來回 16.4～29.9 秒，全部 ≤60 秒（`docs/ops/evidence/H04-hook-integration.txt`）。
+  - Windows 驗證步驟已寫好（`client/README.md`「YUI 的 Windows 驗證」），需 YUI 在實體 Windows 執行。
+  - Claude CLI 已自行恢復（2.1.326），真 session 三項（TC-02、TC-06、權限提示）只差 YUI 登入。
+  - 所有 worker 閒置，沒有進行中的派工；所有成果已併入 master。
+
 ## 等 YUI 醒來決定
 
 1. 「60 秒內收到」判準：閒置 ≤60 秒；AI 忙時「目前這一步結束後立即收到」（建議同意；H-04 已先照此實作）。
