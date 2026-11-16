@@ -1,0 +1,26 @@
+# 夜間 PM 紀錄（2026-11-17，YUI 睡覺期間）
+
+## PM 代為決定（工程層級，可推翻）
+
+| 時間 | 事項 | 決定 | 理由 |
+|---|---|---|---|
+| 夜間 | 本機 Docker 沒開，T15／H-02／H-06 無法容器測試 | PM 執行 `open -a Docker` 啟動 Docker Desktop | 只影響本機、可逆；測試才能有真實證據 |
+| 夜間 | H-02 Mail image：官方 v0.3.40 tag 的 commit（7d94ecf）≠ SDS／F-01b 固定的 a58b6d7，a58b6 沒有官方 image | 採官方 0.3.40 linux/amd64 image，鎖 digest `sha256:49a3c779…e0e1`；條件是本機以該 image 跑真 MCP、游標、E-RCPT、撤銷與 H-03 整合測試全過，並在 runbook 明列差異 | 自編 Linux image 要多花時間且需傳 image 檔；以實測取代來源一致性 |
+| 夜間 | H-02：SDS 的 internal 網路擋住 host 上的系統 Caddy 連到 mail-a | 同意改一般 bridge，保留 127.0.0.1-only 發布、non-root、cap_drop、mem_limit；runbook 加外網連不到 mail port 的驗證 | 改用系統 Caddy 後的必要調整，不改 image 與 MCP 契約 |
+| 夜間 | H-02：上游 Agent Mail 拒絕自訂名稱 HubClock（只接受自動產生的形容詞＋名詞） | HubClock 改為邏輯角色，register 時不指定名稱，實際名稱存 hubclock.sender.json；已通知 H-05 從此檔讀身分 | 依 SDS「以 register 回傳為準」，不改上游、不關驗證 |
+
+## 夜間完成
+
+- T15 Supabase 規格資料層：PM 獨立重跑 11/11 RLS 測試通過，併入 master（docs/08-data-layer-supabase.md）。待對齊（上線批次前）：SAD 加 hub-db-net、decisions 等表是否也搬進 hub、PG18→17 版本。
+- H-05 已派給 Tom。
+- H-06 備份／還原／到期刪除：PM 重跑演練通過，併入 master。部署時要等 H-02 定稿再對齊 VPS 資料路徑；PM 審查發現 runbook 沒寫 VPS 要先 `apt install sqlite3`（備份需要），H-02 定稿後與路徑一併請 agy-1 補。
+- H-02 部署程式與手冊：PM 重跑本機驗收（官方 image 在 Mac 上跑真 MCP、TC-01 二十次 401、TC-05 重啟、TC-10 撤銷 Windows 不影響 Mac 與 office、TC-11、H-03 整合 8 項）通過，併入 master。有一次重啟後的時序 flaky，已請 Codex 補等待。HubClock 實際名稱：本機測試產生 PlumSparrow（VPS 上會另外產生）。
+- H-06 已請 agy-1 對齊 H-02 的實際路徑（volume 名 neighbor-hub_mail_a_data）並補 sqlite3 前置。
+- H-05 HubClock 計時：PM 重跑 31/31（含真 Mail 整合、24h／30 分鐘、重啟不重發），併入 master。Tom 在 Linux 容器實跑抓到兩個部署 bug 已修；對齊項已轉給 Codex（runbook 加 HubClock）、Ben（控制事件 cc HubClock）、agy-1（備份 HubClock 狀態）。
+- SRS 的問答時限（FR-16、SR-MSG-09、SR-ERR-03）已由 PM 改成 YUI 已定的 24 小時。
+
+## 等 YUI 醒來決定
+
+1. 「60 秒內收到」判準：閒置 ≤60 秒；AI 忙時「目前這一步結束後立即收到」（建議同意；H-04 已先照此實作）。
+2. VPS 重開機時段（有 5 個安全性更新待套用，會短暫中斷 office）。
+3. **照 `docs/ops/runbook-H02-deploy.md` 在 VPS 部署**：第 1 節先貼 `caddy version`、`cat /etc/caddy/Caddyfile`、Caddy 的 systemd User／ExecReload 給 PM，PM 確認後再做第 2～6 節。
