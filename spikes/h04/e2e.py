@@ -29,6 +29,7 @@ def setup():
         if not os.path.islink(os.path.join(p, 'client')): os.symlink(os.path.join(REPO, 'client'), os.path.join(p, 'client'))
         cfg = json.load(open(os.path.join(REPO, 'client', 'templates', 'hub-client.json')))
         cfg['hub_mail_url'] = h['url']
+        cfg['clock_agent'] = h['clockName']
         json.dump(cfg, open(os.path.join(p, 'hub-client.json'), 'w'), ensure_ascii=False, indent=1)
         open(os.path.join(p, '.claude', 'settings.json'), 'w').write(open(os.path.join(REPO, 'client', 'templates', 'claude-settings.json')).read())
         open(os.path.join(p, 'README.md'), 'w').write('# 燈塔專案 Lighthouse（H-04 e2e 測試用）\n\n這是測試 repo。\n')
