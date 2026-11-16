@@ -25,8 +25,11 @@
 
 - PM 先備好：`docs/delivery-MVP.md`（H-08 驗收紀錄表）、`docs/07b-tickets-launch-draft.md`（上線批次票草稿，MVP 驗收後才開 Gate）。
 
+- H-04 真 Claude 雙 session 驗證（TC-02、TC-06、權限提示）派給 Codex：**被擋**。全域 `claude` 指令在 2026-11-17 06:20 變成 500 bytes 佔位檔（npm 更新時 postinstall 沒跑完，`which claude` 找不到）。修復屬全域安裝變更，PM 與 worker 都沒有代修。Codex 已完成 driver 修正，等 YUI 修好 CLI 後續跑。
+
 ## 等 YUI 醒來決定
 
 1. 「60 秒內收到」判準：閒置 ≤60 秒；AI 忙時「目前這一步結束後立即收到」（建議同意；H-04 已先照此實作）。
 2. VPS 重開機時段（有 5 個安全性更新待套用，會短暫中斷 office）。
+0. **修全域 Claude CLI**：`npm install -g @anthropic-ai/claude-code`（或照 claude.exe 佔位檔提示手動跑 postinstall），完成後 `claude --version` 確認；再提供 Codex 隔離 profile 的登入方式（可在該 worktree 裡跑一次 `claude` 登入），PM 通知 Codex 續跑真 session 驗證。
 3. **照 `docs/ops/runbook-H02-deploy.md` 在 VPS 部署**：第 1 節先貼 `caddy version`、`cat /etc/caddy/Caddyfile`、Caddy 的 systemd User／ExecReload 給 PM，PM 確認後再做第 2～6 節。
