@@ -1,0 +1,5 @@
+[win] session up (pid 98505)
+[win] permission prompt shown: True
+sent 已保存 #25（訊息給 RedStone）
+[win] watcher detected after 4.703s; holding the prompt open 90s
+{'message': 25, 'watch_detect_s': 4.703, 'prompt_open_s': 94.828, 'in_context_while_prompt_open': False, 'in_context_s': None, 'after_prompt_answer_s': None}
