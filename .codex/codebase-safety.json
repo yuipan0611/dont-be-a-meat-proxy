@@ -37,7 +37,11 @@
       "npm test --prefix client",
       "MAIL_BIN=\"$PWD/spikes/f01b/target/release/mcp-agent-mail\" npm run test:integration --prefix client",
       "python3 -m unittest discover -s ops/test -v",
-      "node ops/test/local-stack.mjs"
+      "node ops/test/local-stack.mjs",
+      "node --test ops/test/readiness.test.mjs",
+      "node --test ops/lifecycle/test/lifecycle.test.mjs",
+      "node --test client/test/hub-hook.test.mjs",
+      "MAIL_BIN=\"$PWD/spikes/f01b/target/release/mcp-agent-mail\" node --test client/test/hub-hook.integration.test.mjs"
     ],
     "lint": [
       "git diff --check"
@@ -56,7 +60,9 @@
       "ops/bootstrap",
       "ops/verify-h02.mjs",
       "deploy/compose.yaml",
-      "deploy/caddy/hub.caddy"
+      "deploy/caddy/hub.caddy",
+      "ops/lifecycle/main.mjs (H-05; container override)",
+      "client/hub-hook.mjs (H-04; project settings and workspace trust required)"
     ],
     "feature_roots": [
       "client/",
@@ -133,7 +139,8 @@
     "notes": ""
   },
   "known_unknowns": [
-    "VPS Caddy version/exact office Caddyfile, real ACME staging/TLS, systemd reload and external backend denial await YUI; no SSH access."
+    "VPS Caddy version/exact office Caddyfile, real ACME staging/TLS, systemd reload and external backend denial await YUI; no SSH access.",
+    "H-04 interactive Claude trust/load and physical Windows asyncRewake acceptance await YUI; single-Mac subprocess integration is not proof."
   ],
   "evidence": [
     {
@@ -151,6 +158,18 @@
     {
       "fact": "PM accepted the exact official 0.3.40 image, dedicated bridge egress and logical HubClock to canonical-name mapping",
       "source": "docs/ops/H02-implementation.md"
+    },
+    {
+      "fact": "H-02 harness polls actual health GETs with a deadline between restart and MCP acceptance steps; MCP assertions are not retried",
+      "source": "ops/test/readiness.mjs#waitForHealth"
+    },
+    {
+      "fact": "H-02 acceptance also starts the H-05 container and verifies a second instance stands by with exit 3; state owner must match the mode-600 credentials",
+      "source": "deploy/hubclock/compose.hubclock.yaml"
+    },
+    {
+      "fact": "H-04 36 unit and 5 native-Mail integration assertions pass; existing interactive fixture had trust prompt and no start event.",
+      "source": "docs/ops/H04-validation.md"
     }
   ]
 }

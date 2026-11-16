@@ -1,0 +1,43 @@
+STEP isolated credentials + compose config
+STEP pinned linux/amd64 mail-a startup
+IMAGE version=0.3.40 revision=7d94ecf55dfa6a1ca157ee5ad7cf4dbfb1dd5b4d
+PASS runtime guardrails: UID 10001, 512 MiB cap, cap_drop ALL, read-only rootfs, host binding 127.0.0.1
+PASS host -> loopback backend health 200 on dedicated bridge network
+PASS production hub.caddy TLS/HTTP-01 syntax validated
+PASS TC-01: 20 unauthorized requests returned 401 (9 paths GET, MCP POST)
+BOOTSTRAPPED role mac: BlueLake; registration saved privately
+BOOTSTRAPPED role windows: RedStone; registration saved privately
+BOOTSTRAPPED role HubClock: WindyDog; registration saved privately
+RETAINED registration for role mac: BlueLake
+RETAINED registration for role windows: RedStone
+RETAINED registration for role hubclock: WindyDog
+READY [initial MCP readiness]: Mail through Caddy HTTP 200
+PASS MCP initialize + send/read + durable cursor; TC-11 E-RCPT and unchanged delivery tail
+TC-05 checkpoint saved: message ID 1, sha256 161787e5b756b4590d9f6608434cc14506c8e41e2b737918d74a71d6ae185d26
+PASS authorized memory path returns 503 in MVP
+STEP H-03 existing integration assertions against this container
+✔ TC-03: 1,500-char Traditional Chinese handoff is retrieved byte-for-byte via staging (118.997708ms)
+✔ TC-03: emoji, code block and CRLF survive verbatim, and the raw Hub text is staged unmodified (30.554125ms)
+✔ sync does not mark messages read (mark_read=false semantics) (46.755958ms)
+✔ sync resumes from the committed cursor and only stages new deliveries (39.295792ms)
+✔ same idempotency key resend returns the original ID without a second message (18.759458ms)
+✔ same key with a changed payload is rejected and the original stands (16.655625ms)
+✔ TC-11: unknown recipient is rejected as E-RCPT and nothing is saved (40.577667ms)
+✔ wrong bearer token maps to E-AUTH (2.7315ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 392.152791
+READY [TC-05 after Mail restart]: Mail through Caddy HTTP 200
+PASS TC-05: original message ID and sha256 unchanged after operator restart
+READY [TC-10 before Windows MCP session]: Mail through Caddy HTTP 200
+READY [TC-10 after revoke / Mac readiness]: Mail through Caddy HTTP 200
+PASS TC-10 SAME Windows MCP session -> 401; Mac 200; Mail start time unchanged; office 200/content unchanged
+READY [reissue before replacement Windows session]: Mail through Caddy HTTP 200
+PASS explicit revoke -> issue: replacement Windows credential works; old session remains 401; office 200
+PASS H-02 local acceptance (HTTP fixture; production DNS/TLS/systemd remain operator checks)
+CLEANED isolated container/network/volume: neighbor-h02-1794851877825

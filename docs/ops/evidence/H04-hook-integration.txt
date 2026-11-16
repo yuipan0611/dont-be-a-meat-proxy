@@ -1,0 +1,24 @@
+✔ TC-02 (simulated): Mac leaves a handoff and exits; a new Windows session gets it verbatim first, then not again (1460.377667ms)
+✔ session end reports session.closed to the (generated-name) HubClock on the real Hub, in the H-05 shape (24.522709ms)
+✔ question → reply with replyTo: HubClock gets the question (CC) and an answer control; the reply stays in the root thread (923.692833ms)
+✔ TC-04 (simulated): empty inbox is stated explicitly; an unreachable Hub is stated as "cannot fetch" (390.4205ms)
+TC-13 rows (seconds):
+BlueLake→RedStone #1  send→B wake 7.75  round trip 22.76
+BlueLake→RedStone #2  send→B wake 7.56  round trip 22.60
+BlueLake→RedStone #3  send→B wake 1.62  round trip 16.65
+BlueLake→RedStone #4  send→B wake 14.83  round trip 29.85
+BlueLake→RedStone #5  send→B wake 14.15  round trip 29.17
+RedStone→BlueLake #1  send→B wake 1.32  round trip 16.36
+RedStone→BlueLake #2  send→B wake 12.24  round trip 27.26
+RedStone→BlueLake #3  send→B wake 6.65  round trip 21.70
+RedStone→BlueLake #4  send→B wake 9.56  round trip 24.57
+RedStone→BlueLake #5  send→B wake 4.96  round trip 20.00
+✔ TC-13 (simulated): send → wake → read → receipt round trip ≤ 60 s, n = 5 per direction (305003.148125ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 312892.982125
