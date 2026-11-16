@@ -27,6 +27,9 @@
 
 - H-04 真 Claude 雙 session 驗證（TC-02、TC-06、權限提示）派給 Codex：**被擋**。全域 `claude` 指令在 2026-11-17 06:20 變成 500 bytes 佔位檔（npm 更新時 postinstall 沒跑完，`which claude` 找不到）。修復屬全域安裝變更，PM 與 worker 都沒有代修。Codex 已完成 driver 修正，等 YUI 修好 CLI 後續跑。
 
+- 最終合併後（master 4b43bd3），PM 在主目錄重跑完整 local-stack 驗收（`CADDY_BIN` 指向測試用 caddy）：12 項 PASS（TC-01／05／10／11、撤銷後重新發 token、HubClock 主實例與第二實例 standby、office 不受影響），H-03 整合 8／8，exit 0，沒有殘留容器。
+- 真 session 驗證的替代方案也試算過：就算用本地安裝的 Claude CLI 繞過全域安裝，隔離 profile 仍需要 YUI 登入（Codex 實測 loggedIn=false），所以這三項確實只能等 YUI。
+
 ## 等 YUI 醒來決定
 
 1. 「60 秒內收到」判準：閒置 ≤60 秒；AI 忙時「目前這一步結束後立即收到」（建議同意；H-04 已先照此實作）。
