@@ -126,7 +126,7 @@ flowchart TD
 | 票 | Task ID | Dispatch ID | Agent | 期限 | 狀態 |
 |---|---|---|---|---|---|
 | H-01 runbook＋Hostinger MCP 代做 DNS／防火牆 | task_41cadfdc3b54 | ctx_f73ce07bac8f | codex-senior-swe | 11-19 | runbook ✅ succeeded（719b04a），已收入 docs/ops/；待 YUI 跑 SSH 盤點＋PM 用 Hostinger MCP 加 DNS／防火牆 |
-| H-03 mail-client | task_3d79600c0bcf | ctx_7b0c17609ad8 | swe-Tom | 11-20 | 進行中 |
+| H-03 mail-client | task_3d79600c0bcf | ctx_7b0c17609ad8 | swe-Tom | 11-20 | ✅ succeeded，PM 重跑 48/48 通過，已 ff 進 master（7f4a6e8）。偏差（PM 接受，上線批次前回寫 SRS/SDS）：真實送出回執格式與 SDS 文字不同；新增工程錯誤碼 E-CONFLICT、E-CURSOR；密鑰長度閾值版本 2026-11-17.1；整合測試用本機 binary 而非容器 |
 | H-04a asyncRewake spike | task_6a6c81a55b92 | ctx_60afddec44ff | swe-Ben | 11-19 | 進行中 |
 | H-07 接入手冊＋轉貼紀錄表 | task_eaa0cea44214 | ctx_385ef6d416df | agy-junior-swe-2 | 11-21 | ✅ 初稿 succeeded（605ea75），PM 修正後收入 docs/onboarding-S1.md、docs/metrics/G-01-paste-log.md；H-02／H-04 定稿後補實際值 |
 | H-02、H-05、H-06 | — | — | codex／agy-1 | 11-20～22 | 等 H-01 |
