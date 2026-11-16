@@ -37,7 +37,8 @@
       "npm test --prefix client",
       "MAIL_BIN=\"$PWD/spikes/f01b/target/release/mcp-agent-mail\" npm run test:integration --prefix client",
       "python3 -m unittest discover -s ops/test -v",
-      "node ops/test/local-stack.mjs"
+      "node ops/test/local-stack.mjs",
+      "node --test ops/test/readiness.test.mjs"
     ],
     "lint": [
       "git diff --check"
@@ -151,6 +152,10 @@
     {
       "fact": "PM accepted the exact official 0.3.40 image, dedicated bridge egress and logical HubClock to canonical-name mapping",
       "source": "docs/ops/H02-implementation.md"
+    },
+    {
+      "fact": "H-02 harness polls actual health GETs with a deadline between restart and MCP acceptance steps; MCP assertions are not retried",
+      "source": "ops/test/readiness.mjs#waitForHealth"
     }
   ]
 }
