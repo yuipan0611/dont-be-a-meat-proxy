@@ -1,0 +1,30 @@
+| scenario | event id | trigger→detect (s) | trigger→reminder in context (s) | trigger→ACK reply (s) | delivered with |
+|---|---|---|---|---|---|
+| idle | idle-010822-1 | 0.10 | 0.12 | 1.33 | idle-010822-1 |
+| idle | idle-010822-2 | 0.20 | 0.21 | 1.39 | idle-010822-2 |
+| idle | idle-010822-3 | 0.04 | 0.06 | 1.40 | idle-010822-3 |
+| answering | answering-010934-1 | 0.06 | 9.68 | 11.70 | answering-010934-1 |
+| answering | answering-010934-2 | 0.01 | 10.12 | 11.33 | answering-010934-2 |
+| answering | answering-010934-3 | 0.07 | 10.81 | 12.08 | answering-010934-3 |
+| tool | tool-011056-1 | 0.03 | 0.06 | 1.74 | tool-011056-1 |
+| tool | tool-011056-2 | 0.13 | 0.15 | 1.20 | tool-011056-2 |
+| tool | tool-011056-3 | 0.04 | 0.05 | 1.06 | tool-011056-3 |
+| tool | tool-011234-1 | 0.07 | n/a | 45.51 | tool-011234-1 |
+| tool | tool-011234-2 | 0.07 | n/a | 43.01 | tool-011234-2 |
+| tool | tool-011234-3 | 0.11 | n/a | 43.65 | tool-011234-3 |
+| multi | multi-011619-1a | 0.05 | 0.07 | 2.31 | multi-011619-1a |
+| multi | multi-011619-1b | 2.26 | 2.28 | 3.79 | multi-011619-1b,multi-011619-1c,multi-011619-1d |
+| multi | multi-011619-1c | 1.18 | 1.19 | 2.71 | multi-011619-1b,multi-011619-1c,multi-011619-1d |
+| multi | multi-011619-1d | 0.08 | 0.10 | 1.61 | multi-011619-1b,multi-011619-1c,multi-011619-1d |
+| multi | multi-011619-2a | 0.07 | 0.08 | 1.41 | multi-011619-2a |
+| multi | multi-011619-2b | 1.38 | 1.39 | 2.80 | multi-011619-2b,multi-011619-2c |
+| multi | multi-011619-2c | 0.28 | 0.29 | 1.70 | multi-011619-2b,multi-011619-2c |
+| multi | multi-011619-2d | 0.71 | 0.72 | 1.85 | multi-011619-2d |
+| multi | multi-011619-3a | 0.11 | 0.12 | 1.43 | multi-011619-3a |
+| multi | multi-011619-3b | 1.41 | 1.42 | 2.85 | multi-011619-3b,multi-011619-3c |
+| multi | multi-011619-3c | 0.33 | 0.34 | 1.77 | multi-011619-3b,multi-011619-3c |
+| multi | multi-011619-3d | 0.75 | 0.77 | 1.98 | multi-011619-3d |
+| stdout | stdout-011714-1 | 0.09 | 0.12 | 1.76 | stdout-011714-1 |
+| stdout | stdout-011714-2 | 0.00 | 0.01 | 1.39 | stdout-011714-2 |
+| orphan | orphan-012111-1 | 0.11 | n/a | n/a | orphan-012111-1 |
+| orphan | orphan-012354-1 | 0.16 | 0.19 | 2.35 | orphan-012354-1 |
