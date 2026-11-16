@@ -6,6 +6,7 @@
 |---|---|---|---|
 | 夜間 | 本機 Docker 沒開，T15／H-02／H-06 無法容器測試 | PM 執行 `open -a Docker` 啟動 Docker Desktop | 只影響本機、可逆；測試才能有真實證據 |
 | 夜間 | H-02 Mail image：官方 v0.3.40 tag 的 commit（7d94ecf）≠ SDS／F-01b 固定的 a58b6d7，a58b6 沒有官方 image | 採官方 0.3.40 linux/amd64 image，鎖 digest `sha256:49a3c779…e0e1`；條件是本機以該 image 跑真 MCP、游標、E-RCPT、撤銷與 H-03 整合測試全過，並在 runbook 明列差異 | 自編 Linux image 要多花時間且需傳 image 檔；以實測取代來源一致性 |
+| 夜間 | H-02：SDS 的 internal 網路擋住 host 上的系統 Caddy 連到 mail-a | 同意改一般 bridge，保留 127.0.0.1-only 發布、non-root、cap_drop、mem_limit；runbook 加外網連不到 mail port 的驗證 | 改用系統 Caddy 後的必要調整，不改 image 與 MCP 契約 |
 
 ## 夜間完成
 
