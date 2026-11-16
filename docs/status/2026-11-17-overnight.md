@@ -23,6 +23,8 @@
 - 用量恢復後：H-02 readiness 修正＋HubClock 部署段（local-stack 連跑 3 次通過）、H-04 收尾、H-06 HubClock 目錄與「還原後不重發」測試，PM 重跑後全部併入 master。master 全套：client 45、hub-hook 36、hub-hook 整合 5、lifecycle 21、備份還原演練 1，全過；ops Python 測試 7 項 OK（沒有本機 caddy 時 1 項 skip；Codex 已修，dff2d59）。
 - **MVP 程式面（H-01～H-07）全部完成**；剩 H-08 驗收，需要 YUI 在 VPS 部署並在 Mac＋Windows 實測。
 
+- PM 先備好：`docs/delivery-MVP.md`（H-08 驗收紀錄表）、`docs/07b-tickets-launch-draft.md`（上線批次票草稿，MVP 驗收後才開 Gate）。
+
 ## 等 YUI 醒來決定
 
 1. 「60 秒內收到」判準：閒置 ≤60 秒；AI 忙時「目前這一步結束後立即收到」（建議同意；H-04 已先照此實作）。
