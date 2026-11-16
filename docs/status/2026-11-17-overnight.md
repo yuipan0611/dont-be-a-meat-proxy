@@ -34,5 +34,5 @@
 
 1. 「60 秒內收到」判準：閒置 ≤60 秒；AI 忙時「目前這一步結束後立即收到」（建議同意；H-04 已先照此實作）。
 2. VPS 重開機時段（有 5 個安全性更新待套用，會短暫中斷 office）。
-0. **修全域 Claude CLI**：`npm install -g @anthropic-ai/claude-code`（或照 claude.exe 佔位檔提示手動跑 postinstall），完成後 `claude --version` 確認；再提供 Codex 隔離 profile 的登入方式（可在該 worktree 裡跑一次 `claude` 登入），PM 通知 Codex 續跑真 session 驗證。
+0. **Claude CLI 已自己恢復**（06:23 自動更新完成，`claude --version` = 2.1.326），不用修。只差**登入**：一般 profile 目前 loggedIn=false。請在終端機跑一次 `claude` 登入（或告訴 PM 要讓 Codex 用哪個 profile），PM 再通知 Codex 續跑 TC-02、TC-06、權限提示三項真 session 驗證。
 3. **照 `docs/ops/runbook-H02-deploy.md` 在 VPS 部署**：第 1 節先貼 `caddy version`、`cat /etc/caddy/Caddyfile`、Caddy 的 systemd User／ExecReload 給 PM，PM 確認後再做第 2～6 節。
