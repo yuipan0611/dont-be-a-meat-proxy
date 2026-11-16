@@ -38,7 +38,8 @@
       "MAIL_BIN=\"$PWD/spikes/f01b/target/release/mcp-agent-mail\" npm run test:integration --prefix client",
       "python3 -m unittest discover -s ops/test -v",
       "node ops/test/local-stack.mjs",
-      "node --test ops/test/readiness.test.mjs"
+      "node --test ops/test/readiness.test.mjs",
+      "node --test ops/lifecycle/test/lifecycle.test.mjs"
     ],
     "lint": [
       "git diff --check"
@@ -57,7 +58,8 @@
       "ops/bootstrap",
       "ops/verify-h02.mjs",
       "deploy/compose.yaml",
-      "deploy/caddy/hub.caddy"
+      "deploy/caddy/hub.caddy",
+      "ops/lifecycle/main.mjs (H-05; container override)"
     ],
     "feature_roots": [
       "client/",
@@ -156,6 +158,10 @@
     {
       "fact": "H-02 harness polls actual health GETs with a deadline between restart and MCP acceptance steps; MCP assertions are not retried",
       "source": "ops/test/readiness.mjs#waitForHealth"
+    },
+    {
+      "fact": "H-02 acceptance also starts the H-05 container and verifies a second instance stands by with exit 3; state owner must match the mode-600 credentials",
+      "source": "deploy/hubclock/compose.hubclock.yaml"
     }
   ]
 }
