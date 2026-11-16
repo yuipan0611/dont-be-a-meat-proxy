@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D5-discord-status.workflow.json",
+    "sha256": "2a84812e91834778fd9303faa772583d601d97fc388ded6b6f0b81f40b97cee1",
+    "bytes": 3533
+  },
+  "artifact": {
+    "path": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D5-discord-status.html",
+    "sha256": "b6be54511d4c8e67014dd4425f900b6b9d346bdf20af0b0a192af0bbe3dc6ffd",
+    "bytes": 826468
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d5-discord-status.finalize.json",
+    "summaryReceipt": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d5-discord-status.finalize-summary.json",
+    "browserCheckReceipt": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d5-discord-status.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-16T05:48:42.941Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1891,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

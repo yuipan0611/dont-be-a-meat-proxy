@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "032f2e63-b40b-45cf-bf07-acfb875eec20",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D3-auto-mode.workflow.json",
+  "output": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
+  "specification": {
+    "sha256": "a66523f140175b3468394ef7aa56b69b8824890a8c68accfe9955dd6f46cb0d7",
+    "bytes": 3557
+  },
+  "artifact": {
+    "sha256": "3110ae887a6cee8f283e395caf4d092031f52dc3a6c27909d3446cfa6089e719",
+    "bytes": 826226
+  }
+}
