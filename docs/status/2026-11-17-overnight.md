@@ -34,6 +34,8 @@
   - TC-13 每方向 n=5 已完成（本機雙 hook、真 Mail）：來回 16.4～29.9 秒，全部 ≤60 秒（`docs/ops/evidence/H04-hook-integration.txt`）。
   - Windows 驗證步驟已寫好（`client/README.md`「YUI 的 Windows 驗證」），需 YUI 在實體 Windows 執行。
   - Claude CLI 已自行恢復（2.1.326），真 session 三項（TC-02、TC-06、權限提示）只差 YUI 登入。
+  - H-06 HubClock 路徑在 master 核對：ops/backup、restore、purge 預設皆為 `/var/lib/neighbor-hub/hubclock`，systemd 範本一致；備份還原演練在 master 重跑通過（含 HubClock 還原後 ingested／resolved／sent 皆 0）。
+  - 真 session 驗證的替代方案評估：e2e driver 用隔離的 claude-profile，需要登入憑證。唯一已登入的是 Orca profile；把它的憑證複製進測試 profile 等於代 YUI 搬動帳號憑證，PM 判斷未經授權不做。所以這三項確實只等 YUI 登入（或 YUI 授權使用 Orca profile）。
   - 所有 worker 閒置，沒有進行中的派工；所有成果已併入 master。
 
 ## 等 YUI 醒來決定
