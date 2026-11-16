@@ -1,0 +1,88 @@
+# VPS 盤點與 H-01 操作收據
+
+狀態：空白模板，待 YUI／PM 填寫。此檔沒有 VPS 帳戶的實際盤點值。
+
+來源：[H-01 runbook](runbook-H01-vps-prep.md)。YUI 貼回 VPS 指令結果，PM 更新此檔；PM 執行 Hostinger MCP 的操作也填在此處。每次驗證記時間，不把推估填成實測。不存 token、SSH 私鑰、密語、root 密碼或 `.env`。
+
+## 基本資料
+
+| 欄位 | 實際值／結果 | 資料來源與查詢時間 |
+|---|---|---|
+| 操作者／盤點日期 | 待填 | 待填 |
+| hPanel VPS 識別與狀態 | 待填 | 官方 MCP／hPanel |
+| 方案、CPU／RAM／磁碟規格 | 待填 | 官方 MCP／hPanel；不是目前用量 |
+| 公網 IPv4 | 待填 | 官方 MCP／hPanel |
+| OS 範本名稱 | 待填 | 官方 MCP／hPanel；與 VPS 內 OS 版本分列 |
+| VPS 內 OS、CPU 架構與核心數 | 待 YUI 執行 | runbook §2.1 |
+| 實際 SSH port／來源限制 | 待填 | 新連線與現有規則 |
+| 公鑰限定新登入 | 未執行 | 只記 publickey 成功／錯誤與時間，不貼 debug 全文 |
+| Docker Client／Server／API | 未執行 | runbook §2.2 |
+| Compose plugin 版本 | 未執行 | runbook §2.2 |
+| RAM total／available | 未執行 | runbook §2.3 |
+| 檔案系統 Avail／Use% | 未執行 | runbook §2.3 |
+| UFW 狀態、預設 policy | 未執行 | runbook §2.3 |
+| Hostinger firewall group／是否 active／是否共用 | 待填 | 官方 MCP／hPanel |
+| 現有快照 ID、建立與到期時間 | 待查詢 | 只查詢，未建立／刪除／還原 |
+| nekonode.cloud nameservers | 待查詢 | DNS 與官方 MCP／hPanel |
+| hub 現有 DNS 記錄 | 待查詢 | 官方 MCP／hPanel；寫入前核對 |
+
+## 既有服務與入口占用
+
+保留所有容器，包括停止的容器；不要列可能含秘密的啟動 Command。
+
+| 服務／容器名稱 | image／狀態 | host 監聽位址與 port | 用途／維護者 | H-02 是否衝突 |
+|---|---|---|---|---|
+| 待填 | 待填 | 待填 | 待確認 | 待判斷 |
+
+## 指令輸出，逐組貼回
+
+每一組記「執行時間 UTC、執行位置 Mac 或 VPS、原命令、原輸出、exit code」。命令缺少或權限不足也貼原錯誤；有遮蔽時註明欄位。
+
+```text
+[OS／CPU／SSH port]
+時間／位置：
+命令：
+輸出：
+exit code：
+
+[docker version／docker compose version／docker ps -a]
+時間／位置：
+命令：
+輸出：
+exit code：
+
+[ss -tlnp／free -h／df -h／ufw status]
+時間／位置：
+命令：
+輸出：
+exit code：
+
+[DNS：dig +short hub.nekonode.cloud，完整 A 查詢，其他 resolver，AAAA]
+時間／位置：
+命令：
+輸出：
+exit code：
+
+[HTTP：curl -I http://hub.nekonode.cloud，限時版本]
+時間／位置：
+命令：
+輸出：
+exit code：
+```
+
+## Hostinger 查詢與寫入收據
+
+查詢值可填在上表；DNS 與 firewall 保留去秘密的寫入回應與再次讀取的結果。沒有執行就明寫「未執行」，不把授權當完成。
+
+| 操作 | 寫入前現況 | 執行者／時間 | MCP 回應或 hPanel 收據 | 再查詢驗證／實際 dig 輸出 |
+|---|---|---|---|---|
+| 新增 hub A，TTL 300，指向本表 VPS IPv4 | 待查詢是否已有同名記錄 | 未執行 | 待填 | 待填 |
+| 只新增缺少的 TCP 22／80／443 accept 規則 | 待查詢既有規則、group 共用與服務影響 | 未執行 | 待填 | 待填；新 SSH 連線待 YUI 驗 |
+
+## 未解決事項與交接
+
+| 問題／原錯誤 | 影響 | 建議處理選項 | 負責人／期限 | 是否阻擋 H-02 |
+|---|---|---|---|---|
+| 待填 | 待填 | 待填 | 待填 | 待判斷 |
+
+H-01 實際驗收：未執行。PM 確認日期：待填。H-02 可開始：待 PM 核對。
