@@ -36,6 +36,7 @@
   - Claude CLI 已自行恢復（2.1.326），真 session 三項（TC-02、TC-06、權限提示）只差 YUI 登入。
   - H-06 HubClock 路徑在 master 核對：ops/backup、restore、purge 預設皆為 `/var/lib/neighbor-hub/hubclock`，systemd 範本一致；備份還原演練在 master 重跑通過（含 HubClock 還原後 ingested／resolved／sent 皆 0）。
   - 真 session 驗證的替代方案評估：e2e driver 用隔離的 claude-profile，需要登入憑證。唯一已登入的是 Orca profile；把它的憑證複製進測試 profile 等於代 YUI 搬動帳號憑證，PM 判斷未經授權不做。所以這三項確實只等 YUI 登入（或 YUI 授權使用 Orca profile）。
+  - 不需登入的部分已檢查（CLI 恢復後）：driver 單元測試 OK、hub-up.mjs 語法 OK；用隔離 profile 執行 `claude --version` = 2.1.326 可用，`claude auth status` = loggedIn false。driver 唯一缺的是登入。
   - 所有 worker 閒置，沒有進行中的派工；所有成果已併入 master。
 
 ## 等 YUI 醒來決定
