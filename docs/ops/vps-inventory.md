@@ -86,3 +86,26 @@ exit code：
 | 待填 | 待填 | 待填 | 待填 | 待判斷 |
 
 H-01 實際驗收：未執行。PM 確認日期：待填。H-02 可開始：待 PM 核對。
+
+## PM 透過 Hostinger MCP 的盤點與操作（2026-11-17）
+
+| 項目 | 結果 |
+|---|---|
+| VPS | id 2079497，KVM 2，2 vCPU／8192 MB／100 GB，running，`srv2079497.hstgr.cloud`，建立 2026-10-20 |
+| OS 範本 | Ubuntu 26.04 LTS（範本名，即時版本待 SSH 盤點） |
+| IPv4／IPv6 | 31.97.108.187／2a02:4780:59:d3a5::1 |
+| Hostinger 防火牆 | `firewall_group_id: null`：**沒有啟用任何 Hostinger 防火牆**（入站目前不受 hPanel 防火牆限制） |
+| DNS nameserver | hermes／artemis.dns-parking.com（Hostinger 託管） |
+| 既有 DNS（未改動） | `@` A 76.76.21.21（Vercel）、`www` CNAME Vercel、`@` TXT google-site-verification、**`office` A 31.97.108.187（指向同一台 VPS）** |
+| **既有服務** | 外部探測：`http://office.nekonode.cloud` → `308`，`Server: Caddy`；`https://office…` → HTTP/2 501。**VPS 上已有一個 Caddy 占用 80／443**。22 埠可連 |
+
+### 寫入操作
+
+| 時間 | 操作 | MCP 回應 | 驗證 |
+|---|---|---|---|
+| 2026-11-17 | `dns_records_validate` 再 `dns_records_update`（overwrite=false）新增 `hub` A 31.97.108.187 TTL 300 | `Request accepted` ×2 | 重新列出 DNS：既有 4 筆仍在、多一筆 hub；`dig +short A hub.nekonode.cloud`（預設／1.1.1.1／8.8.8.8）皆回 `31.97.108.187` ✅ |
+| — | 防火牆：**未建立、未啟用** | — | 理由：目前沒有防火牆；新建只放 22/80/443 的防火牆並啟用，會擋掉 office 服務可能用到的其他 port。等 SSH 盤點 `ss -tlnp` 列出全部監聽 port 後，再由 YUI 決定 |
+
+### 對 H-02 的影響
+
+- 80／443 已被既有 Caddy 使用 → 走 runbook §3「已占用」分支：**優先讓既有 Caddy 加一個 `hub.nekonode.cloud` 站點**（反向代理到 mail-a），而不是再起第二個 Caddy。需要先知道既有 Caddy 是 Docker 還是系統服務、設定檔在哪、office 是什麼服務。
