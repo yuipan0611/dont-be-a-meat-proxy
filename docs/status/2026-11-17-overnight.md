@@ -16,6 +16,8 @@
 - H-06 備份／還原／到期刪除：PM 重跑演練通過，併入 master。部署時要等 H-02 定稿再對齊 VPS 資料路徑；PM 審查發現 runbook 沒寫 VPS 要先 `apt install sqlite3`（備份需要），H-02 定稿後與路徑一併請 agy-1 補。
 - H-02 部署程式與手冊：PM 重跑本機驗收（官方 image 在 Mac 上跑真 MCP、TC-01 二十次 401、TC-05 重啟、TC-10 撤銷 Windows 不影響 Mac 與 office、TC-11、H-03 整合 8 項）通過，併入 master。有一次重啟後的時序 flaky，已請 Codex 補等待。HubClock 實際名稱：本機測試產生 PlumSparrow（VPS 上會另外產生）。
 - H-06 已請 agy-1 對齊 H-02 的實際路徑（volume 名 neighbor-hub_mail_a_data）並補 sqlite3 前置。
+- H-05 HubClock 計時：PM 重跑 31/31（含真 Mail 整合、24h／30 分鐘、重啟不重發），併入 master。Tom 在 Linux 容器實跑抓到兩個部署 bug 已修；對齊項已轉給 Codex（runbook 加 HubClock）、Ben（控制事件 cc HubClock）、agy-1（備份 HubClock 狀態）。
+- SRS 的問答時限（FR-16、SR-MSG-09、SR-ERR-03）已由 PM 改成 YUI 已定的 24 小時。
 
 ## 等 YUI 醒來決定
 
