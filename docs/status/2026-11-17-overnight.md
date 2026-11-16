@@ -13,7 +13,7 @@
 
 - T15 Supabase 規格資料層：PM 獨立重跑 11/11 RLS 測試通過，併入 master（docs/08-data-layer-supabase.md）。待對齊（上線批次前）：SAD 加 hub-db-net、decisions 等表是否也搬進 hub、PG18→17 版本。
 - H-05 已派給 Tom。
-- H-06 備份／還原／到期刪除：PM 重跑演練通過，併入 master。部署時要等 H-02 定稿再對齊 VPS 資料路徑。
+- H-06 備份／還原／到期刪除：PM 重跑演練通過，併入 master。部署時要等 H-02 定稿再對齊 VPS 資料路徑；PM 審查發現 runbook 沒寫 VPS 要先 `apt install sqlite3`（備份需要），H-02 定稿後與路徑一併請 agy-1 補。
 
 ## 等 YUI 醒來決定
 
