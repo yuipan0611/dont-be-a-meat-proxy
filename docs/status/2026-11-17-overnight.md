@@ -39,9 +39,13 @@
   - 不需登入的部分已檢查（CLI 恢復後）：driver 單元測試 OK、hub-up.mjs 語法 OK；用隔離 profile 執行 `claude --version` = 2.1.326 可用，`claude auth status` = loggedIn false。driver 唯一缺的是登入。
   - 所有 worker 閒置，沒有進行中的派工；所有成果已併入 master。
 
+- **H-04 真 session 驗證完成（Ben 用量恢復後用自己的 session 跑）**：Mac 上兩個真 Claude Code session——TC-02 交接 4/4 檢查通過；TC-06 question 自動回答 5/5，問題 10.6～14.6 秒到達、發問者 24～36 秒看到答案；權限提示開著的 94.8 秒內訊息排隊，提示一回答 2.5 秒內處理。**PM 暫定的「60 秒」判準在 Mac 成立。** Ben 另外修了 5 個 bug（symlink 下 CLI 沒反應、auto mode 擋 send、交接被當成 action、answer cc HubClock 會產生假 action、同毫秒送出順序）。PM 在 master 合併後重跑 client＋hook 98/98、lifecycle 21、driver 單元 OK。
+- 剩下（只能 YUI）：實體 Windows（步驟在 `docs/ops/H04-validation.md`）、離線與睡眠喚醒、真的 Mac↔Windows（H-08）、VPS 部署。
+- 產品小問題（不急）：模型送出 `presented` 比畫面印出確認卡早約 4 秒，要不要收緊由 YUI 決定。
+
 ## 等 YUI 醒來決定
 
 1. 「60 秒內收到」判準：閒置 ≤60 秒；AI 忙時「目前這一步結束後立即收到」（建議同意；H-04 已先照此實作）。
 2. VPS 重開機時段（有 5 個安全性更新待套用，會短暫中斷 office）。
-0. **Claude CLI 已自己恢復**（06:23 自動更新完成，`claude --version` = 2.1.326），不用修。只差**登入**：一般 profile 目前 loggedIn=false。請在終端機跑一次 `claude` 登入（或告訴 PM 要讓 Codex 用哪個 profile），PM 再通知 Codex 續跑 TC-02、TC-06、權限提示三項真 session 驗證。
+0. ~~登入~~：已不需要，H-04 真 session 驗證已由 Ben 完成。（原文：**Claude CLI 已自己恢復**（06:23 自動更新完成，`claude --version` = 2.1.326），不用修。只差**登入**：一般 profile 目前 loggedIn=false。請在終端機跑一次 `claude` 登入（或告訴 PM 要讓 Codex 用哪個 profile），PM 再通知 Codex 續跑 TC-02、TC-06、權限提示三項真 session 驗證。
 3. **照 `docs/ops/runbook-H02-deploy.md` 在 VPS 部署**：第 1 節先貼 `caddy version`、`cat /etc/caddy/Caddyfile`、Caddy 的 systemd User／ExecReload 給 PM，PM 確認後再做第 2～6 節。
