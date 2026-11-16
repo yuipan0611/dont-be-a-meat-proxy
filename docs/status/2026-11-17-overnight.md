@@ -18,6 +18,9 @@
 - H-06 已請 agy-1 對齊 H-02 的實際路徑（volume 名 neighbor-hub_mail_a_data）並補 sqlite3 前置。
 - H-05 HubClock 計時：PM 重跑 31/31（含真 Mail 整合、24h／30 分鐘、重啟不重發），併入 master。Tom 在 Linux 容器實跑抓到兩個部署 bug 已修；對齊項已轉給 Codex（runbook 加 HubClock）、Ben（控制事件 cc HubClock）、agy-1（備份 HubClock 狀態）。
 - SRS 的問答時限（FR-16、SR-MSG-09、SR-ERR-03）已由 PM 改成 YUI 已定的 24 小時。
+- H-04：Ben 用量上限，停在 e0ed89f（PM 重跑單元 36/36）；整合與真 session 測試、README、Windows 步驟交給 Codex 在 H-02 小修後接手。
+- H-06：路徑已對齊 H-02（8d1a5f0，演練通過）；剩 HubClock 目錄預設值 lifecycle→hubclock 與「還原後不重發」測試，已請 agy-1 修，尚未併入 master。
+- PM（Claude）本身也到用量上限，之後的回報要等用量恢復再審。
 
 ## 等 YUI 醒來決定
 
