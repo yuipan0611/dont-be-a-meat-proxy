@@ -86,3 +86,44 @@ exit code：
 | 待填 | 待填 | 待填 | 待填 | 待判斷 |
 
 H-01 實際驗收：未執行。PM 確認日期：待填。H-02 可開始：待 PM 核對。
+
+## PM 透過 Hostinger MCP 的盤點與操作（2026-11-17）
+
+| 項目 | 結果 |
+|---|---|
+| VPS | id 2079497，KVM 2，2 vCPU／8192 MB／100 GB，running，`srv2079497.hstgr.cloud`，建立 2026-10-20 |
+| OS 範本 | Ubuntu 26.04 LTS（範本名，即時版本待 SSH 盤點） |
+| IPv4／IPv6 | 31.97.108.187／2a02:4780:59:d3a5::1 |
+| Hostinger 防火牆 | `firewall_group_id: null`：**沒有啟用任何 Hostinger 防火牆**（入站目前不受 hPanel 防火牆限制） |
+| DNS nameserver | hermes／artemis.dns-parking.com（Hostinger 託管） |
+| 既有 DNS（未改動） | `@` A 76.76.21.21（Vercel）、`www` CNAME Vercel、`@` TXT google-site-verification、**`office` A 31.97.108.187（指向同一台 VPS）** |
+| **既有服務** | 外部探測：`http://office.nekonode.cloud` → `308`，`Server: Caddy`；`https://office…` → HTTP/2 501。**VPS 上已有一個 Caddy 占用 80／443**。22 埠可連 |
+
+### 寫入操作
+
+| 時間 | 操作 | MCP 回應 | 驗證 |
+|---|---|---|---|
+| 2026-11-17 | `dns_records_validate` 再 `dns_records_update`（overwrite=false）新增 `hub` A 31.97.108.187 TTL 300 | `Request accepted` ×2 | 重新列出 DNS：既有 4 筆仍在、多一筆 hub；`dig +short A hub.nekonode.cloud`（預設／1.1.1.1／8.8.8.8）皆回 `31.97.108.187` ✅ |
+| — | 防火牆：**未建立、未啟用** | — | 理由：目前沒有防火牆；新建只放 22/80/443 的防火牆並啟用，會擋掉 office 服務可能用到的其他 port。等 SSH 盤點 `ss -tlnp` 列出全部監聽 port 後，再由 YUI 決定 |
+
+### 對 H-02 的影響
+
+- `office.nekonode.cloud` 是 YUI 自己的另一個服務（YUI 2026-11-17 確認），**不可中斷**。
+- 80／443 已被既有 Caddy 使用 → 走 runbook §3「已占用」分支：**優先讓既有 Caddy 加一個 `hub.nekonode.cloud` 站點**（反向代理到 mail-a），而不是再起第二個 Caddy。需要先知道既有 Caddy 是 Docker 還是系統服務、設定檔在哪、office 是什麼服務。
+
+## YUI SSH 盤點（2026-11-17，YUI 執行，PM 整理）
+
+- SSH：`root@31.97.108.187`，金鑰 `id_ed25519`（有 passphrase）登入成功 ✅。登入訊息顯示 **System restart required**、44 個更新（5 個安全性）。
+- OS：Ubuntu 26.04.1 LTS，x86_64，kernel 7.0.0-34。
+- Docker：Server 29.9.1，Compose v5.6.0；**目前沒有任何容器**。
+- **Caddy：系統服務（`/usr/bin/caddy`，systemd active）**，`/etc/caddy/Caddyfile`（59 bytes，office 用）＋備份 `Caddyfile.pre-office-20261022`；admin API 127.0.0.1:2019。
+- 對外監聽只有：22（sshd）、80／443（caddy）。其他服務都只綁 127.0.0.1 或 Tailscale（100.94.222.86）：VNC 5901／websockify 6080、chrome 9222、agy、python3 8421、6768／41533（MainThread）、monarx-agent（Hostinger 安全掃描）。
+- UFW：**active**，只允許 22／80／443（v4＋v6）→ 主機防火牆已到位，**不需要再建 Hostinger 防火牆**。
+- 資源：RAM 7.7 GiB，used 1.6 GiB，available 6.1 GiB；swap 4 GiB；磁碟 96 GB 用 21 GB（22%）。
+
+### PM 判讀 → H-02 設計調整
+
+1. **沿用既有系統 Caddy**，不另起 Caddy 容器：hub 站點寫成獨立檔，在 Caddyfile 加一行 `import`，`caddy validate` 後 `systemctl reload caddy`（graceful，office 不中斷）；改前先備份 Caddyfile。偏離 SDS「Caddy v2.11.9 容器」→ 版本以 VPS 上 `caddy version` 為準。
+2. mail-a 容器**只綁 127.0.0.1**（Docker 發布 port 會繞過 UFW），或不發布、改由 Caddy 透過 127.0.0.1 連線。
+3. 記憶體：MVP 約 1.9 GB 可行；但既有桌面／瀏覽器／agy 已占 1.6 GiB，S3 五組（約 7 GB 預算）在這台**放不下**，S3 前要重新規劃。
+4. 待重開機：建議 YUI 自選時段 reboot（會短暫中斷 office）；不排進 H-02。
