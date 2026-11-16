@@ -1,0 +1,156 @@
+{
+  "$schema": "safely-modify-codebase/v1",
+  "status": "ready",
+  "project": {
+    "name": "don't be a meat proxy",
+    "purpose": "MVP cross-device Agent Mail with system Caddy, local Node client and small operator tools.",
+    "repo_root": ".",
+    "last_reviewed": "2026-11-17"
+  },
+  "instructions": {
+    "files": [
+      "AGENTS.md",
+      "CLAUDE.md"
+    ],
+    "precedence_notes": [
+      "Current PM H-02 decision and docs/ops/vps-inventory.md override SDS Caddy-container topology; preserve office site."
+    ]
+  },
+  "stack": {
+    "languages": [
+      "JavaScript (Node >=22)",
+      "Python 3",
+      "Docker Compose YAML",
+      "Caddyfile"
+    ],
+    "frameworks": [
+      "Node built-in test runner",
+      "Python unittest"
+    ],
+    "package_managers": [
+      "npm scripts only; zero client runtime dependencies"
+    ]
+  },
+  "commands": {
+    "install": [],
+    "test": [
+      "npm test --prefix client",
+      "MAIL_BIN=\"$PWD/spikes/f01b/target/release/mcp-agent-mail\" npm run test:integration --prefix client",
+      "python3 -m unittest discover -s ops/test -v",
+      "node ops/test/local-stack.mjs"
+    ],
+    "lint": [
+      "git diff --check"
+    ],
+    "typecheck": [],
+    "build": [],
+    "notes": "No root manifest, standalone lint, typecheck or build pipeline found; Compose is validated without dumping secrets using config --quiet."
+  },
+  "architecture": {
+    "entry_points": [
+      "client/mail-client.mjs#createMailClient",
+      "ops/init-secrets",
+      "ops/render-caddy",
+      "ops/revoke",
+      "ops/issue",
+      "ops/bootstrap",
+      "ops/verify-h02.mjs",
+      "deploy/compose.yaml",
+      "deploy/caddy/hub.caddy"
+    ],
+    "feature_roots": [
+      "client/",
+      "deploy/",
+      "ops/"
+    ],
+    "shared_modules": [
+      "client/mail-client.mjs"
+    ],
+    "state_and_data": [
+      "Mail SQLite and Git archive in group-specific /data; token registry outside Git"
+    ],
+    "external_integrations": [
+      "MCP Agent Mail Rust",
+      "system Caddy reverse proxy",
+      "Docker Compose"
+    ]
+  },
+  "conventions": {
+    "patterns": [
+      "Keep upstream Mail schema and native MCP tools; add only operator/client glue.",
+      "No runtime npm dependencies; client injects fetch and clock boundaries."
+    ],
+    "naming": [],
+    "error_handling": [
+      "MailError reports not_saved versus unconfirmed; no success without observable evidence."
+    ],
+    "logging": [],
+    "tests": [
+      "client/test/mail-client.test.mjs (40 unit tests)",
+      "client/test/mail-client.integration.test.mjs (requires MAIL_BIN; skip is not proof)",
+      "ops/test/test_hub_ops.py tests the operator CLI and real Caddy syntax",
+      "ops/test/local-stack.mjs runs the pinned amd64 container, private Caddy and unchanged H-03 assertions"
+    ],
+    "notes": ""
+  },
+  "protected_areas": [
+    {
+      "path_or_symbol": "/etc/caddy/Caddyfile (VPS, operator only)",
+      "reason": "office.nekonode.cloud is an existing personal service",
+      "invariants": [
+        "Preserve existing office config; back up before adding import; validate and graceful reload only, never restart."
+      ]
+    },
+    {
+      "path_or_symbol": "client/mail-client.mjs",
+      "reason": "Shared H-03/H-04 send and inbox contract",
+      "invariants": [
+        "No unrelated client edits; keep sender registration tokens separate from device bearer tokens."
+      ]
+    },
+    {
+      "path_or_symbol": "deploy/compose.yaml",
+      "reason": "Backend liveness is intentionally public upstream",
+      "invariants": [
+        "Publish only to host 127.0.0.1; non-root UID; immutable image; no Docker socket."
+      ]
+    }
+  ],
+  "change_policy": {
+    "prefer_local_changes": true,
+    "require_consumer_search_for_shared_changes": true,
+    "forbid_unrelated_refactors": true,
+    "require_baseline_before_edit": true,
+    "preferred_max_files_per_step": 5
+  },
+  "verification": {
+    "minimum_after_change": [
+      "focused tests for changed behavior",
+      "consumer regression checks for shared changes",
+      "final diff and git status review"
+    ],
+    "manual_checks": [],
+    "notes": ""
+  },
+  "known_unknowns": [
+    "VPS Caddy version/exact office Caddyfile, real ACME staging/TLS, systemd reload and external backend denial await YUI; no SSH access."
+  ],
+  "evidence": [
+    {
+      "fact": "system Caddy and existing office service; loopback-only Mail approved by PM",
+      "source": "docs/ops/vps-inventory.md#PM 判讀 → H-02 設計調整"
+    },
+    {
+      "fact": "40 client unit tests and real-Mail integration suite",
+      "source": "client/package.json"
+    },
+    {
+      "fact": "Whole-site auth, per-device revoke, volumes and non-root constraints",
+      "source": "docs/05-sds.md#API-01"
+    },
+    {
+      "fact": "PM accepted the exact official 0.3.40 image, dedicated bridge egress and logical HubClock to canonical-name mapping",
+      "source": "docs/ops/H02-implementation.md"
+    }
+  ]
+}
