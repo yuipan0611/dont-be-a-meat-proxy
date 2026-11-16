@@ -130,6 +130,6 @@ flowchart TD
 | H-04a asyncRewake spike | task_6a6c81a55b92 | ctx_60afddec44ff | swe-Ben | 11-19 | 進行中 |
 | H-07 接入手冊＋轉貼紀錄表 | task_eaa0cea44214 | ctx_385ef6d416df | agy-junior-swe-2 | 11-21 | ✅ 初稿 succeeded（605ea75），PM 修正後收入 docs/onboarding-S1.md、docs/metrics/G-01-paste-log.md；H-02／H-04 定稿後補實際值 |
 | H-02、H-05、H-06 | — | — | codex／agy-1 | 11-20～22 | 等 H-01 |
-| T14 F-10 InsForge 評估（YUI 建議參考） | task_1c12bcca8fdc | ctx_84f481245c0a | agy-junior-swe-1 | 11-19 | 進行中，不阻塞 MVP |
+| T14 F-10 InsForge 評估（YUI 建議參考） | task_1c12bcca8fdc | ctx_84f481245c0a | agy-junior-swe-1 | 11-19 | ✅ succeeded，PM 抽查屬實，已收入 docs/research/F-10；結論 (b)：不進主系統，推薦給組員做期末專題後端 |
 
 註：Codex worker 沒有 Hostinger MCP 工具（escalation msg_25378dc87d1e）→ DNS／防火牆改由 PM 端 Hostinger MCP 處理，Codex 只寫 runbook＋hPanel 手動備案。
