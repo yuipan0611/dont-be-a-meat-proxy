@@ -20,7 +20,8 @@
 - SRS 的問答時限（FR-16、SR-MSG-09、SR-ERR-03）已由 PM 改成 YUI 已定的 24 小時。
 - H-04：Ben 用量上限，停在 e0ed89f（PM 重跑單元 36/36）；整合與真 session 測試、README、Windows 步驟交給 Codex 在 H-02 小修後接手。
 - H-06：路徑已對齊 H-02（8d1a5f0，演練通過）；剩 HubClock 目錄預設值 lifecycle→hubclock 與「還原後不重發」測試，已請 agy-1 修，尚未併入 master。
-- PM（Claude）本身也到用量上限，之後的回報要等用量恢復再審。
+- 用量恢復後：H-02 readiness 修正＋HubClock 部署段（local-stack 連跑 3 次通過）、H-04 收尾、H-06 HubClock 目錄與「還原後不重發」測試，PM 重跑後全部併入 master。master 全套：client 45、hub-hook 36、hub-hook 整合 5、lifecycle 21、備份還原演練 1，全過；ops Python 測試 6/7，1 項因主目錄沒有本機 caddy 而 ERROR（環境問題，已請 Codex 改為 skip）。
+- **MVP 程式面（H-01～H-07）全部完成**；剩 H-08 驗收，需要 YUI 在 VPS 部署並在 Mac＋Windows 實測。
 
 ## 等 YUI 醒來決定
 
