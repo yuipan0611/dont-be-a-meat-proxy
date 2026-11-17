@@ -139,3 +139,4 @@ H-01 實際驗收：未執行。PM 確認日期：待填。H-02 可開始：待 
 | backend 外露檢查（Mac） | `curl http://31.97.108.187:8765/...` exit 28（逾時）✅ 未外露 |
 | Caddyfile | 備份到 `/var/lib/neighbor-hub/backups/`，office 原文保留，末尾加 `import /etc/caddy/hub.caddy`；`caddy validate` = 0 |
 | reload 後 | `office_before=200` → `office_after=200` ✅；`https://hub.nekonode.cloud/health/liveness` 無 token = **401**（公共 TLS 驗證通過）✅ |
+| bootstrap | BlueLake（mac）、RedStone（windows）、**HubClock canonical name = SandyThrush**；registration 存 VPS 私密目錄 |
