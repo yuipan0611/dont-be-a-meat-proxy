@@ -210,6 +210,10 @@
     {
       "fact": "S1 acceptance tools require explicit --live for Docker/credential/MCP access; offline verify keeps missing evidence pending and TC-19 real GitHub positive pending.",
       "source": "ops/acceptance/run.mjs; ops/acceptance/judge.mjs; ops/acceptance/README.md"
+    },
+    {
+      "fact": "P-3: TokenApplier persists cancellation markers/deadlines and reconciles failed issuance until 401; decision mail_action commits before IO and row-locked completion follows a stable Mail receipt.",
+      "source": "ops/token_applier.py; bot/src/store-pg.mjs#deliverDecision; supabase/migrations/20261123000000_decision_mail_delivery.sql"
     }
   ]
 }
