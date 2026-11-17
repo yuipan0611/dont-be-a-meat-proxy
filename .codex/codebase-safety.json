@@ -214,6 +214,14 @@
     {
       "fact": "P-3: TokenApplier persists cancellation markers/deadlines and reconciles failed issuance until 401; decision mail_action commits before IO and row-locked completion follows a stable Mail receipt.",
       "source": "ops/token_applier.py; bot/src/store-pg.mjs#deliverDecision; supabase/migrations/20261123000000_decision_mail_delivery.sql"
+    },
+    {
+      "fact": "Postgres integration locks all nine migration filenames and their source SHA256 values across apply, skip, rollback, restart and restore; SQL receipts include exact T1..T10 IDs (including suffixes), and deliberately corrupted fixture files are always restored.",
+      "source": "ops/test/postgres.integration.test.mjs; deploy/postgres/migrate.sh; supabase/tests/rls_test.sql"
+    },
+    {
+      "fact": "The L09 fake VPS preserves the P-3 HubBot sender source as root-owned mode 0600; the unchanged launch driver creates the bot UID/GID 10002 mode 0400 copy and refuses incorrect source ownership.",
+      "source": "ops/test/l09/setup.py; ops/l09_launch.py#step3; deploy/bot/compose.bot.yaml"
     }
   ]
 }

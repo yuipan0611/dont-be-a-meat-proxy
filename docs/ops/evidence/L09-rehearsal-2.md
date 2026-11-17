@@ -1,12 +1,189 @@
-# P-1｜master e93e18e 的全套測試與第二輪 L-09 演練
+# P-1／P-1b｜全套測試與第二輪 L-09 演練
 
 日期：2026-11-18（Asia/Taipei）。原始基線：master `e93e18e6c7829a9c3f1c4b7693a9c0a213dddb37`；工作分支 `yuipan0611/codex-P1`。所有測試與修正都在此工作區執行，未修改 master、未 push、未操作真 VPS，也未讀取真 key/token。合成憑證僅在隔離測試資源內使用；本文件沒有 private 檔案內容、完整 inspect/env、原始 journal 或備份。
 
-**結論：L09 完整技術演練通過；全測試上線閘門仍為紅燈，因既有 Postgres 整合檔有 2 PASS／8 FAIL（含父測試），需 PM 另派修復重跑。**
+**最新結論：P-1b 已合併 master 0256ff5（含 P-2/P-3），全套 475 個 runner 案例 PASS、0 FAIL、0 SKIP，另以 race 模式重跑同一組 Go 13 項亦全過；L09 STEP 1～7 全部通過。Postgres 原 2/8 紅燈來自過時測試／fixture 清理，現為 10/0；正式 PG 程式與 migrations 未改。**
 
 執行期間 PM 的 master 已前進到 `c19eb85`（P-2 驗收工具／文件、Groq key saver）；本分支與本輪證據鎖定派工起始的 `e93e18e`（符合 ≥e93e18e）。新增的 P-2 acceptance suites 不在此分支，沒有列為本輪通過；PM 合併時需保留其各自驗證與處理 `.codex/codebase-safety.json` 的加法衝突。本輪所列 client/bot/web/gateway/bridge/bank-proxy/validator 與部署程式未因這次 master 前進而另有服務實作差異。
 
-## 修正與 TDD
+## P-1b 最終階段：依 PM 補充合併含 P-3 的 master
+
+PM 後續明確要求改合併最新 master（`704aa1f` 已含 P-3）；因此先保存並還原本工作區自己的未提交修正，再以 merge commit `4678bdc` 合併當時最新 `0256ff5`（含 `704aa1f`）。此補充取代最初「不合併 P-3」的限制。保留兩邊的安全 facts／測試行、P-1/P-3 全部 launch tests，以及 runbook 的 rehearsal 說明和 P-3 部署契約。
+
+重疊 parser 的 `/` 修正只保留一版；合併後 `ops/l09_launch.py` 與 `0256ff5` 完全一致，保留 P-3 的 redirect 拒絕、HubBot identity 等後續行為，沒有用 P-1 舊檔覆蓋它們。P-3 的 `test_documented_groq_model_reaches_launch_step` 與 P-1 兩個模型／fixture 測試均保留，該模組共七項皆通過。合併後 `1afbba2` 已為祖先，這是 PM 補充授權的 master merge 結果。
+
+P-3 同時新增第九份 `20261123000000_decision_mail_delivery.sql`（只擴充 decisions columns/constraint，不新增 RLS table）。八份 manifest 的測試立即因缺少這份預期檔案而失敗，證明不會默默接受 schema 漂移；明確將第九份加入預期清單後，Postgres **10 PASS／0 FAIL／0 SKIP**。仍精確核對九個 filename/SHA256、十五個 SQL receipt ID 和原 RLS=14／ACL。正式 Postgres/migrations 程式與最新 master 完全相同；本次修復仍僅在測試。
+
+根因與不放寬斷言的依據見下方第一階段；其中「SQL 只計到 14」指的是舊的單位數 regex 漏掉 T10，SQL 實際仍是十五個 PASS。
+
+### 最終全套套件
+
+全部結果使用最新 merge `4678bdc`／master `0256ff5` 的來源，紀錄在本輪 `/tmp/hub-p1b-final`，不採用前述 c75838e 中間結果；npm locks 未改變。所有 Node／Python 案例都實際重跑，Go 一般／race 皆用 `-count=1` 停用結果快取。
+
+| 套件 | PASS | FAIL | SKIP | exit |
+|---|---:|---:|---:|---:|
+| client unit（mail-client＋hub-hook） | 105 | 0 | 0 | 0 |
+| client Mail integration | 8 | 0 | 0 | 0 |
+| client hub-hook integration（15 秒 polling） | 5 | 0 | 0 | 0 |
+| bot unit（含 P-3） | 72 | 0 | 0 | 0 |
+| bot PG/Mail integration（含 P-3 store contract） | 16 | 0 | 0 | 0 |
+| bot R-05 真 Mail/validator 決策重試 integration | 1 | 0 | 0 | 0 |
+| web | 19 | 0 | 0 | 0 |
+| gateway | 35 | 0 | 0 | 0 |
+| bridge unit | 16 | 0 | 0 | 0 |
+| bank-proxy | 26 | 0 | 0 | 0 |
+| Python ops（含 P-3 安全回歸及兩邊 model tests） | 53 | 0 | 0 | 0 |
+| Postgres integration（九份 migrations） | 10 | 0 | 0 | 0 |
+| Go `go test -count=1 -v ./...` | 13 | 0 | 0 | 0 |
+| Go race `CGO_ENABLED=1 go test -count=1 -race -v ./...` | 13 | 0 | 0 | 0 |
+| lifecycle/auto/readiness/eval＋P-2 acceptance | 69 | 0 | 0 | 0 |
+| lifecycle integration | 10 | 0 | 0 | 0 |
+| memory/bridge 黑箱 integration（真 Hindsight＋本機 Ollama） | 17 | 0 | 0 | 0 |
+
+Go 仍以官方 golang image、readonly source mount 與公開 module/build cache 執行；race 容器安裝 gcc/musl-dev，`go vet ./...` exit 0。一般 Go 實際輸出 `ok neighbor-hub/validator 3.422s`，race 輸出 `ok neighbor-hub/validator 14.375s`；這些是測試輸出，不作效能比較。十三個 Go 案例跨兩模式不當作二十六個不同案例。
+
+命令：前述各套件命令相同；新增 R-05 為 `node --test bot/test/integration/decision-mail.test.mjs`。四個 Mail integration 依既有 MAIL_TEST_URL contract 使用各自全新 loopback Compose/Mail volume，且 R-05 額外建立自己的 Mail＋真 validator，結束都 down --volumes。memory/bridge 為 `node --test ops/test/memory.integration.test.mjs ops/test/memory-bridge.integration.test.mjs`；只用本機 Ollama 與合成資料，不用真 Groq key。
+
+475 的合計包含 runner 父測試；同一組 Go 十三案例的額外 race 執行不重複計入。所有本輪隔離容器／volume 已由各 harness 清理，公開 Go module/build cache 保留供重現。
+
+fixture owner 修正之後，額外 focused `python3 -m unittest ops.test.test_l09_llm_gateway ops.test.test_l09_compose -v` 8 PASS；所有原本 Postgres 九個子測試與父測試保留，並核對正式 PG/schema/launch 檔案相對 `0256ff5` 無 diff。`npm run build --prefix web`、Node/Bash/Python syntax、安全設定 strict validation、`git diff --check` 全部通過。
+
+
+### 最終 L09（九份 migrations）
+
+首次最新 master 演練：STEP 1/2 exit 0、ledger=9，STEP 3 正確拒絕 `unsafe owner/mode: hubbot.sender.json`。直接量測該合成來源為 uid/gid=10001、mode=600；原因是 P-1 舊 fixture 對 `*.sender.json` 無差別 chown，而 P-3 新的 HubBot 來源契約是 root:root/0600。只修 `ops/test/l09/setup.py`，讓新來源保留 bootstrap 原本的 root owner，其餘 ops sender 照舊；正式 `secret_file`/`put_secret` 權限檢查完全不變。該失敗 fixture 已刪除，新的完整演練使用新建隔離環境；八項 model/Compose focused tests 亦通過。
+
+修正後從全新假 VPS 完整重跑，**overall exit 0**。同一份正式 driver 保持最新 master 的安全檢查；Caddy reload=1、Mail/HubClock rebuild 各 1、DB rebuild=0，並直接量測／比對 HubBot 兩份合成身份檔：
+
+```text
+hubbot_owner_check=PASS; source 0:0/0600; bot copy 10002:10002/0400; identical synthetic payload
+MemAvailable_MiB=4556
+restore_migrations=4
+STEP 1 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+step_1_exit=0
+migrations_total=9
+STEP 2 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+step_2_exit=0
+STEP 3 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+step_3_exit=0
+STEP 4 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+step_4_exit=0
+STEP 5 FAIL; Caddy validate failed; original site restored; reload NOT attempted
+step_5_exit=1
+PASS negative Caddy validate: zero reload; original hub site restored
+STEP 5 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+step_5_exit=0
+STEP 6 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+step_6_exit=0
+STEP 7 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+step_7_exit=0
+STEP 5 FAIL; step already PASS; do not replay (use journal evidence)
+step_5_exit=1
+measured_caddy_reload_count=1
+measured_mail-a_rebuild_count=1
+measured_hubclock_rebuild_count=1
+measured_db_rebuild_count=0
+groq_wiring=groq-api; openai/gpt-oss-120b; gateway-only read-only synthetic key; owner/mode/copy PASS
+```
+
+新加的第九份 migration 已 APPLY，重跑全 SKIP；首次 invalid Caddy 與最後 PASS-step replay 仍分別 exit 1，皆為預期拒絕，其餘七步每步 exit 0。systemd/Discord/Hindsight fixture 範圍和正式 Groq/TLS/實體裝置待真人驗收的限制同下方歷史說明。
+
+
+## P-1b 第一階段（c75838e，已被後續 master 重驗取代）
+
+本節為 PM 後續通知前的中間結果；下方 P-1/e93e18e 的紅燈與演練輸出保留為歷史。P-1b 先以 merge commit `4c7ed22` 合併當時 master `c75838e`，包含指定的 `c19eb85`／P-2 及其後的派工文件；`.codex/codebase-safety.json` 同時保留 P-1 與 P-2 的全部測試行和 facts，未用任一邊整份覆蓋。
+
+### Postgres 根因與修正依據
+
+合併後先重跑原測試：**2 PASS／8 FAIL／0 SKIP，exit 1**（8 failures 含父測試）。判定是驗證程式過時與 fixture 清理失敗，沒有正式程式回歸；本次沒有修改 `ops/postgres`、`deploy/postgres/*` 或 `supabase/*`。
+
+- L-08 的 `0579487`／`1bb4aa6` 新增 `20261121000000_l08_group_boundaries.sql` 與 `20261122000000_l08_l05_decision_groups.sql`，使 migration ledger 從 6 變成 8，但 L-01 整合斷言未同步。測試現在明列這八份檔名，核對來源目錄沒有缺失或額外檔案，並逐筆比對 DB ledger 的 filename＋source SHA256；apply、全 SKIP、SQL rollback、checksum 拒絕、restart、restore 皆驗完整 manifest。
+- **更正 P-1 的初步解讀**：SQL 本身實際輸出 **15** 個 PASS；舊 regex `T\d[a-z]?` 只能匹配一位數，漏掉 L-05 `eea91ed` 新增的 **T10**，所以只計到 14。保留十五項要求，改用 `T\d+[a-z]?` 並精確比對 `T1,T2,T3,T4,T5a,T5b,T6a,T6b,T7a,T7b,T7c,T7d,T8,T9,T10`，沒有把期望降低到 14。
+- malformed-secret 子測試在舊 ledger 斷言中止，未恢復合成 app secret，才使下一個 TCP login 失敗。對故意破壞的密碼與 migration 副本加入 `finally` 還原；SQL rollback 也從任意 throw 收緊為必須是 **division by zero**，確保真的執行到交易內故障。
+- 所有原本九個子測試與父測試均保留；原權限、RLS=14、audit 禁止修改、跨 DB 拒絕、checksum、rollback、restore、無密碼輸出與失敗備份不發布等要求未放寬。
+
+修正後實際結果：**10 PASS／0 FAIL／0 SKIP，exit 0**，含真 TCP app login、SQL suite 的十五個 PASS、原文與 ACL/ledger 還原。
+
+### P-3 重疊差異（僅比對，未合併）
+
+`1afbba2` 的 `ops/l09_launch.py` 與本分支完全相同（`git diff --quiet 1afbba2 -- ops/l09_launch.py` exit 0）；重疊是 model allowlist 的這一行：
+
+```diff
+- valid_value = re.fullmatch(r'[A-Za-z0-9 ._-]{1,128}', v)
++ valid_value = re.fullmatch(r'[A-Za-z0-9 ./_-]{1,128}', v)
+```
+
+測試有差異：P-3 新增 `test_documented_groq_model_reaches_launch_step`，mock locks/step1 並檢查 main return 0；P-1 保有 `test_runbook_groq_model_is_accepted_by_launch_config`、fixture 實際選 Groq/backend/model 的檢查與真 Compose tmpfs 檢查。`git merge-base --is-ancestor 1afbba2 HEAD` exit 1；沒有 cherry-pick 或合併 P-3，留給 PM 處理。
+
+### P-1b 全套重跑
+
+環境與前輪相同，依 lockfile 安裝的依賴未改變；重跑使用 `/tmp/hub-p1b-checks` 的本輪獨立輸出，沒有沿用前輪 test logs。套件結果如下（PASS/FAIL 依 runner 計數，含其父測試；Go race 是同十三案例的另一次執行）：
+
+| 套件／命令 | PASS | FAIL | SKIP | exit |
+|---|---:|---:|---:|---:|
+| client unit：`node --test client/test/mail-client.test.mjs client/test/hub-hook.test.mjs` | 105 | 0 | 0 | 0 |
+| bot unit：`npm test --prefix bot` | 65 | 0 | 0 | 0 |
+| web：`npm test --prefix web` | 19 | 0 | 0 | 0 |
+| gateway：`node --test ops/llm-gateway/test/*.test.mjs` | 35 | 0 | 0 | 0 |
+| bridge unit：`node --test ops/memory-bridge/test/*.test.mjs` | 16 | 0 | 0 | 0 |
+| bank-proxy：`npm test --prefix ops/bank-proxy` | 26 | 0 | 0 | 0 |
+| Python ops：`CADDY_BIN=<native Caddy 2.11.9> python3 -m unittest discover -s ops/test -v` | 39 | 0 | 0 | 0 |
+| Postgres integration：`HUB_PG_PLATFORM=linux/arm64 node --test ops/test/postgres.integration.test.mjs` | 10 | 0 | 0 | 0 |
+| L-07 Go：`go test -count=1 -v ./...` | 13 | 0 | 0 | 0 |
+| L-07 Go race：`CGO_ENABLED=1 go test -count=1 -race -v ./...` | 13 | 0 | 0 | 0 |
+| lifecycle/auto/readiness/eval＋P-2 acceptance：`node --test ops/lifecycle/test/lifecycle.test.mjs ops/lifecycle/test/auto-mode.test.mjs ops/test/readiness.test.mjs ops/eval/test/*.test.mjs ops/acceptance/test/*.test.mjs` | 69 | 0 | 0 | 0 |
+
+69 項中包含 P-2 新增的 21 項 judge/runner 測試；它們使用 offline／本機 fixture，沒有 `--live` 或正式驗收操作。
+
+Go 使用同一官方 `golang:1.27.4-alpine` digest 與公開 module/build cache，但以 `-count=1` 停用**結果快取**；一般模式輸出 `ok neighbor-hub/validator 0.891s`，race 模式輸出 `ok neighbor-hub/validator 3.303s`，`go vet ./...` exit 0。初次 race 因容器未安裝 gcc 而 exit 1；安裝 gcc/musl-dev 後再以 `-count=1` 完整重跑成功，沒有把 cached PASS 當作本次新執行的證據。
+
+這一階段的 Mail 整合四檔也通過（8／5／10／14）；其後收到 PM 的最新 master 指示，故以下最終結果全部改在含 P-3 的來源上重跑，不把中間結果充作最終驗證。
+
+`npm run build --prefix web`、`node --check ops/test/postgres.integration.test.mjs`、`bash -n`、安全設定 strict validation 與 `git diff --check` 均通過。P-1/P-2 的 safety test rows/facts 另以兩個父版本逐項驗證皆保留；Postgres 原九個子測試的名稱與順序也逐項比對不變。
+
+
+### P-1b 合併後 L09
+
+`L09_KEEP_FAILED=1 bash ops/test/l09-dry-run.sh` 在合併後來源上完整重跑，**exit 0**，本次沒有降低任何門檻或中斷後重播已 PASS 的步驟。實測 Caddy reload=1、Mail rebuild=1、HubClock rebuild=1、DB rebuild=0；Groq backend/model、gateway-only readonly synthetic key 與 owner/mode/copy 檢查全部通過。
+
+```text
+launch_driver_sha256_match=true; sha256=cff29e47b7d49fbad40b89c691177fe264e939d8b86870a048766f7c5cf572a2
+MemAvailable_MiB=4166
+docker_free_GiB=404
+restore_migrations=4
+STEP 1 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+step_1_exit=0
+migrations_total=8
+STEP 2 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+step_2_exit=0
+STEP 3 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+step_3_exit=0
+STEP 4 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+step_4_exit=0
+STEP 5 FAIL; Caddy validate failed; original site restored; reload NOT attempted
+step_5_exit=1
+PASS negative Caddy validate: zero reload; original hub site restored
+caddy_validate=PASS (all sites, as caddy user)
+launch_reload_count=1
+STEP 5 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+step_5_exit=0
+STEP 6 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+step_6_exit=0
+STEP 7 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+step_7_exit=0
+STEP 5 FAIL; step already PASS; do not replay (use journal evidence)
+step_5_exit=1
+measured_caddy_reload_count=1
+measured_mail-a_rebuild_count=1
+measured_hubclock_rebuild_count=1
+measured_db_rebuild_count=0
+groq_wiring=groq-api; openai/gpt-oss-120b; gateway-only read-only synthetic key; owner/mode/copy PASS
+```
+
+systemd／Discord／Hindsight provider 的 fixture 範圍、gateway 輕量測試 runtime 及正式 Groq/TLS/實體裝置尚未驗收的限制，均與下方 P-1 記錄相同；此演練不使用真 VPS／真 key。
+
+
+## P-1 歷史：修正與 TDD
 
 影響範圍：L09 非秘密設定解析、假 VPS 測試準備與證據、部署 runbook；不修改 migrations、認證契約、正式 Compose 網路拓樸或其他 worktree。部署程序有 root 操作，風險以中等處理；保留原 source fingerprint、全域鎖、Caddy reload barrier 與保護容器身份檢查。
 
@@ -26,7 +203,7 @@ python3 -m unittest ops.test.test_l09_llm_gateway -v
 修正後：6 tests，6 PASS，0 FAIL
 ```
 
-## 測試結果
+## P-1 歷史測試結果
 
 執行環境：macOS arm64、Node v24.18.0、Python 3.14.7、Docker Engine 29.9.3；npm dependencies 依三份 lockfile 以 `npm ci` 安裝。Go 宿主沒有安裝，使用官方 `golang:1.27.4-alpine`（digest `sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280`），唯讀掛載本分支 `server/validator`。
 
@@ -225,6 +402,6 @@ NOT TESTED: real systemd sandbox/timer wake, Discord/OAuth/Groq API, full Hindsi
 ```
 
 
-## 最後檢查與交付
+## P-1 歷史：當時的交付狀態
 
-`bash -n`、Python `py_compile`、`.codex/codebase-safety.json` strict validation、`git diff --check` 與 `npm run build --prefix web` 均已通過。全部本輪假 VPS 與整合測試的容器／volume 已由各 harness 清理；Go 的公開 module/build cache 保留供重現。真 key smoke、S1 正式人工驗收與既有 Postgres 測試的後續修復另由 PM 排定；本輪輸出不授權真 VPS 部署。
+`bash -n`、Python `py_compile`、`.codex/codebase-safety.json` strict validation、`git diff --check` 與 `npm run build --prefix web` 均已通過。全部本輪假 VPS 與整合測試的容器／volume 已由各 harness 清理；Go 的公開 module/build cache 保留供重現。當時 Postgres 待修事項已由上方 P-1b 處理；真 key smoke、S1 正式人工驗收仍由 PM 排定，本機測試結果不代表真 VPS 部署或正式驗收已完成。
