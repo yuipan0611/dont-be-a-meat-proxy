@@ -1,0 +1,170 @@
+Captured UTC: 2026-11-17T08:06:41.131068+00:00
+L-01 local validation — no VPS access or deployment
+Base: fast-forwarded worker branch to master 21a6e28 (includes 04d8cfb).
+Tracked pre-change diff: clean; existing untracked spikes/ preserved.
+Docker Desktop engine 29.9.3; Compose v5.7.0; host darwin/arm64.
+Pinned image index: pgvector/pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782
+VPS target manifest linux/amd64: sha256:4bdc16048580b56345bca441bffe8d9b45dd2f5d76963808c853df1661df6e00
+Container execution architecture is checked with uname -m (not image-store metadata).
+Risk: persistent database and service-role credentials; additive standalone project and opt-in backup only.
+Protected: deploy/compose.yaml, Mail/HubClock state, Caddy/office, master, ~/hub-mac, ~/hub-win unchanged.
+
+TDD RED, before deployment implementation:
+Command: node --test ops/test/postgres.integration.test.mjs
+▶ L-01 isolated pgvector deployment, atomic migrations, access control and daily backup restore
+  ✖ database service has a memory ceiling and no published ports (114.166875ms)
+  ✖ migrations are applied once, pgvector works, production remains unseeded (2.801916ms)
+  ✖ SQL failure rolls back the batch; edited applied migrations fail closed (4.312458ms)
+  ✖ existing Supabase SQL suite passes in a disposable database (1.913709ms)
+  ✖ real TCP app login defaults to service_role and cannot connect to other databases (46.826125ms)
+  ✖ restart preserves committed data and migration history (2.292333ms)
+  ✖ daily archive includes a valid pg_dump; restore preserves data, ACL and ledger (85.662292ms)
+  ✖ enabled Postgres backup fails without publishing an incomplete archive when DB is down (40.904458ms)
+✖ L-01 isolated pgvector deployment, atomic migrations, access control and daily backup restore (343.725625ms)
+ℹ tests 9
+ℹ suites 0
+ℹ pass 0
+ℹ fail 9
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 427.8615
+Expected missing capability: deploy/postgres/compose.yaml did not exist; no ops/postgres implementation.
+
+Final GREEN command: node --test ops/test/postgres.integration.test.mjs
+ARCH=x86_64
+MEMORY=57.34MiB / 512MiB
+PG=18.7 (Debian 18.7-1.pgdg12+2) vector=0.8.7
+ALL RLS TESTS PASSED
+psql:/supabase/tests/rls_test.sql:19: NOTICE:  T1 PASS: anon select devices -> permission denied
+psql:/supabase/tests/rls_test.sql:30: NOTICE:  T2 PASS: authenticated select devices -> permission denied
+psql:/supabase/tests/rls_test.sql:43: NOTICE:  T3 PASS: anon with mistaken GRANT still sees 0 rows (RLS)
+psql:/supabase/tests/rls_test.sql:56: NOTICE:  T4 PASS: service_role sees devices=2 export=2
+psql:/supabase/tests/rls_test.sql:68: NOTICE:  T5a PASS: revocation_pending token removed from caddy_allowlist_export
+psql:/supabase/tests/rls_test.sql:77: NOTICE:  T5b PASS: revoked -> active rejected (devices: revoked token tok_fakewin01 cannot be reactivated)
+psql:/supabase/tests/rls_test.sql:88: NOTICE:  T6a PASS: service_role update audit_log -> permission denied
+psql:/supabase/tests/rls_test.sql:95: NOTICE:  T6b PASS: service_role delete audit_log -> permission denied
+psql:/supabase/tests/rls_test.sql:105: NOTICE:  T7a PASS: question deadline != created+24h rejected
+psql:/supabase/tests/rls_test.sql:115: NOTICE:  T7b PASS: action deadline before presented rejected
+psql:/supabase/tests/rls_test.sql:124: NOTICE:  T7c PASS: presented without recipient_session rejected
+psql:/supabase/tests/rls_test.sql:132: NOTICE:  T7d PASS: one request per (group, root, recipient_agent)
+psql:/supabase/tests/rls_test.sql:144: NOTICE:  T8 PASS: anon select caddy_allowlist_export -> permission denied
+psql:/supabase/tests/rls_test.sql:155: NOTICE:  T9 PASS: anon select hub_clock_processed -> permission denied
+▶ L-01 isolated pgvector deployment, atomic migrations, access control and daily backup restore
+  ✔ database service has a memory ceiling and no published ports (6172.633875ms)
+  ✔ migrations are applied once, pgvector works, production remains unseeded (4077.871625ms)
+  ✔ malformed app secret is rejected before migration or credential changes (362.20225ms)
+  ✔ SQL failure rolls back the batch; edited applied migrations fail closed (1865.194459ms)
+  ✔ existing Supabase SQL suite passes in a disposable database (1314.818ms)
+  ✔ real TCP app login defaults to service_role and cannot connect to other databases (2151.845583ms)
+  ✔ restart preserves committed data and migration history (6667.29375ms)
+  ✔ daily archive includes a valid pg_dump; restore preserves data, ACL and ledger (2267.093958ms)
+  ✔ enabled Postgres backup fails without publishing an incomplete archive when DB is down (302.992209ms)
+✔ L-01 isolated pgvector deployment, atomic migrations, access control and daily backup restore (25372.680875ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 25458.095083
+
+Earlier native arm64 run, before adding malformed-secret case: 9 tests, 9 pass, 0 fail, 0 skipped.
+
+Client regression command: MAIL_BIN=<existing local binary> npm run test:all --prefix client
+✔ sendControlWithRetry reuses the same key across a 503 and succeeds (4.3865ms)
+ℹ tests 53
+ℹ suites 0
+ℹ pass 53
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7802.551958
+
+Operator regression command: python3 -m unittest discover -s ops/test -v
+test_all_devices_revoked_still_produces_deny_all (test_hub_ops.OperatorTests.test_all_devices_revoked_still_produces_deny_all) ... ok
+test_failed_revoke_keeps_pending_and_restores_previous_snippet (test_hub_ops.OperatorTests.test_failed_revoke_keeps_pending_and_restores_previous_snippet) ... ok
+test_issue_refuses_to_rotate_an_active_or_unconfirmed_device (test_hub_ops.OperatorTests.test_issue_refuses_to_rotate_an_active_or_unconfirmed_device) ... ok
+test_operator_can_create_distinct_private_device_and_upstream_credentials (test_hub_ops.OperatorTests.test_operator_can_create_distinct_private_device_and_upstream_credentials) ... ok
+test_prepared_allowlist_is_private_and_valid_with_existing_office_site (test_hub_ops.OperatorTests.test_prepared_allowlist_is_private_and_valid_with_existing_office_site) ... ok
+test_rerunning_init_keeps_credentials_and_refuses_a_modified_export (test_hub_ops.OperatorTests.test_rerunning_init_keeps_credentials_and_refuses_a_modified_export) ... ok
+test_world_readable_registry_and_config_injection_are_rejected (test_hub_ops.OperatorTests.test_world_readable_registry_and_config_injection_are_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 2.519s
+
+OK
+
+Static verification: bash -n ops/backup ops/postgres deploy/postgres/migrate.sh (exit 0).
+git diff --check (exit 0).
+Codebase safety config strict validation: VALID, 2 existing unrelated known unknowns retained.
+
+Limits: memory sample is idle after migrations, not a Hindsight load benchmark.
+No VPS checks, no systemd sandbox/timer execution, no PG18-to-PG17 migration,
+no actual Hindsight DB provisioning, no L-08 group-isolation acceptance.
+ops/purge does not yet cover the new PG volume; expiry handling is documented for a later guarded ticket.
+
+Full regression command:
+MAIL_BIN=<existing local binary> node --test client/test/hub-hook.test.mjs client/test/hub-hook.integration.test.mjs ops/test/readiness.test.mjs ops/lifecycle/test/lifecycle.test.mjs ops/lifecycle/test/lifecycle.integration.test.mjs ops/test/test-backup-restore.mjs
+✔ TC-02 (simulated): Mac leaves a handoff and exits; a new Windows session gets it verbatim first, then not again (3575.139709ms)
+✔ session end reports session.closed to the (generated-name) HubClock on the real Hub, in the H-05 shape (37.363ms)
+✔ question → reply with replyTo: HubClock gets the question (CC) and an answer control; the reply stays in the root thread (1268.783208ms)
+✔ TC-04 (simulated): empty inbox is stated explicitly; an unreachable Hub is stated as "cannot fetch" (466.422667ms)
+TC-13 rows (seconds):
+BlueLake→RedStone #1  send→B wake 7.61  round trip 22.62
+BlueLake→RedStone #2  send→B wake 7.70  round trip 22.77
+BlueLake→RedStone #3  send→B wake 0.85  round trip 15.86
+BlueLake→RedStone #4  send→B wake 6.29  round trip 21.31
+BlueLake→RedStone #5  send→B wake 0.41  round trip 15.45
+RedStone→BlueLake #1  send→B wake 6.60  round trip 21.65
+RedStone→BlueLake #2  send→B wake 7.41  round trip 22.43
+RedStone→BlueLake #3  send→B wake 7.24  round trip 22.27
+RedStone→BlueLake #4  send→B wake 2.73  round trip 17.78
+RedStone→BlueLake #5  send→B wake 3.21  round trip 18.21
+✔ TC-13 (simulated): send → wake → read → receipt round trip ≤ 60 s, n = 5 per direction (305944.594875ms)
+[Step 9] Restarting mail-a pointing to restored data...
+[Step 9] Restored mail-a running at http://127.0.0.1:64092/mcp/ (PID: 66810)
+[Step 10] Reading back messages and verifying SHA256 consistency...
+[Step 10] Verified message #1 SHA256: a4dea9aa8e0ee5274595900d8bd5988bc852e939511fe26f43974c1bcfb38fda == a4dea9aa8e0ee5274595900d8bd5988bc852e939511fe26f43974c1bcfb38fda ✅
+[Step 10] Verified message #2 SHA256: 0514fb7a2cfc140051105fc2564a907a85646f55ff381f1ae64320c8ce2c6895 == 0514fb7a2cfc140051105fc2564a907a85646f55ff381f1ae64320c8ce2c6895 ✅
+[Step 10] Verified message #3 SHA256: 34672281d9204bb416fd5fc8fa5dce61ced8f5f6b504d69167e12bebda569b37 == 34672281d9204bb416fd5fc8fa5dce61ced8f5f6b504d69167e12bebda569b37 ✅
+[Step 10] Verified hubclock.sender.json and auth.caddy restored with mode 0600 ✅
+[Step 10.1] Verifying HubClock state restoration and no-replay behavior...
+[Step 10.1] Executing HubClock restart tick...
+[Step 10.1] Verified HubClock no-replay on restart: cursor retained, processed deduplicated, outbox not re-sent ✅
+[Step 11] Testing ops/pull-weekly-backup.sh dry-run mode...
+[Step 11] ops/pull-weekly-backup.sh verified ✅
+[Step 12] Testing ops/purge date boundary...
+[Step 12.1] Retention date boundary enforced ✅
+[Step 12.2] Testing ops/purge dry-run mode...
+[Step 12.2] Dry-run mode left files untouched ✅
+[Step 12.3] Testing ops/purge permanent deletion mode...
+[Step 12.3] Permanent purge succeeded with audit receipt ✅
+✔ H-06: Full backup, restore, and sha256 consistency drill (10712.918917ms)
+ℹ tests 85
+ℹ suites 0
+ℹ pass 85
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 316527.663791
+
+Totals across 4 final commands: 10 + 53 + 85 + 7 = 155 tests passed, 0 failed, 0 skipped.
+The existing SQL suite's 14 PASS assertions run within the L-01 integration case (not added twice to that total).
+No L-01 Docker containers/volumes left after integration cleanup.
+
+Changed files:
+.codex/codebase-safety.json
+deploy/postgres/app-role.sql
+deploy/postgres/bootstrap.sql
+deploy/postgres/compose.yaml
+deploy/postgres/migrate.sh
+docs/08-data-layer-supabase.md
+docs/ops/evidence/L01-local-validation.txt
+docs/ops/runbook-L01-postgres.md
+ops/backup
+ops/postgres
+ops/test/postgres.integration.test.mjs

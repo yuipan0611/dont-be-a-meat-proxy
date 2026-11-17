@@ -41,7 +41,8 @@
       "node --test ops/test/readiness.test.mjs",
       "node --test ops/lifecycle/test/lifecycle.test.mjs",
       "node --test client/test/hub-hook.test.mjs",
-      "MAIL_BIN=\"$PWD/spikes/f01b/target/release/mcp-agent-mail\" node --test client/test/hub-hook.integration.test.mjs"
+      "MAIL_BIN=\"$PWD/spikes/f01b/target/release/mcp-agent-mail\" node --test client/test/hub-hook.integration.test.mjs",
+      "node --test ops/test/postgres.integration.test.mjs"
     ],
     "lint": [
       "git diff --check"
@@ -62,7 +63,9 @@
       "deploy/compose.yaml",
       "deploy/caddy/hub.caddy",
       "ops/lifecycle/main.mjs (H-05; container override)",
-      "client/hub-hook.mjs (H-04; project settings and workspace trust required)"
+      "client/hub-hook.mjs (H-04; project settings and workspace trust required)",
+      "deploy/postgres/compose.yaml",
+      "ops/postgres"
     ],
     "feature_roots": [
       "client/",
@@ -73,7 +76,8 @@
       "client/mail-client.mjs"
     ],
     "state_and_data": [
-      "Mail SQLite and Git archive in group-specific /data; token registry outside Git"
+      "Mail SQLite and Git archive in group-specific /data; token registry outside Git",
+      "Standalone neighbor-hub-db_pg_data; hub database with T15 Supabase SQL and private checksum ledger; pg_dump joins daily backup only when HUB_PG_BACKUP=1."
     ],
     "external_integrations": [
       "MCP Agent Mail Rust",
@@ -170,6 +174,10 @@
     {
       "fact": "H-04 36 unit and 5 native-Mail integration assertions pass; existing interactive fixture had trust prompt and no start event.",
       "source": "docs/ops/H04-validation.md"
+    },
+    {
+      "fact": "L-01 adds isolated internal-only pgvector Postgres (512 MiB), transactional checksum migrations and opt-in pg_dump; existing Mail Compose and Caddy unchanged.",
+      "source": "docs/ops/runbook-L01-postgres.md"
     }
   ]
 }
