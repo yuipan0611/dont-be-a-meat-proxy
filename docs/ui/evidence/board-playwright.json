@@ -1,0 +1,38 @@
+{
+  "screenshots": [
+    "desktop-overview",
+    "desktop-enter",
+    "desktop-tree",
+    "desktop-flow",
+    "mobile-overview",
+    "mobile-enter",
+    "mobile-tree",
+    "mobile-flow"
+  ],
+  "checks": [
+    "wheel zoom changes viewport",
+    "blank-space pan",
+    "nested board and viewport restoration",
+    "box selection 已框選 6 個零件",
+    "search collapsed page, function board, code child and URL reload",
+    "flow start/pause/manual next",
+    "clickable edge contract",
+    "mobile no page overflow",
+    "reduced motion suppresses flow animation"
+  ],
+  "errors": [],
+  "csp": [],
+  "writes": [],
+  "implementationCommit": "24507e3",
+  "viewports": {
+    "desktop": [
+      1600,
+      1000
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "codeScreenshot": "docs/ui/board-desktop-code.png"
+}
