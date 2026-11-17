@@ -1,0 +1,12 @@
+STEP build validator and provision two Mail containers
+PASS two isolated Mail volumes/networks; no raw Mail host ports
+STEP provision real Hindsight and group-bound bank proxies
+PASS group-bound TokenApplier DB export -> Caddy validate/reload, preserving each group Mail/memory route
+PASS TC14.1 96 cross-group token requests: GET/POST/DELETE on all ingress path classes -> 401
+PASS TC14.2 foreign ensure_project rejected; B marker physically absent in A; attachment_paths/Markdown/HTML rejected; A archive contains no marker
+PASS TC14.3 real Hindsight: own bank initializes; list_banks/multi-bank/foreign bank path and bank_id refused; foreign token 401 at each proxy
+PASS TC14 decisions: foreign draft/read/update/reminder/confirmation denied; same Mail and draft IDs independent
+PASS TC14 DB: hub_app/service_role; foreign registry/member/notification/cursor/budget/device access denied; same-name cursor independent
+PASS TC14 DB application queries as hub_app/service_role: registry/member/notification/cursor/device/budget isolation
+PASS TC14 complete: grp-test + grp-test2; office preserved; no LLM generation requested
+CLEANED L08 disposable stacks
