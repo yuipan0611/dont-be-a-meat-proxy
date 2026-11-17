@@ -45,7 +45,9 @@
       "node --test ops/test/postgres.integration.test.mjs",
       "node --test ops/llm-gateway/test/*.test.mjs ops/bank-proxy/test/*.test.mjs ops/eval/test/*.test.mjs",
       "npm test --prefix bot",
-      "npm test --prefix web"
+      "npm test --prefix web",
+      "python3 -m unittest ops.test.test_l09_llm_gateway -v",
+      "bash ops/test/l09-dry-run.sh"
     ],
     "lint": [
       "git diff --check"
@@ -199,6 +201,10 @@
     {
       "fact": "UI v3 scans tracked production source in seven roots, preserves OAuth/fixed-group validation and function whitelist; tutorial steps are explicitly separate from live caller direction.",
       "source": "docs/11-architecture-atlas.md"
+    },
+    {
+      "fact": "L09 accepts the namespaced Groq model, copies only the provider key into the gateway, and rehearses with synthetic Groq credentials; the gateway tmpfs is one quoted mount preserving nosuid/noexec/size; fixtures do not prove model readiness.",
+      "source": "ops/l09_launch.py; ops/test/test_l09_llm_gateway.py; ops/test/l09/setup.py; ops/test/l09/verify.py; deploy/memory/compose.yaml; ops/test/test_l09_compose.py"
     }
   ]
 }
