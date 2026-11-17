@@ -225,3 +225,35 @@ Native Mail -> Postgres end-to-end: 1 skipped because the native Mail binary is 
 Real Hindsight retain through the new backend, real Google entitlement/refresh, Antigravity Linux binary/keyring persistence, VPS deployment and real model zh-TW quality/latency were not run.
 Legacy full Hindsight/Ollama integration harness was adapted and its Compose checked; no claim that its extraction tests passed in this task.
 Consumer Gemini CLI subscription access is officially deprecated; Antigravity third-party service ToS and unpaid API training/privacy concerns remain for YUI decision.
+
+Post-merge verification (master advanced to d1746d6 during the task; merged as 0da4e8b):
+L09 legacy Anthropic provisioning/startup was aligned with F-11: distinct gateway keys, disabled default, explicit API overlay, gateway service included; no login added.
+
+$ python3 -m unittest discover -s ops/test -p test_l09*.py -v
+test_archive_preserves_bridge_json_without_lease_or_symlink (test_l09_backup.BridgeBackupTest.test_archive_preserves_bridge_json_without_lease_or_symlink) ... ok
+test_default_launch_does_not_require_provider_key_overlay (test_l09_llm_gateway.GatewayLaunchTest.test_default_launch_does_not_require_provider_key_overlay) ... ok
+test_only_explicit_api_backend_mounts_the_provider_secret_overlay (test_l09_llm_gateway.GatewayLaunchTest.test_only_explicit_api_backend_mounts_the_provider_secret_overlay) ... ok
+test_stage3_starts_gateway_before_consumers_without_generating_text (test_l09_llm_gateway.GatewayLaunchTest.test_stage3_starts_gateway_before_consumers_without_generating_text) ... /Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py:2259: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x108570130>
+  def __init__(self, name, parent):
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.091s
+
+OK
+
+$ node --test ops/llm-gateway/test/backup.test.mjs
+✔ memory backup preserves the request ledger/hash and excludes its writer lock (fake pg_dump) (342.627625ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 1
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 424.919625
+
+python3 -m py_compile ops/l09_launch.py ops/test/l09/setup.py: exit 0
+bash -n ops/backup: exit 0
+L09 full nested-Docker rehearsal was not rerun after this wiring change; its earlier receipt is historical evidence only.
