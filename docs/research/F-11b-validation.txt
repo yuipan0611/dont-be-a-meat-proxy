@@ -1,0 +1,246 @@
+F-11b Groq backend validation — 2026-11-18 Asia/Taipei
+Branch: yuipan0611/codex-F11
+Implementation: 791aa01
+Latest master merged: 53a38d9, merge commit 95d1786
+Scope: local fake HTTP/CLI and deployment configuration only; no real key read/call, no VPS, no Chrome, no push/master writes.
+
+Final result: gateway 35 (included in combined 71), bank-proxy/EVAL 36, bot 65, Python L09 wiring/backup 5; all pass, zero skipped.
+Added coverage: native Groq models/roles/tool IDs, real bot read-only/citation loop, EVAL gateway routing, non-strict Hindsight-shaped JSON, FIFO/global cap, sanitized errors/no retry, request/body timeout/cancellation, private-file smoke, retain/recall/cleanup orchestration, default service boot.
+Smoke script: PM must execute ops/llm-gateway/groq-smoke.mjs against deployed gateway + real Hindsight; provider key is read only by gateway from its file, script reads internal keys from private files. The tests below simulate its HTTP endpoints; they do not prove Hindsight 1.2.1 or Groq live extraction/quality.
+Pending: PM Console account limits/Spend Limits/Data Controls(ZDR), real zh-TW/tool/Hindsight smoke, bot Discord acceptance, EVAL-01 model quality, VPS deployment and full L09 dry-run after F-11b.
+
+Research summary: Groq 120b $0.15/$0.60 and 20b $0.075/$0.30 input/output per 1M; free both 30 RPM/1K RPD/8K TPM/200K TPD; Developer base both 1K RPM/500K RPD/250K TPM (actual organization limits unverified). Services Agreement 4.2 excludes training without explicit permission; inference default non-retention has reliability/abuse exceptions up to 30d and legal exceptions; usage metadata retained; ZDR account setting unverified. Details and official links: F-11-gemini-subscription-backend.md#groq.
+
+One preliminary Python command named nonexistent ops.test.test_backup_memory and returned ImportError; corrected to actual ops.test.test_l09_backup, final output below. No test case failed in the final runs.
+
+$ node --test ops/llm-gateway/test/*.test.mjs ops/bank-proxy/test/*.test.mjs ops/eval/test/*.test.mjs
+✔ no token, a wrong token, or the upstream master key → 401 on every path; nothing forwarded (77.058167ms)
+✔ own bank: forwarded to /mcp/<bank>/ with the master key; bank/identity headers stripped; session id kept (8.492792ms)
+✔ another bank, the multi-bank /mcp/, REST, metrics and admin paths → 403 for a valid token (15.592459ms)
+✔ write / destructive / LLM tools are refused with TOOL_NOT_ALLOWED and never forwarded (14.332ms)
+✔ read tools pass: recall, list_memories, get_memory, get_document (11.716625ms)
+✔ tools/list is filtered to the allowed tools (JSON response) (5.638ms)
+✔ tools/list is filtered to the allowed tools (SSE response) (2.86125ms)
+✔ GET SSE stream and DELETE session pass through with the session id (Streamable HTTP) (25.183208ms)
+✔ revocation is immediate: the next request on the same MCP session is 401 (5.499042ms)
+✔ registry unavailable → 503, fail-closed (never forwarded) (2.42975ms)
+✔ oversized or non-JSON POST bodies are refused before forwarding (16.938208ms)
+✔ group-bound proxy rejects a valid foreign token on every path and foreign bank_id arguments (12.632875ms)
+✔ Taipei day boundary: 15:59:59Z is still the same day, 16:00Z is the next (4.612375ms)
+✔ Haiku 5.5 price: $0.10/$0.50 per MTok ≤100K prompt, $0.50/$2.50 beyond; rounding is up (0.130458ms)
+✔ max cost for a reservation: body bytes bound input tokens, max_tokens bounds output (0.072125ms)
+✔ reserve refuses when spent + reserved + max would exceed the cap; settle charges the actual cost (30.065834ms)
+✔ release returns the reservation; settle/release of an unknown id is a no-op (8.861ms)
+✔ a new Taipei day starts from zero; a reservation settles against the day it was made (14.486958ms)
+✔ crash safety: reopening the file charges unsettled reservations in full (never under-counts) (11.148709ms)
+✔ forwards to Anthropic with the real key (never the internal one) and settles the actual cost (65.735417ms)
+✔ unknown or missing client key → 401, nothing forwarded (7.5255ms)
+✔ only POST /v1/messages; an unpriced model or missing max_tokens is refused before sending (14.124958ms)
+✔ over the daily cap → 429 rate_limit_error with x-should-retry: false, nothing forwarded (hard cap, not metrics) (2.218041ms)
+✔ concurrent calls share one cap: the second reservation is refused while the first is in flight (23.18125ms)
+✔ streaming: SSE is passed through unchanged and settled from message_start / message_delta usage (27.376583ms)
+✔ upstream error status → reservation released (not billed); missing usage on 200 → charged in full (25.97375ms)
+✔ dataset: fixtures/eval-classify-v1.jsonl contains 30 valid samples with balanced categories (23.741458ms)
+✔ parseClassificationResponse: parses JSON, code blocks, text, and falls back safely (0.951708ms)
+✔ buildClassificationPrompt: includes classification rules and target text (0.101458ms)
+✔ calculateMetrics: passes on perfect evaluation (0.124708ms)
+✔ calculateMetrics: allows question_as_action rate up to 20% (0.122208ms)
+✔ calculateMetrics: fails immediately if any action is judged as question (action_as_question > 0) (0.062417ms)
+✔ formatReport: renders confusion matrix and evaluation gates accurately (4.016ms)
+✔ runEval: end-to-end evaluation with fake provider passes gate (3.895125ms)
+✔ runEval: detects safety bottom line violation with injected override (2.697667ms)
+✔ runEval: provider runtime failure falls back safely to action (4.061833ms)
+✔ configuration selects free / paid Gemini API without fallback and keeps the logical client model separate (69.081417ms)
+✔ Gemini API quota/auth/5xx/truncation failures never retry or expose upstream bodies (2.582041ms)
+✔ Gemini API enforces a deadline and caller cancellation without a provider fallback (12.504208ms)
+✔ Antigravity fixture uses documented stream-json stdin and refuses tool activity / unsafe dedicated profiles (289.558666ms)
+✔ Gemini CLI can also be selected explicitly using the fake executable (245.6315ms)
+✔ memory backup preserves the request ledger/hash and excludes its writer lock (fake pg_dump) (292.956666ms)
+✔ official-CLI-shaped executable receives stdin, isolated profile/cwd, fixed safe argv and allowlisted environment (229.493ms)
+✔ unknown key/path/model, invalid JSON and bad stream flag refuse before CLI and consume no budget (32.468458ms)
+✔ hard global request limit shared by bot, Hindsight and EVAL; rejects before launching after cap (411.500167ms)
+✔ zero daily limit never invokes Gemini; Asia/Taipei rollover and crash reservations are conservative (18.899875ms)
+✔ bounded queue executes FIFO and serially, full/wait-timeout/cancelled entries do not consume requests (344.534ms)
+✔ CLI timeout, quota, malformed/empty output and auth errors fail closed without leaking raw errors (1324.363208ms)
+✔ missing executable releases reservation and readyz distinguishes liveness from successful auth (288.3335ms)
+✔ OpenAI JSON-schema response shape usable by Hindsight client validation; model invalid JSON is an error (287.304625ms)
+✔ Anthropic and OpenAI tool emulation returns only declared calls and respects forced tool choice (404.653333ms)
+✔ real bot assistant loop uses shared gateway budget and keeps citation / read-only behavior (188.253542ms)
+✔ EVAL provider calls gateway only, rejects legacy provider names, and a provider outage cannot pass (131.317708ms)
+✔ bot notifies once on auth failure until recovery; provider 429 is not a daily-limit claim (0.208792ms)
+✔ active HTTP cancellation kills the CLI, charges the possible request and frees the queue (188.1405ms)
+✔ oversized stdout is rejected without preserving partial generated text (130.738958ms)
+✔ existing stream=true interface returns valid buffered Anthropic / OpenAI SSE and usage (209.901542ms)
+✔ live-smoke private file reader rejects public modes and symlinks without printing keys (6.424375ms)
+✔ live smoke uses gateway for chat and Hindsight for real extraction, then deletes only its scratch bank (30.968666ms)
+✔ Hindsight failure still cleans up; HTTP errors do not disclose bodies or retry (3.216ms)
+✔ malformed smoke tool arguments are reported without echoing model content (1.39475ms)
+✔ Groq factory uses the official endpoint and both allowed native models, preserving the logical client model (7.039416ms)
+✔ Anthropic native tool call and result IDs survive the second turn without executing tools in the gateway (1.950917ms)
+✔ Hindsight OpenAI non-strict extraction JSON and OpenAI function history stay native (0.339791ms)
+✔ Groq rejects invalid tool output, truncation and missing answers with shared validation (1.439292ms)
+✔ Groq errors never retry or disclose provider bodies, including invalid JSON (0.626333ms)
+✔ Groq deadline covers headers and body; caller cancellation stops the request (22.650667ms)
+✔ fake Groq HTTP crosses both gateway shims with FIFO and one shared request cap for bot/Hindsight/EVAL (91.935625ms)
+✔ bot read-only citation loop and EVAL classification use native Groq through the shared gateway (53.142625ms)
+✔ explicit disabled service needs no provider credentials, protects its writer and cleans lock on shutdown (338.00975ms)
+✔ default Groq service starts from a private file override without probing the provider (106.844ms)
+ℹ tests 71
+ℹ suites 0
+ℹ pass 71
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4427.392625
+
+$ npm test --prefix bot
+
+> test
+> node --test test/*.test.mjs
+
+✔ TC-16: /connect replies ephemerally with one config line; DB keeps only the hash (3.86275ms)
+✔ SR-ID-05: every /connect issues a NEW token; older tokens stay valid (1.389667ms)
+✔ TC-16 / AC-12.3: a non-member is refused and no token is created (0.740958ms)
+✔ TC-16 / AC-12.4～12.5: revoke one device → revoked after 401 probe; others unaffected; /connect again gives a new token (1.647167ms)
+✔ revoke: Caddy not confirmed or probe ≠ 401 → stays revocation_pending and is NOT reported as done (0.905125ms)
+✔ connect: applier failure → no token shown, row fails closed to revocation_pending (1.294291ms)
+✔ bad input: bad platform / malformed token id are rejected without side effects (0.164209ms)
+✔ spool applier: writes 0600 request + credential atomically and reads the helper receipt (84.957542ms)
+✔ SR-DEC-01 / TC-20: agent writes decision -> stored as draft in DB -> Discord notification has buttons (15.122959ms)
+✔ SR-DEC-02 / TC-20: non-owner / stranger clicks button -> ephemeral refusal, status unchanged (0.733ms)
+✔ SR-DEC-03 / TC-20: YUI clicks confirm -> status becomes confirmed, records confirmer, buttons single-use (10.240666ms)
+✔ SR-DEC-03: YUI clicks reject -> status becomes rejected, records rejecter, retained for audit (1.019667ms)
+✔ §4.5 #12: draft 7 days unconfirmed -> reminds once, not automatically deleted (2.507458ms)
+✔ 按鈕過期可重新叫出: recall action or expired button re-issues fresh buttons (0.999167ms)
+✔ SR-DEC-04 / AC-08.3: /status and recent_items distinguish confirmed vs draft decisions (0.665833ms)
+✔ mailToken reads HTTP_BEARER_TOKEN from mail-a.env or a bare token, rejects junk (1.911834ms)
+✔ slash commands: exactly connect / revoke / status / task; no write-capable assistant command (1.779584ms)
+✔ classify: handoff label, summary ≤200 code points, emoji intact (2.091ms)
+✔ classify: HubClock result → 「HubClock 通知：<狀態>」; other control records are not notified (0.66ms)
+✔ classify: replies, help/action labels; a summary that looks like a secret is hidden (0.366292ms)
+✔ render: no full text, has type/sender/summary/how to view, Discord-only-notifies, mentions neutralised (0.686125ms)
+✔ TC-18: Mac→Windows handoff produces one DM to the owner with type, sender, summary (13.696958ms)
+✔ TC-18 negative (AC-09.4): a send the Hub never saved creates no notification (0.190625ms)
+✔ history before the bot starts watching is not notified; same mail to two of my agents → one DM (8.993167ms)
+✔ HubClock result reaching my agent is pushed with the HubClock label (1.056666ms)
+✔ §4.5 #9: offline member gets no per-item DMs, then ONE digest when back (1.922625ms)
+✔ §4.5 #9 + SR-NTF-04: a failed DM is not resent by itself; it joins one digest later (2.391375ms)
+✔ unknown send outcome is recorded unknown and never resent (3.38625ms)
+✔ bot was down: a backlog older than 10 min becomes one digest, not a replay (3.112958ms)
+✔ Hub down: cursor stays, nothing lost; next tick picks the item up (3.117625ms)
+✔ revoked device / unlinked member: its agent is no longer watched (1.541292ms)
+✔ TC-17: answer cites the latest handoff ID and time; reply is ephemeral (4.0955ms)
+✔ TC-17: recent_items marks decisions as drafts (AC-08.3) (0.178083ms)
+✔ AC-08.2: an answer that cites nothing the tools returned becomes 記憶中沒有這項資訊 (0.433583ms)
+✔ get_item reads the original but only for this group; unknown tool → error result, not a crash (0.363458ms)
+✔ SR-AST-01: a tool that is not read-only cannot be mounted (0.215708ms)
+✔ TC-17 / AC-08.5: cap 0 → 今日額度已用完, the LLM is never called, owner notified once (5.927459ms)
+✔ budget: reserve worst case before the call, settle to actual usage after (2.695333ms)
+✔ budget: when the remaining cap cannot cover a worst-case call, refuse before calling (0.567291ms)
+✔ budget: day boundary is Asia/Taipei 00:00 and a new day starts fresh (2.206416ms)
+✔ budget: a 4xx before generation is not charged; a 5xx/timeout keeps the worst case charged (1.961625ms)
+✔ AC-08.6 / FR-22: a non-member gets one fixed refusal, no LLM call, no content (0.428666ms)
+✔ AC-08.7: public only when the asker explicitly chooses it (0.845375ms)
+✔ refusal and step limit give a plain error, never a fabricated answer (1.354167ms)
+✔ membership: active link + active member only (1.448875ms)
+✔ device lifecycle: issue → request revocation (owner only, once) → revoked (0.180375ms)
+✔ watched agents come from active devices of linked members (2.666875ms)
+✔ ingest is idempotent per (member, mail) and the cursor only moves forward (0.3255ms)
+✔ pending → sent only once; hold/backlog/digest; recent items newest-first and distinct (0.441542ms)
+✔ budget: reserve within cap, refuse beyond, settle, notify once (0.175458ms)
+✔ gateway quota notification: a fresh day with no local USD reservation is notified only once (0.135166ms)
+✔ decision lifecycle: record draft → update status (once) → reminders & list (0.520583ms)
+✔ discord send errors: 4xx/429 = failed (not delivered); 5xx/timeout/network = unknown (0.175208ms)
+✔ loadGitHubToken: reads from private file or env var, handles missing file (13.496917ms)
+✔ createGitHubClient: official REST API headers and success response (201) (1.057958ms)
+✔ createGitHubClient: rejects empty title with E-TITLE (0.116041ms)
+✔ createGitHubClient: converts non-201 response and network error to E-GITHUB (0.234459ms)
+✔ TC-19: create task with title "TC19 測試任務" -> confirm -> GitHub issue created, bot returns number & url, Hub task item saved (41.7875ms)
+✔ TC-19 negative: empty or whitespace title -> prompt 標題必填, GitHub count unchanged, no Hub item (2.441584ms)
+✔ TC-19 negative: GitHub token fails (401 Bad credentials) -> E-GITHUB with reason, not reported as success, no Hub item (0.503708ms)
+✔ §4.5 #10: two-step confirmation cancellation -> click cancel -> cancelled, no Issue created, no Hub item (0.911667ms)
+✔ §4.5 #10: only initiator can confirm or cancel; stranger is rejected, task remains pending (2.366917ms)
+✔ double click protection: second click reports already handled / expired, no duplicate issue (0.947166ms)
+✔ non-member cannot use /task: refused with NOT_MEMBER (0.922375ms)
+✔ custom options: repo, body, assignee are preserved and forwarded (0.711542ms)
+ℹ tests 65
+ℹ suites 0
+ℹ pass 65
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 595.428875
+
+$ python3 -m unittest ops.test.test_l09_llm_gateway ops.test.test_l09_backup -v
+test_explicit_disabled_launch_does_not_require_provider_key_overlay (ops.test.test_l09_llm_gateway.GatewayLaunchTest.test_explicit_disabled_launch_does_not_require_provider_key_overlay) ... ok
+test_only_explicit_api_backend_mounts_the_provider_secret_overlay (ops.test.test_l09_llm_gateway.GatewayLaunchTest.test_only_explicit_api_backend_mounts_the_provider_secret_overlay) ... ok
+test_selected_default_groq_mounts_only_its_private_key_overlay (ops.test.test_l09_llm_gateway.GatewayLaunchTest.test_selected_default_groq_mounts_only_its_private_key_overlay) ... ok
+test_stage3_starts_gateway_before_consumers_without_generating_text (ops.test.test_l09_llm_gateway.GatewayLaunchTest.test_stage3_starts_gateway_before_consumers_without_generating_text) ... ok
+test_archive_preserves_bridge_json_without_lease_or_symlink (ops.test.test_l09_backup.BridgeBackupTest.test_archive_preserves_bridge_json_without_lease_or_symlink) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.380s
+
+OK
+
+$ HUB_GROUP_ID=group-a docker compose -p f11b-config -f deploy/memory/compose.yaml -f deploy/memory/compose.groq.yaml config --quiet; structural JSON checks with fake private path
+PASS config --quiet
+PASS config JSON assertions: groq-api/120b; provider key only in gateway; no gateway host port; Hindsight uses gateway /v1
+
+$ docker build -t neighbor-llm-gateway:f11 . -f ops/llm-gateway/Dockerfile
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 619B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:22.21.1-alpine3.22@sha256:b2358485e3e33bc3a33114d2b1bdb18cdbe4df01bd2b257198eb51beb1f026c5
+#2 DONE 0.0s
+
+#3 [internal] load .dockerignore
+#3 transferring context: 95B done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 11.26kB done
+#4 DONE 0.0s
+
+#5 [1/6] FROM docker.io/library/node:22.21.1-alpine3.22@sha256:b2358485e3e33bc3a33114d2b1bdb18cdbe4df01bd2b257198eb51beb1f026c5
+#5 resolve docker.io/library/node:22.21.1-alpine3.22@sha256:b2358485e3e33bc3a33114d2b1bdb18cdbe4df01bd2b257198eb51beb1f026c5 done
+#5 DONE 0.0s
+
+#6 [2/6] RUN npm install --global @google/gemini-cli@0.68.0 --no-audit --no-fund && npm cache clean --force
+#6 CACHED
+
+#7 [3/6] RUN addgroup -g 10004 gemini && adduser -D -u 10004 -G gemini gemini
+#7 CACHED
+
+#8 [4/6] WORKDIR /app
+#8 CACHED
+
+#9 [5/6] COPY ops/llm-gateway /app/ops/llm-gateway
+#9 DONE 0.0s
+
+#10 [6/6] COPY ops/bank-proxy/budget.mjs /app/ops/bank-proxy/budget.mjs
+#10 DONE 0.0s
+
+#11 exporting to image
+#11 exporting layers 0.0s done
+#11 exporting manifest sha256:6b801541c07ae9a7d32daeaa6805d1b7e558c53d18fc0b4cdd42303a9acda630 done
+#11 exporting config sha256:fb4768bfad626f9389537635b818aee5078a6d97eb8f7f301b76ccf579e2bfd5 done
+#11 exporting attestation manifest sha256:9f579b53b13415fb7d4b7c5dbd0360290bc786ecb4df868b6b88fffd40bdc2da done
+#11 exporting manifest list sha256:bc51dc2aaedb0e53884e2608c0ee5022b0e35849ed7947acfabc1beba4906362 done
+#11 naming to docker.io/library/neighbor-llm-gateway:f11 done
+#11 unpacking to docker.io/library/neighbor-llm-gateway:f11 0.0s done
+#11 DONE 0.1s
+
+$ docker image inspect --format Id neighbor-llm-gateway:f11 (no environment inspected)
+sha256:bc51dc2aaedb0e53884e2608c0ee5022b0e35849ed7947acfabc1beba4906362
+
+$ docker run --rm --network none --entrypoint node neighbor-llm-gateway:f11 --input-type=module -e [native adapter + Messages prepare/finish with injected fake fetch]
+PASS production image Groq adapter and Messages shim, network=none, fake HTTP only
+
+$ git diff --check
+PASS (no output)
