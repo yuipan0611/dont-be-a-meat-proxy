@@ -1,0 +1,99 @@
+L09 local Docker fake VPS launch rehearsal
+UTC: 2026-11-17T15:32:25.972250+00:00
+Command: L09_KEEP_FAILED=1 bash ops/test/l09-dry-run.sh
+Exit code: 0 (confirmed from executor)
+Runtime baseline: master 0cc8934; later merged master 101363c (SRS-only Gemini decision).
+No VPS login, no real provider credentials, no push or master edits.
+
+Scope:
+- Real nested Docker daemon, PG18/pgvector, backup + isolated pg_restore, 4->8 migrations and repeat SKIP.
+- Real Mail, HubClock, validator, bank-proxy, web, Caddy validation/reload, Linux owner/mode.
+- Real validator built from this checkout on the outer Docker builder and loaded into fake VPS.
+- systemctl adapter, Discord bot process and Hindsight provider are EXPLICIT fixtures.
+- No real TLS, Discord/OAuth/Anthropic, Hindsight model/RAM, systemd sandbox/timer wake or physical devices.
+- Two STEP 5 FAIL lines below are EXPECTED negative tests, followed by positive assertions.
+- Initial debug found/fixed web YAML tmpfs splitting and Docker port readiness reset race.
+- Initial nested go mod download exited 1; outer source build passed; VPS build availability remains unverified.
+
+host_and_fake_VPS_driver_sha256=a20d209d777d99fe04c55ed148a580433cf5674c61a6130bb300942b88c5d687 (MATCH)
+
+Actual filtered non-secret output (build/pull progress omitted):
+validator_build=real source, outer Docker builder; same artifact loaded into fake VPS
+L09 Docker fake VPS dry-run; systemd/Discord/Hindsight are explicit fixtures; not production acceptance
+FIXTURE baseline: real PG four migrations + Mail + HubClock + Caddy; synthetic credentials only
+office_http=200
+MemAvailable_MiB=6602
+docker_free_GiB=411
+baseline=mail-a+hubclock+db identities recorded
+restore_migrations=4
+backup_restore=full archive + hash + real isolated pg_restore PASS
+protected_containers=IDs+StartedAt unchanged
+STEP 1 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+protected_containers=IDs+StartedAt unchanged
+migration=SKIP 20261117000000_compat_supabase_roles.sql
+migration=SKIP 20261117000100_hub_core_tables.sql
+migration=SKIP 20261117000200_hub_rls_and_grants.sql
+migration=SKIP 20261118000000_hub_clock_align_h05.sql
+migration=APPLY 20261119000000_l03_discord_bot.sql
+migration=APPLY 20261120000000_l05_decisions.sql
+migration=APPLY 20261121000000_l08_group_boundaries.sql
+migration=APPLY 20261122000000_l08_l05_decision_groups.sql
+migrations_total=8
+secrets_and_db=private copies; owner linked; hindsight provisioned; cross DB CONNECT denied
+protected_containers=IDs+StartedAt unchanged
+STEP 2 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+protected_containers=IDs+StartedAt unchanged
+new_services=Hindsight healthy; bank created; bank-proxy healthy; explorer.js 200; bot config OK
+protected_containers=IDs+StartedAt unchanged
+office_http=200
+STEP 3 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+protected_containers=IDs+StartedAt unchanged
+office_http=200
+protected_recreation=mail-a: remove raw host port + disable images; hubclock: URL now validator (one each)
+office_http=200
+STEP 4 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+protected_containers=IDs+StartedAt unchanged
+office_http=200
+STEP 5 FAIL; Caddy validate failed; original site restored; reload NOT attempted
+PASS negative Caddy validate: zero reload; original hub site restored
+protected_containers=IDs+StartedAt unchanged
+office_http=200
+caddy_validate=PASS (all sites, as caddy user)
+memory_auth=own active token reaches bank-proxy DB; foreign bank 403
+office_http=200
+launch_reload_count=1
+DB_authority=MVP Mac+Windows readiness 200; unauth MCP/memory 401; UI+explorer 200; API 401
+protected_containers=IDs+StartedAt unchanged
+STEP 5 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+protected_containers=IDs+StartedAt unchanged
+backup_contents=hub+hindsight hashes verified; bridge state directory present
+consumers=bot+memory-bridge started; group-a timer active; legacy writers remain disabled; full backup success
+task_GitHub=token absent: E-GITHUB expected; TC-19 success path PENDING
+office_http=200
+protected_containers=IDs+StartedAt unchanged
+STEP 6 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+protected_containers=IDs+StartedAt unchanged
+office_http=200
+service_bot=running; restart=0; OOM=false
+service_hubclock=running; restart=0; OOM=false
+service_validator=running; restart=0; OOM=false
+service_web=running; restart=0; OOM=false
+service_hindsight=running; restart=0; OOM=false
+technical_deployment=PASS; real Discord/OAuth/TC-14 VPS/TC-16..21 and peak RAM still require delivery-S1 evidence
+STEP 7 PASS; evidence=/var/lib/neighbor-hub/l09/journal.json
+STEP 5 FAIL; step already PASS; do not replay (use journal evidence)
+PASS one real Caddy reload across launch; replay refused; container preservation checked each step
+NOT TESTED: real systemd sandbox/timer wake, Discord/OAuth/Anthropic, full Hindsight model/RAM, TLS, TC14 VPS, physical devices
+
+Additional local checks:
+python3 -m unittest discover -s ops/test -p test_token_applier.py -v : 19 PASS, 0 skip
+CADDY_BIN=<local Docker wrapper using real caddy:2.11.9> python3 -m unittest discover -s ops/test -p test_hub_ops.py -v : 8 PASS, 0 skip
+python3 -m unittest discover -s ops/test -p test_l09_backup.py -v : 1 PASS
+npm test --prefix web : 12 PASS
+npm test --prefix bot : 64 PASS
+Total: 104 PASS, 0 fail, 0 skip.
+python3 -m py_compile + bash -n + git diff --check : PASS
+
+Current release gate:
+master 101363c / docs/03-srs.md section 4.6 changes the intended production LLM to VPS Gemini subscription (F-11 pending).
+This receipt proves the originally dispatched Anthropic deployment path only; it is NOT Gemini acceptance or permission to launch Anthropic in production.
