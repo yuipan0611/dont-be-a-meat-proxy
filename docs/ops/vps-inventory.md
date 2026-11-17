@@ -142,3 +142,4 @@ H-01 實際驗收：未執行。PM 確認日期：待填。H-02 可開始：待 
 | bootstrap | BlueLake（mac）、RedStone（windows）、**HubClock canonical name = SandyThrush**；registration 存 VPS 私密目錄 |
 | TC-01（實機） | `PASS TC-01: 20 unauthorized requests returned 401 (9 paths GET, MCP POST)` ✅ |
 | 真 MCP＋TC-11（實機） | `PASS MCP initialize + send/read + durable cursor; TC-11 E-RCPT and unchanged delivery tail` ✅；TC-05 checkpoint message ID 1，sha256 `9b18b4dd…bf04d` |
+| TC-05（實機） | StartedAt `01:04:03Z` → `01:32:22Z`（確實重啟），READY；`PASS TC-05: original message ID and sha256 unchanged after operator restart` ✅ |
