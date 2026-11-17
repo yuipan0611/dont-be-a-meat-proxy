@@ -146,3 +146,16 @@ H-01 實際驗收：未執行。PM 確認日期：待填。H-02 可開始：待 
 | TC-10（實機） | `ops/revoke --device windows`：validated＋reloaded、舊 Windows 憑證被拒、其他裝置正常；Mail StartedAt 不變（01:32:22Z）、Caddy MainPID 不變（1708426）；Mac 端 `PASS TC-10: next request in SAME Windows MCP session is 401; Mac remains usable` ✅ |
 | Windows 重新核發 | `ops/issue --device windows`：新憑證可用、舊憑證仍拒；Mac 取回新 windows.env 後真 MCP send/read PASS（message ID 2）；`office_after=200` ✅ |
 | HubClock（實機） | node:24-alpine 固定 digest；hubclock 容器 healthy；log 2 次 `"ev":"tick"`；第二實例 `"ev":"standby"`（another HubClock writer holds the lock）✅。exit code 行未出現在貼回的輸出中，以 standby 訊息為準 |
+
+## H-06 實機備份上線（2026-11-17，PM 透過 YUI 已解鎖的 ssh-agent 執行）
+
+| 步驟 | 結果 |
+|---|---|
+| VPS 安裝 sqlite3 | 3.46.1 |
+| 首次備份 | `hub-backup-20261117-014951Z.tar.gz`（600），DB integrity ok，DB SHA256 `a67f7e67…3193`，HubClock 狀態已含 |
+| 每日排程 | `hub-backup.timer` enabled，下次 03:17 UTC |
+| 還原演練 | 還原到 /root 下暫存目錄（不碰正式資料）：RESTORE_SUCCEEDED，DB SHA256 與備份一致、integrity ok、訊息數 2＝正式 2、私密檔 600；暫存目錄已刪 |
+| Mac 每週加密拉回 | `age` 金鑰只在 Mac（`~/.config/hub-backup/key.txt` 600；公鑰 `recipient.txt`）；拉回並加密成功，解密後 SHA256 與 VPS 備份一致（`ae0d80d7…b155`）；沒有留下未加密副本 |
+| launchd 每週日 04:00 | 已安裝並用 kickstart 實測成功（exit 0） |
+| PM 修正 | runbook 誤把含私鑰的 key.txt 當 recipient（age 會拒絕）→ 改用 recipient.txt；plist 範本指向別的資料夾、沒帶參數、沒有 PATH → 已修成 `__REPO__`／`__HOME__` 範本並補 PATH |
+| **限制** | 每週拉回需要 SSH 金鑰在 ssh-agent 裡。目前是 YUI 手動 `ssh-add`，**Mac 重開機或登出後就沒了**，週日的排程會失敗，直到再 `ssh-add` 一次（待 YUI 決定是否存進鑰匙圈） |

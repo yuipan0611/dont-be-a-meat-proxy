@@ -8,9 +8,22 @@
     <key>ProgramArguments</key>
     <array>
         <string>/bin/bash</string>
-        <string>/Users/panh.c/Desktop/What's up my neighbor/ops/pull-weekly-backup.sh</string>
+        <string>__REPO__/ops/pull-weekly-backup.sh</string>
+        <string>--host</string><string>31.97.108.187</string>
+        <string>--user</string><string>root</string>
+        <string>--port</string><string>22</string>
+        <string>--remote-dir</string><string>/var/lib/neighbor-hub/backups</string>
+        <string>--age-recipient-file</string><string>__HOME__/.config/hub-backup/recipient.txt</string>
+        <string>--local-dir</string><string>__HOME__/Backups/neighbor-hub</string>
+        <string>--keep-weeks</string><string>12</string>
         <string>--quiet</string>
     </array>
+
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
 
     <key>StartCalendarInterval</key>
     <dict>
@@ -24,10 +37,10 @@
     </dict>
 
     <key>StandardOutPath</key>
-    <string>/Users/panh.c/Library/Logs/hub-weekly-backup.log</string>
+    <string>__HOME__/Library/Logs/hub-weekly-backup.log</string>
 
     <key>StandardErrorPath</key>
-    <string>/Users/panh.c/Library/Logs/hub-weekly-backup.err</string>
+    <string>__HOME__/Library/Logs/hub-weekly-backup.err</string>
 
     <key>RunAtLoad</key>
     <false/>
