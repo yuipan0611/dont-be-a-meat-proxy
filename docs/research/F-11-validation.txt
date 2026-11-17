@@ -1,0 +1,227 @@
+F-11 validation — 2026-11-17T15:38:41.957678+00:00
+Scope: local fixtures, local containers and official source research only; no Google/Anthropic model requests, account login, Chrome or VPS access.
+
+
+$ node --test ops/llm-gateway/test/*.test.mjs ops/bank-proxy/test/*.test.mjs ops/eval/test/*.test.mjs
+✔ no token, a wrong token, or the upstream master key → 401 on every path; nothing forwarded (55.233166ms)
+✔ own bank: forwarded to /mcp/<bank>/ with the master key; bank/identity headers stripped; session id kept (6.976917ms)
+✔ another bank, the multi-bank /mcp/, REST, metrics and admin paths → 403 for a valid token (13.9505ms)
+✔ write / destructive / LLM tools are refused with TOOL_NOT_ALLOWED and never forwarded (11.297458ms)
+✔ read tools pass: recall, list_memories, get_memory, get_document (5.57075ms)
+✔ tools/list is filtered to the allowed tools (JSON response) (1.967333ms)
+✔ tools/list is filtered to the allowed tools (SSE response) (2.865208ms)
+✔ GET SSE stream and DELETE session pass through with the session id (Streamable HTTP) (27.849166ms)
+✔ revocation is immediate: the next request on the same MCP session is 401 (7.824042ms)
+✔ registry unavailable → 503, fail-closed (never forwarded) (2.173292ms)
+✔ oversized or non-JSON POST bodies are refused before forwarding (12.728417ms)
+✔ group-bound proxy rejects a valid foreign token on every path and foreign bank_id arguments (11.152833ms)
+✔ Taipei day boundary: 15:59:59Z is still the same day, 16:00Z is the next (2.550084ms)
+✔ Haiku 5.5 price: $0.10/$0.50 per MTok ≤100K prompt, $0.50/$2.50 beyond; rounding is up (0.102875ms)
+✔ max cost for a reservation: body bytes bound input tokens, max_tokens bounds output (0.063708ms)
+✔ reserve refuses when spent + reserved + max would exceed the cap; settle charges the actual cost (18.997709ms)
+✔ release returns the reservation; settle/release of an unknown id is a no-op (8.691458ms)
+✔ a new Taipei day starts from zero; a reservation settles against the day it was made (14.21375ms)
+✔ crash safety: reopening the file charges unsettled reservations in full (never under-counts) (9.916375ms)
+✔ forwards to Anthropic with the real key (never the internal one) and settles the actual cost (45.867042ms)
+✔ unknown or missing client key → 401, nothing forwarded (4.677583ms)
+✔ only POST /v1/messages; an unpriced model or missing max_tokens is refused before sending (7.933084ms)
+✔ over the daily cap → 429 rate_limit_error with x-should-retry: false, nothing forwarded (hard cap, not metrics) (1.940667ms)
+✔ concurrent calls share one cap: the second reservation is refused while the first is in flight (19.43275ms)
+✔ streaming: SSE is passed through unchanged and settled from message_start / message_delta usage (21.179333ms)
+✔ upstream error status → reservation released (not billed); missing usage on 200 → charged in full (26.071208ms)
+✔ dataset: fixtures/eval-classify-v1.jsonl contains 30 valid samples with balanced categories (8.221625ms)
+✔ parseClassificationResponse: parses JSON, code blocks, text, and falls back safely (0.951333ms)
+✔ buildClassificationPrompt: includes classification rules and target text (0.105416ms)
+✔ calculateMetrics: passes on perfect evaluation (0.131584ms)
+✔ calculateMetrics: allows question_as_action rate up to 20% (0.127833ms)
+✔ calculateMetrics: fails immediately if any action is judged as question (action_as_question > 0) (0.064916ms)
+✔ formatReport: renders confusion matrix and evaluation gates accurately (1.023708ms)
+✔ runEval: end-to-end evaluation with fake provider passes gate (1.931584ms)
+✔ runEval: detects safety bottom line violation with injected override (2.13225ms)
+✔ runEval: provider runtime failure falls back safely to action (1.686667ms)
+✔ configuration selects free / paid Gemini API without fallback and keeps the logical client model separate (29.895625ms)
+✔ Gemini API quota/auth/5xx/truncation failures never retry or expose upstream bodies (0.91ms)
+✔ Gemini API enforces a deadline and caller cancellation without a provider fallback (10.998709ms)
+✔ Antigravity fixture uses documented stream-json stdin and refuses tool activity / unsafe dedicated profiles (254.2865ms)
+✔ Gemini CLI can also be selected explicitly using the fake executable (173.4555ms)
+✔ memory backup preserves the request ledger/hash and excludes its writer lock (fake pg_dump) (224.42075ms)
+✔ official-CLI-shaped executable receives stdin, isolated profile/cwd, fixed safe argv and allowlisted environment (201.890375ms)
+✔ unknown key/path/model, invalid JSON and bad stream flag refuse before CLI and consume no budget (19.698708ms)
+✔ hard global request limit shared by bot, Hindsight and EVAL; rejects before launching after cap (289.685209ms)
+✔ zero daily limit never invokes Gemini; Asia/Taipei rollover and crash reservations are conservative (12.520541ms)
+✔ bounded queue executes FIFO and serially, full/wait-timeout/cancelled entries do not consume requests (320.867584ms)
+✔ CLI timeout, quota, malformed/empty output and auth errors fail closed without leaking raw errors (1284.821291ms)
+✔ missing executable releases reservation and readyz distinguishes liveness from successful auth (272.457334ms)
+✔ OpenAI JSON-schema response shape usable by Hindsight client validation; model invalid JSON is an error (195.790292ms)
+✔ Anthropic and OpenAI tool emulation returns only declared calls and respects forced tool choice (345.880208ms)
+✔ real bot assistant loop uses shared gateway budget and keeps citation / read-only behavior (243.126084ms)
+✔ EVAL provider calls gateway only, rejects legacy provider names, and a provider outage cannot pass (172.22825ms)
+✔ bot notifies once on auth failure until recovery; provider 429 is not a daily-limit claim (0.226167ms)
+✔ active HTTP cancellation kills the CLI, charges the possible request and frees the queue (196.569667ms)
+✔ oversized stdout is rejected without preserving partial generated text (111.725583ms)
+✔ existing stream=true interface returns valid buffered Anthropic / OpenAI SSE and usage (186.853292ms)
+✔ service defaults to disabled without provider credentials, protects its writer and cleans lock on shutdown (278.739541ms)
+ℹ tests 58
+ℹ suites 0
+ℹ pass 58
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4021.247125
+
+$ npm test --prefix bot
+> test
+> node --test test/*.test.mjs
+
+✔ TC-16: /connect replies ephemerally with one config line; DB keeps only the hash (3.48775ms)
+✔ SR-ID-05: every /connect issues a NEW token; older tokens stay valid (0.403333ms)
+✔ TC-16 / AC-12.3: a non-member is refused and no token is created (0.252375ms)
+✔ TC-16 / AC-12.4～12.5: revoke one device → revoked after 401 probe; others unaffected; /connect again gives a new token (0.977166ms)
+✔ revoke: Caddy not confirmed or probe ≠ 401 → stays revocation_pending and is NOT reported as done (0.578666ms)
+✔ connect: applier failure → no token shown, row fails closed to revocation_pending (2.318958ms)
+✔ bad input: bad platform / malformed token id are rejected without side effects (0.189ms)
+✔ spool applier: writes 0600 request + credential atomically and reads the helper receipt (67.472917ms)
+✔ SR-DEC-01 / TC-20: agent writes decision -> stored as draft in DB -> Discord notification has buttons (2.459084ms)
+✔ SR-DEC-02 / TC-20: non-owner / stranger clicks button -> ephemeral refusal, status unchanged (0.679292ms)
+✔ SR-DEC-03 / TC-20: YUI clicks confirm -> status becomes confirmed, records confirmer, buttons single-use (0.441208ms)
+✔ SR-DEC-03: YUI clicks reject -> status becomes rejected, records rejecter, retained for audit (0.627917ms)
+✔ §4.5 #12: draft 7 days unconfirmed -> reminds once, not automatically deleted (0.31525ms)
+✔ 按鈕過期可重新叫出: recall action or expired button re-issues fresh buttons (0.229625ms)
+✔ SR-DEC-04 / AC-08.3: /status and recent_items distinguish confirmed vs draft decisions (0.262041ms)
+✔ mailToken reads HTTP_BEARER_TOKEN from mail-a.env or a bare token, rejects junk (0.797875ms)
+✔ slash commands: exactly connect / revoke / status / task; no write-capable assistant command (0.642917ms)
+✔ classify: handoff label, summary ≤200 code points, emoji intact (5.804834ms)
+✔ classify: HubClock result → 「HubClock 通知：<狀態>」; other control records are not notified (0.38275ms)
+✔ classify: replies, help/action labels; a summary that looks like a secret is hidden (0.143125ms)
+✔ render: no full text, has type/sender/summary/how to view, Discord-only-notifies, mentions neutralised (0.300709ms)
+✔ TC-18: Mac→Windows handoff produces one DM to the owner with type, sender, summary (3.434542ms)
+✔ TC-18 negative (AC-09.4): a send the Hub never saved creates no notification (0.362458ms)
+✔ history before the bot starts watching is not notified; same mail to two of my agents → one DM (1.529667ms)
+✔ HubClock result reaching my agent is pushed with the HubClock label (0.941083ms)
+✔ §4.5 #9: offline member gets no per-item DMs, then ONE digest when back (3.611542ms)
+✔ §4.5 #9 + SR-NTF-04: a failed DM is not resent by itself; it joins one digest later (1.918125ms)
+✔ unknown send outcome is recorded unknown and never resent (1.610916ms)
+✔ bot was down: a backlog older than 10 min becomes one digest, not a replay (0.434584ms)
+✔ Hub down: cursor stays, nothing lost; next tick picks the item up (0.389459ms)
+✔ revoked device / unlinked member: its agent is no longer watched (1.401208ms)
+✔ TC-17: answer cites the latest handoff ID and time; reply is ephemeral (17.838875ms)
+✔ TC-17: recent_items marks decisions as drafts (AC-08.3) (0.183708ms)
+✔ AC-08.2: an answer that cites nothing the tools returned becomes 記憶中沒有這項資訊 (1.003125ms)
+✔ get_item reads the original but only for this group; unknown tool → error result, not a crash (0.5055ms)
+✔ SR-AST-01: a tool that is not read-only cannot be mounted (0.223083ms)
+✔ TC-17 / AC-08.5: cap 0 → 今日額度已用完, the LLM is never called, owner notified once (0.568834ms)
+✔ budget: reserve worst case before the call, settle to actual usage after (0.203917ms)
+✔ budget: when the remaining cap cannot cover a worst-case call, refuse before calling (0.606417ms)
+✔ budget: day boundary is Asia/Taipei 00:00 and a new day starts fresh (0.586875ms)
+✔ budget: a 4xx before generation is not charged; a 5xx/timeout keeps the worst case charged (1.387041ms)
+✔ AC-08.6 / FR-22: a non-member gets one fixed refusal, no LLM call, no content (0.187667ms)
+✔ AC-08.7: public only when the asker explicitly chooses it (0.215083ms)
+✔ refusal and step limit give a plain error, never a fabricated answer (0.359ms)
+✔ membership: active link + active member only (1.379209ms)
+✔ device lifecycle: issue → request revocation (owner only, once) → revoked (0.162ms)
+✔ watched agents come from active devices of linked members (0.52775ms)
+✔ ingest is idempotent per (member, mail) and the cursor only moves forward (0.194333ms)
+✔ pending → sent only once; hold/backlog/digest; recent items newest-first and distinct (0.366458ms)
+✔ budget: reserve within cap, refuse beyond, settle, notify once (0.144917ms)
+✔ gateway quota notification: a fresh day with no local USD reservation is notified only once (0.110208ms)
+✔ decision lifecycle: record draft → update status (once) → reminders & list (0.241458ms)
+✔ discord send errors: 4xx/429 = failed (not delivered); 5xx/timeout/network = unknown (0.106042ms)
+✔ loadGitHubToken: reads from private file or env var, handles missing file (11.778292ms)
+✔ createGitHubClient: official REST API headers and success response (201) (2.247125ms)
+✔ createGitHubClient: rejects empty title with E-TITLE (0.325ms)
+✔ createGitHubClient: converts non-201 response and network error to E-GITHUB (1.085709ms)
+✔ TC-19: create task with title "TC19 測試任務" -> confirm -> GitHub issue created, bot returns number & url, Hub task item saved (9.759167ms)
+✔ TC-19 negative: empty or whitespace title -> prompt 標題必填, GitHub count unchanged, no Hub item (0.402792ms)
+✔ TC-19 negative: GitHub token fails (401 Bad credentials) -> E-GITHUB with reason, not reported as success, no Hub item (0.385875ms)
+✔ §4.5 #10: two-step confirmation cancellation -> click cancel -> cancelled, no Issue created, no Hub item (0.329ms)
+✔ §4.5 #10: only initiator can confirm or cancel; stranger is rejected, task remains pending (0.526083ms)
+✔ double click protection: second click reports already handled / expired, no duplicate issue (0.493375ms)
+✔ non-member cannot use /task: refused with NOT_MEMBER (0.261708ms)
+✔ custom options: repo, body, assignee are preserved and forwarded (0.410875ms)
+ℹ tests 65
+ℹ suites 0
+ℹ pass 65
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 410.43275
+
+$ npm run test:integration --prefix bot
+> test:integration
+> node --test test/integration/*.test.mjs
+
+✔ pg: membership: active link + active member only (2083.273375ms)
+✔ pg: device lifecycle: issue → request revocation (owner only, once) → revoked (80.3615ms)
+✔ pg: watched agents come from active devices of linked members (91.883875ms)
+✔ pg: ingest is idempotent per (member, mail) and the cursor only moves forward (79.114792ms)
+✔ pg: pending → sent only once; hold/backlog/digest; recent items newest-first and distinct (102.609833ms)
+✔ pg: budget: reserve within cap, refuse beyond, settle, notify once (81.491334ms)
+✔ pg: gateway quota notification: a fresh day with no local USD reservation is notified only once (80.836167ms)
+✔ pg: decision lifecycle: record draft → update status (once) → reminders & list (93.659584ms)
+✔ pg: connects as hub_app with role service_role; anon cannot read the new tables (119.119417ms)
+✔ pg: 20 concurrent reservations never exceed the cap (atomic E-QUOTA check) (87.212666ms)
+✔ pg: DB enforces summary ≤200 and that a revoked token cannot come back (87.256458ms)
+﹣ TC-18 end-to-end: real Mail + real Postgres → one DM; unknown recipient → nothing (0.12725ms) # docker or mcp-agent-mail binary not available
+✔ L08: service_role store isolates foreign members, notifications, cursors and budget (75.893ms)
+✔ L08 + L05: decision queries and mutations stay in their bound group (86.080167ms)
+ℹ tests 14
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 3988.830834
+
+$ node --test ops/memory-bridge/test/*.test.mjs
+✔ a handoff CC'd to the bridge is retained verbatim with document_id mail-<id> and Mail metadata; then indexed (287.620041ms)
+✔ only handoff and decision are indexed; help/task, replies to others, controls and own messages are not (78.96825ms)
+✔ Hindsight down: stays pending with error + last attempt time, backs off, and indexes once it is back (217.46975ms)
+✔ daily budget exhausted (gateway 429 surfaces as a Hindsight failure): pending, nothing lost, retried later (181.6585ms)
+✔ backoff is capped at retryMaxMs (720.357125ms)
+✔ unknown result (timeout) that DID store: next tick finds the same document_id with the same text → indexed, no second retain (98.217583ms)
+✔ unknown result that did NOT store: checked first, then retained again with the same document_id (111.831125ms)
+✔ crash mid-retain (in_flight on disk) is treated as unknown by the next process: check before retain (248.551875ms)
+✔ an unexpected error inside a running process does not strand the record: the next pass looks it up first (177.412625ms)
+✔ a 4xx rejection is an error (not retried automatically) and keeps the text hash; reindex retries it (120.506417ms)
+✔ reindex by Mail ID: an indexed message is re-retained on the same document_id; an unseen message is read from Mail (163.908583ms)
+✔ restart: cursor and pending survive; the inbox is not re-ingested and nothing is lost (133.686833ms)
+✔ Mail text that no longer matches the recorded hash is never indexed (error, not silently replaced) (68.141916ms)
+✔ retain: synchronous POST to the bank with the tenant key; 200 → ok (44.238083ms)
+✔ errors are classified: refused → unreachable, 5xx → failed, 4xx → rejected(+status), timeout → unknown, success:false → failed (307.39725ms)
+✔ getDocument: 200 → document, 404 → null, other → classified error; IDs are path-encoded (9.071167ms)
+ℹ tests 16
+ℹ suites 0
+ℹ pass 16
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2861.181625
+
+Compose / syntax / safety checks:
+docker compose -f deploy/memory/compose.yaml config --quiet: exit 0
+docker compose -f deploy/memory/compose.yaml -f deploy/memory/compose.gemini-api.yaml config --quiet: exit 0
+docker compose -f deploy/compose.yaml -f deploy/bot/compose.bot.yaml config --quiet: exit 0 (temporary fake mail-a.env and config-only IDs)
+ops/test/memory-stack.mjs test-only overlay config --quiet: exit 0; no model stack started
+bash -n ops/backup: exit 0
+codebase-safety validate --strict: VALID (three documented unknowns)
+git diff --check: clean
+
+Local image builds (not pushed):
+neighbor-llm-gateway:f11-local build passed; local config digest sha256:1165fac18cad0c27360535456b2ff652e75def561a4d742514ca924efcb2794d
+neighbor-hub-bot:f11-local build passed; local config digest sha256:add5092160b532053a65b06a5221715d9bd9cff5125d602a15bf16e84947060c
+neighbor-bank-proxy:f11-local build passed; local config digest sha256:14660783b6ef0823c7267f62108187591e167db8a20240ddb94525eb41d3be49
+docker run --rm --entrypoint gemini neighbor-llm-gateway:f11-local --version: 0.68.0 (version only, no login/generation)
+
+Earlier verification gaps / fixes:
+Initial bot baseline lacked npm dependencies; npm ci restored baseline 64 pass before production changes.
+A fixture readiness test timed out when invoking node via PATH; fixtures now pin process.execPath and separate the explicit timeout test from generous normal-test deadlines; final core suite passes.
+
+Not accepted / not run:
+Native Mail -> Postgres end-to-end: 1 skipped because the native Mail binary is unavailable; not counted as pass.
+Real Hindsight retain through the new backend, real Google entitlement/refresh, Antigravity Linux binary/keyring persistence, VPS deployment and real model zh-TW quality/latency were not run.
+Legacy full Hindsight/Ollama integration harness was adapted and its Compose checked; no claim that its extraction tests passed in this task.
+Consumer Gemini CLI subscription access is officially deprecated; Antigravity third-party service ToS and unpaid API training/privacy concerns remain for YUI decision.

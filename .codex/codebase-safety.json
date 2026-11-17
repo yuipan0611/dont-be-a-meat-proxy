@@ -42,7 +42,9 @@
       "node --test ops/lifecycle/test/lifecycle.test.mjs",
       "node --test client/test/hub-hook.test.mjs",
       "MAIL_BIN=\"$PWD/spikes/f01b/target/release/mcp-agent-mail\" node --test client/test/hub-hook.integration.test.mjs",
-      "node --test ops/test/postgres.integration.test.mjs"
+      "node --test ops/test/postgres.integration.test.mjs",
+      "node --test ops/llm-gateway/test/*.test.mjs ops/bank-proxy/test/*.test.mjs ops/eval/test/*.test.mjs",
+      "npm test --prefix bot"
     ],
     "lint": [
       "git diff --check"
@@ -65,7 +67,8 @@
       "ops/lifecycle/main.mjs (H-05; container override)",
       "client/hub-hook.mjs (H-04; project settings and workspace trust required)",
       "deploy/postgres/compose.yaml",
-      "ops/postgres"
+      "ops/postgres",
+      "ops/llm-gateway/main.mjs (F-11, backend selection, shared request ledger)"
     ],
     "feature_roots": [
       "client/",
@@ -82,13 +85,15 @@
     "external_integrations": [
       "MCP Agent Mail Rust",
       "system Caddy reverse proxy",
-      "Docker Compose"
+      "Docker Compose",
+      "Gemini CLI 0.68.0 / Antigravity CLI / Gemini Developer API, only through F-11 gateway; disabled until explicit configuration"
     ]
   },
   "conventions": {
     "patterns": [
       "Keep upstream Mail schema and native MCP tools; add only operator/client glue.",
-      "No runtime npm dependencies; client injects fetch and clock boundaries."
+      "No runtime npm dependencies; client injects fetch and clock boundaries.",
+      "F-11: one shared gateway reserves backend invocation counts before execution; consumers use internal keys and cannot access provider keys; no auto-fallback."
     ],
     "naming": [],
     "error_handling": [
@@ -144,7 +149,8 @@
   },
   "known_unknowns": [
     "VPS Caddy version/exact office Caddyfile, real ACME staging/TLS, systemd reload and external backend denial await YUI; no SSH access.",
-    "H-04 interactive Claude trust/load and physical Windows asyncRewake acceptance await YUI; single-Mac subprocess integration is not proof."
+    "H-04 interactive Claude trust/load and physical Windows asyncRewake acceptance await YUI; single-Mac subprocess integration is not proof.",
+    "F-11: personal Gemini CLI subscription access officially deprecated; Antigravity third-party backend terms, Linux auth persistence and real Hindsight/model quality remain unaccepted; default backend is disabled."
   ],
   "evidence": [
     {
@@ -178,6 +184,10 @@
     {
       "fact": "L-01 adds isolated internal-only pgvector Postgres (512 MiB), transactional checksum migrations and opt-in pg_dump; existing Mail Compose and Caddy unchanged.",
       "source": "docs/ops/runbook-L01-postgres.md"
+    },
+    {
+      "fact": "F-11 defaults to disabled, offers explicit CLI / free API / paid API adapters, serial FIFO and request ledger; production bot and Hindsight only call this gateway.",
+      "source": "ops/llm-gateway/main.mjs; deploy/memory/compose.yaml; deploy/bot/compose.bot.yaml"
     }
   ]
 }
