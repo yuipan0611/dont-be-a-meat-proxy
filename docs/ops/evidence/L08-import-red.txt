@@ -1,0 +1,23 @@
+F
+======================================================================
+FAIL: test_registry_group_mismatch_cannot_import_before_apply (test_token_applier.TokenApplierTests.test_registry_group_mismatch_cannot_import_before_apply)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-L08/ops/test/test_token_applier.py", line 157, in test_registry_group_mismatch_cannot_import_before_apply
+    self.assertEqual(self.db.devices, {}, 'registry mismatch must be detected before DB writes')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: {'tok_mvp677d05f5d65ee642': {'status': 'ac[311 chars]one}} != {}
++ {}
+- {'tok_mvp677d05f5d65ee642': {'config_revision': None,
+-                              'group_id': 'group-a',
+-                              'status': 'active',
+-                              'token_hash': 'f81b83d6c6694ebf015383381f1a207b54f7c8a14a59e0b24ab985fd37d86437'},
+-  'tok_mvpf8bfaa7107d118f3': {'config_revision': None,
+-                              'group_id': 'group-a',
+-                              'status': 'active',
+-                              'token_hash': '97e7dd2373c12af0e4c2d8700fb6cc3302e7704739058ad15266bb7e6f408310'}} : registry mismatch must be detected before DB writes
+
+----------------------------------------------------------------------
+Ran 1 test in 0.002s
+
+FAILED (failures=1)

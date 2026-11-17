@@ -1,0 +1,31 @@
+{
+  "mode": "same saved message / idempotent replay",
+  "code_points": 20000,
+  "utf8_bytes": 80000,
+  "first_write_validation_ms": 16.789,
+  "baseline": {
+    "n": 30,
+    "p50_ms": 18.967,
+    "p95_ms": 63.025,
+    "max_ms": 67.119
+  },
+  "validated": {
+    "n": 30,
+    "p50_ms": 34.139,
+    "p95_ms": 147.568,
+    "max_ms": 181.423
+  },
+  "paired_added": {
+    "n": 30,
+    "p50_ms": 17.461,
+    "p95_ms": 130.346,
+    "max_ms": 152.838
+  },
+  "validation": {
+    "n": 30,
+    "p50_ms": 14.622,
+    "p95_ms": 29.26,
+    "max_ms": 105.694
+  }
+}
+FAIL paired p95 >100ms while two-stack build/provision ran concurrently; retained failure, rerun without competing stacks.

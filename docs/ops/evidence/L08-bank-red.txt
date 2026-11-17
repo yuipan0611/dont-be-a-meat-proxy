@@ -1,0 +1,29 @@
+✖ group-bound proxy rejects a valid foreign token on every path and foreign bank_id arguments (16.757959ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 115.435875
+
+✖ failing tests:
+
+test at ops/bank-proxy/test/bank-proxy.test.mjs:197:1
+✖ group-bound proxy rejects a valid foreign token on every path and foreign bank_id arguments (16.757959ms)
+  AssertionError [ERR_ASSERTION]: /mcp/group-a/
+  
+  403 !== 401
+  
+      at TestContext.<anonymous> (file:///Users/panh.c/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-L08/ops/bank-proxy/test/bank-proxy.test.mjs:203:10)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 403,
+    expected: 401,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
