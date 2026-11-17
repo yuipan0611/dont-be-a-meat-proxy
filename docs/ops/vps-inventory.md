@@ -145,3 +145,4 @@ H-01 實際驗收：未執行。PM 確認日期：待填。H-02 可開始：待 
 | TC-05（實機） | StartedAt `01:04:03Z` → `01:32:22Z`（確實重啟），READY；`PASS TC-05: original message ID and sha256 unchanged after operator restart` ✅ |
 | TC-10（實機） | `ops/revoke --device windows`：validated＋reloaded、舊 Windows 憑證被拒、其他裝置正常；Mail StartedAt 不變（01:32:22Z）、Caddy MainPID 不變（1708426）；Mac 端 `PASS TC-10: next request in SAME Windows MCP session is 401; Mac remains usable` ✅ |
 | Windows 重新核發 | `ops/issue --device windows`：新憑證可用、舊憑證仍拒；Mac 取回新 windows.env 後真 MCP send/read PASS（message ID 2）；`office_after=200` ✅ |
+| HubClock（實機） | node:24-alpine 固定 digest；hubclock 容器 healthy；log 2 次 `"ev":"tick"`；第二實例 `"ev":"standby"`（another HubClock writer holds the lock）✅。exit code 行未出現在貼回的輸出中，以 standby 訊息為準 |
