@@ -1,0 +1,3 @@
+die exit=0
+oom exit=
+die exit=137

@@ -1,0 +1,75 @@
+=== RUN   TestCodePointBoundary
+    validator_test.go:58: length rejection missing guidance
+--- FAIL: TestCodePointBoundary (0.00s)
+=== RUN   TestSecretsBlockedWithoutEcho
+    validator_test.go:69: send_message secret accepted
+    validator_test.go:70: secret echoed
+--- FAIL: TestSecretsBlockedWithoutEcho (0.00s)
+=== RUN   TestAllowlistReloadAndFailClosed
+    validator_test.go:83: allowlist leaked to a different secret
+--- FAIL: TestAllowlistReloadAndFailClosed (0.00s)
+=== RUN   TestAlternateIngressRejected
+    validator_test.go:100: alternate ingress open /api/messages
+    validator_test.go:100: alternate ingress open /mail/api/send
+    validator_test.go:100: alternate ingress open /mcp/extra
+    validator_test.go:100: alternate ingress open /mcp//
+    validator_test.go:107: ambiguous JSON accepted
+    validator_test.go:107: ambiguous JSON accepted
+    validator_test.go:107: ambiguous JSON accepted
+    validator_test.go:107: ambiguous JSON accepted
+    validator_test.go:108: invalid input reached upstream
+--- FAIL: TestAlternateIngressRejected (0.00s)
+=== RUN   TestProtocolAndCredentialForwarding
+--- PASS: TestProtocolAndCredentialForwarding (0.00s)
+FAIL
+FAIL	neighbor-hub/validator	0.111s
+FAIL
+=== RUN   TestNestedDuplicateKeysCannotHideEscapedSecrets
+    validator_test.go:177: nested duplicate keys evaded validation
+    validator_test.go:181: ambiguous content reached Mail
+--- FAIL: TestNestedDuplicateKeysCannotHideEscapedSecrets (0.01s)
+FAIL
+exit status 1
+FAIL	neighbor-hub/validator	0.144s
+=== RUN   TestAttachmentsCannotBypassContentScan
+    validator_test.go:214: unscanned attachment path accepted
+    validator_test.go:214: unscanned attachment path accepted
+    validator_test.go:214: unscanned attachment path accepted
+    validator_test.go:216: attachment request reached Mail
+--- FAIL: TestAttachmentsCannotBypassContentScan (0.02s)
+FAIL
+exit status 1
+FAIL	neighbor-hub/validator	0.403s
+=== RUN   TestReadinessFailsClosedDuringPolicyReplacement
+    validator_test.go:225: readiness ignored missing private policy
+--- FAIL: TestReadinessFailsClosedDuringPolicyReplacement (0.02s)
+FAIL
+exit status 1
+FAIL	neighbor-hub/validator	0.353s
+=== RUN   TestInlineAttachmentsCannotLoadUnscannedServerFiles
+    validator_test.go:241: inline attachment escaped server validation
+    validator_test.go:241: inline attachment escaped server validation
+    validator_test.go:241: inline attachment escaped server validation
+    validator_test.go:243: inline attachment reached Mail
+--- FAIL: TestInlineAttachmentsCannotLoadUnscannedServerFiles (0.01s)
+FAIL
+exit status 1
+FAIL	neighbor-hub/validator	0.364s
+=== RUN   TestValidationTimingExcludesSlowUpstream
+    validator_test.go:256: validation timing is absent or includes upstream delay
+--- FAIL: TestValidationTimingExcludesSlowUpstream (0.18s)
+FAIL
+exit status 1
+FAIL	neighbor-hub/validator	0.508s
+=== RUN   TestErrorCorrelatesStringIDsWithoutSecretReflection
+    validator_test.go:275: safe SDK string ID lost correlation
+--- FAIL: TestErrorCorrelatesStringIDsWithoutSecretReflection (0.03s)
+FAIL
+exit status 1
+FAIL	neighbor-hub/validator	0.766s
+=== RUN   TestErrorCorrelatesStringIDsWithoutSecretReflection
+    validator_test.go:280: secret-bearing ID reflected
+--- FAIL: TestErrorCorrelatesStringIDsWithoutSecretReflection (0.02s)
+FAIL
+exit status 1
+FAIL	neighbor-hub/validator	0.360s
