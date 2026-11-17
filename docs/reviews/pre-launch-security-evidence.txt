@@ -1,0 +1,131 @@
+P-3 local review evidence — 2026-11-18 Asia/Taipei
+Baseline master: 2d37280deaea695b16ff3ff58aba4488ddd1700a
+No VPS, push, real provider calls, or spike executables.
+
+$ TDD RED: shell cursor injection
+test_backup_does_not_execute_cursor_as_shell (ops.test.test_backup_shell_safety.BackupShellSafetyTest.test_backup_does_not_execute_cursor_as_shell) ... FAIL
+test_restore_does_not_execute_cursor_as_shell (ops.test.test_backup_shell_safety.BackupShellSafetyTest.test_restore_does_not_execute_cursor_as_shell) ... FAIL
+FAIL: test_backup_does_not_execute_cursor_as_shell (ops.test.test_backup_shell_safety.BackupShellSafetyTest.test_backup_does_not_execute_cursor_as_shell)
+  File "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_backup_shell_safety.py", line 36, in test_backup_does_not_execute_cursor_as_shell
+AssertionError: True is not false : backup executed a command from JSON cursor
+FAIL: test_restore_does_not_execute_cursor_as_shell (ops.test.test_backup_shell_safety.BackupShellSafetyTest.test_restore_does_not_execute_cursor_as_shell)
+  File "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_backup_shell_safety.py", line 54, in test_restore_does_not_execute_cursor_as_shell
+AssertionError: True is not false : restore executed a command from JSON cursor
+
+$ TDD RED: documented Groq model
+test_documented_groq_model_reaches_launch_step (ops.test.test_l09_llm_gateway.GatewayLaunchTest.test_documented_groq_model_reaches_launch_step) ... STEP 1 FAIL; invalid/non-allowlisted non-secret config
+FAIL
+
+======================================================================
+FAIL: test_documented_groq_model_reaches_launch_step (ops.test.test_l09_llm_gateway.GatewayLaunchTest.test_documented_groq_model_reaches_launch_step)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_l09_llm_gateway.py", line 35, in test_documented_groq_model_reaches_launch_step
+    self.assertEqual(launch.main(), 0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0
+
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+FAILED (failures=1)
+
+$ TDD RED: probe redirect
+test_redirect_is_not_followed_with_bearer (ops.test.test_l09_probe_security.ProbeSecurityTest.test_redirect_is_not_followed_with_bearer) ... FAIL
+
+======================================================================
+FAIL: test_redirect_is_not_followed_with_bearer (ops.test.test_l09_probe_security.ProbeSecurityTest.test_redirect_is_not_followed_with_bearer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_l09_probe_security.py", line 31, in test_redirect_is_not_followed_with_bearer
+    self.assertEqual(received, [], 'probe followed redirect and forwarded its bearer')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['Bearer synthetic-probe-credential'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'Bearer synthetic-probe-credential'
+
+- ['Bearer synthetic-probe-credential']
++ [] : probe followed redirect and forwarded its bearer
+
+----------------------------------------------------------------------
+Ran 1 test in 0.531s
+
+FAILED (failures=1)
+
+$ Final Python suite
+test_revoke_success_probe_401_marks_revoked_and_deletes_credential (test_token_applier.TokenApplierTests.test_revoke_success_probe_401_marks_revoked_and_deletes_credential) ... ok
+test_systemd_units_are_hardened_and_only_touch_hub_paths (test_token_applier.TokenApplierTests.test_systemd_units_are_hardened_and_only_touch_hub_paths) ... ok
+test_validate_failure_never_reloads_keeps_old_snippet_and_fails_closed (test_token_applier.TokenApplierTests.test_validate_failure_never_reloads_keeps_old_snippet_and_fails_closed) ... ok
+test_group_scoped_reads_updates_and_import_as_service_role (test_token_applier_pg.PsqlDbTests.test_group_scoped_reads_updates_and_import_as_service_role) ... ok
+test_import_device_is_idempotent_and_db_down_raises (test_token_applier_pg.PsqlDbTests.test_import_device_is_idempotent_and_db_down_raises) ... ok
+test_issue_then_revoke_round_trip_through_process (test_token_applier_pg.PsqlDbTests.test_issue_then_revoke_round_trip_through_process) ... ok
+test_reads_and_state_transitions_with_audit (test_token_applier_pg.PsqlDbTests.test_reads_and_state_transitions_with_audit) ... ok
+
+----------------------------------------------------------------------
+Ran 40 tests in 35.310s
+
+OK (skipped=1)
+STEP 1 PASS; evidence=/var/folders/6z/trdy46tn719ghbvrrhd30sgm0000gn/T/tmp5my8_ghl/journal.json
+
+$ Final Node suite
+✔ errors are classified: refused → unreachable, 5xx → failed, 4xx → rejected(+status), timeout → unknown, success:false → failed (264.30375ms)
+✔ getDocument: 200 → document, 404 → null, other → classified error; IDs are path-encoded (6.062417ms)
+✔ waits through a dropped connection and non-200 health before proceeding (40.447875ms)
+✔ unready health times out with the step and last outcome, without leaking credentials or body (83.457458ms)
+✔ a stalled health body cannot exceed the readiness deadline or count as ready (82.639458ms)
+ℹ tests 295
+ℹ suites 0
+ℹ pass 295
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8490.288542
+
+$ Bot + real PG integration + bank unit suite
+✔ only POST /v1/messages; an unpriced model or missing max_tokens is refused before sending (9.414959ms)
+✔ over the daily cap → 429 rate_limit_error with x-should-retry: false, nothing forwarded (hard cap, not metrics) (5.441083ms)
+✔ concurrent calls share one cap: the second reservation is refused while the first is in flight (21.21125ms)
+✔ streaming: SSE is passed through unchanged and settled from message_start / message_delta usage (21.467375ms)
+✔ upstream error status → reservation released (not billed); missing usage on 200 → charged in full (26.123291ms)
+ℹ tests 105
+ℹ suites 0
+ℹ pass 104
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 4573.40525
+
+$ Diagnostic reproductions
+bank-proxy_query_persisted_in_log=true
+bridge_error_contains_backend_body=true
+expired_revoked_task_issue_created=true membership_checks=0
+malformed_ledger_daily_limit=1 allowed=3
+client_data_mode=755 outbox_mode=644 contains_private_text=true
+
+$ Pinned real Mail diagnostic
+real_pinned_mail: decision_DB=confirmed mail_sync_error=true
+real_pinned_mail: error_codes=[{"code":"E-HUB","reason":"tool_error","type":"INVALID_THREAD_ID"}]
+real_pinned_mail: valid_thread_writer_error={"code":"E-HUB","type":"DESCRIPTIVE_NAME"}
+real_pinned_mail: member_received_confirmation=true
+
+$ Gitleaks history summary (redacted scan)
+7:05AM INF 50 commits scanned.
+7:05AM INF scanned ~1220291 bytes (1.22 MB) in 1.15s
+7:05AM WRN leaks found: 20
+
+$ docker run --rm -v "$PWD/server/validator:/src:ro" -w /src golang:1.27.4-alpine go test ./...
+ok  neighbor-hub/validator 0.353s
+Initial native Go check unavailable; initial --network none attempt failed on missing module downloads; network-enabled disposable builder passed.
+
+$ bash -n ops/backup ops/restore
+exit 0
+
+$ git diff --check
+exit 0
+
+TokenApplier diagnostic (existing unit fixture; real process/apply logic, fake Caddy/probe):
+last-token failed-probe scenario: [(lateprobe, failed)] DB=revocation_pending token_still_in_Caddy_snippet=True reloads=1
