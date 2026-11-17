@@ -5,7 +5,7 @@
     "name": "don't be a meat proxy",
     "purpose": "MVP cross-device Agent Mail with system Caddy, local Node client and small operator tools.",
     "repo_root": ".",
-    "last_reviewed": "2026-11-17"
+    "last_reviewed": "2026-11-18"
   },
   "instructions": {
     "files": [
@@ -86,7 +86,7 @@
       "MCP Agent Mail Rust",
       "system Caddy reverse proxy",
       "Docker Compose",
-      "Gemini CLI 0.68.0 / Antigravity CLI / Gemini Developer API, only through F-11 gateway; disabled until explicit configuration"
+      "Groq OpenAI-compatible API (default openai/gpt-oss-120b), only through F-11b shared gateway; explicit historical Gemini/Antigravity adapters remain"
     ]
   },
   "conventions": {
@@ -150,7 +150,7 @@
   "known_unknowns": [
     "VPS Caddy version/exact office Caddyfile, real ACME staging/TLS, systemd reload and external backend denial await YUI; no SSH access.",
     "H-04 interactive Claude trust/load and physical Windows asyncRewake acceptance await YUI; single-Mac subprocess integration is not proof.",
-    "F-11: personal Gemini CLI subscription access officially deprecated; Antigravity third-party backend terms, Linux auth persistence and real Hindsight/model quality remain unaccepted; default backend is disabled."
+    "F-11b: real Groq account limits, Data Controls/ZDR, zh-TW quality, native bot tools and Hindsight extraction await PM live smoke; fake HTTP tests are not production acceptance."
   ],
   "evidence": [
     {
@@ -186,7 +186,7 @@
       "source": "docs/ops/runbook-L01-postgres.md"
     },
     {
-      "fact": "F-11 defaults to disabled, offers explicit CLI / free API / paid API adapters, serial FIFO and request ledger; production bot and Hindsight only call this gateway.",
+      "fact": "F-11b defaults to groq-api/120b with a gateway-only private key; native tools preserve roles/IDs, shared FIFO/request ledger and both protocol shims; no automatic fallback.",
       "source": "ops/llm-gateway/main.mjs; deploy/memory/compose.yaml; deploy/bot/compose.bot.yaml"
     }
   ]
