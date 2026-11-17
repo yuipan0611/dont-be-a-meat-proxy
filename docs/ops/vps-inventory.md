@@ -127,3 +127,15 @@ H-01 實際驗收：未執行。PM 確認日期：待填。H-02 可開始：待 
 2. mail-a 容器**只綁 127.0.0.1**（Docker 發布 port 會繞過 UFW），或不發布、改由 Caddy 透過 127.0.0.1 連線。
 3. 記憶體：MVP 約 1.9 GB 可行；但既有桌面／瀏覽器／agy 已占 1.6 GiB，S3 五組（約 7 GB 預算）在這台**放不下**，S3 前要重新規劃。
 4. 待重開機：建議 YUI 自選時段 reboot（會短暫中斷 office）；不排進 H-02。
+
+## H-02 實機部署紀錄（2026-11-17，YUI 執行，PM 核對）
+
+| 步驟 | 結果 |
+|---|---|
+| Caddy | 系統服務 2.6.2，`User=caddy`，`ExecReload=caddy reload --force`（graceful） |
+| 程式包 | master `dd33133` 的 deploy／ops／client（git archive，不含秘密） |
+| init-secrets | private 700；mac.env／mail-a.env／windows.env 600 |
+| mail-a | 固定 digest image pull，healthy，只綁 `127.0.0.1:8765`；loopback health 200 |
+| backend 外露檢查（Mac） | `curl http://31.97.108.187:8765/...` exit 28（逾時）✅ 未外露 |
+| Caddyfile | 備份到 `/var/lib/neighbor-hub/backups/`，office 原文保留，末尾加 `import /etc/caddy/hub.caddy`；`caddy validate` = 0 |
+| reload 後 | `office_before=200` → `office_after=200` ✅；`https://hub.nekonode.cloud/health/liveness` 無 token = **401**（公共 TLS 驗證通過）✅ |
