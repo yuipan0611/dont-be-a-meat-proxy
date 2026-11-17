@@ -1,0 +1,31 @@
+=== RUN   TestCodePointBoundary
+--- PASS: TestCodePointBoundary (0.15s)
+=== RUN   TestSecretsBlockedWithoutEcho
+--- PASS: TestSecretsBlockedWithoutEcho (0.08s)
+=== RUN   TestAllowlistReloadAndFailClosed
+2026/11/17 16:56:06 validator policy unavailable: policy-json
+2026/11/17 16:56:06 validator policy unavailable: policy-schema
+2026/11/17 16:56:06 validator policy unavailable: policy-entry
+2026/11/17 16:56:06 validator policy unavailable: policy-file-mode-or-size
+2026/11/17 16:56:06 validator policy unavailable: policy-open
+--- PASS: TestAllowlistReloadAndFailClosed (0.07s)
+=== RUN   TestAlternateIngressRejected
+--- PASS: TestAlternateIngressRejected (0.07s)
+=== RUN   TestProtocolAndCredentialForwarding
+--- PASS: TestProtocolAndCredentialForwarding (0.07s)
+=== RUN   TestNestedDuplicateKeysCannotHideEscapedSecrets
+--- PASS: TestNestedDuplicateKeysCannotHideEscapedSecrets (0.07s)
+=== RUN   TestBoundedInputAndDisabledInlineAllow
+--- PASS: TestBoundedInputAndDisabledInlineAllow (0.07s)
+=== RUN   TestAttachmentsCannotBypassContentScan
+--- PASS: TestAttachmentsCannotBypassContentScan (0.07s)
+=== RUN   TestReadinessFailsClosedDuringPolicyReplacement
+--- PASS: TestReadinessFailsClosedDuringPolicyReplacement (0.07s)
+=== RUN   TestInlineAttachmentsCannotLoadUnscannedServerFiles
+--- PASS: TestInlineAttachmentsCannotLoadUnscannedServerFiles (0.07s)
+=== RUN   TestValidationTimingExcludesSlowUpstream
+--- PASS: TestValidationTimingExcludesSlowUpstream (0.30s)
+=== RUN   TestErrorCorrelatesStringIDsWithoutSecretReflection
+--- PASS: TestErrorCorrelatesStringIDsWithoutSecretReflection (0.07s)
+PASS
+ok  	neighbor-hub/validator	2.538s
