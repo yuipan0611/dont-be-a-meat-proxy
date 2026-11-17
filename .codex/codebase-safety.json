@@ -47,7 +47,8 @@
       "npm test --prefix bot",
       "npm test --prefix web",
       "python3 -m unittest ops.test.test_l09_llm_gateway -v",
-      "bash ops/test/l09-dry-run.sh"
+      "bash ops/test/l09-dry-run.sh",
+      "node --test ops/acceptance/test/*.test.mjs"
     ],
     "lint": [
       "git diff --check"
@@ -205,6 +206,10 @@
     {
       "fact": "L09 accepts the namespaced Groq model, copies only the provider key into the gateway, and rehearses with synthetic Groq credentials; the gateway tmpfs is one quoted mount preserving nosuid/noexec/size; fixtures do not prove model readiness.",
       "source": "ops/l09_launch.py; ops/test/test_l09_llm_gateway.py; ops/test/l09/setup.py; ops/test/l09/verify.py; deploy/memory/compose.yaml; ops/test/test_l09_compose.py"
+    },
+    {
+      "fact": "S1 acceptance tools require explicit --live for Docker/credential/MCP access; offline verify keeps missing evidence pending and TC-19 real GitHub positive pending.",
+      "source": "ops/acceptance/run.mjs; ops/acceptance/judge.mjs; ops/acceptance/README.md"
     }
   ]
 }
