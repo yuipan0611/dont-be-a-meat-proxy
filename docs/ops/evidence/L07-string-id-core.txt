@@ -1,0 +1,15 @@
+STEP build pinned Go / gitleaks v8.30.1 validator
+STEP enable validator; remove every mail-a host port
+PASS no mail-a host port; validator loopback-only / 192 MiB / GOMEMLIMIT 96 MiB / read-only / cap_drop ALL; office unchanged
+PASS raw MCP legal content + 20,000 emoji + envelope boundary saved and retrieved verbatim
+PASS 8 direct MCP rejections: long/plain+envelope, PAT, official Slack sample, inline allow, Unicode escape, reply, macro; delivery cursor unchanged
+PASS SQLite and archive contain no rejected sample
+PASS exact allowlist atomic reload/removal; invalid policy 503; alternate APIs 404; missing auth 401
+PASS legal raw MCP saved/read; 4 raw rejections; durable cursor unchanged; no secret echo
+STEP 30 paired maximum-length legal replays per path, same saved message / alternating order
+LATENCY {"mode":"same saved message / idempotent replay","code_points":20000,"utf8_bytes":80000,"first_write_validation_ms":6.714,"baseline":{"n":30,"p50_ms":3.756,"p95_ms":5.832,"max_ms":5.956},"validated":{"n":30,"p50_ms":10.193,"p95_ms":11.953,"max_ms":12.959},"paired_added":{"n":30,"p50_ms":6.415,"p95_ms":8.76,"max_ms":8.89},"validation":{"n":30,"p50_ms":5.592,"p95_ms":6.808,"max_ms":7.545}}
+PASS <100 ms measured added latency; validator logs contain no samples; office HTTP/content and Caddy process unchanged
+PASS HubClock primary tick through validator; office unchanged
+REGRESSIONS omitted by explicit L07_REGRESSION=0; only core acceptance requested
+PASS L-07 local-stack acceptance (Linux/amd64 Mail+validator on macOS ARM Docker; VPS/TLS remain operator checks)
+CLEANED neighbor-l07-1794905768696
