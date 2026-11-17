@@ -45,7 +45,8 @@
       "node --test ops/test/postgres.integration.test.mjs",
       "node --test ops/llm-gateway/test/*.test.mjs ops/bank-proxy/test/*.test.mjs ops/eval/test/*.test.mjs",
       "npm test --prefix bot",
-      "npm test --prefix web"
+      "npm test --prefix web",
+      "node --test ops/acceptance/test/*.test.mjs"
     ],
     "lint": [
       "git diff --check"
@@ -199,6 +200,10 @@
     {
       "fact": "UI v3 scans tracked production source in seven roots, preserves OAuth/fixed-group validation and function whitelist; tutorial steps are explicitly separate from live caller direction.",
       "source": "docs/11-architecture-atlas.md"
+    },
+    {
+      "fact": "S1 acceptance tools require explicit --live for Docker/credential/MCP access; offline verify keeps missing evidence pending and TC-19 real GitHub positive pending.",
+      "source": "ops/acceptance/run.mjs; ops/acceptance/judge.mjs; ops/acceptance/README.md"
     }
   ]
 }
