@@ -129,3 +129,28 @@ exit 0
 
 TokenApplier diagnostic (existing unit fixture; real process/apply logic, fake Caddy/probe):
 last-token failed-probe scenario: [(lateprobe, failed)] DB=revocation_pending token_still_in_Caddy_snippet=True reloads=1
+
+
+=== Follow-up R-04 TDD fix ===
+RED: four assertion failures: last-token cleanup, late timeout, compensation retry, preserved unconfirmed credential.
+RED: bot reply claimed unusable without a 401 confirmation; assertion failed.
+RED: probe connection exception escaped without persisting revocation_pending.
+$ python3 -m unittest discover -s ops/test -p test_token_applier*.py -v
+test_issue_then_revoke_round_trip_through_process (test_token_applier_pg.PsqlDbTests.test_issue_then_revoke_round_trip_through_process) ... ok
+test_reads_and_state_transitions_with_audit (test_token_applier_pg.PsqlDbTests.test_reads_and_state_transitions_with_audit) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 32.514s
+
+OK
+$ node --test bot/test/connect.test.mjs
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 276.825834
+Includes a real local Caddy listener/reload: late timeout token 200 -> background reconciliation -> 401; other active device remains 200.
+Existing validate-failure assertion updated intentionally: private compensation credential is retained until reload + 401, rather than deleted before proof.
