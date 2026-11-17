@@ -1,0 +1,66 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 746B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:22-alpine
+#2 DONE 10.3s
+
+#3 [ 1/13] FROM docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+#3 resolve docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a 0.0s done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 71.81kB 0.0s done
+#4 DONE 0.0s
+
+#5 [ 3/13] WORKDIR /app/web
+#5 CACHED
+
+#6 [ 2/13] RUN apk add --no-cache python3
+#6 CACHED
+
+#7 [ 4/13] COPY web/package.json web/package-lock.json ./
+#7 CACHED
+
+#8 [ 5/13] RUN npm ci --omit=dev --ignore-scripts
+#8 CACHED
+
+#9 [ 6/13] COPY web/ ./
+#9 DONE 0.0s
+
+#10 [ 7/13] COPY client/ /app/client/
+#10 DONE 0.0s
+
+#11 [ 8/13] COPY ops/ /app/ops/
+#11 DONE 0.0s
+
+#12 [ 9/13] COPY bot/ /app/bot/
+#12 DONE 0.0s
+
+#13 [10/13] COPY server/ /app/server/
+#13 DONE 0.0s
+
+#14 [11/13] COPY deploy/ /app/deploy/
+#14 DONE 0.0s
+
+#15 [12/13] COPY supabase/ /app/supabase/
+#15 DONE 0.0s
+
+#16 [13/13] RUN npm run build
+#16 0.211 
+#16 0.211 > build
+#16 0.211 > node scripts/build-architecture.mjs
+#16 0.211 
+#16 DONE 0.7s
+
+#17 exporting to image
+#17 exporting layers 0.1s done
+#17 exporting manifest sha256:57f3b6d4d7f4ebd03b1989232e5e77734f62b66117450dcf58f3f1289325f793 done
+#17 exporting config sha256:b4df3bcc7910d639e7d390b0eb3ba9838dba4a4bf12598e226a79e724647c31c done
+#17 exporting attestation manifest sha256:d1c5898d3aad0f0ef7c1280a4715797d0c7cd730ac824e136fa185676621ea3d done
+#17 exporting manifest list sha256:50c07f72b7d9cfa6b5b45acd3db8886d690d467782844fbbec79b57e17c176c4 done
+#17 naming to docker.io/library/hub-guide:atlas-v3 done
+#17 unpacking to docker.io/library/hub-guide:atlas-v3 0.1s done
+#17 DONE 0.2s
