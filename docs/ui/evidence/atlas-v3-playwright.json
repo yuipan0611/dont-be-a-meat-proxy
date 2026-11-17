@@ -1,0 +1,126 @@
+{
+  "viewports": [
+    "desktop",
+    "mobile"
+  ],
+  "layers": [
+    {
+      "device": "desktop",
+      "level": 0,
+      "w": 1600,
+      "sw": 1600,
+      "cards": 6,
+      "title": "系統全貌"
+    },
+    {
+      "device": "desktop",
+      "level": 1,
+      "w": 1600,
+      "sw": 1600,
+      "cards": 12,
+      "title": "VPS 服務"
+    },
+    {
+      "device": "desktop",
+      "level": 2,
+      "w": 1600,
+      "sw": 1600,
+      "cards": 6,
+      "title": "串接與協議"
+    },
+    {
+      "device": "desktop",
+      "level": 3,
+      "w": 1600,
+      "sw": 1600,
+      "cards": 2,
+      "title": "程式模組"
+    },
+    {
+      "device": "desktop",
+      "level": 4,
+      "w": 1600,
+      "sw": 1600,
+      "cards": 12,
+      "title": "函式與原始碼"
+    },
+    {
+      "device": "mobile",
+      "level": 0,
+      "w": 390,
+      "sw": 390,
+      "cards": 6,
+      "title": "系統全貌"
+    },
+    {
+      "device": "mobile",
+      "level": 1,
+      "w": 390,
+      "sw": 390,
+      "cards": 12,
+      "title": "VPS 服務"
+    },
+    {
+      "device": "mobile",
+      "level": 2,
+      "w": 390,
+      "sw": 390,
+      "cards": 6,
+      "title": "串接與協議"
+    },
+    {
+      "device": "mobile",
+      "level": 3,
+      "w": 390,
+      "sw": 390,
+      "cards": 2,
+      "title": "程式模組"
+    },
+    {
+      "device": "mobile",
+      "level": 4,
+      "w": 390,
+      "sw": 390,
+      "cards": 12,
+      "title": "函式與原始碼"
+    }
+  ],
+  "flows": [
+    "handoff",
+    "confirm",
+    "memory"
+  ],
+  "sources": [
+    {
+      "name": "sendItem",
+      "lines": 43
+    },
+    {
+      "name": "PsqlDb.export",
+      "lines": 3
+    },
+    {
+      "name": "validator.ServeHTTP",
+      "lines": 148
+    },
+    {
+      "name": "createPgStore",
+      "lines": 320
+    }
+  ],
+  "errors": [],
+  "sourceRevision": "bdd155f7e51b1c7a992229be604134c0f7751451",
+  "checks": [
+    "all five layers at desktop and mobile",
+    "no horizontal page overflow",
+    "three tutorial players start and pause",
+    "animated edge present while playing",
+    "reduced-motion suppresses animation",
+    "node double-click drilldown",
+    "clickable real-call connection inspector",
+    "JS/Python/Go source via protected API",
+    "function URL restore after reload",
+    "zoom and reset",
+    "zero browser page errors"
+  ]
+}
