@@ -140,3 +140,5 @@ H-01 實際驗收：未執行。PM 確認日期：待填。H-02 可開始：待 
 | Caddyfile | 備份到 `/var/lib/neighbor-hub/backups/`，office 原文保留，末尾加 `import /etc/caddy/hub.caddy`；`caddy validate` = 0 |
 | reload 後 | `office_before=200` → `office_after=200` ✅；`https://hub.nekonode.cloud/health/liveness` 無 token = **401**（公共 TLS 驗證通過）✅ |
 | bootstrap | BlueLake（mac）、RedStone（windows）、**HubClock canonical name = SandyThrush**；registration 存 VPS 私密目錄 |
+| TC-01（實機） | `PASS TC-01: 20 unauthorized requests returned 401 (9 paths GET, MCP POST)` ✅ |
+| 真 MCP＋TC-11（實機） | `PASS MCP initialize + send/read + durable cursor; TC-11 E-RCPT and unchanged delivery tail` ✅；TC-05 checkpoint message ID 1，sha256 `9b18b4dd…bf04d` |
