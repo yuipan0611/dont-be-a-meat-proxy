@@ -84,6 +84,7 @@ test('static export runs through the Hub CLI and bundles only allowed source',as
  const out=join(dir,'site');
  await main(null,['map',dir,'--out',out]);
  assert.match(await readFile(join(out,'index.html'),'utf8'),/\.\/app\.js/);
+ assert.equal(await readFile(join(out,'.nojekyll'),'utf8'),'');
  assert(!JSON.stringify(JSON.parse(await readFile(join(out,'map.json'),'utf8'))).includes('PRIVATE_MARKER'));
  assert.match(await readFile(join(out,'map.json'),'utf8'),/src\/main.js#start/);
 });

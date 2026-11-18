@@ -10,6 +10,7 @@ import {assets,csp} from '../src/assets.mjs';
 import {isInside,regularFile} from './map-files.mjs';
 
 const marker='.hub-map-output';
+const pagesMarker='.nojekyll';
 const siteFiles=new Map([
  ...[...assets].map(([path,[,type]])=>[path==='/'?'index.html':path.slice(1),type]),
  ['map.json','application/json; charset=utf-8'],
@@ -21,7 +22,7 @@ async function canReplace(path) {
  }catch(error){if(error.code==='ENOENT')return false;throw error;}
  const entries=await readdir(path);
  if(!entries.length)return true;
- const known=new Set([...siteFiles.keys(),marker]);
+ const known=new Set([...siteFiles.keys(),marker,pagesMarker]);
  for(const entry of await readdir(path,{withFileTypes:true,recursive:true})){
   const file=relative(path,join(entry.parentPath,entry.name)).split(sep).join('/');
   if(file==='fonts'&&entry.isDirectory())continue;
@@ -55,6 +56,7 @@ export async function exportSite(repository,out) {
   }
   await writeFile(join(site,'map.json'),JSON.stringify(map));
   await writeFile(join(site,marker),'hub-map v1\n');
+  await writeFile(join(site,pagesMarker),'');
   const exists=await canReplace(destination);
   if(exists)await rename(destination,previous);
   try{await rename(site,destination);}
