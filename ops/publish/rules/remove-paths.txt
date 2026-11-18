@@ -1,0 +1,12 @@
+# Regexes, matched from the start of each tracked path (P-8).
+(?:AGENTS\.md|CLAUDE\.md|\.codex/codebase-safety\.json)$
+(?:docs/(?:evidence|ops/evidence|ui/evidence|metrics)|spikes|\.local|deploy/private)/
+docs/ui/reference/(?:insforge|terax)-
+docs/(?:orca-initialization\.md|ops/(?:vps-inventory|H04-real-session)\.md|status/2026-11-17-overnight\.md)$
+docs/reviews/pre-launch-(?:mail-reproduce\.mjs|reproduce\.mjs|security-evidence\.txt)$
+docs/research/F-11b?-validation\.txt$
+docs/ui/tech-comparison\.(?:html|png)$
+docs/diagrams/(?!.*(?:^|/)src/)(?!src/).*\.json$
+(?i:.*\.(?:sqlite3?|db|token|key|secret)(?:-(?:wal|shm|journal))?)$
+# P-9 workflow and private reporting stay in the working repo.
+ops/publish/
