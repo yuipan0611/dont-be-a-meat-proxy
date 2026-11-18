@@ -1,0 +1,84 @@
+P-10 implementation tested at aa3b29c1510c7460fc2d0dc26dc740ce5cec8151
+
+TDD before implementation
+Three template scanner tests failed at the project-specific deploy/caddy/hub.caddy anchor; Hub CLI test failed with the old usage message.
+Group snapshot test failed because its refresh module did not yet exist.
+
+$ npm test --prefix web
+
+> test
+> node --test test/*.test.mjs
+
+✔ AST extracts exact nested function ranges; comments/strings do not create symbols (43.342958ms)
+✔ AST includes named arrows and methods with exact bodies and stable nested IDs (2.549834ms)
+✔ Go declaration scanner ignores fake functions and braces in strings and comments (0.970916ms)
+✔ deployment scanner retains Compose overlay evidence without merging or expanding secrets (0.749375ms)
+✔ SQL scanner records table columns, human comments and source locations (0.99725ms)
+✔ whole-repository snapshot has valid source ranges and no dangling architecture references (915.274041ms)
+✔ Mail integration uses only non-consuming topics; cache and failure preserve source age (201.347416ms)
+✔ GitHub snapshot is bound to its configured group and token stays at the API origin (132.331375ms)
+✔ every function has a navigable source child; ancestry crosses service and module (1.448542ms)
+✔ search reaches collapsed modules and functions without duplicate source results (0.176083ms)
+✔ card destinations are canonical and broken source references fail (0.207042ms)
+✔ anonymous shell is public, data is private, invalid OAuth state rejected (65.534334ms)
+✔ OAuth state single use, member rechecked, no group override (19.244042ms)
+✔ session expiry and same-origin logout (17.560167ms)
+✔ only safe fixed assets; data responses deny framing/cache (15.599042ms)
+✔ legacy, malformed and malicious metadata are handled without fabricating verification (2.280667ms)
+✔ metadata validation rejects invalid stage, traversal, secrets handled by normal item validation (0.502959ms)
+✔ source API requires membership and whitelist, map excludes code (18.281583ms)
+✔ group move revokes the original map and group sites keep separate source whitelists (14.36975ms)
+✔ unannotated project discovers Next, Python, Go, Java and unknown files (209.655541ms)
+✔ YAML customizes copy and flows with deny rules always in force (42.801417ms)
+✔ unknown language stays browsable and malformed supported files retain file metadata (12.72575ms)
+已輸出 fixture · 1 個模組 · <TEMP_OUTPUT>
+✔ static export runs through the Hub CLI and bundles only allowed source (135.405667ms)
+✔ inventory remains usable when a large project reaches its file ceiling (261.904417ms)
+✔ relative file and directory dependency evidence is retained across Go and Java (33.5295ms)
+✔ optional work metadata survives actual wire envelope, legacy shape unchanged (140.426209ms)
+✔ work metadata cannot bypass normal secret checks (0.625459ms)
+ℹ tests 27
+ℹ suites 0
+ℹ pass 27
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1292.510375
+
+$ node --test client/test/*.test.mjs
+ℹ tests 122
+ℹ suites 0
+ℹ pass 109
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 13
+ℹ todo 0
+ℹ duration_ms 2457.473208
+The 13 skips require an installed mcp-agent-mail binary (MAIL_BIN).
+
+$ python3 -m unittest discover -s ops/release/test -p "*_test.py"
+..Valid configuration
+.
+----------------------------------------------------------------------
+Ran 3 tests in 6.883s
+
+OK
+
+P-7 release launcher smoke (macOS, isolated state)
+Official tar.gz contained the verified map-runtime.json bundle.
+Installed launcher exported NextGram (13 modules); map.json contained symbols, board.js and .nojekyll existed.
+
+Real public GitHub group import
+{
+  "groupId": "group-example",
+  "repo": "golang/example",
+  "revision": "7f05d217867b2af52b0a28c6d1c91df97e1b5b39",
+  "modules": 71
+}
+
+Docker image build and offline in-container smoke
+{"flows":3,"services":13,"symbols":876,"revision":"aa3b29c1510c7460fc2d0dc26dc740ce5cec8151","bundle":true}
+
+Docker Compose config (synthetic group, no running services)
+{"group":"group-example","mailProject":"/data/projects/group-example","readOnly":true,"loopback":true}
