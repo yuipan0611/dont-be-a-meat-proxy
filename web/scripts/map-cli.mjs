@@ -8,6 +8,7 @@ import {scanArchitecture} from './scan-architecture.mjs';
 import {buildUI} from './build-ui.mjs';
 import {assets,csp} from '../src/assets.mjs';
 import {isInside,regularFile} from './map-files.mjs';
+import {initMap} from './map-init.mjs';
 
 const marker='.hub-map-output';
 const pagesMarker='.nojekyll';
@@ -32,14 +33,20 @@ async function canReplace(path) {
  return true;
 }
 
-export async function exportSite(repository,out) {
+async function mapPaths(repository,out) {
  const root=await realpath(resolve(repository)),target=resolve(out);
  if(isInside(target,root))throw Error('輸出路徑必須位於專案子目錄或專案外');
  await mkdir(dirname(target),{recursive:true});
  const parent=await realpath(dirname(target)),destination=join(parent,basename(target));
  if(isInside(destination,root))throw Error('輸出路徑必須位於專案子目錄或專案外');
+ return {root,destination};
+}
+
+export async function exportSite(repository,out,{notesFile}={}) {
+ const {root,destination}=await mapPaths(repository,out);
+ const parent=dirname(destination);
  const skip=isInside(root,destination)?[relative(root,destination).split(sep).join('/')]:[];
- const map=await scanArchitecture(root,{skip});
+ const map=await scanArchitecture(root,{skip,notesFile});
  const work=await mkdtemp(join(parent,'.hub-map-'));
  const site=join(work,'site'),previous=join(work,'previous'),ui=join(work,'ui');
  try{
@@ -94,16 +101,27 @@ export async function serveSite(directory) {
  return server;
 }
 
-export async function runMap(args) {
- const {values,positionals}=parseArgs({args,allowPositionals:true,options:{out:{type:'string'},serve:{type:'boolean'},help:{type:'boolean',short:'h'}}});
- const usage='Usage: hub map <repo-path> [--out dir] [--serve]';
- if(values.help){console.log(usage);return;}
- if(positionals.length!==1)throw Error(usage);
- const {destination,map}=await exportSite(positionals[0],values.out??'hub-map-site');
- console.log(`已輸出 ${map.project} · ${map.atlas.modules.length} 個模組 · ${destination}`);
- if(values.serve){
+export const mapUsage='Usage: hub map <repo-path> [--out dir] [--serve]\n       hub map init <repo-path> [--out dir] [--yes | --offline]';
+export async function runMap(args,{hub,log=console.log,confirm}={}) {
+ const init=args[0]==='init';
+ const {values,positionals}=parseArgs({args:init?args.slice(1):args,allowPositionals:true,options:{
+  out:{type:'string'},serve:{type:'boolean'},help:{type:'boolean',short:'h'},
+  ...(init?{yes:{type:'boolean'},offline:{type:'boolean'}}:{}),
+ }});
+ if(values.help){log(mapUsage);return;}
+ if(positionals.length!==1)throw Error(mapUsage);
+ const repository=positionals[0],out=resolve(values.out??'hub-map-site');
+ let notesFile;
+ if(init){
+  const {root,destination}=await mapPaths(repository,out);
+  await canReplace(destination);
+  notesFile=await initMap(root,{output:destination,offline:values.offline,yes:values.yes,hub,log,confirm});
+ }
+ const {destination,map}=await exportSite(repository,out,{notesFile});
+ log(`已輸出 ${map.project} · ${map.atlas.modules.length} 個模組 · ${destination}`);
+ if(init||values.serve){
   const server=await serveSite(destination);
-  console.log(`http://127.0.0.1:${server.address().port}/`);
+  log(`http://127.0.0.1:${server.address().port}/`);
   return server;
  }
 }

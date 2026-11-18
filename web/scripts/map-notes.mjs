@@ -1,7 +1,6 @@
 import {parse} from 'yaml';
 import {readSource,regularFile,validPath,pathWithin,repoSlug} from './map-files.mjs';
 
-const mapName='hub-map.yaml';
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const string=value=>typeof value==='string'&&value.trim()!==''&&value.length<=2000;
 const id=value=>typeof value==='string'&&/^[\p{L}\p{N}_][\p{L}\p{N}_.-]{0,100}$/u.test(value);
@@ -12,10 +11,14 @@ const noteFields=['name','title','description','why','input','output','errors','
 const pick=(object,keys)=>Object.fromEntries(keys.filter(key=>string(object?.[key])).map(key=>[key,object[key]]));
 const invalid=key=>{throw Error(`hub-map.yaml 的 ${key} 格式無效`);};
 
-export async function readMapNotes(root) {
+export async function readMapNotes(root, mapName = 'hub-map.yaml') {
  if(!await regularFile(root,mapName))return {};
  const text=await readSource(root,mapName);
  if(text===null)throw Error('hub-map.yaml 超過大小限制，或含有禁止讀取的內容');
+ return parseMapNotes(text);
+}
+
+export function parseMapNotes(text) {
  let notes;
  try{notes=parse(text,{maxAliasCount:0,strict:true,uniqueKeys:true});}
  catch{throw Error('hub-map.yaml 無法解析，請檢查縮排和重複的鍵');}
@@ -76,9 +79,11 @@ function displayBoard(raw,known,paths) {
 }
 
 export function applyMapNotes({notes,modules,symbols,texts,connections,entrypoints,warnings}) {
- const evidence=(path,anchor)=>{
+ const evidence=(path,anchor,line)=>{
   if(!validPath(path)||!texts.has(path))return null;
-  const text=texts.get(path),offset=typeof anchor==='string'?text.indexOf(anchor):0;
+  const text=texts.get(path);
+  if(anchor===undefined&&Number.isInteger(line)&&line>=1&&line<=text.split('\n').length)return {path,line};
+  const offset=typeof anchor==='string'?text.indexOf(anchor):0;
   if(offset<0){warnings.push(`註記來源位置已變動：${path}`);return null;}
   return {path,line:text.slice(0,offset).split('\n').length};
  };
@@ -120,11 +125,12 @@ export function applyMapNotes({notes,modules,symbols,texts,connections,entrypoin
  const annotated=[];
  for(const note of notes.connections??[]){
   if(!record(note)||!known.has(note.from)||!known.has(note.to)||!string(note.label)||!string(note.protocol))continue;
-  const anchor=evidence(note.path,note.anchor);
+  const anchor=evidence(note.path,note.anchor,note.line);
   if(anchor)annotated.push({id:`curated-${annotated.length}`,from:note.from,to:note.to,label:note.label,protocol:note.protocol,...pick(note,noteFields),sources:[anchor]});
  }
- const pairs=new Set(annotated.map(e=>JSON.stringify([e.from,e.to])));
- const merged=[...annotated,...connections.filter(e=>!pairs.has(JSON.stringify([e.from,e.to])))];
+ const key=e=>JSON.stringify([e.from,e.to]);
+ const pairs=new Set(annotated.map(key));
+ const merged=[...annotated,...connections.filter(e=>!pairs.has(key(e)))];
  for(const note of notes.entrypoints??[]){
   if(!record(note)||!known.has(note.serviceId)||!string(note.route))continue;
   const anchor=evidence(note.path,note.anchor);

@@ -13,7 +13,7 @@ export function validPath(path) {
 export function blockedPath(path,hide=[]) {
  if(!validPath(path)||path.split('/').length>limits.depth||hide.some(prefix=>pathWithin(path,prefix)))return true;
  const parts=path.toLowerCase().split('/'),name=parts.at(-1);
- return parts.some(part=>excluded.has(part)||part.startsWith('.env'))||
+ return parts.some(part=>excluded.has(part)||part.startsWith('.env')||part.startsWith('.hub-map-'))||
   /^(?:env|(?:.*[._-])?(?:secrets?|credentials?|passwords?|tokens?|service[-_]account|private[-_]key)(?:[._-](?:local|dev|prod|development|production|staging))?)(?:\.[^.]+)?$/.test(name)||
   /^(?:id_(?:rsa|ed25519|ecdsa|dsa)(?:\.|$)|\.npmrc$|\.pypirc$|\.netrc$|\.git-credentials$)/.test(name)||
   /\.(?:key|pem|p12|pfx|jks|keystore|token|password|kdbx|tfstate)$/.test(name);
@@ -37,6 +37,15 @@ export async function regularFile(root,path) {
 
 export async function readSource(root,path,max=limits.fileBytes) {
  if(blockedPath(path))return null;
+ const bytes=await readBoundedFile(root,path,max);
+ if(!bytes)return null;
+ try{
+  const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes);
+  return safeSourceText(text)?text:null;
+ }catch(error){if(error.code==='ERR_ENCODING_INVALID_ENCODED_DATA')return null;throw error;}
+}
+
+async function readBoundedFile(root,path,max) {
  const file=await regularFile(root,path);
  if(!file||file.info.size>max||file.info.nlink>1)return null;
  let handle;
@@ -47,12 +56,30 @@ export async function readSource(root,path,max=limits.fileBytes) {
   const bytes=Buffer.alloc(Math.min(info.size+1,max+1));
   const {bytesRead}=await handle.read(bytes,0,bytes.length,0);
   if(bytesRead!==info.size)return null;
-  const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(bytes.subarray(0,bytesRead));
-  return safeSourceText(text)?text:null;
+  return bytes.subarray(0,bytesRead);
  } catch(error) {
-  if(['ENOENT','ENOTDIR','EACCES','ELOOP','ERR_ENCODING_INVALID_ENCODED_DATA'].includes(error.code))return null;
+  if(['ENOENT','ENOTDIR','EACCES','ELOOP'].includes(error.code))return null;
   throw error;
  } finally {await handle?.close();}
+}
+
+// Only decode the bytes before '=' on assignment lines. Discard values, including malformed ones.
+export async function exampleEnvKeys(root) {
+ const bytes=await readBoundedFile(root,'.env.example',limits.fileBytes);
+ if(!bytes)return [];
+ const keys=new Set();
+ for(let start=0;start<bytes.length;){
+  const newline=bytes.indexOf(10,start);
+  const end=newline<0?bytes.length:newline;
+  const prefix=bytes.subarray(start,Math.min(start+160,end));
+  const equal=prefix.indexOf(61);
+  if(equal>=0){
+   const key=/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*$/.exec(prefix.subarray(0,equal).toString('latin1'))?.[1];
+   if(key)keys.add(key);
+  }
+  start=end+1;
+ }
+ return [...keys];
 }
 
 export function repoSlug(value) {

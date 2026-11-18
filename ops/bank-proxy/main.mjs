@@ -12,6 +12,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createBankProxy } from './bank-proxy.mjs';
 import { createPgRegistry } from './registry-pg.mjs';
+import { createMapDraftGateway } from './map-draft.mjs';
 
 const env = process.env;
 const SECRETS = env.SECRETS_DIR ?? '/run/secrets';
@@ -34,7 +35,11 @@ if (mode !== 'serve') {
 const groupId = env.HUB_GROUP_ID;
 if (!/^[a-z][a-z0-9-]{1,62}$/.test(groupId ?? '')) throw new Error('HUB_GROUP_ID required');
 const registry = createPgRegistry({ groupId, host: env.HUB_DB_HOST ?? 'db', password: secret('hub_app_password') });
+const mapDraft = env.HUB_MAP_DRAFT_GATEWAY_URL ? createMapDraftGateway({
+  url: env.HUB_MAP_DRAFT_GATEWAY_URL, key: secret('map_draft_key'), model: env.HUB_LLM_MODEL,
+}) : undefined;
 const proxy = createBankProxy({
+  mapDraft,
   groupId, registry, upstreamUrl: env.HINDSIGHT_URL ?? 'http://hindsight:8888', upstreamKey: secret('hindsight_api_key'), log,
 });
 
