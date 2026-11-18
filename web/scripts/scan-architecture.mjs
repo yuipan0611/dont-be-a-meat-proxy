@@ -23,6 +23,7 @@ export function extractJavaScript(text,path,{extended=false}={}){
   let name=null;
   if(node.type==='FunctionDeclaration')name=node.id?.name??(parent?.type==='ExportDefaultDeclaration'?posix.basename(path,extension):null);
   if(['FunctionExpression','ArrowFunctionExpression'].includes(node.type)){
+   if(parent?.type==='ExportDefaultDeclaration')name=node.id?.name??posix.basename(path,extension);
    if(parent?.type==='VariableDeclarator')name=parent.id?.type==='Identifier'?parent.id.name:null;
    if(['Property','MethodDefinition','PropertyDefinition'].includes(parent?.type)&&!parent.computed)name=parent.key?.name??parent.key?.value;
    if(parent?.type==='AssignmentExpression'&&parent.left.type==='Identifier')name=parent.left.name;

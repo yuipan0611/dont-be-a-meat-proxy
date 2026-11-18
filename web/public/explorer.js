@@ -101,6 +101,7 @@ export function createExplorer({map,api,onItem,onClear=()=>{}}){
     bounds=presentation.bounds??[];
    }else{
     const ids=p.children.filter(id=>['service','services'].includes(pages.get(id).kind));
+    if(!servicePage)ids.sort((a,b)=>Number(pages.get(a).serviceId==='root')-Number(pages.get(b).serviceId==='root'));
     nodes=positions(ids.map(id=>pageCard(id,{id:pages.get(id).serviceId??id})),3,90);
     const visible=new Set(nodes.map(n=>n.id));
     edges=atlas.connections.filter(e=>visible.has(e.from)&&visible.has(e.to));

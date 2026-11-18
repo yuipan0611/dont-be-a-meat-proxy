@@ -3,7 +3,7 @@ export function createPageIndex(map) {
  const board=map.board??{},servicePage=board.servicePage,flows=map.flows??[];
  const pages=new Map();
  const add=p=>{if(pages.has(p.id))throw Error(`duplicate architecture page: ${p.id}`);pages.set(p.id,{...p,children:[]});};
- add({id:'home',name:board.name??'專案總覽',kind:'overview',parent:null,level:0,description:map.description});
+ add({id:'home',name:board.name??map.project??'專案總覽',kind:'overview',parent:null,level:0,description:map.description});
  if(servicePage)add({id:servicePage.id,name:servicePage.name,kind:'services',parent:'home',level:1,description:servicePage.description});
  for(const s of map.atlas.services){
   const parent=servicePage&&!servicePage.direct.includes(s.id)?servicePage.id:'home';

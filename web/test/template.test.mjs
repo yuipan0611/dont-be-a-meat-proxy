@@ -36,6 +36,7 @@ test('unannotated project discovers Next, Python, Go, Java and unknown files',as
  assert(map.atlas.connections.some(c=>c.from!==c.to));
  assert(map.atlas.modules.some(m=>m.path==='data/info.custom'&&!m.sourceId));
  const pages=createPageIndex(map);
+ assert.equal(pages.get('home').name,'Classroom app');
  assert(pages.has('code:app/page.tsx#Page'));
  assert(pages.has('module:data/info.custom'));
  assert(map.flows.some(f=>f.steps.length>1));
