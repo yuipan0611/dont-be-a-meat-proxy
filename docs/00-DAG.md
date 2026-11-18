@@ -160,3 +160,6 @@ flowchart TD
 | P-1 上線前閘門：全測試＋Go 重跑＋L-09 對 Groq 再演練 | task_8e9290f4b916 | ctx_7e3e6472f5f2 | codex（worktree codex-P1） | 11-18 | 🔄 97db946：全套 0 fail（Go 13/13 Docker）、L09 STEP1～7 exit 0；Postgres integration 2/8 紅燈 → P-1b ctx_dffa468ff70f ✅ 3435c72：根因為舊測試（ledger=6、regex 漏 T10、fixture 清理），合計 475/0、skip 0；九份 migration 的 L09 STEP1～7 exit 0；併入 master |
 | P-2 TC-16～21 VPS 驗收腳本＋checklist | task_5b8ca4925149 | ctx_db24673ade26 | codex（worktree codex-P2） | 11-18 | ✅ 56dbcd6 併入 master（c9c4c87）：ops/acceptance/ tc-14、16～21 腳本＋7 份 checklist（🟡 標 YUI 步驟）；PM 重跑 acceptance＋bot 65 0 fail；delivery-S1 改 Groq |
 | P-3 上線前安全審查（交叉審查） | task_8b78cf1f2dc3 | ctx_36ce5a24b592 → P-3b ctx_637608917064 | codex（worktree codex-P3） | 11-18 | ✅ 10 項發現，5 項阻擋全數本地修復（91b6959、1afbba2、68d901e、R-04 f105c33、R-05 7396bb6）；併入 master 704aa1f（safety config 兩邊保留）；PM 重跑 bot 72、client＋gateway＋acceptance 161 pass/13 skip、Python ops OK 0 fail。部署需先套第 9 份 migration＋bot canonical sender 私有副本（見 L09 runbook） |
+| P-4 正式機 MemoryBridge 未收件（/status 無交接） | task_42c1294f099f | ctx_a0534d5450b4 | codex（worktree codex-P1） | 11-18 | 🔄 查根因中（#89 已保存但 bridge cursor=0） |
+| P-5 上線後修 R-06～R-10 | task_8dd6fbfef145 | ctx_1933f8805812 | codex（worktree codex-P5） | 11-19 | 🔄 派工中 |
+| P-6 Windows 更新包＋onboarding 上線版 | task_50617645acc5 | ctx_3e70948daaf2 | codex（worktree codex-P6） | 11-19 | 🔄 派工中 |
