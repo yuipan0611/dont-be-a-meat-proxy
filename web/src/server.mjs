@@ -1,10 +1,14 @@
+import { validGroup } from './group-map.mjs';
+import { assets,csp } from './assets.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { randomBytes, createHash } from 'node:crypto';
 const hash = s => createHash('sha256').update(s).digest('hex');
 const random = () => randomBytes(32).toString('base64url');
-const assets = { '/': ['index.html','text/html; charset=utf-8'], '/explorer.js': ['explorer.js','text/javascript; charset=utf-8'], '/app.js': ['app.js','text/javascript; charset=utf-8'], '/style.css': ['style.css','text/css; charset=utf-8'], '/tech.css': ['tech.css','text/css; charset=utf-8'], '/fonts/inter-latin.woff2': ['fonts/inter-latin.woff2','font/woff2'], '/fonts/geist-mono-latin.woff2': ['fonts/geist-mono-latin.woff2','font/woff2'], '/font-licenses.txt': ['fonts/LICENSES.txt','text/plain; charset=utf-8'], '/pages.js': ['pages.js','text/javascript; charset=utf-8'], '/board.js': ['../.generated/ui/board.js','text/javascript; charset=utf-8'], '/board.css': ['../.generated/ui/board.css','text/css; charset=utf-8'], '/board-licenses.txt': ['../.generated/ui/THIRD_PARTY_LICENSES.txt','text/plain; charset=utf-8'] };
-export function createApp({ data, map, origin, clientId, clientSecret, fetchImpl = fetch, demo = false, now = () => Date.now() }) {
+export function createApp({ data, map, groupId, origin, clientId, clientSecret, fetchImpl = fetch, demo = false, now = () => Date.now() }) {
+  if(!validGroup(groupId))throw Error('invalid bound group');
+  const metadata=entries=>Object.fromEntries(Object.entries(entries??{}).map(([id,{code,...meta}])=>[id,meta]));
+  const publicMap={...map,symbols:metadata(map.symbols),sources:metadata(map.sources)};
   const sessions = new Map(), flows = new Map();
   const cookies = req => Object.fromEntries((req.headers.cookie ?? '').split(';').map(s => s.trim().split('=')));
   const cookie = (name, value, age) => `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${demo ? '' : '; Secure'}`;
@@ -16,7 +20,7 @@ export function createApp({ data, map, origin, clientId, clientSecret, fetchImpl
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    res.setHeader('Content-Security-Policy', csp);
     clean();
     try {
       const u = new URL(req.url, origin), c = cookies(req);
@@ -48,26 +52,26 @@ export function createApp({ data, map, origin, clientId, clientSecret, fetchImpl
         const userRes=await fetchImpl('https://discord.com/api/v10/users/@me',{headers:{Authorization:`Bearer ${token.access_token}`},signal:AbortSignal.timeout(8000)});
         if (!userRes.ok) return send(res,502,{error:'Discord 身分無法確認'});
         const user=await userRes.json(), member=await data.member(user.id);
-        if (!member) return send(res,403,{error:'你還不是此專案的有效成員，請聯絡專案負責人'});
+        if (!member || member.group_id!==groupId) return send(res,403,{error:'你還不是此專案的有效成員，請聯絡專案負責人'});
         if (sessions.size >= 500) return send(res,429,{error:'請稍後再試'});
-        const sid=random(); sessions.set(hash(sid),{discordId:user.id,expires:now()+4*3600_000});
+        const sid=random(); sessions.set(hash(sid),{discordId:user.id,groupId:member.group_id,expires:now()+4*3600_000});
         return redirect(res,'/',[cookie('hub_session',sid,4*3600),cookie('hub_oauth','',0)]);
       }
       if (u.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
-      if (assets[u.pathname]) {
-        const [file,type]=assets[u.pathname];
+      if (assets.has(u.pathname)) {
+        const [file,type,built]=assets.get(u.pathname);
         res.setHeader('Content-Type',type);
-        return res.end(await readFile(new URL(`../public/${file}`,import.meta.url)));
+        return res.end(await readFile(new URL(`../${built?'.generated/ui':'public'}/${file}`,import.meta.url)));
       }
       if (u.pathname.startsWith('/api/')) {
         const s=sessions.get(hash(c.hub_session ?? ''));
-        const member=demo ? {display_name:'示範使用者',group_id:'group-a'} : s && await data.member(s.discordId);
-        if (!member) return send(res,401,{error:'請先登入；若資格已撤銷請聯絡負責人'});
+        const member=demo ? {display_name:'示範使用者',group_id:groupId} : s && await data.member(s.discordId);
+        if (!member || member.group_id!==groupId || (!demo && member.group_id!==s.groupId)) return send(res,401,{error:'請先登入；若資格已撤銷請聯絡負責人'});
         if (u.pathname === '/api/me') return send(res,200,{name:member.display_name,demo});
-        if (u.pathname === '/api/architecture') return send(res,200,{...map,symbols:Object.fromEntries(Object.entries(map.symbols??{}).map(([id,{code,...meta}])=>[id,meta]))});
+        if (u.pathname === '/api/architecture') return send(res,200,publicMap);
         const codeMatch=u.pathname.match(/^\/api\/code\/(.+)$/);
         if(codeMatch){let id;try{id=decodeURIComponent(codeMatch[1]);}catch{return send(res,400,{error:'無效的函式識別'});}
-          const code=Object.hasOwn(map.symbols??{},id)?map.symbols[id]:null;return send(res,code?200:404,code?{...code,snapshot:map.codeSnapshot}:{error:'函式不在本組快照白名單中'});}
+          const code=Object.hasOwn(map.symbols??{},id)?map.symbols[id]:Object.hasOwn(map.sources??{},id)?map.sources[id]:null;return send(res,code?200:404,code?{...code,snapshot:map.codeSnapshot}:{error:'函式不在本組快照白名單中'});}
         const snapshot=await data.snapshot(member.group_id);
         if (u.pathname === '/api/overview') return send(res,200,snapshot);
         const match=u.pathname.match(/^\/api\/items\/(\d+)$/);

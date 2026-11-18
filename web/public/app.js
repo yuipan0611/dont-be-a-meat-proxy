@@ -1,13 +1,14 @@
-import {createExplorer} from '/explorer.js';
+import {createExplorer} from './explorer.js';
 const $=s=>document.querySelector(s);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
+const standalone=$('meta[name=hub-map-mode]').content==='static';
 const stages={in_progress:'正在處理',blocked:'遇到阻塞',handoff:'已交接',completed:'AI 回報完成',unreported:'尚未標註工作階段'};
 let explorer,map,snapshot,selectedItem=null,busy=false;
 const time=s=>s?new Date(s).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',hour12:false}):'尚無成功紀錄';
 function empty(text){return node('p',text,'empty');}
 function button(text,fn,cls='secondary'){const b=node('button',text,cls);b.addEventListener('click',fn);return b;}
 function link(url,label){const a=node('a',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;}
-function pathLink(p){const a=link(`https://github.com/${map.repo}/${p.endsWith('/')?'tree':'blob'}/${encodeURIComponent(map.ref??'master')}/${p.split('/').map(encodeURIComponent).join('/')}`,p);a.className='path';return a;}
+function pathLink(p){if(!map.repo)return node('span',p,'path');const a=link(`https://github.com/${map.repo}/${p.endsWith('/')?'tree':'blob'}/${encodeURIComponent(map.ref??'master')}/${p.split('/').map(encodeURIComponent).join('/')}`,p);a.className='path';return a;}
 async function api(path){const r=await fetch(path);if(r.status===401){explorer?.destroy();$('#workspace').hidden=true;$('#login').hidden=false;throw new Error('請重新登入');}if(!r.ok)throw new Error('目前無法讀取資料，請稍後重試。');return r.json();}
 function showTab(name){for(const id of ['overview','architecture','activity'])$('#'+id).hidden=id!==name;document.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
 function itemCard(i){const b=button('',()=>selectItem(i),'card'+(selectedItem?.id===i.id?' selected':''));b.dataset.itemId=i.id;b.append(node('span',stages[i.stage],`tag ${i.stage}`),node('h3',i.subject),node('p',i.summary),node('div',`${i.author} · ${time(i.createdAt)} · Mail #${i.id}`,'meta'));b.append(node('div',i.components.length?i.components.map(id=>map.nodes.find(n=>n.id===id)?.name??id).join(' / '):'尚未標註影響範圍','meta'));return b;}
@@ -17,4 +18,36 @@ function renderActivity(){const list=$('#activity-list'),detail=$('#item-detail'
 async function refresh(){if(busy)return;busy=true;$('#refresh').disabled=true;try{snapshot=await api('/api/overview');if(selectedItem)selectedItem=snapshot.items.find(i=>i.id===selectedItem.id)??selectedItem;$('#status').replaceChildren();for(const[source,s]of Object.entries(snapshot.sources))if(!s.ok)$('#status').append(node('p',`${s.message}；最後成功：${time(s.updatedAt)}。目前保留先前資料。`,'error'));$('#updated').textContent=`工作資料取得：${time(snapshot.fetchedAt)}（台北時間）`;renderOverview();renderActivity();explorer.update(snapshot,selectedItem);}catch(e){$('#status').replaceChildren(node('p',e.message,'error'));}finally{busy=false;$('#refresh').disabled=false;}}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>showTab(b.dataset.tab)));$('#filter').addEventListener('change',renderActivity);$('#refresh').addEventListener('click',refresh);
 if(new URLSearchParams(location.search).get('login')==='cancelled')$('#login').append(node('p','你已取消登入，準備好後可以再試一次。','notice'));
-try{const me=await api('/api/me');map=await api('/api/architecture');explorer=createExplorer({map,api,onItem:selectItem,onClear:()=>{selectedItem=null;}});showTab('architecture');$('#login').hidden=true;$('#workspace').hidden=false;$('#demo').hidden=!me.demo;$('#project-name').textContent='看見每一塊，理解怎麼合作。';$('#project-description').textContent=map.description;$('#account').append(node('span',me.name));if(!me.demo)$('#account').append(button('登出',async()=>{await fetch('/auth/logout',{method:'POST'});location.reload();}));await refresh();setInterval(()=>{if(!document.hidden&&!document.activeElement?.closest('.card,.workbench'))refresh();},30000);}catch(e){if($('#login').hidden){$('#fatal').hidden=false;$('#fatal').textContent=e.message;}}
+try{
+ const me=standalone?null:await api('/api/me');
+ map=standalone?await api('./map.json'):await api('/api/architecture');
+ const sourceApi=standalone?async path=>{
+  const id=decodeURIComponent(path.slice('/api/code/'.length));
+  const source=Object.hasOwn(map.symbols,id)?map.symbols[id]:Object.hasOwn(map.sources??{},id)?map.sources[id]:null;
+  if(!source)throw Error('找不到原始碼');
+  return source;
+ }:api;
+ explorer=createExplorer({map,api:sourceApi,onItem:selectItem,onClear:()=>{selectedItem=null;}});
+ showTab('architecture');
+ $('#login').hidden=true;
+ $('#workspace').hidden=false;
+ $('#project-name').textContent=map.heading??map.project;
+ $('#project-description').textContent=map.description;
+ document.title=`${map.project} · 架構白板`;
+ if(standalone){
+  $('.main-tabs').hidden=true;
+  $('#refresh').hidden=true;
+  $('#work-sources').hidden=true;
+ }else{
+  $('#demo').hidden=!me.demo;
+  $('#account').append(node('span',me.name));
+  if(!me.demo)$('#account').append(button('登出',async()=>{await fetch('/auth/logout',{method:'POST'});location.reload();}));
+  await refresh();
+  setInterval(()=>{if(!document.hidden&&!document.activeElement?.closest('.card,.workbench'))refresh();},30000);
+ }
+}catch(error){
+ if(error.message!=='請重新登入'){
+  $('#fatal').hidden=false;
+  $('#fatal').textContent=error.message;
+ }
+}

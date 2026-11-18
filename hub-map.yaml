@@ -1,0 +1,1026 @@
+# 選填。服務導覽、教學流程和來源標註由架構掃描器讀取。
+version: 1
+hostGroup: group-a
+project: don't be a meat proxy
+description: 讓不同電腦上的 AI 交換訊息、留下交接，讓你知道工作接下來怎麼走。
+repo: yuipan0611/dont-be-a-meat-proxy
+reviewedRevision: 5bcb3ce (架構草稿；部署狀態須由操作者核對)
+ref: master
+heading: 看見每一塊，理解怎麼合作。
+roots:
+  - client
+  - ops
+  - server
+  - bot
+  - web
+  - deploy
+  - supabase
+hide: []
+sourceOnly: true
+services:
+  client:
+    name: Mac／Windows 工作站
+    description: 把 AI 工作的交接存進 Hub，再把別人的交接帶回目前工作。
+    why: 讓換電腦、換 session 後仍能接著工作。
+    input: 開工、寄件、確認與離線待送項目
+    output: Mail 保存回執、本機收件與上下文
+    errors: 斷線會保留 outbox；保存結果未知時不能宣稱成功。
+    path: client/hub-hook.mjs
+    anchor: modeSend
+    icon: computer
+  gateway:
+    name: Caddy HTTPS 入口
+    description: 像大樓門口，先檢查裝置通行證，再把請求送往正確服務。
+    why: 對外提供 TLS，避免把內部服務直接公開。
+    input: HTTPS／裝置 Bearer token
+    output: 轉送到 validator、記憶代理或網頁
+    errors: 未授權回 401；後端失聯時請求失敗。
+    path: ops/hub_ops.py
+    anchor: def render(
+    icon: lock
+  validator:
+    name: 訊息檢查站
+    description: 檢查誰在寄信、寄給誰，以及內容有沒有疑似秘密。
+    why: 在真正保存前擋住錯組別與不合法訊息。
+    input: MCP JSON-RPC 與裝置身分
+    output: 符合規則的請求，或拒絕原因
+    errors: 規則無法讀取時拒絕；不把未驗證內容交給 Mail。
+    path: server/validator/validator.go
+    anchor: func (v *validator) ServeHTTP
+    icon: lock
+  mail:
+    name: Agent Mail 信箱
+    description: 保存交接原文，讓別台電腦可以依游標收取。
+    why: 原文是協作的可追溯紀錄。
+    input: send_message／fetch_inbox_events／resources/read
+    output: message_id、事件與訊息原文
+    errors: Mail 不可用就無法確認保存；收件端保留原游標。
+    path: deploy/compose.yaml
+    anchor: "mail-a:"
+    icon: message
+  clock:
+    name: HubClock 確認計時器
+    description: 讀取提問與動作確認，追蹤期限並寄回結果。
+    why: 避免未回答、過期或 session 結束的確認被執行。
+    input: Mail 控制事件與目前時間
+    output: approved／rejected／expired 等結果訊息
+    errors: 狀態鎖被占用時待命；寄回失敗留在 outbox 重試。
+    path: ops/lifecycle/lifecycle.mjs
+    anchor: export function createLifecycle
+    icon: server
+  bank-proxy:
+    name: 記憶權限代理
+    description: 先確認裝置屬於哪一組，再允許讀取該組記憶。
+    why: 避免跨組讀取，並統一管控模型使用額度。
+    input: 裝置 token、記憶查詢、模型請求
+    output: 限定 bank 的查詢結果或拒絕
+    errors: 撤銷、跨組、資料庫失聯或超額時拒絕。
+    path: ops/bank-proxy/bank-proxy.mjs
+    anchor: export function createBankProxy
+    icon: lock
+  memory:
+    name: Hindsight 長期記憶
+    description: 把交接與決策整理成可以查找的記憶。
+    why: 原文很多時，可以用問題找出相關內容。
+    input: Bridge 的 retain 與唯讀 recall 查詢
+    output: 記憶結果、原始 Mail 引用
+    errors: 模型或資料庫不可用時查詢失敗；原始 Mail 仍是依據。
+    path: deploy/memory/compose.yaml
+    anchor: "hindsight:"
+    icon: data
+  bridge:
+    name: 記憶搬運工
+    description: 只把已保存的交接與決策搬到長期記憶。
+    why: 先有 Mail 原文，才建立可搜尋的記憶，避免兩份真相。
+    input: Mail handoff／decision 與處理游標
+    output: Hindsight retain 文件與處理狀態
+    errors: 索引失敗會退避重試，不把失敗當作已完成。
+    path: ops/memory-bridge/bridge.mjs
+    anchor: export function createBridge
+    icon: message
+  bot:
+    name: Discord 協作助手
+    description: 把訊息變成 Discord 通知，提供連線、任務與決策入口。
+    why: 使用者不用一直盯著每台 AI 工作站。
+    input: Discord 指令／按鈕、Mail 事件
+    output: 通知、GitHub 任務、確認紀錄與連線回執
+    errors: 私人訊息失敗會留下待送狀態；權限與組別仍須檢查。
+    path: bot/src/main.mjs
+    anchor: async function run(
+    icon: message
+  web:
+    name: 架構導覽網站
+    description: 把真實零件、串接與程式碼整理成可點選的說明。
+    why: 幫新手由全貌一路找到原始碼。
+    input: Discord 登入、架構快照、組別工作回報
+    output: 唯讀架構圖、函式原碼與工作紀錄
+    errors: 登入失效回 401；來源失聯有明確錯誤，不假裝是空資料。
+    path: web/src/server.mjs
+    anchor: export function createApp
+    icon: code
+  postgres:
+    name: PostgreSQL 組別資料庫
+    description: 記錄組員、裝置、Discord 綁定與通知處理狀態。
+    why: 提供一致的權限與稽核資料；Mail 原文另由 Mail 保存。
+    input: 限定組別的 SQL 查詢與交易
+    output: 資料列、權限判定與稽核紀錄
+    errors: 資料庫失聯時依賴它的權限查詢與服務會失敗。
+    path: deploy/postgres/compose.yaml
+    anchor: "db:"
+    icon: data
+  token-applier:
+    name: 裝置通行證套用器
+    description: 把核發或撤銷要求套進 Caddy，驗證後才重新載入。
+    why: Bot 不直接改動主機的通行證檔案。
+    input: 受控 spool 請求與資料庫裝置狀態
+    output: 已套用／失敗回執、設定版本與 audit_log
+    errors: 驗證失敗不 reload；核發失敗會轉待撤銷，保守拒絕。
+    path: ops/token_applier.py
+    anchor: def apply(
+    icon: lock
+  ops:
+    name: 維運與備份工具
+    description: 建立服務、核發裝置、備份、還原與清除到期資料。
+    why: 讓資料能復原，權限與部署變更可核對。
+    input: 明確的維運命令與私密設定檔路徑
+    output: 部署設定、備份與檢查結果
+    errors: 命令失敗須停止核對；不能用輸出安靜代表成功。
+    path: ops/hub_ops.py
+    anchor: def bootstrap(
+ownership:
+  client: client
+  server/validator: validator
+  bot: bot
+  web: web
+  ops/lifecycle: clock
+  ops/memory-bridge: bridge
+  ops/bank-proxy: bank-proxy
+  ops/token_applier.py: token-applier
+  supabase: postgres
+  deploy/postgres: postgres
+  deploy/caddy: gateway
+  deploy/memory: memory
+  deploy/memory-bridge: bridge
+  deploy/hubclock: clock
+  deploy/validator: validator
+  deploy/bot: bot
+  deploy/web: web
+  deploy/compose.yaml: mail
+  ops: ops
+defaultService: ops
+modules:
+  client/mail-client.mjs:
+    name: 訊息收發工具
+    description: 封裝 MCP 傳輸、訊息檢查、重送與本機收件暫存。
+    input: 寄件內容／事件游標
+    output: 保存回執／事件／訊息原文
+  client/hub-hook.mjs:
+    name: AI session 接頭
+    description: 把開工、閒置收件、交接與確認轉成固定命令。
+    input: hook 命令／session 識別
+    output: 上下文／通知／待送佇列
+  ops/lifecycle/lifecycle.mjs:
+    name: 確認狀態機
+    description: 依序處理 Mail 事件，檢查期限並產生確認結果。
+    input: 事件／時間／狀態
+    output: 待發結果／新游標
+  ops/lifecycle/protocol.mjs:
+    name: 控制事件格式
+    description: 定義呈現、選擇、session 結束與 auto mode 的共用格式。
+    input: 控制欄位／時間字串
+    output: 控制紀錄／固定重送識別
+  ops/lifecycle/store-file.mjs:
+    name: 本機狀態與鎖
+    description: 用檔案交易與租約避免兩個計時器同時改狀態。
+    input: 狀態交易／鎖租約
+    output: 原子保存的狀態／鎖結果
+  ops/lifecycle/main.mjs:
+    name: 計時器啟動入口
+    description: 讀取私密身分，組裝 Mail 與狀態檔後逐次執行 tick。
+    input: run／once 命令與設定
+    output: 計時結果／結束碼
+  ops/memory-bridge/bridge.mjs:
+    name: 交接索引流程
+    description: 只處理 handoff 與 decision，依 Mail ID 建立記憶文件。
+    input: 已保存 Mail／重試狀態
+    output: retain 文件／索引回執
+  ops/memory-bridge/hindsight-client.mjs:
+    name: 記憶服務接頭
+    description: 封裝 retain API，保留來源文件識別。
+    input: 文件／bank／內容
+    output: Hindsight API 回覆
+  ops/memory-bridge/main.mjs:
+    name: 搬運工啟動入口
+    description: 讀取唯服務使用的身分，組裝輪詢與重試。
+    input: run／once／reindex 命令
+    output: 處理進度／結束碼
+  ops/bank-proxy/bank-proxy.mjs:
+    name: 記憶查詢門禁
+    description: 依裝置雜湊查詢組別，限制允許的記憶讀取工具。
+    input: HTTP 請求／裝置 token
+    output: 限定 bank 的 API 回覆
+  ops/bank-proxy/registry-pg.mjs:
+    name: 裝置資格查詢
+    description: 每次查詢資料庫，確認裝置、組員與 bank 都仍有效。
+    input: token SHA-256／組別
+    output: 有效裝置資格或 null
+  ops/bank-proxy/llm-gateway.mjs:
+    name: 模型請求代理
+    description: 將記憶服務的模型請求經額度檢查後轉送供應商。
+    input: 模型請求／內部憑證
+    output: 模型回覆／額度拒絕
+  ops/bank-proxy/budget.mjs:
+    name: 模型額度帳本
+    description: 預留最壞成本，完成後再依實際用量結算。
+    input: 模型／token 用量／每日上限
+    output: 預留／結算／超額結果
+  ops/bank-proxy/main.mjs:
+    name: 記憶代理啟動入口
+    description: 連接裝置資料庫，啟動查詢門禁與模型代理。
+    input: 環境設定／私密檔路徑
+    output: 8780／8790 兩個監聽入口
+  server/validator/main.go:
+    name: 檢查站啟動入口
+    description: 讀取組別與允許名單，建立 HTTP 服務與健康檢查。
+    input: 允許名單／上游位址
+    output: 8766 監聽服務／結束碼
+  server/validator/validator.go:
+    name: 寄件內容與身分檢查
+    description: 核對裝置、收件者、訊息格式及疑似秘密，再轉送 Mail。
+    input: HTTP／JSON-RPC
+    output: 拒絕回應或上游回覆
+  bot/src/assistant.mjs:
+    name: 有引用的問答助手
+    description: 只允許已登記的唯讀工具，檢查回答引用是否來自查詢結果。
+    input: 問題／唯讀工具結果／額度
+    output: 含引用的回答或無資訊提示
+  bot/src/bridge.mjs:
+    name: Mail 通知轉換
+    description: 讀取成員收件事件，把通知內容寫進資料庫待送。
+    input: Mail 事件／通知游標
+    output: discord_notifications 資料列
+  bot/src/budget.mjs:
+    name: Discord 問答額度
+    description: 按台北日界預估並結算模型費用。
+    input: 問題／模型用量
+    output: 額度餘量／拒絕通知
+  bot/src/connect.mjs:
+    name: 裝置連線指令
+    description: 為有效組員核發或撤銷裝置，等待主機套用回執。
+    input: 組員／裝置標籤／平台
+    output: 連線設定或撤銷結果
+  bot/src/decisions.mjs:
+    name: 決策確認流程
+    description: 處理決策按鈕、權限與提醒，把有效選擇保存為 Mail。
+    input: Discord 按鈕／決策狀態
+    output: Mail 決策／資料庫狀態／提醒
+  bot/src/deliver.mjs:
+    name: Discord 待送處理
+    description: 把資料庫中的通知送出，追蹤失敗與摘要。
+    input: 待送通知／成員在線狀態
+    output: Discord 私訊／重試狀態
+  bot/src/discord.mjs:
+    name: Discord API 接頭
+    description: 建立 Gateway 用戶端，註冊指令並連接事件處理。
+    input: Discord 事件／通知內容
+    output: 指令事件／私訊回執
+  bot/src/github.mjs:
+    name: GitHub 任務接頭
+    description: 驗證 repo 與憑證後建立 Issue。
+    input: repo／標題／內容
+    output: GitHub Issue URL 或錯誤
+  bot/src/main.mjs:
+    name: Bot 啟動入口
+    description: 組裝資料庫、通知、問答、任務與決策服務。
+    input: 設定／Discord Gateway 事件
+    output: Bot tick／通知／指令回覆
+  bot/src/notify-format.mjs:
+    name: 通知排版
+    description: 把 Mail 與確認狀態整理成長度受限的 Discord 文字。
+    input: Mail／狀態／時間
+    output: 轉義後的通知與摘要
+  bot/src/router.mjs:
+    name: Discord 指令路由
+    description: 先驗證成員與組別，再把指令交給正確功能。
+    input: interaction／按鈕
+    output: connect／task／問答處理結果
+  bot/src/store-pg.mjs:
+    name: Bot 資料存取
+    description: 把通知、成員、決策與額度查詢限制在綁定組別。
+    input: 限定組別的操作與 SQL 參數
+    output: 資料列／交易／稽核
+  bot/src/task.mjs:
+    name: 建立任務前確認
+    description: 先顯示 GitHub 任務預覽，確認後才建立 Issue 並保存紀錄。
+    input: 任務提案／確認按鈕
+    output: GitHub Issue／Mail 任務紀錄
+  bot/src/token-applier.mjs:
+    name: 主機套用請求接頭
+    description: 把通行證要求放進受控 spool，等待套用器回覆。
+    input: 核發／撤銷請求
+    output: 套用回執或逾時
+  web/src/data.mjs:
+    name: 唯讀工作資料
+    description: 限制組別並讀 Mail 主題與 GitHub Issue，保留來源失敗狀態。
+    input: 組員身分／來源 API
+    output: 工作列表／來源健康狀態
+  web/src/server.mjs:
+    name: 登入與唯讀 API
+    description: 處理 Discord OAuth、成員驗證與白名單程式碼查詢。
+    input: 登入回呼／session cookie／GET
+    output: 頁面／架構／原碼或授權錯誤
+  web/src/main.mjs:
+    name: 正式網站入口
+    description: 讀取設定與私密檔，組裝資料來源並啟動網站。
+    input: HTTPS origin／資料庫設定
+    output: 8080 網站服務
+  web/src/demo.mjs:
+    name: 本機示範入口
+    description: 使用標記為範例的工作資料，載入真實建置架構。
+    input: 本機啟動命令／架構快照
+    output: 僅 loopback 的展示網站
+  web/public/app.js:
+    name: 工作空間頁面
+    description: 讀取唯讀 API，呈現工作、登入與架構探索器。
+    input: API 回覆／使用者點選
+    output: 瀏覽器畫面
+  web/public/explorer.js:
+    name: 分層架構探索
+    description: 由系統全貌逐層顯示零件、連線與函式。
+    input: 架構模型／選取／搜尋
+    output: 互動圖與詳細說明
+  ops/hub_ops.py:
+    name: 維運設定產生器
+    description: 建立裝置與 Caddy 路由，提供備份與還原操作。
+    input: 維運指令／受控私密資料
+    output: 設定檔／探測結果／備份
+  ops/token_applier.py:
+    name: 主機憑證套用流程
+    description: 依資料庫核對 spool 請求，驗證 Caddy 設定後套用並稽核。
+    input: 核發／撤銷要求
+    output: 套用回執／設定版本／稽核
+  ops/eval/eval-classify.mjs:
+    name: 分類驗證工具
+    description: 用固定案例核對分類結果、成本與引用證據。
+    input: 驗證案例／模型後端
+    output: 分類結果／驗證報告
+symbols:
+  client/mail-client.mjs#createMailClient.sendItem:
+    title: 準備並送出訊息
+    description: 驗證訊息、建立 envelope，成功後回傳保存回執。
+  client/mail-client.mjs#createMailClient.callTool:
+    title: 呼叫 MCP 工具
+    description: 封裝 tools/call，檢查 RPC 與工具回傳錯誤。
+  client/mail-client.mjs#createMailClient.rpc:
+    title: HTTP 傳輸
+    description: 以 POST 傳送 JSON-RPC，處理 session、逾時與 HTTP 錯誤。
+  client/mail-client.mjs#validateItem:
+    title: 驗證寄件內容
+    description: 檢查欄位、收件者、長度與疑似密鑰；不代表上游保存成功。
+  client/mail-client.mjs#createMailClient.fetchEvents:
+    title: 取得收件事件
+    description: 以事件游標讀 fetch_inbox_events。
+  client/mail-client.mjs#createMailClient.readMessage:
+    title: 取回訊息原文
+    description: 透過 resources/read 取得訊息原文。
+  client/mail-client.mjs#syncInbox:
+    title: 同步本機收件
+    description: 依序取得事件與原文，更新本機 staging。
+  client/mail-client.mjs#createMailClient.sendControl:
+    title: 送出控制事件
+    description: 保存 presented／choice／session.closed 等控制紀錄。
+  client/hub-hook.mjs#modeStart:
+    title: 開工讀取
+    description: 讀取未讀與最近交接，附加到開工上下文。
+  client/hub-hook.mjs#modeWatch:
+    title: 閒置收件
+    description: 輪詢並通知目前 session 有新訊息。
+  client/hub-hook.mjs#modeSend:
+    title: 保存訊息或交接
+    description: 依 checkpoint 建立 handoff，加入待送佇列並嘗試保存。
+  client/hub-hook.mjs#queueItem:
+    title: 加入待送佇列
+    description: 寫入本機 outbox，保留重送識別。
+  client/hub-hook.mjs#flushOutbox:
+    title: 重送待保存項目
+    description: 重用既有識別，回報已保存或保存結果未確認。
+  client/hub-hook.mjs#modeControl:
+    title: 記錄呈現與選擇
+    description: 驗證請求 ID 與選擇，保存控制事件；不是動作執行器。
+  ops/lifecycle/lifecycle.mjs#createLifecycle.ingest:
+    title: 讀取 HubClock 事件
+    description: 取得事件與原文，再於交易中套用狀態。
+  ops/lifecycle/lifecycle.mjs#createLifecycle.applyMessage:
+    title: 分派控制事件
+    description: 依事件類型分派 presented、choice 與 session.closed。
+  ops/lifecycle/lifecycle.mjs#createLifecycle.onChoice:
+    title: 處理確認結果
+    description: 依請求與時限檢查選擇，不直接修改工作站程式碼。
+connections:
+  - id: connection-1
+    from: client
+    to: gateway
+    label: 交接先送到 HTTPS 入口
+    protocol: HTTPS · MCP / JSON-RPC
+    input: handoff envelope／裝置 bearer
+    output: HTTP／JSON-RPC 回覆
+    description: 交接先送到 HTTPS 入口。這是由原始碼核對的設計關係，不是即時流量。
+    path: client/mail-client.mjs
+    anchor: async function rpc(
+  - id: connection-2
+    from: gateway
+    to: validator
+    label: 通行證通過後再檢查內容
+    protocol: HTTP · reverse_proxy
+    input: 已通過入口驗證的 MCP 請求
+    output: 內容檢查或 Mail 回覆
+    description: 通行證通過後再檢查內容。這是由原始碼核對的設計關係，不是即時流量。
+    path: ops/hub_ops.py
+    anchor: reverse_proxy ' + upstream
+  - id: connection-3
+    from: validator
+    to: mail
+    label: 檢查合格才保存
+    protocol: HTTP · MCP /mcp/
+    input: 核對過的 send_message／工具呼叫
+    output: message_id／事件／資源
+    description: 檢查合格才保存。這是由原始碼核對的設計關係，不是即時流量。
+    path: deploy/validator/compose.validator.yaml
+    anchor: "VALIDATOR_UPSTREAM:"
+  - id: connection-4
+    from: client
+    to: mail
+    label: 工作站依事件游標收件（經入口與檢查站）
+    protocol: HTTPS · MCP
+    input: fetch_inbox_events／resources/read
+    output: 事件與原文；邏輯關係，實際經 gateway、validator
+    description: 工作站依事件游標收件（經入口與檢查站）。這是由原始碼核對的設計關係，不是即時流量。
+    path: client/mail-client.mjs
+    anchor: async function fetchEvents
+  - id: connection-5
+    from: clock
+    to: mail
+    label: 讀控制事件並寄回結果
+    protocol: 內部 HTTP · MCP
+    input: fetch_inbox_events／send_message
+    output: 確認結果／處理游標
+    description: 讀控制事件並寄回結果。這是由原始碼核對的設計關係，不是即時流量。
+    path: ops/lifecycle/lifecycle.mjs
+    anchor: async function ingest
+  - id: connection-6
+    from: bridge
+    to: mail
+    label: 只讀已保存的交接與決策
+    protocol: 內部 HTTP · MCP
+    input: 事件游標／resources/read
+    output: Mail 原文與 ID
+    description: 只讀已保存的交接與決策。這是由原始碼核對的設計關係，不是即時流量。
+    path: ops/memory-bridge/bridge.mjs
+    anchor: async function ingest
+  - id: connection-7
+    from: bridge
+    to: memory
+    label: 搬運成有來源的記憶
+    protocol: HTTP · Hindsight retain API
+    input: handoff／decision 文件與 Mail ID
+    output: 索引回執
+    description: 搬運成有來源的記憶。這是由原始碼核對的設計關係，不是即時流量。
+    path: ops/memory-bridge/hindsight-client.mjs
+    anchor: retain
+  - id: connection-8
+    from: gateway
+    to: bank-proxy
+    label: 記憶查詢轉到另一道門禁
+    protocol: HTTP · /memory/*
+    input: 裝置 bearer／唯讀查詢
+    output: 限定組別的記憶結果
+    description: 記憶查詢轉到另一道門禁。這是由原始碼核對的設計關係，不是即時流量。
+    path: ops/hub_ops.py
+    anchor: def memory_block
+  - id: connection-9
+    from: bank-proxy
+    to: postgres
+    label: 每次查詢目前裝置資格
+    protocol: PostgreSQL · SQL
+    input: token hash／綁定組別
+    output: 有效裝置與 bank 或 null
+    description: 每次查詢目前裝置資格。這是由原始碼核對的設計關係，不是即時流量。
+    path: ops/bank-proxy/registry-pg.mjs
+    anchor: export function createPgRegistry
+  - id: connection-10
+    from: bank-proxy
+    to: memory
+    label: 限定該組 bank 的唯讀查詢
+    protocol: HTTP · MCP（REST 與多 bank 入口拒絕）
+    input: 允許的查詢／固定 bank
+    output: 記憶結果與來源
+    description: 限定該組 bank 的唯讀查詢。這是由原始碼核對的設計關係，不是即時流量。
+    path: ops/bank-proxy/bank-proxy.mjs
+    anchor: export function createBankProxy
+  - id: connection-11
+    from: memory
+    to: postgres
+    label: 保存 Hindsight 記憶資料
+    protocol: PostgreSQL · hindsight database
+    input: 記憶索引／查詢
+    output: 長期保存的記憶
+    description: 保存 Hindsight 記憶資料。這是由原始碼核對的設計關係，不是即時流量。
+    path: deploy/memory/compose.yaml
+    anchor: HINDSIGHT_API_DATABASE_URL
+  - id: connection-12
+    from: memory
+    to: bank-proxy
+    label: 模型請求經過額度帳本
+    protocol: HTTP · 8790 模型 gateway
+    input: 內部驗證／模型請求
+    output: 模型回覆或超額拒絕
+    description: 模型請求經過額度帳本。這是由原始碼核對的設計關係，不是即時流量。
+    path: deploy/memory/compose.yaml
+    anchor: HINDSIGHT_API_LLM_BASE_URL
+  - id: connection-13
+    from: bot
+    to: mail
+    label: 讀取通知並保存任務與決策
+    protocol: 內部 HTTP · MCP
+    input: 收件游標／任務與決策訊息
+    output: 原文／保存回執
+    description: 讀取通知並保存任務與決策。這是由原始碼核對的設計關係，不是即時流量。
+    path: bot/src/main.mjs
+    anchor: const mailClient =
+  - id: connection-14
+    from: bot
+    to: postgres
+    label: 保存綁定、待送通知與決策
+    protocol: PostgreSQL · SQL
+    input: group_id／交易參數
+    output: 通知／裝置／決策資料列
+    description: 保存綁定、待送通知與決策。這是由原始碼核對的設計關係，不是即時流量。
+    path: bot/src/store-pg.mjs
+    anchor: export function createPgStore
+  - id: connection-15
+    from: bot
+    to: token-applier
+    label: 請主機套用通行證
+    protocol: 本機檔案 · JSON spool
+    input: 核發／撤銷請求／credential 私密檔
+    output: applied／failed 回執
+    description: 請主機套用通行證。這是由原始碼核對的設計關係，不是即時流量。
+    path: bot/src/token-applier.mjs
+    anchor: export function createSpoolApplier
+  - id: connection-16
+    from: token-applier
+    to: gateway
+    label: 驗證後重新載入通行證
+    protocol: 主機命令 · caddy validate / reload
+    input: 新允許名單
+    output: 驗證與探測結果
+    description: 驗證後重新載入通行證。這是由原始碼核對的設計關係，不是即時流量。
+    path: ops/token_applier.py
+    anchor: caddy
+  - id: connection-17
+    from: token-applier
+    to: postgres
+    label: 核對權限並記錄套用結果
+    protocol: psql · SQL transaction
+    input: device／group／request ID
+    output: config_revision／audit_log
+    description: 核對權限並記錄套用結果。這是由原始碼核對的設計關係，不是即時流量。
+    path: ops/token_applier.py
+    anchor: class PsqlDb
+  - id: connection-18
+    from: web
+    to: mail
+    label: 唯讀取得各種工作回報
+    protocol: 內部 HTTP · MCP fetch_topic
+    input: topic_name／固定 project_key
+    output: 交接／任務／求助／決策
+    description: 唯讀取得各種工作回報。這是由原始碼核對的設計關係，不是即時流量。
+    path: web/src/data.mjs
+    anchor: client.callTool('fetch_topic'
+  - id: connection-19
+    from: web
+    to: postgres
+    label: 登入後再次檢查成員與組別
+    protocol: PostgreSQL · SQL
+    input: Discord user／guild／固定 group
+    output: 有效組員或拒絕
+    description: 登入後再次檢查成員與組別。這是由原始碼核對的設計關係，不是即時流量。
+    path: web/src/data.mjs
+    anchor: async member(
+  - id: connection-20
+    from: gateway
+    to: web
+    label: 架構網站的對外入口
+    protocol: HTTP · reverse_proxy
+    input: OAuth／網頁／唯讀 API
+    output: 架構頁面與 API 回覆
+    description: 架構網站的對外入口。這是由原始碼核對的設計關係，不是即時流量。
+    path: deploy/web/caddy.routes
+    anchor: reverse_proxy
+entrypoints:
+  - serviceId: gateway
+    route: HTTPS 網站
+    method: HTTPS
+    path: deploy/caddy/hub.caddy
+    anchor: "tls {"
+    description: 對外 TLS 網域；實際可用狀態需部署驗證。
+  - serviceId: gateway
+    route: /mcp/
+    method: POST
+    path: ops/hub_ops.py
+    anchor: def render(
+    description: 裝置通行證通過後轉送 validator，並非直接公開 Mail。
+  - serviceId: gateway
+    route: /memory/mcp/{bank}/
+    method: POST
+    path: ops/hub_ops.py
+    anchor: def memory_block(
+    description: 移除 /memory 前綴，交給 bank-proxy 再核對裝置與 bank。
+  - serviceId: web
+    route: /auth/login → /auth/callback
+    method: GET
+    path: web/src/server.mjs
+    anchor: u.pathname === '/auth/login'
+    description: Discord OAuth；登入後仍會重新核對固定組別的成員。
+  - serviceId: web
+    route: /api/architecture
+    method: GET
+    path: web/src/server.mjs
+    anchor: u.pathname === '/api/architecture'
+    description: 已登入成員的架構模型；原碼由另一個白名單端點提供。
+  - serviceId: web
+    route: /api/code/{symbolId}
+    method: GET
+    path: web/src/server.mjs
+    anchor: const codeMatch=
+    description: 已登入且符號位於建置白名單時才能讀取原碼。
+tableNotes:
+  groups: 每一組使用哪個 project、Mail 與記憶 bank。
+  members: 各組有哪些有效成員。
+  devices: 哪台裝置可存取哪一組，以及通行證的狀態。
+  discord_links: Discord 帳號與專案成員的綁定。
+  hub_clock_requests: 待確認問題或動作的期限與狀態。
+  hub_clock_outbox: 還沒成功寄出的確認結果。
+  hub_clock_cursors: 確認計時器已讀到哪個 Mail 事件。
+  audit_log: 誰在什麼時間變更了權限與重要設定。
+  hub_clock_processed: 哪些 Mail 事件已經處理過。
+  bridge_cursors: Discord 通知搬運已讀到哪裡。
+  discord_notifications: 哪些通知待送、已送出或需要重試。
+  discord_presence: Discord 成員的在線狀態。
+  assistant_budget: 各組每天已使用或預留的問答額度。
+  decisions: 需要確認的決策與按鈕處理狀態。
+messageNotes:
+  handoff:
+    - 工作交接
+    - 交代已完成與未完成事項，供下個 session 接手。
+  help:
+    - 請求協助
+    - 提出問題或待確認動作。
+  decision:
+    - 決策紀錄
+    - 保存需要人確認的選擇與決定。
+  task:
+    - 工作任務
+    - 保存任務內容與相關 GitHub Issue。
+  presented:
+    - 已顯示確認
+    - 告訴計時器使用者已看到確認提示。
+  answer:
+    - 回答問題
+    - 把回答與原始問題連結。
+  choice:
+    - 選擇同意或拒絕
+    - 讓計時器核對人類選擇。
+  session.closed:
+    - session 已結束
+    - 讓舊 session 的確認失效。
+  auto.on:
+    - 啟用自動模式
+    - 申請有限時、指定對象的自動授權。
+  auto.off:
+    - 停用自動模式
+    - 取消現有自動授權。
+  auto.executed:
+    - 自動執行回報
+    - 記錄自動模式下的成功或失敗。
+  result:
+    - 確認結果
+    - 由 HubClock 寄回 approved／expired 等結果。
+messageSources:
+  - path: client/mail-client.mjs
+    exportName: KINDS
+    input: item-v1 envelope：kind／summary／text／client_event_id
+  - path: ops/lifecycle/protocol.mjs
+    exportName: CLIENT_EVENTS
+    input: control-v1：event_type／root_mail_id／recipient_session
+  - path: ops/lifecycle/protocol.mjs
+    name: result
+    anchor: export const RESULT_EVENT = 'result'
+    input: HubClock 確認狀態
+    why: 讓原工作站知道確認是否有效，不能只靠對話猜測。
+    output: 帶有 root_mail_id 的結果訊息
+    errors: 只有有效結果可以驅動動作；寄回失敗仍需重試。
+nodes:
+  - id: client
+    name: 你的 AI 工作站
+    paths:
+      - client/
+  - id: gateway
+    name: 安全入口
+    paths:
+      - deploy/caddy/
+      - server/validator/
+  - id: mail
+    name: 訊息與交接
+    paths:
+      - client/mail-client.mjs
+      - deploy/compose.yaml
+  - id: clock
+    name: 確認與逾時
+    paths:
+      - ops/lifecycle/
+  - id: memory
+    name: 專案記憶
+    paths:
+      - ops/bank-proxy/
+      - deploy/memory/
+      - supabase/
+  - id: discord
+    name: 手機查詢與通知
+    paths:
+      - bot/
+  - id: github
+    name: 正式任務
+    paths:
+      - bot/src/github.mjs
+      - bot/src/task.mjs
+  - id: guide
+    name: 你正在看的導覽
+    paths:
+      - web/
+      - deploy/web/
+flows:
+  - id: handoff
+    name: Mac 交接給 Windows
+    description: 寄件端保存交接，收件端主動讀取；Mail 不會直接推送到 Windows。
+    steps:
+      - - client
+        - Mac 準備交接
+        - checkpoint 產生 handoff，先留在本機 outbox。
+        - 本機 JSON
+      - - gateway
+        - Caddy 接住連線
+        - 裝置透過 HTTPS 進入 /mcp/，入口轉送給驗證代理。
+        - HTTPS · POST /mcp/
+      - - validator
+        - 驗證身分與組別
+        - 驗證裝置、收件者與內容，轉送至該組 Mail。
+        - MCP · JSON-RPC
+      - - mail
+        - Mail 保存原文
+        - send_message 保存訊息；收到回執才顯示已保存。
+        - tools/call · send_message
+      - - client
+        - Windows 主動收件
+        - 輪詢 fetch_inbox_events，再 resources/read 取回原文。
+        - 輪詢 · MCP
+      - - client
+        - 下一段工作接續
+        - 寫入本機 staging，開工時讀取交接；不自動批准動作。
+        - 本機 staging → session
+  - id: confirm
+    name: 動作確認與逾時
+    description: 選擇先成為控制事件，再由 HubClock 判定；通知不代表動作已執行。
+    steps:
+      - - client
+        - 工作站呈現請求
+        - 把 presented 控制事件送入 Mail。
+        - control · presented
+      - - mail
+        - Mail 保存控制事件
+        - 保留請求與 session 的識別資料。
+        - MCP · send_message
+      - - clock
+        - HubClock 追蹤時限
+        - 讀取事件，檢查 session 與有效期限。
+        - MCP · fetch_inbox_events
+      - - client
+        - 人類留下選擇
+        - 工作站送出 choice；請求與收件 session 必須相符。
+        - control · choice
+      - - clock
+        - 產生確認結果
+        - 核對後寫入 approved/rejected/expired 等結果。
+        - control · result
+      - - client
+        - 原工作站核對結果
+        - 工作站讀取結果後，才依既有規則接續。
+        - MCP → 本機 session
+  - id: memory
+    name: 交接變成可搜尋記憶
+    description: 原文仍保存在 Mail；Bridge 與記憶服務建立可回指的搜尋內容。
+    steps:
+      - - mail
+        - Mail 保存交接
+        - 交接與決策保留原文。
+        - handoff / decision
+      - - bridge
+        - Bridge 擷取新紀錄
+        - 讀取 topic 窗口，以識別與游標避免重複處理。
+        - MCP · fetch_topic
+      - - memory
+        - Hindsight 建立記憶
+        - Bridge 使用受控服務身分，把文件送到 Hindsight。
+        - HTTP · retain
+      - - postgres
+        - Hindsight 保存記憶
+        - Hindsight 使用自己的資料庫保存索引，並非直接寫 hub 表。
+        - Hindsight → PostgreSQL
+      - - memory
+        - 後續可以查回來源
+        - 工作站透過 Caddy 與 bank proxy 查詢指定組別的記憶。
+        - HTTPS · MCP recall
+board:
+  name: 協作系統白板
+  sidebar: Hub 工作空間
+  why: 讓你在一張白板看見跨電腦協作，再逐頁深入每個零件。
+  input: 任務、訊息與來源快照
+  flowDescription: 看交接、動作確認與記憶索引的先後順序。
+  flowDirection: 編號箭頭是流程先後；Windows 主動呼叫 Mail 收件，真正串接另列於目錄。
+  contextNodes:
+    - id: person
+      name: 你與專案成員
+      subtitle: 決定工作，確認動作
+      description: 你設定方向、查看結果，並確認需要批准的動作。
+      why: 系統協助交換上下文，決定權仍在成員手上。
+      input: 任務、交接與確認請求
+      output: 工作目標、同意或拒絕
+      errors: 未確認的動作不能被當成已批准。
+      icon: person
+      type: context
+      x: 40
+      y: 40
+      w: 290
+      h: 150
+      pageId: context:person
+      pages:
+        - service:client
+        - context:discord
+        - vps
+    - id: mac
+      name: Mac 工作站
+      subtitle: AI + 本機 hooks
+      description: 在 Mac 上工作，透過本機 hook 寄出交接與接收訊息。
+      why: 把 AI session 的上下文接入跨電腦協作。
+      input: 你的任務、Mail 訊息
+      output: 交接、控制事件、本機 staging
+      errors: 網路失敗時交接留在 outbox，保存結果需核對。
+      sources:
+        - path: client/hub-hook.mjs
+          line: 1
+      icon: computer
+      type: context
+      x: 40
+      y: 300
+      w: 290
+      h: 150
+      pageId: service:client
+    - id: vps
+      name: Hub 協作主機
+      subtitle: VPS · 點開看每個服務
+      description: 一台遠端電腦，讓兩台工作站不必同時開機也能交換交接。
+      why: 工作站關閉時，訊息仍有共同保存的地方。
+      input: HTTPS 訊息、Discord 指令
+      output: 訊息回執、查詢結果、通知
+      errors: 主機不可用時無法取得新資料；本機待送項目保留。
+      sources:
+        - path: deploy/compose.yaml
+          line: 1
+      icon: server
+      type: context
+      x: 430
+      y: 200
+      w: 290
+      h: 150
+      pageId: vps
+    - id: windows
+      name: Windows 工作站
+      subtitle: AI + 本機 hooks
+      description: 主動讀取 Mail 裡的新訊息，讓下一段工作接得上。
+      why: 另一台電腦也能取得共同的原始交接。
+      input: Mail 事件與交接原文
+      output: 本機上下文、回覆、確認選擇
+      errors: 輪詢失敗保留游標；沒有新資料不代表任務完成。
+      sources:
+        - path: client/mail-client.mjs
+          line: 1
+      icon: computer
+      type: context
+      x: 430
+      y: 500
+      w: 290
+      h: 150
+      pageId: service:client
+    - id: discord
+      name: Discord
+      subtitle: 通知、手機查詢與登入
+      description: 你可以從 Discord 看通知、查進度，也用 Discord 身分登入這個工作台。
+      why: 讓人類從熟悉的入口查看協作結果。
+      input: Bot 訊息、指令、OAuth 身分請求
+      output: 通知、查詢指令、登入身分
+      errors: 通知與登入不可用；不會因此改變 Mail 保存結果。
+      sources:
+        - path: bot/src/discord.mjs
+          line: 1
+        - path: web/src/server.mjs
+          line: 1
+      icon: message
+      type: context
+      x: 820
+      y: 40
+      w: 290
+      h: 150
+      pageId: context:discord
+      pages:
+        - service:bot
+        - service:web
+    - id: github
+      name: GitHub
+      subtitle: 正式任務與程式碼
+      description: GitHub Issues 記錄正式任務，程式碼連結提供可查證的來源。
+      why: 任務編號、工作回報與程式提交需要可追溯的關係。
+      input: 建立／更新 Issue、唯讀程式連結
+      output: Issue 編號、狀態與來源檔
+      errors: GitHub 失敗不能回報已建立任務；原交接仍可保留。
+      sources:
+        - path: bot/src/github.mjs
+          line: 1
+      icon: code
+      type: context
+      x: 820
+      y: 500
+      w: 290
+      h: 150
+      pageId: context:github
+      pages:
+        - service:bot
+        - service:web
+  contextEdges:
+    - - person
+      - mac
+      - 發出任務
+    - - person
+      - discord
+      - 手機查詢
+    - - mac
+      - vps
+      - HTTPS · 交接
+    - - windows
+      - vps
+      - HTTPS · 主動收件
+    - - vps
+      - discord
+      - 通知 / OAuth
+    - - vps
+      - github
+      - HTTPS · Issues
+  bounds:
+    - id: remote
+      x: 400
+      y: 160
+      w: 350
+      h: 250
+      label: VPS · 共同協作中心
+  servicePage:
+    id: vps
+    name: Hub VPS
+    description: 打開遠端主機，看每個服務如何分工。
+    direct:
+      - client
+    groups:
+      - - 安全入口
+        - - gateway
+          - validator
+          - bank-proxy
+      - - 協作核心
+        - - mail
+          - clock
+          - bot
+          - bridge
+          - web
+          - token-applier
+      - - 記憶與資料
+        - - memory
+          - postgres
+      - - 主機維運
+        - - ops
+  shortcuts:
+    - home
+    - vps
+    - flows
+    - service:client
+    - service:validator
+    - service:web
+  workAliases:
+    web: guide
+    bot: discord

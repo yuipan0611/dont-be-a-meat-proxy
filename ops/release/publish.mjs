@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { checkHash, publicConfig, releaseManifest, runtimeFiles, installerFiles } from '../../client/hub-release.mjs';
+import { checkHash, publicConfig, releaseManifest, runtimeFiles, mapRuntimeFile, installerFiles } from '../../client/hub-release.mjs';
 
 function regular(path) {
   if (!lstatSync(path).isFile()) throw new Error('Expected a regular release input file');
@@ -43,6 +43,7 @@ try {
   const rawManifest = JSON.parse(regular(join(build, 'manifest.json')));
   const manifest = releaseManifest(rawManifest);
   const allowedFiles = [...runtimeFiles, ...installerFiles];
+  if (Object.hasOwn(manifest.files, mapRuntimeFile)) allowedFiles.push(mapRuntimeFile);
   if (Object.keys(manifest.files).length !== allowedFiles.length || !allowedFiles.every((file) => Object.hasOwn(manifest.files, file))) {
     throw new Error('The manifest does not match this checkout’s release file allowlist');
   }

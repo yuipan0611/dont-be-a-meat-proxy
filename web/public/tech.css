@@ -1,5 +1,5 @@
-@font-face{font-family:Inter;src:url('/fonts/inter-latin.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
-@font-face{font-family:'Geist Mono';src:url('/fonts/geist-mono-latin.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:Inter;src:url('./fonts/inter-latin.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+@font-face{font-family:'Geist Mono';src:url('./fonts/geist-mono-latin.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
 :root{color-scheme:dark;--tech-bg:#080c12;--tech-panel:#0e141d;--tech-raised:#141d29;--tech-border:#293746;--tech-control:#52697d;--tech-text:#edf4f8;--tech-muted:#a4b3c3;--tech-accent:#6ee7b7;--tech-blue:#8bbdff;--tech-focus:#8bbdff;--tech-mono:'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--tech-ui:Inter,-apple-system,BlinkMacSystemFont,'Noto Sans TC',sans-serif;--ink:var(--tech-text);--muted:var(--tech-muted);--line:var(--tech-border);--accent:var(--tech-accent);--paper:var(--tech-bg);--white:var(--tech-panel);--soft:var(--tech-raised);--amber:#f3c78a;--sans:var(--tech-ui)}
 body,.board-shell{background:var(--tech-bg);color:var(--tech-text);font-family:var(--tech-ui)}
 ::selection{background:#6ee7b740;color:#fff}button,input,select{color:inherit}button,a,input,select,summary,[tabindex]{-webkit-tap-highlight-color:transparent}

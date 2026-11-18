@@ -5,6 +5,7 @@ WORKDIR /app/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts
 COPY web/ ./
+COPY hub-map.yaml /app/hub-map.yaml
 COPY client/ /app/client/
 COPY ops/ /app/ops/
 COPY bot/ /app/bot/
