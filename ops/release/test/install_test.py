@@ -168,6 +168,8 @@ class InstallerTest(unittest.TestCase):
             with tarfile.open(first / manifest['archives']['tar.gz']['name']) as archive:
                 tool = json.load(archive.extractfile('client/map-runtime.json'))
             self.assertIn('scripts/map-cli.mjs', tool)
+            for draft_module in ('map-init', 'map-inference', 'map-summary'):
+                self.assertIn(f'scripts/{draft_module}.mjs', tool)
             self.assertIn('package-lock.json', tool)
             self.assertNotIn('architecture.json', tool)
             self.assertTrue(all('/test/' not in name for name in manifest['files']))
@@ -235,6 +237,10 @@ fs.writeFileSync('.mcp.json', JSON.stringify(settings));
                 status, output = self.terminal(['sh', '-c', '. "$HOME/.profile"; hub doctor'])
                 self.assertEqual(status, 0, output)
                 self.assertNotIn(TOKEN, output)
+
+                status, output = self.terminal([hub, 'map', 'init', '--help'])
+                self.assertEqual(status, 0, output)
+                self.assertIn('hub map init <repo-path>', output)
 
                 status, output = self.terminal([hub, 'hook', 'inbox'])
                 self.assertEqual(status, 0, output)

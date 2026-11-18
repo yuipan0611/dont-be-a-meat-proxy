@@ -45,7 +45,9 @@ try {
     scratch = mkdtempSync(join(tmpdir(), 'hub-release-map-'));
     const bundle = join(scratch, mapRuntimeFile.split('/').at(-1));
     const encoded = {};
-    for (const file of mapFiles) {
+    const draftFiles = git('ls-tree', commit, '--', 'web/scripts/map-init.mjs').length
+      ? ['scripts/map-init.mjs', 'scripts/map-inference.mjs', 'scripts/map-summary.mjs'] : [];
+    for (const file of [...mapFiles, ...draftFiles]) {
       const path = 'web/' + file;
       if (!/^100(?:644|755) blob /.test(git('ls-tree', commit, '--', path).toString())) {
         throw Error('Expected a committed regular file: ' + path);

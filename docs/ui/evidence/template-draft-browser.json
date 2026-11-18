@@ -1,0 +1,215 @@
+{
+  "browser": "Orca embedded browser",
+  "fixtureRevisions": {
+    "next": "vercel/nextgram@fd32f0fff874b06b57064bb5d134bd37b2c00371",
+    "python": "pallets/flask@49943b5a94413a530761350f04e896f76e8d620e (examples/tutorial)",
+    "go": "golang/example@7f05d217867b2af52b0a28c6d1c91df97e1b5b39 (helloserver)",
+    "hub": "current repository at aad2910, with spikes omitted from the local copy"
+  },
+  "checks": [
+    {
+      "repo": "next",
+      "variant": "without",
+      "screenshot": "docs/ui/template-draft-next-without.png",
+      "title": "NextGram",
+      "viewport": [
+        1600,
+        1000
+      ],
+      "cards": [
+        "app",
+        "根目錄"
+      ],
+      "fullyVisibleCards": 2,
+      "renderedEdges": 0,
+      "flows": 1,
+      "draftDescriptions": []
+    },
+    {
+      "repo": "next",
+      "variant": "draft",
+      "screenshot": "docs/ui/template-draft-next-draft.png",
+      "title": "NextGram",
+      "viewport": [
+        1600,
+        1000
+      ],
+      "cards": [
+        "彈出頁面",
+        "網頁介面（app）",
+        "網頁路由（photos）",
+        "專案入口"
+      ],
+      "fullyVisibleCards": 4,
+      "renderedEdges": 1,
+      "flows": 2,
+      "draftDescriptions": [
+        "以 Next.js 平行路由呈現插槽內容。",
+        "呈現畫面和資料給使用者，並處理頁面導覽。",
+        "定義 /photos 的頁面與路由內容。",
+        "收錄與這部分功能相關的專案檔案。"
+      ]
+    },
+    {
+      "repo": "python",
+      "variant": "without",
+      "screenshot": "docs/ui/template-draft-python-without.png",
+      "title": "Flaskr",
+      "viewport": [
+        1600,
+        1000
+      ],
+      "cards": [
+        "flaskr",
+        "tests",
+        "根目錄"
+      ],
+      "fullyVisibleCards": 3,
+      "renderedEdges": 0,
+      "flows": 1,
+      "draftDescriptions": []
+    },
+    {
+      "repo": "python",
+      "variant": "draft",
+      "screenshot": "docs/ui/template-draft-python-draft.png",
+      "title": "Flaskr",
+      "viewport": [
+        1600,
+        1000
+      ],
+      "cards": [
+        "專案模組（flaskr）",
+        "請求處理（flaskr.auth）",
+        "專案模組（flaskr.blog）",
+        "資料庫（flaskr.db）",
+        "測試與範例（tests）",
+        "SQLite 資料庫",
+        "專案入口"
+      ],
+      "fullyVisibleCards": 7,
+      "renderedEdges": 7,
+      "flows": 3,
+      "draftDescriptions": [
+        "收錄與這部分功能相關的專案檔案。",
+        "接收請求並呼叫對應的處理程式。",
+        "收錄與這部分功能相關的專案檔案。",
+        "透過資料庫保存與查詢應用程式資料。",
+        "提供行為驗證與使用範例。",
+        "將資料保存在應用程式使用的本機資料庫。",
+        "收錄與這部分功能相關的專案檔案。"
+      ]
+    },
+    {
+      "repo": "go",
+      "variant": "without",
+      "screenshot": "docs/ui/template-draft-go-without.png",
+      "title": "go",
+      "viewport": [
+        1600,
+        1000
+      ],
+      "cards": [
+        "根目錄"
+      ],
+      "fullyVisibleCards": 1,
+      "renderedEdges": 0,
+      "flows": 1,
+      "draftDescriptions": []
+    },
+    {
+      "repo": "go",
+      "variant": "draft",
+      "screenshot": "docs/ui/template-draft-go-draft.png",
+      "title": "helloserver",
+      "viewport": [
+        1600,
+        1000
+      ],
+      "cards": [
+        "HTTP 用戶端",
+        "Go 專案入口"
+      ],
+      "fullyVisibleCards": 2,
+      "renderedEdges": 1,
+      "flows": 2,
+      "draftDescriptions": [
+        "從瀏覽器或其他程式向伺服器發送請求。",
+        "接收請求並呼叫對應的處理程式。"
+      ]
+    },
+    {
+      "repo": "hub",
+      "variant": "without",
+      "screenshot": "docs/ui/template-draft-hub-without.png",
+      "title": "don't be a meat proxy",
+      "viewport": [
+        1600,
+        1000
+      ],
+      "cards": [
+        ".codex",
+        "bot",
+        "client",
+        "deploy",
+        "docs",
+        "fixtures",
+        "install",
+        "ops",
+        "server",
+        "supabase",
+        "web",
+        "根目錄"
+      ],
+      "fullyVisibleCards": 12,
+      "renderedEdges": 5,
+      "flows": 1,
+      "draftDescriptions": []
+    },
+    {
+      "repo": "hub",
+      "variant": "draft",
+      "screenshot": "docs/ui/template-draft-hub-draft.png",
+      "title": "don't be a meat proxy",
+      "viewport": [
+        1600,
+        1000
+      ],
+      "cards": [
+        "背景工作（bot）",
+        "用戶端（client）",
+        "設定與部署（deploy）",
+        "請求處理（ops）",
+        "請求處理（server）",
+        "資料庫（supabase）",
+        "網頁介面（web）",
+        "專案模組（mail-a）",
+        "專案模組（hubclock）",
+        "背景工作（memory-bridge）",
+        "請求處理（llm-gateway）",
+        "專案模組（hindsight）",
+        "資料庫（db）",
+        "請求處理（validator）"
+      ],
+      "fullyVisibleCards": 14,
+      "renderedEdges": 10,
+      "flows": 3,
+      "draftDescriptions": [
+        "執行與主要請求分開的工作。",
+        "從使用者端發起操作或連線。",
+        "定義執行環境、相依元件與啟動方式。",
+        "接收請求並呼叫對應的處理程式。",
+        "接收請求並呼叫對應的處理程式。",
+        "透過資料庫保存與查詢應用程式資料。",
+        "呈現畫面和資料給使用者，並處理頁面導覽。",
+        "收錄與這部分功能相關的專案檔案。",
+        "收錄與這部分功能相關的專案檔案。",
+        "執行與主要請求分開的工作。",
+        "接收請求並呼叫對應的處理程式。",
+        "收錄與這部分功能相關的專案檔案。",
+        "透過資料庫保存與查詢應用程式資料。",
+        "接收請求並呼叫對應的處理程式。"
+      ]
+    }
+  ]
+}

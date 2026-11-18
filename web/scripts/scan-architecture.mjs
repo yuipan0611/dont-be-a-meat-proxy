@@ -224,7 +224,7 @@ function inferredFlows(services,connections,modules,imports) {
  return [{id:'read-source',name:'從模組開始閱讀',description:'依序查看這些檔案的用途與來源。',steps:ordered.map(m=>[m.serviceId,m.name,m.description,m.path])}];
 }
 
-function readmeSummary(text) {
+export function readmeSummary(text) {
  if(!text)return {};
  const lines=text.split(/\r?\n/);
  const heading=lines.findIndex((line,i)=>/^#\s+\S/.test(line)||(line.trim()&&/^[=~*-]{3,}$/.test(lines[i+1]??'')));
@@ -236,9 +236,9 @@ function readmeSummary(text) {
  return {name:name?.slice(0,120),description:description?.slice(0,300)};
 }
 
-export async function scanArchitecture(path,{repo,revision,skip=[],sourceRevision}={}) {
+export async function scanArchitecture(path,{repo,revision,skip=[],sourceRevision,notesFile,notesOverride,onSource}={}) {
  const repository=await realpath(resolve(path));
- const notes=await readMapNotes(repository);
+ const notes=notesOverride??await readMapNotes(repository,notesFile);
  const {roots=[],hide=[]}=notes;
  const exclusions=[...hide,...skip];
  const inventory=await discoverFiles(repository,{roots,hide:exclusions});
@@ -252,7 +252,7 @@ export async function scanArchitecture(path,{repo,revision,skip=[],sourceRevisio
  const texts=new Map(),javaClasses=new Map();
  let sourceBytes=0,snippetBytes=0,symbolCount=0,bounded=false;
  for(const path of inventory.files){
-  if(path==='hub-map.yaml')continue;
+  if(['hub-map.yaml','hub-map.draft.yaml'].includes(path))continue;
   const lang=language(path),test=isTest(path),eligible=Boolean(lang)&&!test;
   const serviceId=ownerFor(path,notes);
   const row={path,language:lang??'file',category:test?'test-or-fixture':eligible?'source-or-deployment':'documentation-or-manifest',serviceId};
@@ -268,6 +268,7 @@ export async function scanArchitecture(path,{repo,revision,skip=[],sourceRevisio
   sourceBytes+=Buffer.byteLength(text);
   if(sourceBytes>limits.sourceBytes){bounded=true;continue;}
   texts.set(path,text);
+  onSource?.(path,text);
   const fileHash=sha(text);
   row.fileHash=fileHash;
   let result={};

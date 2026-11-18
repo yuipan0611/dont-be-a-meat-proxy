@@ -349,13 +349,21 @@ function runtimeEnv(device, state) {
     HUB_MAIL_URL: state.profile.hub_mail_url, PATH: bin + delimiter + process.env.PATH };
 }
 
-async function mapRepository(args) {
-  if (args.length === 1 && ['--help', '-h'].includes(args[0])) {
-    console.log('Usage: hub map <repo-path> [--out dir] [--serve]');
+async function mapRepository(args, state) {
+  const helpArgs = args[0] === 'init' ? args.slice(1) : args;
+  if (helpArgs.length === 1 && ['--help', '-h'].includes(helpArgs[0])) {
+    console.log('Usage: hub map <repo-path> [--out dir] [--serve]\n       hub map init <repo-path> [--out dir] [--yes | --offline]');
     return;
   }
+  let hub;
+  if (args[0] === 'init' && !args.includes('--offline') && state?.profile?.hub_mail_url) {
+    try { hub = { url: state.profile.hub_mail_url, token: credentials().token }; }
+    catch (error) {
+      if (error.code !== 'ENOENT') console.error('Hub 裝置憑證無法使用，將以規則產生草稿。');
+    }
+  }
   const source = new URL('../web/scripts/map-cli.mjs', import.meta.url);
-  if (existsSync(fileURLToPath(source))) return (await import(source.href)).runMap(args);
+  if (existsSync(fileURLToPath(source))) return (await import(source.href)).runMap(args, { hub });
 
   const payload = new URL('./map-runtime.json', import.meta.url);
   if (!existsSync(fileURLToPath(payload))) throw Error('This Hub release has no map tools. Run hub update.');
@@ -375,7 +383,7 @@ async function mapRepository(args) {
     });
     if (result.status !== 0) throw Error('Could not install Hub map dependencies. Check npm and its registry connection.');
     const entry = pathToFileURL(join(tools, 'scripts', 'map-cli.mjs'));
-    return await (await import(entry.href)).runMap(args);
+    return await (await import(entry.href)).runMap(args, { hub });
   } finally {
     // A running preview serves exported files and no longer needs these tools.
     await rm(tools, { recursive: true, force: true });
@@ -383,7 +391,7 @@ async function mapRepository(args) {
 }
 
 export async function main(state, [command, ...args]) {
-  if (command === 'map') return mapRepository(args);
+  if (command === 'map') return mapRepository(args, state);
   if (command === 'uninstall' && !args.length) return uninstall();
   if (!['update', 'doctor', 'setup', 'hook', 'claude', 'codex', 'cursor'].includes(command)) {
     throw new Error('Usage: hub map | update | doctor | uninstall | setup | claude | codex | cursor');
