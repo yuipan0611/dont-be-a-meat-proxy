@@ -222,6 +222,10 @@
     {
       "fact": "The L09 fake VPS preserves the P-3 HubBot sender source as root-owned mode 0600; the unchanged launch driver creates the bot UID/GID 10002 mode 0400 copy and refuses incorrect source ownership.",
       "source": "ops/test/l09/setup.py; ops/l09_launch.py#step3; deploy/bot/compose.bot.yaml"
+    },
+    {
+      "fact": "MemoryBridge auto-CC depends on the installed hub-hook code as well as memory_agent configuration; only handoff/decision/checkpoint use it, and old saved Mail without a CC needs operator-approved reindex by Mail ID.",
+      "source": "client/hub-hook.mjs#loadConfig; client/hub-hook.mjs#modeSend; client/README.md; docs/ops/L02b-memory-bridge.md"
     }
   ]
 }
