@@ -170,4 +170,4 @@ flowchart TD
 | P-8 GitHub 公開上架準備（作品集） | — | — | codex（worktree codex-P8） | 11-20 | 🔄 派工中；只準備到可推，push／公開需 YUI 確認 |
 | P-7 結果 | task_21248202e3f9 | ctx_8f43b10a9a54 | codex | 11-18 | ✅ f67cb3b 併入 master：install.sh／install.ps1、hub update／doctor／uninstall、ops/release、Caddy /dist 路由；PM 重跑 bot 80、client＋acceptance 130 pass／13 skip、release 3 OK；未部署（需 Caddy reload＋bot 更新） |
 | P-8 結果 | task_5dcca85dd263 | ctx_99971be99203 → P-8b ctx_46389981ed0a | codex＋PM | 11-18 | ✅ 去識別化 clone（217 commit，作者 yuipan0611 noreply；gitleaks 108→0）推到 github.com/yuipan0611/dont-be-a-meat-proxy（e344362）；GitHub CI run 44230018785 十個 job 全 success；YUI 同意後 2026-11-18 改 **PUBLIC**、private vulnerability reporting enabled |
-| P-9 去識別化發佈腳本（公開鏡像增量更新） | — | — | codex（worktree codex-P9） | 11-19 | 🔄 派工中 |
+| P-9 去識別化發佈腳本（公開鏡像增量更新） | task_11b2f212a58e | ctx_6f135baf058b | codex（worktree codex-P9） | 11-18 | ✅ 48a94d6 併入 master：ops/publish/（prepare/verify/diff/push --confirm、增量 fast-forward、不 force push）；Codex 實跑 220 commits 0 命中、公開版可 ff e344362→3582043；PM 補裝 git-filter-repo、建 hub-publish-ci:node22 後重跑 5/5 OK；尚未推更新 |
