@@ -38,3 +38,12 @@
 專案主目錄是上表 PM 工作區；桌面的同名資料夾並非 Git repo。已有的各 worktree 是不同 Git 分支，主目錄新增文件不會自動出現在其他分支。此次已同步 AGENTS.md、CLAUDE.md；後續由 PM 納入版本管理後依任務整合，不要覆寫既有工作。
 
 驗收至少包括：派工確實開始、worker 回報、PM 自動收到回報，以及一次後續訊息的往返。初始化報告存於主目錄 `docs/orca-initialization.md`，分開列成功、失敗、待核准，不得把離線工作區算成功。
+
+## GitHub 公開版（作品集）— 所有 agent 必讀
+
+- **本機這個 repo 是私人工作 repo，永遠不加 GitHub remote、不直接 push。** 它含 VPS IP、Discord ID、個人路徑、原始驗收證據等，不能公開。
+- 公開版在 https://github.com/yuipan0611/dont-be-a-meat-proxy（PUBLIC，2026-11-18 上架）。它是由本 repo **去識別化**後產生的另一份歷史：敏感值換成 placeholder（如 `<VPS_IP>`、`<GUILD_ID>`），作者統一為 `yuipan0611 <239425700+yuipan0611@users.noreply.github.com>`，移除原文證據與 `spikes/`。
+- **要更新公開版，只能走去識別化發佈腳本**（P-9 建立後見 `ops/publish/README.md`）：掃描 → 去識別化 → gitleaks＋敏感 grep 必須 0 命中 → 乾淨 clone 跑離線 CI → PM 確認後才推。任何一步失敗就停，不准手動繞過。
+- 推送 GitHub 屬對外發佈：必須由 PM 經 YUI 在對話中明確同意後執行；worker 只準備，不推。
+- 新增內容時，不要把秘密、真實 ID、IP、email、本機絕對路徑寫進程式或文件；需要時用 placeholder 或設定檔（不進 git）。去識別化規則表放在 `ops/publish/`，新增敏感類型要同步更新規則。
+- 第一次上架的稽核紀錄：codex-P8 worktree 的 `publish-review/publish-audit.md`（gitleaks 108→0、217 commits）。
