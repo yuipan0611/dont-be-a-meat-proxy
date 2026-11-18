@@ -168,3 +168,4 @@ flowchart TD
 | P-5 結果 | task_8dd6fbfef145 | ctx_1933f8805812 | codex | 11-18 | ✅ R-06～R-10 各一 commit（bbd0c33…a85f3cf）併入 master；PM 重跑 bot 79、client＋gateway＋bridge＋acceptance 188 pass／13 skip 0 fail；未部署（下次部署帶上） |
 | P-7 一行安裝＋自動更新（Mac/Win/Linux） | task_21248202e3f9 | ctx_8f43b10a9a54 | codex（worktree codex-P7） | 11-19 | 🔄 派工中（YUI：要給同學用，不要 Drive 傳檔）；發佈點 hub.nekonode.cloud/dist，部署需 Caddy reload，PM 另排 |
 | P-8 GitHub 公開上架準備（作品集） | — | — | codex（worktree codex-P8） | 11-20 | 🔄 派工中；只準備到可推，push／公開需 YUI 確認 |
+| P-7 結果 | task_21248202e3f9 | ctx_8f43b10a9a54 | codex | 11-18 | ✅ f67cb3b 併入 master：install.sh／install.ps1、hub update／doctor／uninstall、ops/release、Caddy /dist 路由；PM 重跑 bot 80、client＋acceptance 130 pass／13 skip、release 3 OK；未部署（需 Caddy reload＋bot 更新） |
