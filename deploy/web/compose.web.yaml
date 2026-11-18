@@ -12,7 +12,7 @@ services:
       HUB_PG_USER: hub_app
       HUB_PG_PASSWORD_FILE: /run/web/hub-app.password
       MAIL_URL: http://mail-a:8765/mcp/
-      MAIL_PROJECT_KEY: /data/projects/group-a
+      MAIL_PROJECT_KEY: /data/projects/${HUB_GROUP_ID:?set HUB_GROUP_ID}
       MAIL_TOKEN_FILE: /run/web/mail-a.env
       DISCORD_GUILD_ID: ${HUB_DISCORD_GUILD_ID:?set HUB_DISCORD_GUILD_ID}
       DISCORD_APPLICATION_ID: ${HUB_DISCORD_APPLICATION_ID:?set HUB_DISCORD_APPLICATION_ID}

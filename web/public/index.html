@@ -1,16 +1,11 @@
 <!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hub · 架構白板</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/board.css"><link rel="stylesheet" href="/tech.css"><script src="/app.js" type="module"></script></head>
-<body><!-- THESIS: Source-backed architecture in a dark engineer workspace.
-OWN-WORLD: Terax-inspired neutral depth and mono metadata; InsForge-inspired mint, grid and fine dividers. Original Hub content and identity.
-STORY: Navigate the existing page tree, follow a signal, read the real source.
-FIRST VIEWPORT: v4 sidebar, infinite board and inspector retained; command search in the top bar.
-FORM: User-pinned references terax.app and insforge.dev; original layout retained.
-FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md --><a class="skip" href="#main">跳到主要內容</a>
-<header><a class="brand" href="/" aria-label="Hub 架構白板首頁"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="#132f2a"/><path d="M10 10v16m16-16v16M10 18h16" stroke="#6ee7b7" stroke-width="2.5"/><circle cx="18" cy="18" r="3.5" fill="#edf4f8"/></svg><span>Hub<span class="brand-sub">架構白板</span></span></a><div id="account"></div></header>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hub · 架構白板</title><meta name="hub-map-mode" content="hosted"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./board.css"><link rel="stylesheet" href="./tech.css"><script src="./app.js" type="module"></script></head>
+<body><a class="skip" href="#main">跳到主要內容</a>
+<header><a class="brand" href="./" aria-label="Hub 架構白板首頁"><svg viewBox="0 0 36 36" fill="none" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="10" fill="#132f2a"/><path d="M10 10v16m16-16v16M10 18h16" stroke="#6ee7b7" stroke-width="2.5"/><circle cx="18" cy="18" r="3.5" fill="#edf4f8"/></svg><span>Hub<span class="brand-sub">架構白板</span></span></a><div id="account"></div></header>
 <main id="main"><section id="login" class="login" hidden><h1>看懂專案，接上下一步。</h1><p>從一張圖看見每個零件，再沿著來源找到它真正做的事。</p><a class="button" href="/auth/login">使用 Discord 登入</a><p class="muted">專案成員可查看系統架構、工作回報與唯讀原始碼。動作確認仍在你的 AI 工作站進行。</p></section>
 <div id="workspace" hidden><div id="demo" class="notice" hidden>本機預覽 · 架構來自目前 repo 的來源快照；工作紀錄為合成範例，服務部署狀態需另行核對。</div>
 <div class="heading"><div><h1 id="project-name"></h1><p id="project-description" class="muted"></p></div><button id="refresh" class="secondary">更新工作回報</button></div>
 <nav class="main-tabs" aria-label="主要導覽"><button data-tab="architecture" aria-current="page">探索架構</button><button data-tab="overview">工作總覽</button><button data-tab="activity">交接與紀錄</button></nav>
 <div id="status" role="status" aria-live="polite"></div><section id="overview" hidden></section><section id="architecture" aria-label="多層架構工作台"></section>
 <section id="activity" hidden><div class="section-title"><div><h2>工作回報與交接</h2><p class="muted">最近 100 筆紀錄。這些是有時間戳記的回報，並非即時監控。</p></div><label>篩選 <select id="filter"><option value="all">全部工作</option><option value="in_progress">正在處理</option><option value="blocked">遇到阻塞</option><option value="handoff">已交接</option><option value="completed">回報完成</option></select></label></div><div class="activity-layout"><div id="activity-list"></div><aside id="item-detail" aria-label="工作詳情"></aside></div></section>
-<footer>架構與原始碼：建置時快照 · 工作紀錄：Agent Mail / GitHub<span id="updated"></span></footer></div><div id="fatal" role="alert" hidden></div></main></body></html>
+<footer><div>架構與原始碼：建置時快照<small id="work-sources"> · 工作紀錄：Agent Mail / GitHub</small></div><span id="updated"></span></footer></div><div id="fatal" role="alert" hidden></div></main></body></html>

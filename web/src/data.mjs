@@ -47,7 +47,7 @@ export function createData({ pool, map, mailConfig, githubToken, fetchImpl = fet
     try {
       const res = await fetchImpl(`https://api.github.com/repos/${map.repo}/issues?state=all&sort=updated&per_page=50`, {
         headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'hub-project-guide', ...(githubToken ? { Authorization: `Bearer ${githubToken}` } : {}) },
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(8000), redirect: 'error',
       });
       if (!res.ok) throw new Error('github unavailable');
       const rows = await res.json();

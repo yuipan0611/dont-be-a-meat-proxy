@@ -12,6 +12,7 @@ import sys
 import subprocess
 import tempfile
 import threading
+import tarfile
 import time
 import unittest
 
@@ -151,6 +152,8 @@ class InstallerTest(unittest.TestCase):
             shutil.copytree(REPO / 'client', self.source / 'client', ignore=shutil.ignore_patterns('node_modules'))
             shutil.copytree(REPO / 'ops/lifecycle', self.source / 'ops/lifecycle')
             shutil.copytree(REPO / 'install', self.source / 'install')
+            shutil.copytree(REPO / 'web', self.source / 'web',
+                            ignore=shutil.ignore_patterns('node_modules', '.generated'))
             run('git', 'init', '-q', '-b', 'master', cwd=self.source)
             run('git', 'add', '.', cwd=self.source)
             run('git', '-c', 'user.name=P7 Fixture', '-c', 'user.email=test@example.invalid',
@@ -161,6 +164,12 @@ class InstallerTest(unittest.TestCase):
             self.assertEqual(bytes_before, {p.name: p.read_bytes() for p in first.iterdir()})
             manifest = json.loads((first / 'manifest.json').read_text())
             self.assertIn('ops/lifecycle/protocol.mjs', manifest['files'])
+            self.assertIn('client/map-runtime.json', manifest['files'])
+            with tarfile.open(first / manifest['archives']['tar.gz']['name']) as archive:
+                tool = json.load(archive.extractfile('client/map-runtime.json'))
+            self.assertIn('scripts/map-cli.mjs', tool)
+            self.assertIn('package-lock.json', tool)
+            self.assertNotIn('architecture.json', tool)
             self.assertTrue(all('/test/' not in name for name in manifest['files']))
             self.activate(first)
 

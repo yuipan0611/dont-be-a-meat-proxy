@@ -1,0 +1,601 @@
+{
+  "checks": [
+    {
+      "app": "hub-v5",
+      "device": "desktop",
+      "screenshot": "docs/ui/template-hub-v5-desktop.png",
+      "width": 1600,
+      "scrollWidth": 1600,
+      "height": 1000,
+      "scrollHeight": 1000,
+      "canvas": [
+        252,
+        261.078125,
+        1054,
+        676.328125
+      ],
+      "cards": [
+        "你與專案成員",
+        "Mac 工作站",
+        "Hub 協作主機",
+        "Windows 工作站",
+        "Discord",
+        "GitHub"
+      ],
+      "bg": "rgb(8, 12, 18)",
+      "headingColor": "rgb(237, 244, 248)",
+      "heading": "協作系統白板",
+      "font": true
+    },
+    {
+      "app": "hub-v5",
+      "device": "mobile",
+      "screenshot": "docs/ui/template-hub-v5-mobile.png",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 844,
+      "scrollHeight": 844,
+      "canvas": [
+        0,
+        243.375,
+        390,
+        546.625
+      ],
+      "cards": [
+        "你與專案成員",
+        "Mac 工作站",
+        "Hub 協作主機",
+        "Windows 工作站"
+      ],
+      "bg": "rgb(8, 12, 18)",
+      "headingColor": "rgb(237, 244, 248)",
+      "heading": "協作系統白板",
+      "font": true
+    },
+    {
+      "app": "hub",
+      "device": "desktop",
+      "screenshot": "docs/ui/template-hub-desktop.png",
+      "width": 1600,
+      "scrollWidth": 1600,
+      "height": 1000,
+      "scrollHeight": 1000,
+      "canvas": [
+        252,
+        261.078125,
+        1054,
+        676.328125
+      ],
+      "cards": [
+        "你與專案成員",
+        "Mac 工作站",
+        "Hub 協作主機",
+        "Windows 工作站",
+        "Discord",
+        "GitHub"
+      ],
+      "bg": "rgb(8, 12, 18)",
+      "headingColor": "rgb(237, 244, 248)",
+      "heading": "協作系統白板",
+      "font": true,
+      "sourceLines": 56,
+      "commandKeyboard": true,
+      "commandFocusRestored": true,
+      "flowSignal": true,
+      "reducedMotion": true,
+      "treeKeyboard": true,
+      "contrast": [
+        {
+          "selector": ".board-page-heading h1",
+          "ratio": 17.04786095650183
+        },
+        {
+          "selector": ".board-page-heading p",
+          "ratio": 8.854346330678885
+        },
+        {
+          "selector": ".tree-page",
+          "ratio": 12.391614567661781
+        },
+        {
+          "selector": ".board-inspector .detail-lead",
+          "ratio": 10.288097437211777
+        },
+        {
+          "selector": ".rf-page-card h3",
+          "ratio": 16.62739306494429
+        },
+        {
+          "selector": ".rf-page-card p",
+          "ratio": 8.635963018996554
+        },
+        {
+          "selector": ".rf-open-page",
+          "ratio": 12.122683573717401
+        },
+        {
+          "selector": ".board-hint",
+          "ratio": 9.9085587537971
+        },
+        {
+          "selector": ".sidebar-footer",
+          "ratio": 8.729128486892805
+        },
+        {
+          "selector": ".board-status",
+          "ratio": 8.599913671239673
+        }
+      ],
+      "mobileDrawer": false
+    },
+    {
+      "app": "hub",
+      "device": "mobile",
+      "screenshot": "docs/ui/template-hub-mobile.png",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 844,
+      "scrollHeight": 844,
+      "canvas": [
+        0,
+        243.375,
+        390,
+        546.625
+      ],
+      "cards": [
+        "你與專案成員",
+        "Mac 工作站",
+        "Hub 協作主機",
+        "Windows 工作站"
+      ],
+      "bg": "rgb(8, 12, 18)",
+      "headingColor": "rgb(237, 244, 248)",
+      "heading": "協作系統白板",
+      "font": true,
+      "sourceLines": 56,
+      "commandKeyboard": true,
+      "commandFocusRestored": true,
+      "flowSignal": true,
+      "reducedMotion": true,
+      "treeKeyboard": true,
+      "contrast": [
+        {
+          "selector": ".board-page-heading h1",
+          "ratio": 17.04786095650183
+        },
+        {
+          "selector": ".board-page-heading p",
+          "ratio": 10.368894900965014
+        },
+        {
+          "selector": ".rf-page-card h3",
+          "ratio": 16.62739306494429
+        },
+        {
+          "selector": ".rf-page-card p",
+          "ratio": 8.635963018996554
+        },
+        {
+          "selector": ".rf-open-page",
+          "ratio": 12.122683573717401
+        },
+        {
+          "selector": ".board-hint",
+          "ratio": 9.9085587537971
+        },
+        {
+          "selector": ".board-status",
+          "ratio": 8.599913671239673
+        }
+      ],
+      "mobileDrawer": true
+    },
+    {
+      "app": "next",
+      "device": "desktop",
+      "screenshot": "docs/ui/template-next-desktop.png",
+      "width": 1600,
+      "scrollWidth": 1600,
+      "height": 1000,
+      "scrollHeight": 1000,
+      "canvas": [
+        252,
+        192.890625,
+        1054,
+        744.515625
+      ],
+      "cards": [
+        "app",
+        "根目錄"
+      ],
+      "bg": "rgb(8, 12, 18)",
+      "headingColor": "rgb(237, 244, 248)",
+      "heading": "NextGram",
+      "font": true,
+      "sourceLines": 24,
+      "commandKeyboard": true,
+      "commandFocusRestored": true,
+      "flowSignal": true,
+      "reducedMotion": true,
+      "treeKeyboard": true,
+      "contrast": [
+        {
+          "selector": ".board-page-heading h1",
+          "ratio": 17.04786095650183
+        },
+        {
+          "selector": ".board-page-heading p",
+          "ratio": 8.854346330678885
+        },
+        {
+          "selector": ".tree-page",
+          "ratio": 12.391614567661781
+        },
+        {
+          "selector": ".board-inspector .detail-lead",
+          "ratio": 10.288097437211777
+        },
+        {
+          "selector": ".rf-page-card h3",
+          "ratio": 16.62739306494429
+        },
+        {
+          "selector": ".rf-page-card p",
+          "ratio": 8.635963018996554
+        },
+        {
+          "selector": ".rf-open-page",
+          "ratio": 12.122683573717401
+        },
+        {
+          "selector": ".board-hint",
+          "ratio": 9.9085587537971
+        },
+        {
+          "selector": ".sidebar-footer",
+          "ratio": 8.729128486892805
+        },
+        {
+          "selector": ".board-status",
+          "ratio": 8.599913671239673
+        }
+      ],
+      "mobileDrawer": false
+    },
+    {
+      "app": "next",
+      "device": "mobile",
+      "screenshot": "docs/ui/template-next-mobile.png",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 844,
+      "scrollHeight": 844,
+      "canvas": [
+        0,
+        169.78125,
+        390,
+        620.21875
+      ],
+      "cards": [
+        "app",
+        "根目錄"
+      ],
+      "bg": "rgb(8, 12, 18)",
+      "headingColor": "rgb(237, 244, 248)",
+      "heading": "NextGram",
+      "font": true,
+      "sourceLines": 24,
+      "commandKeyboard": true,
+      "commandFocusRestored": true,
+      "flowSignal": true,
+      "reducedMotion": true,
+      "treeKeyboard": true,
+      "contrast": [
+        {
+          "selector": ".board-page-heading h1",
+          "ratio": 17.04786095650183
+        },
+        {
+          "selector": ".board-page-heading p",
+          "ratio": 10.368894900965014
+        },
+        {
+          "selector": ".rf-page-card h3",
+          "ratio": 16.62739306494429
+        },
+        {
+          "selector": ".rf-page-card p",
+          "ratio": 8.635963018996554
+        },
+        {
+          "selector": ".rf-open-page",
+          "ratio": 12.122683573717401
+        },
+        {
+          "selector": ".board-hint",
+          "ratio": 9.9085587537971
+        },
+        {
+          "selector": ".board-status",
+          "ratio": 8.599913671239673
+        }
+      ],
+      "mobileDrawer": true
+    },
+    {
+      "app": "python",
+      "device": "desktop",
+      "screenshot": "docs/ui/template-python-desktop.png",
+      "width": 1600,
+      "scrollWidth": 1600,
+      "height": 1000,
+      "scrollHeight": 1000,
+      "canvas": [
+        252,
+        192.890625,
+        1054,
+        744.515625
+      ],
+      "cards": [
+        "flaskr",
+        "tests",
+        "根目錄"
+      ],
+      "bg": "rgb(8, 12, 18)",
+      "headingColor": "rgb(237, 244, 248)",
+      "heading": "Flaskr",
+      "font": true,
+      "sourceLines": 9,
+      "commandKeyboard": true,
+      "commandFocusRestored": true,
+      "flowSignal": true,
+      "reducedMotion": true,
+      "treeKeyboard": true,
+      "contrast": [
+        {
+          "selector": ".board-page-heading h1",
+          "ratio": 17.04786095650183
+        },
+        {
+          "selector": ".board-page-heading p",
+          "ratio": 8.854346330678885
+        },
+        {
+          "selector": ".tree-page",
+          "ratio": 12.391614567661781
+        },
+        {
+          "selector": ".board-inspector .detail-lead",
+          "ratio": 10.288097437211777
+        },
+        {
+          "selector": ".rf-page-card h3",
+          "ratio": 16.62739306494429
+        },
+        {
+          "selector": ".rf-page-card p",
+          "ratio": 8.635963018996554
+        },
+        {
+          "selector": ".rf-open-page",
+          "ratio": 12.122683573717401
+        },
+        {
+          "selector": ".board-hint",
+          "ratio": 9.9085587537971
+        },
+        {
+          "selector": ".sidebar-footer",
+          "ratio": 8.729128486892805
+        },
+        {
+          "selector": ".board-status",
+          "ratio": 8.599913671239673
+        }
+      ],
+      "mobileDrawer": false
+    },
+    {
+      "app": "python",
+      "device": "mobile",
+      "screenshot": "docs/ui/template-python-mobile.png",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 844,
+      "scrollHeight": 844,
+      "canvas": [
+        0,
+        169.78125,
+        390,
+        620.21875
+      ],
+      "cards": [
+        "flaskr",
+        "tests"
+      ],
+      "bg": "rgb(8, 12, 18)",
+      "headingColor": "rgb(237, 244, 248)",
+      "heading": "Flaskr",
+      "font": true,
+      "sourceLines": 9,
+      "commandKeyboard": true,
+      "commandFocusRestored": true,
+      "flowSignal": true,
+      "reducedMotion": true,
+      "treeKeyboard": true,
+      "contrast": [
+        {
+          "selector": ".board-page-heading h1",
+          "ratio": 17.04786095650183
+        },
+        {
+          "selector": ".board-page-heading p",
+          "ratio": 10.368894900965014
+        },
+        {
+          "selector": ".rf-page-card h3",
+          "ratio": 16.62739306494429
+        },
+        {
+          "selector": ".rf-page-card p",
+          "ratio": 8.635963018996554
+        },
+        {
+          "selector": ".rf-open-page",
+          "ratio": 12.122683573717401
+        },
+        {
+          "selector": ".board-hint",
+          "ratio": 9.9085587537971
+        },
+        {
+          "selector": ".board-status",
+          "ratio": 8.599913671239673
+        }
+      ],
+      "mobileDrawer": true
+    },
+    {
+      "app": "go",
+      "device": "desktop",
+      "screenshot": "docs/ui/template-go-desktop.png",
+      "width": 1600,
+      "scrollWidth": 1600,
+      "height": 1000,
+      "scrollHeight": 1000,
+      "canvas": [
+        252,
+        192.890625,
+        1054,
+        744.515625
+      ],
+      "cards": [
+        "根目錄"
+      ],
+      "bg": "rgb(8, 12, 18)",
+      "headingColor": "rgb(237, 244, 248)",
+      "heading": "helloserver",
+      "font": true,
+      "sourceLines": 9,
+      "commandKeyboard": true,
+      "commandFocusRestored": true,
+      "flowSignal": true,
+      "reducedMotion": true,
+      "treeKeyboard": true,
+      "contrast": [
+        {
+          "selector": ".board-page-heading h1",
+          "ratio": 17.04786095650183
+        },
+        {
+          "selector": ".board-page-heading p",
+          "ratio": 8.854346330678885
+        },
+        {
+          "selector": ".tree-page",
+          "ratio": 12.391614567661781
+        },
+        {
+          "selector": ".board-inspector .detail-lead",
+          "ratio": 10.288097437211777
+        },
+        {
+          "selector": ".rf-page-card h3",
+          "ratio": 16.62739306494429
+        },
+        {
+          "selector": ".rf-page-card p",
+          "ratio": 8.635963018996554
+        },
+        {
+          "selector": ".rf-open-page",
+          "ratio": 12.122683573717401
+        },
+        {
+          "selector": ".board-hint",
+          "ratio": 9.9085587537971
+        },
+        {
+          "selector": ".sidebar-footer",
+          "ratio": 8.729128486892805
+        },
+        {
+          "selector": ".board-status",
+          "ratio": 8.599913671239673
+        }
+      ],
+      "mobileDrawer": false
+    },
+    {
+      "app": "go",
+      "device": "mobile",
+      "screenshot": "docs/ui/template-go-mobile.png",
+      "width": 390,
+      "scrollWidth": 390,
+      "height": 844,
+      "scrollHeight": 844,
+      "canvas": [
+        0,
+        169.78125,
+        390,
+        620.21875
+      ],
+      "cards": [
+        "根目錄"
+      ],
+      "bg": "rgb(8, 12, 18)",
+      "headingColor": "rgb(237, 244, 248)",
+      "heading": "helloserver",
+      "font": true,
+      "sourceLines": 9,
+      "commandKeyboard": true,
+      "commandFocusRestored": true,
+      "flowSignal": true,
+      "reducedMotion": true,
+      "treeKeyboard": true,
+      "contrast": [
+        {
+          "selector": ".board-page-heading h1",
+          "ratio": 17.04786095650183
+        },
+        {
+          "selector": ".board-page-heading p",
+          "ratio": 10.368894900965014
+        },
+        {
+          "selector": ".rf-page-card h3",
+          "ratio": 16.62739306494429
+        },
+        {
+          "selector": ".rf-page-card p",
+          "ratio": 8.635963018996554
+        },
+        {
+          "selector": ".rf-open-page",
+          "ratio": 12.122683573717401
+        },
+        {
+          "selector": ".board-hint",
+          "ratio": 9.9085587537971
+        },
+        {
+          "selector": ".board-status",
+          "ratio": 8.599913671239673
+        }
+      ],
+      "mobileDrawer": true
+    }
+  ],
+  "githubPagesSubpath": true,
+  "errors": [],
+  "csp": [],
+  "writes": [],
+  "baselineCommit": "dce6c00",
+  "testedCommit": "aa3b29c1510c7460fc2d0dc26dc740ce5cec8151",
+  "comparison": [
+    "overview cards",
+    "canvas geometry",
+    "background color",
+    "heading color"
+  ]
+}

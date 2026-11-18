@@ -4,15 +4,16 @@ import { createApp } from '../src/server.mjs';
 import { projectItem, safeLink } from '../src/data.mjs';
 import { validateWorkContext } from '../../client/mail-client.mjs';
 const map={symbols:{'allowed.mjs#fn':{id:'allowed.mjs#fn',code:'function fn() {}'}},codeSnapshot:{revision:'fixture'},repo:'owner/repo',nodes:[{id:'client',paths:['client/']}],edges:[]};
-async function fixture(t){
+async function fixture(t,{groupId='group-a',ownMap=map}={}){
+ let memberGroup=groupId;
  let active=true,clock=0,calls=0;
- const data={async member(id){return active && id==='42'?{group_id:'group-a',display_name:'Member'}:null;},async snapshot(group){assert.equal(group,'group-a');calls++;return {items:[{id:'1'}]};}};
- const server=createApp({map,data,origin:'https://hub.example',clientId:'id',clientSecret:'secret',now:()=>clock,fetchImpl:async url=>new Response(JSON.stringify(url.endsWith('/token')?{access_token:'private'}:{id:'42'}))});
+ const data={async member(id){return active && id==='42'?{group_id:memberGroup,display_name:'Member'}:null;},async snapshot(group){assert.equal(group,groupId);calls++;return {items:[{id:'1'}]};}};
+ const server=createApp({map:ownMap,data,groupId,origin:'https://hub.example',clientId:'id',clientSecret:'secret',now:()=>clock,fetchImpl:async url=>new Response(JSON.stringify(url.endsWith('/token')?{access_token:'private'}:{id:'42'}))});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
  const base=`http://127.0.0.1:${server.address().port}`;
  const get=(path,opts={})=>fetch(base+path,{redirect:'manual',...opts});
  async function login(){const r=await get('/auth/login');const state=new URL(r.headers.get('location')).searchParams.get('state');const done=await get('/auth/callback?code=code&state='+state,{headers:{cookie:'hub_oauth='+state}});assert.equal(done.status,302);return {cookie:done.headers.get('set-cookie').match(/hub_session=[^;]+/)[0],state};}
- return {get,login,revoke(){active=false;},expire(){clock=5*3600_000;},calls:()=>calls};
+ return {get,login,changeGroup(group){memberGroup=group;},revoke(){active=false;},expire(){clock=5*3600_000;},calls:()=>calls};
 }
 test('anonymous shell is public, data is private, invalid OAuth state rejected',async t=>{const f=await fixture(t);assert.equal((await f.get('/')).status,200);assert.equal((await f.get('/api/overview')).status,401);assert.equal((await f.get('/auth/callback?code=x&state=wrong')).status,400);assert.equal(f.calls(),0);});
 test('OAuth state single use, member rechecked, no group override',async t=>{const f=await fixture(t),l=await f.login();assert.equal((await f.get('/auth/callback?code=x&state='+l.state,{headers:{cookie:'hub_oauth='+l.state}})).status,400);assert.equal((await f.get('/api/overview?group_id=other',{headers:l})).status,200);assert.equal(f.calls(),1);f.revoke();assert.equal((await f.get('/api/architecture',{headers:l})).status,401);assert.equal((await f.get('/api/overview',{headers:l})).status,401);});
@@ -27,3 +28,18 @@ test('legacy, malformed and malicious metadata are handled without fabricating v
 test('metadata validation rejects invalid stage, traversal, secrets handled by normal item validation',()=>{assert.throws(()=>validateWorkContext({stage:'verified'}));assert.throws(()=>validateWorkContext({paths:['../secret']}));assert.throws(()=>validateWorkContext({paths:['a\nkey']}));validateWorkContext({stage:'blocked',components:['mail'],paths:['client/a.mjs','web/src/main.mjs']});});
 
 test('source API requires membership and whitelist, map excludes code',async t=>{const f=await fixture(t);const path='/api/code/'+encodeURIComponent('allowed.mjs#fn');assert.equal((await f.get(path)).status,401);const login=await f.login();assert.equal((await(await f.get(path,{headers:login})).json()).code,'function fn() {}');const mapResponse=await(await f.get('/api/architecture',{headers:login})).json();assert.equal(mapResponse.symbols['allowed.mjs#fn'].code,undefined);assert.equal((await f.get('/api/code/'+encodeURIComponent('../../private#key'),{headers:login})).status,404);f.revoke();assert.equal((await f.get(path,{headers:login})).status,401);});
+
+test('group move revokes the original map and group sites keep separate source whitelists',async t=>{
+ const otherMap={...map,repo:'other/project',symbols:{},sources:{'file:other.js':{id:'file:other.js',code:'distinct group source'}}};
+ const [a,b]=await Promise.all([fixture(t),fixture(t,{groupId:'group-b',ownMap:otherMap})]);
+ const aSession=await a.login(),bSession=await b.login();
+ const path='/api/code/'+encodeURIComponent('file:other.js');
+ assert.equal((await b.get(path,{headers:aSession})).status,401);
+ assert.equal((await a.get(path,{headers:aSession})).status,404);
+ const meta=await (await b.get('/api/architecture?group=group-a',{headers:bSession})).json();
+ assert.equal(meta.repo,'other/project');
+ assert.equal(meta.sources['file:other.js'].code,undefined);
+ assert.equal((await (await b.get(path,{headers:bSession})).json()).code,'distinct group source');
+ a.changeGroup('group-b');
+ assert.equal((await a.get('/api/architecture',{headers:aSession})).status,401);
+});

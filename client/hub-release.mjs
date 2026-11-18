@@ -22,6 +22,7 @@ export const runtimeFiles = Object.freeze([
   'client/templates/claude-settings.json', 'client/templates/hub-client.json',
   'ops/lifecycle/lifecycle.mjs', 'ops/lifecycle/main.mjs', 'ops/lifecycle/protocol.mjs', 'ops/lifecycle/store-file.mjs',
 ]);
+export const mapRuntimeFile = 'client/map-runtime.json';
 export const installerFiles = Object.freeze(['install/install.sh', 'install/install.ps1']);
 const filePattern = /^(?:client\/|ops\/lifecycle\/)(?:[a-z0-9-]+\/)*[a-z0-9-]+\.(?:mjs|json)$/;
 const canonicalName = (value) => typeof value === 'string' && /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(value);

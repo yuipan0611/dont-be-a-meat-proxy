@@ -7,6 +7,7 @@ source = sys.stdin.read()
 tree = ast.parse(source)
 lines = source.splitlines(keepends=True)
 symbols = []
+imports = []
 
 
 def visit(node, scope=()):
@@ -24,9 +25,17 @@ def visit(node, scope=()):
         scope = name
     elif isinstance(node, ast.ClassDef):
         scope = (*scope, node.name)
+    if isinstance(node, ast.Import):
+        imports.extend({'specifier': alias.name, 'line': node.lineno} for alias in node.names)
+    elif isinstance(node, ast.ImportFrom):
+        imports.extend({
+            'specifier': '.' * node.level + (node.module or ''),
+            'member': alias.name,
+            'line': node.lineno,
+        } for alias in node.names)
     for child in ast.iter_child_nodes(node):
         visit(child, scope)
 
 
 visit(tree)
-json.dump(symbols, sys.stdout, ensure_ascii=False)
+json.dump({'symbols': symbols, 'imports': imports}, sys.stdout, ensure_ascii=False)

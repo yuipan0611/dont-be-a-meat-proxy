@@ -2,6 +2,9 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, delimiter, dirname, join } from 'node:path';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { isDeepStrictEqual } from 'node:util';
@@ -346,10 +349,44 @@ function runtimeEnv(device, state) {
     HUB_MAIL_URL: state.profile.hub_mail_url, PATH: bin + delimiter + process.env.PATH };
 }
 
+async function mapRepository(args) {
+  if (args.length === 1 && ['--help', '-h'].includes(args[0])) {
+    console.log('Usage: hub map <repo-path> [--out dir] [--serve]');
+    return;
+  }
+  const source = new URL('../web/scripts/map-cli.mjs', import.meta.url);
+  if (existsSync(fileURLToPath(source))) return (await import(source.href)).runMap(args);
+
+  const payload = new URL('./map-runtime.json', import.meta.url);
+  if (!existsSync(fileURLToPath(payload))) throw Error('This Hub release has no map tools. Run hub update.');
+  const tools = await mkdtemp(join(tmpdir(), 'hub-map-tools-'));
+  try {
+    const files = readJSON(fileURLToPath(payload));
+    for (const [path, encoded] of Object.entries(files)) {
+      if (!/^(?:package(?:-lock)?\.json|(?:public|scripts|src)\/(?:fonts\/)?[A-Za-z0-9_-]+\.[A-Za-z0-9]+)$/.test(path)) {
+        throw Error('Invalid Hub map runtime file');
+      }
+      const destination = join(tools, path);
+      await mkdir(dirname(destination), { recursive: true });
+      await writeFile(destination, Buffer.from(encoded, 'base64'), { flag: 'wx' });
+    }
+    const result = appCommand('npm', ['ci', '--omit=dev', '--ignore-scripts', '--prefer-offline', '--no-audit', '--no-fund'], {
+      cwd: tools, stdio: 'inherit', timeout: 120_000, windowsHide: true,
+    });
+    if (result.status !== 0) throw Error('Could not install Hub map dependencies. Check npm and its registry connection.');
+    const entry = pathToFileURL(join(tools, 'scripts', 'map-cli.mjs'));
+    return await (await import(entry.href)).runMap(args);
+  } finally {
+    // A running preview serves exported files and no longer needs these tools.
+    await rm(tools, { recursive: true, force: true });
+  }
+}
+
 export async function main(state, [command, ...args]) {
+  if (command === 'map') return mapRepository(args);
   if (command === 'uninstall' && !args.length) return uninstall();
   if (!['update', 'doctor', 'setup', 'hook', 'claude', 'codex', 'cursor'].includes(command)) {
-    throw new Error('Usage: hub update | doctor | uninstall | setup | claude | codex | cursor');
+    throw new Error('Usage: hub map | update | doctor | uninstall | setup | claude | codex | cursor');
   }
   if (command === 'update') {
     try {
