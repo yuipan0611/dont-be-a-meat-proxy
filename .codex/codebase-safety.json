@@ -48,7 +48,9 @@
       "npm test --prefix web",
       "python3 -m unittest ops.test.test_l09_llm_gateway -v",
       "bash ops/test/l09-dry-run.sh",
-      "node --test ops/acceptance/test/*.test.mjs"
+      "node --test ops/acceptance/test/*.test.mjs",
+      "python3 ops/release/test/install_test.py -v",
+      "python3 ops/release/test/routes_test.py -v"
     ],
     "lint": [
       "git diff --check"
@@ -62,6 +64,8 @@
   "architecture": {
     "entry_points": [
       "client/mail-client.mjs#createMailClient",
+      "client/launch.mjs (P-7 installed CLI; verified release selected by state.json)",
+      "ops/release/build.mjs and ops/release/publish.sh (P-7 public client releases)",
       "ops/init-secrets",
       "ops/render-caddy",
       "ops/revoke",
@@ -160,9 +164,14 @@
   "known_unknowns": [
     "VPS Caddy version/exact office Caddyfile, real ACME staging/TLS, systemd reload and external backend denial await YUI; no SSH access.",
     "H-04 interactive Claude trust/load and physical Windows asyncRewake acceptance await YUI; single-Mac subprocess integration is not proof.",
+    "P-7 native Windows ACL, PowerShell 5.1 and actual Discord-to-IDE onboarding need host acceptance; PowerShell 7 Linux covers script execution and ZIP only.",
     "F-11b: real Groq account limits, Data Controls/ZDR, zh-TW quality, native bot tools and Hindsight extraction await PM live smoke; fake HTTP tests are not production acceptance."
   ],
   "evidence": [
+    {
+      "fact": "P-7 verifies versioned archives and per-file hashes in staging, then atomically switches state after a read-only readiness and inbox check. Caddy isolates the whitelisted public paths before private auth.",
+      "source": "client/hub-release.mjs; client/hub.mjs; deploy/caddy/client-downloads.routes; docs/ops/runbook-P7-client-release.md"
+    },
     {
       "fact": "system Caddy and existing office service; loopback-only Mail approved by PM",
       "source": "docs/ops/vps-inventory.md#PM 判讀 → H-02 設計調整"
