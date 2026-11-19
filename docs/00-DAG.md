@@ -178,3 +178,4 @@ flowchart TD
 | 交接動畫圖公開（YUI 經 Codex 提出） | — | — | PM | 11-18 | ✖ 取消：候選 fe33cb0（README＋docs/architecture/handoff 3 檔）驗證通過但未推；YUI：動畫不比原靜態圖好，放棄。公開版維持 e344362，publish state 未變，暫存候選已清除 |
 | L-10 多種登入（Discord＋GitHub＋Google）＋邀請連結 | task_f9c4e5f91d86 | ctx_d3636f933cc5 | codex（worktree codex-L10） | 11-20 | 🔄 派工中；規格 docs/07c-ticket-L10-multi-login.md（YUI 11-19 核准） |
 | L-10 結果 | task_f9c4e5f91d86 | ctx_d3636f933cc5 | codex | 11-19 | ✅ 18f3649 併入 master：member_identities／member_invites／檢視、GitHub（空 scope、數字 id）＋Google（openid、PKCE、id_token JWKS＋nonce、sub）、邀請 FOR UPDATE 一次性、web 發 token；PM 抽查：不存 provider token、不用 email；PM 重跑 web 33、bot 80、client 109、Python ops OK 0 fail；未部署（待 YUI 建 OAuth App） |
+| Hub 隱私權政策 /privacy（Google OAuth 送審用） | — | — | codex（hub-oauth-privacy）＋PM | 11-19 | 🔄 e18d709 併入 master，PM 審閱內容（只收 sub、不存 Google token、可解除綁定）、web 34 pass；待 YUI 親口「部署」後與 L-10 一起上線 |
