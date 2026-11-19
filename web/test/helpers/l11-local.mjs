@@ -10,6 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { createApp } from '../../src/server.mjs';
 import { createData } from '../../src/data.mjs';
+import { createChat } from '../../src/chat/service.mjs';
 import { createAccountStore } from '../../src/auth/store.mjs';
 import { createProjectManagement, projectAssistantStore } from '../../src/pm/service.mjs';
 import { createProjectStore } from '../../src/pm/store.mjs';
@@ -41,7 +42,7 @@ function close(server) {
   return new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
 }
 
-export async function localWorkspace(t, { architecture = false } = {}) {
+export async function localWorkspace(t, { architecture = false, dataNow } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'nekonode-l11-fixture-'));
   const name = 'nekonode-l11-' + randomBytes(5).toString('hex');
   const privateDir = join(dir, 'private');
@@ -134,7 +135,7 @@ export async function localWorkspace(t, { architecture = false } = {}) {
     sourceSession: 'local-l11-fixture', to: ['BlueLake'] }));
   const [handoff, , draft] = receipts;
   const store = createProjectStore({ pool, groupId, guildId });
-  const data = createData({ map, mailConfig, fetchImpl: async () => Response.json([]) });
+  const data = createData({ map, mailConfig, now: dataNow, fetchImpl: async () => Response.json([]) });
   const decisions = createDecisionStore({ pool, groupId });
   const accounts = createAccountStore({ pool, groupId, guildId, discordPreferences: true });
   const assistantStore = projectAssistantStore({ groupId, data, decisions });
@@ -159,19 +160,23 @@ export async function localWorkspace(t, { architecture = false } = {}) {
     tools: createReadOnlyTools({ store: assistantStore, mail: createMailClient(mailConfig), handoffsAndDecisionsOnly: true }),
     budget: createGatewayBudget({ store: assistantStore, clock: { nowMs: Date.now } }),
   });
-  let failDecision = false, failTask = false, lastTaskReceipt;
+  let failDecision = false, failTask = false, failChat = false, lastTaskReceipt;
   const webWriter = { ...writer, async sendItem(item) {
     const receipt = await writer.sendItem(item);
     if (failTask && item.kind === 'task') {
       lastTaskReceipt = receipt.messageId;
       throw new Error('Injected loss of a saved task receipt');
     }
+    if (failChat && item.sourceSession.startsWith('web-chat:')) throw new Error('Injected loss of a saved chat receipt');
     return receipt;
   }, async sendDecision(message) {
     if (failDecision) throw new Error('Injected temporary Mail outage');
     return writer.sendDecision(message);
   } };
-  const pm = createProjectManagement({ groupId, map, store, data, decisions, writer: webWriter, assistant });
+  const pm = {
+    ...createProjectManagement({ groupId, map, store, data, decisions, writer: webWriter, assistant }),
+    ...createChat({ groupId, pool, data, writer: webWriter }),
+  };
   await pm.syncMail();
   const probe = createServer();
   const port = await listen(probe);
@@ -186,7 +191,8 @@ export async function localWorkspace(t, { architecture = false } = {}) {
   });
   await listen(app, port);
   resources.push(() => close(app));
-  return { origin, sql, pool, poolFor, pm, decisions, writer, accounts, mailConfig, handoff, draft,
+  return { origin, sql, pool, poolFor, pm, decisions, writer, accounts, mailConfig, agent, handoff, draft,
+    failChat(value) { failChat = value; },
     failDecision(value) { failDecision = value; }, failTask(value) { failTask = value; }, lastTaskReceipt: () => lastTaskReceipt, invocations: () => invocations };
 }
 

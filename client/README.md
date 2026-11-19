@@ -42,7 +42,7 @@ import {
 | `sendControlWithRetry(msg, opts)` | 同上加 `attempts` | 同 `sendWithRetry` 的退避與同 key 規則 |
 | `fetchEvents({ after?, limit=100 })` | `{ events, nextCursor, hasMore, oldestAvailableCursor, tailCursor }` | 原生 `fetch_inbox_events`；不用 `position_now` |
 | `readMessage(messageId)` | `{ raw, message }` | `resources/read resource://message/<id>`；`raw` 是 Hub 回的原文字串，未改寫；**不會標已讀** |
-| `markRead(messageId)` | 原生回傳 | `mark_message_read`。只在 agent 真的取得原文後才呼叫 |
+| `markRead(messageId)` | 原生已讀回傳加上 `acknowledged`，收悉失敗時另附 `ackError` | 只在 agent 取得完整原文時呼叫。先 `mark_message_read`，再 `acknowledge_message` |
 | `callTool(name, args)` | 解析後的工具回傳 | 低階出口（bootstrap、`fetch_topic` 取最近 N=5 則交接等） |
 
 `item`（送出內容，對應 SDS `item-v1` envelope）：

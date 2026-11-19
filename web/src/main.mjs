@@ -15,6 +15,7 @@ import { createGatewayClient } from '../../ops/llm-gateway/client.mjs';
 import { createProjectManagement, projectAssistantStore } from './pm/service.mjs';
 import { createProjectStore } from './pm/store.mjs';
 import { createData } from './data.mjs';
+import { createChat } from './chat/service.mjs';
 import { createAccountStore } from './auth/store.mjs';
 import { createDeviceAccess } from '../../client/device-access.mjs';
 import { createDeviceStore } from '../../client/device-store.mjs';
@@ -89,9 +90,11 @@ const assistant = createAssistant({ llm: gateway, model: process.env.LLM_MODEL |
   system: projectAssistantInstructions, budget: createGatewayBudget({ store: assistantStore, clock }),
   tools: createReadOnlyTools({ store: assistantStore, mail: reader, handoffsAndDecisionsOnly: true }),
 });
-const pm = createProjectManagement({ groupId, map, store, data, decisions, writer, github,
-  assistant, policy, issueEnabled: Boolean(githubToken),
-});
+const pm = {
+  ...createProjectManagement({ groupId, map, store, data, decisions, writer, github,
+    assistant, policy, issueEnabled: Boolean(githubToken) }),
+  ...createChat({ groupId, pool, data, writer }),
+};
 const devices = createDeviceAccess({
   store: createDeviceStore({ pool, groupId, actorType: 'member' }),
   applier: createSpoolApplier({ dir: spool, groupId }),

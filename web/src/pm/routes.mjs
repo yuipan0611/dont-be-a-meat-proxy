@@ -6,18 +6,21 @@ import { assistantPage, chatPage, dashboard, decisionsPage, html, itemPage, noti
 export const workspacePages = new Set(['/', '/chat', '/tasks', '/decisions', '/status', '/notifications', '/architecture']);
 
 export function createProjectRoutes({ pm, data, auth, origin, groupId, send }) {
-  const reads = { dashboard: 'dashboard', tasks: 'listTasks', decisions: 'listDecisions', notifications: 'notifications' };
+  const reads = { dashboard: 'dashboard', tasks: 'listTasks', decisions: 'listDecisions', notifications: 'notifications', chat: 'conversations' };
   const writes = {
     tasks: ['createTask', 201], decisions: ['createDecision', 201], status: ['ask', 200],
-    'tasks/retry': ['retryTask', 200], 'notifications/read': ['markRead', 200], 'discord-dm': ['setDiscord', 200],
+    'tasks/retry': ['retryTask', 200], 'notifications/read': ['markRead', 200], 'discord-dm': ['setDiscord', 200], 'chat/send': ['send', 201],
   };
   return {
     async api(req, res, url) {
+      const path = url.pathname.slice('/api/pm/'.length);
       try {
         const member = await auth.session(req);
         if (!member) throw new AccountError(401, '請先登入；若資格已撤銷請聯絡負責人。');
-        const path = url.pathname.slice('/api/pm/'.length);
         if (url.searchParams.has('group_id')) throw new AccountError(403, '此工作台只管理登入的組別。');
+        if (req.method === 'GET' && path === 'chat/thread') {
+          return send(res, 200, await pm.thread(member, url.searchParams.get('peer')));
+        }
         if (req.method === 'GET' && Object.hasOwn(reads, path)) {
           return send(res, 200, await pm[reads[path]](member, url.searchParams));
         }
@@ -37,8 +40,16 @@ export function createProjectRoutes({ pm, data, auth, origin, groupId, send }) {
         if (!extra && id && kind === 'decisions' && mailId.test(id)) return send(res, 200, await pm.decide(member, id, form));
         return send(res, 404, { error: '找不到此頁面。' });
       } catch (error) {
-        return send(res, error instanceof AccountError ? error.status : 503,
-          { error: error instanceof AccountError ? error.message : '操作暫時無法完成，請稍後重試。' });
+        const expected = error instanceof AccountError;
+        const status = expected ? error.status : 503;
+        const message = { error: expected ? error.message : '操作暫時無法完成，請稍後重試。' };
+        if (path === 'chat/send') {
+          if (status === 413) return send(res, 400, { error: '訊息太長。請縮短或分成幾則送出。', code: 'too_long' });
+          const codes = { 401: 'sign_in', 403: 'forbidden', 405: 'method', 415: 'form', 429: 'rate_limited' };
+          message.code = status === 503 ? 'retryable' : error.code ?? codes[status] ?? 'invalid';
+          if (status === 503) message.retryable = true;
+        }
+        return send(res, status, message);
       }
     },
 

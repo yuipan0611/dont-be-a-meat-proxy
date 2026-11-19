@@ -92,3 +92,35 @@ test('task update and notification receipt routes dispatch validated member-scop
   assert.equal((await request('/api/pm/notifications/read', post({ key: 'handoff:101' }))).status, 200);
   assert.equal(calls[1][0], 'markRead');
 });
+
+test('chat APIs require a bound login and use the project write checks', async t => {
+  const { request, login, calls, member } = await fixture(t);
+  const thread = '/api/pm/chat/thread?peer=RedStone';
+  const send = '/api/pm/chat/send';
+  const body = { peer: 'RedStone', text: '你好', client_id: 'd4567a01-1020-4030-8050-123456789012' };
+  assert.equal((await request('/api/pm/chat')).status, 401);
+  assert.equal((await request(thread)).status, 401);
+  assert.equal((await request(send, post(body))).status, 401);
+
+  const authed = await login();
+  assert.equal((await authed('/api/pm/chat')).status, 200);
+  assert.equal((await authed(thread)).status, 200);
+  assert.equal(calls[1][0], 'thread');
+  assert.equal(calls[1][2], 'RedStone');
+  assert.equal((await authed(thread + '&group_id=group-b')).status, 403);
+  assert.equal((await authed(send, post({ ...body, group_id: 'group-b' }))).status, 403);
+  assert.equal((await authed(send, post(body, 'https://other.example'))).status, 403);
+  const oversized = await authed(send, post({ ...body, text: '文'.repeat(6000) }));
+  assert.equal(oversized.status, 400);
+  assert.equal((await oversized.json()).code, 'too_long');
+  assert.equal((await authed(send, post(body))).status, 201);
+  assert.equal(calls[2][0], 'send');
+  assert.equal(calls[2][1].member_id, owner.member_id);
+  assert.equal(calls[2][2].get('client_id'), body.client_id);
+  for (let i = 0; i < 58; i++) await authed(send, post(body));
+  const limited = await authed(send, post(body));
+  assert.equal(limited.status, 429);
+  assert.equal((await limited.json()).code, 'rate_limited');
+  member.group_id = 'group-b';
+  assert.equal((await authed(thread)).status, 401);
+});
