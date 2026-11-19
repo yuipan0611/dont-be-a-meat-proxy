@@ -1,4 +1,43 @@
 {
+  "permissions": {
+    "allow": [
+      "Bash(git status*)",
+      "Bash(git log*)",
+      "Bash(git diff*)",
+      "Bash(git show*)",
+      "Bash(git branch*)",
+      "Bash(git for-each-ref*)",
+      "Bash(git worktree list*)",
+      "Bash(git rev-parse*)",
+      "Bash(git ls-files*)",
+      "Bash(git grep*)",
+      "Bash(git add*)",
+      "Bash(git commit*)",
+      "Bash(npm test*)",
+      "Bash(npm ci*)",
+      "Bash(npm run*)",
+      "Bash(node --test*)",
+      "Bash(python3 -m unittest*)",
+      "Bash(orca orchestration check*)",
+      "Bash(orca orchestration run-current*)",
+      "Bash(orca worktree ps*)",
+      "Bash(orca terminal list*)",
+      "Bash(orca repo list*)",
+      "Bash(orca skills get*)",
+      "Bash(ls*)",
+      "Bash(cat*)",
+      "Bash(head*)",
+      "Bash(tail*)",
+      "Bash(wc*)",
+      "Bash(grep*)",
+      "Bash(sed -n*)",
+      "Bash(find*)",
+      "Bash(jq*)",
+      "Bash(shasum*)",
+      "Bash(cmp*)",
+      "Bash(diff*)"
+    ]
+  },
   "hooks": {
     "UserPromptSubmit": [
       {
