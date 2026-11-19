@@ -172,10 +172,17 @@ test('L-01 isolated pgvector deployment, atomic migrations, access control and d
     // The original SQLite restore verification remains compatible with the extended manifest.
     run('bash', [join(root, 'ops/restore'), '--backup', archive, '--verify-only']);
   });
-  await t.test('enabled Postgres backup fails without publishing an incomplete archive when DB is down', () => {
+  await t.test('Postgres outage fails the run and preserves Mail in a partial archive', () => {
     compose('stop', 'db');
     const backups = join(dir, 'failed-backups');
     assert.throws(() => run('bash', [join(root, 'ops/backup'), '--quiet'], { env: { ...env, HUB_PG_BACKUP: '1', HUB_DATA_DIR: join(dir, 'mail'), HUB_STATE_DIR: privateDir, HUB_CLOCK_DIR: join(dir, 'clock'), CADDY_SNIPPET: join(dir, 'absent'), CADDY_PRIVATE_DIR: join(dir, 'absent'), BACKUP_DIR: backups } }));
-    assert.equal(readdirSync(backups).length, 0);
+    const partial = readdirSync(backups).find(f => f.endsWith('.tar.gz.partial'));
+    assert.ok(partial);
+    assert.ok(!readdirSync(backups).some(f => f.endsWith('.tar.gz')));
+    const manifest = JSON.parse(run('tar', ['-xOf', join(backups, partial), './manifest.json']));
+    assert.equal(manifest.status, 'partial');
+    assert.equal(manifest.database.status, 'ok');
+    assert.equal(manifest.postgres.status, 'failed');
+    assert.equal(manifest.postgres.present, false);
   });
 });
