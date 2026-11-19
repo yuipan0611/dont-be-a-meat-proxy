@@ -45,7 +45,9 @@ export function createProviders({ config, origin, fetchImpl = fetch, now = Date.
   return new Map(Object.entries(definitions).filter(([name]) => config[name]).map(([name, d]) => {
     const { clientId, clientSecret } = config[name];
     const redirectUri = origin + (name === 'discord' ? '/auth/callback' : '/auth/callback/' + name);
-    const issuers = d.oidc ? [d.issuer, 'accounts.google.com'] : [d.issuer];
+    // GitHub sends RFC 9207 iss=https://github.com/login/oauth on callbacks since 2026-04; accept it alongside the base issuer.
+    const issuers = d.oidc ? [d.issuer, 'accounts.google.com']
+      : name === 'github' ? [d.issuer, 'https://github.com/login/oauth'] : [d.issuer];
     return [name, {
       issuers,
       pkce: d.pkce,
