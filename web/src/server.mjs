@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createAuth } from './auth/routes.mjs';
 import { createProjectRoutes, workspacePages } from './pm/routes.mjs';
-import { loginPage, navigation } from './pm/pages.mjs';
+import { chatPage, loginPage, navigation } from './pm/pages.mjs';
 import { serveDrawio } from './drawio-static.mjs';
 
 export function createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig = {}, fetchImpl = fetch, demo = false, now = Date.now, drawioDir = null }) {
@@ -55,6 +55,8 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
       }
       if (u.pathname.startsWith('/api/pm/') && workspace && !head) return await workspace.api(req, res, u);
       if (req.method === 'POST') return send(res,405,{error:'此介面唯讀'});
+      // demo 模式沒有工作台後端：聊天頁改用瀏覽器內的假資料展示。
+      if (demo && u.pathname === '/chat') return chatPage(res, { head, demo: true });
       if (u.pathname === '/login') return loginPage(res, auth.loginLinks, { cancelled: u.searchParams.get('login') === 'cancelled', head });
       if (workspacePages.has(u.pathname) || u.pathname.startsWith('/items/')) {
         const member = await auth.session(req);

@@ -6,7 +6,14 @@ export const agentGuideAssets=new Map([
  ['/for-agents.js',['for-agents.js',js]],
  ['/llms.txt',['llms.txt',text]],
 ]);
+// L-14 聊天頁的貓咪頭像（9 種毛色，來源 nekonode-site）：頭像 <id>.png 與走路連續圖 <id>-walk.png（8 格）。
+export const catCoats=['original','black','white','blue','orange-tabby','tuxedo','calico','tortoiseshell','colorpoint'];
+const catAssets=catCoats.flatMap(id=>[[`/brand/cats/${id}.png`,[`brand/cats/${id}.png`,'image/png']],[`/brand/cats/${id}-walk.png`,[`brand/cats/${id}-walk.png`,'image/png']]]);
 export const assets=new Map([
+ ...catAssets,
+ ['/chat.js',['chat.js',js]],
+ ['/chat.css',['chat.css',css]],
+ ['/manifest.webmanifest',['manifest.webmanifest','application/manifest+json; charset=utf-8']],
  ...agentGuideAssets,
  ['/webmcp.js',['webmcp.js',js]],
  ['/pm.css',['pm.css',css]],

@@ -10,7 +10,7 @@ const css = '/pm.css';
 const brand = '<a class="pm-brand" href="/"><span class="pm-mark"><img src="/brand/nekonode-round-face.svg" alt="" width="28" height="20"></span>nekonode</a>';
 const icon = '<link rel="icon" type="image/svg+xml" href="/brand/nekonode-app-icon.svg">';
 const views = [
-  ['/', '總覽'], ['/tasks', '任務'], ['/decisions', '決策'], ['/status', '專案助理'],
+  ['/', '總覽'], ['/chat', '聊天'], ['/tasks', '任務'], ['/decisions', '決策'], ['/status', '專案助理'],
   ['/notifications', '通知'], ['/architecture', '架構白板'], ['/auth/settings', '帳號設定'],
 ];
 
@@ -178,3 +178,46 @@ export function discordSetting(preference) {
 
 export const boardBrand = brand;
 export const brandIcon = icon;
+
+// L-14 聊天頁：獨立、像聊天 App 的版面（不套用工作台的大頁首），可加到手機主畫面（PWA）。
+// 內容全部由 /chat.js 依 /api/pm/chat* 繪製；demo 模式改用瀏覽器內的假資料，方便展示與截圖。
+export function chatPage(res, { head = false, demo = false } = {}) {
+  res.setHeader('Referrer-Policy', 'strict-origin');
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(head ? undefined : `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>聊天 · nekonode</title>${icon}
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#f5f2ec" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#18191c" media="(prefers-color-scheme: dark)">
+<link rel="apple-touch-icon" href="/brand/nekonode-discord-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="nekonode">
+<link rel="stylesheet" href="/chat.css"><script type="module" src="/chat.js"></script></head>
+<body class="chat-body"${demo ? ' data-demo="1"' : ''}>
+<div class="chat-app" id="chat-app" data-view="list">
+  <section class="chat-pane chat-list" aria-labelledby="chat-title">
+    <header class="chat-bar">
+      <a class="chat-home" href="/" aria-label="回到工作台"><img src="/brand/nekonode-round-face.svg" alt="" width="30" height="22"></a>
+      <h1 id="chat-title">聊天</h1>
+      <span class="chat-me" id="chat-me"></span>
+    </header>
+    <p class="chat-banner" id="chat-banner" role="status" hidden></p>
+    <ul class="chat-rows" id="chat-conversations" aria-label="對話清單"><li class="chat-loading">正在讀取對話…</li></ul>
+  </section>
+  <section class="chat-pane chat-thread" aria-labelledby="chat-peer-name">
+    <header class="chat-bar chat-thread-bar">
+      <button class="chat-back" id="chat-back" type="button" aria-label="返回聊天清單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <img class="chat-avatar is-small" id="chat-peer-cat" alt="" width="36" height="36" hidden>
+      <div class="chat-peer"><strong id="chat-peer-name">選一個對話</strong><small id="chat-peer-sub"></small></div>
+    </header>
+    <div class="chat-scroll" id="chat-scroll"><ol class="chat-messages" id="chat-messages" aria-live="polite"></ol></div>
+    <button class="chat-jump" id="chat-jump" type="button" hidden>有新訊息 ↓</button>
+    <form class="chat-composer" id="chat-composer" autocomplete="off" hidden>
+      <textarea id="chat-input" rows="1" maxlength="2000" placeholder="輸入訊息" aria-label="輸入訊息" enterkeyhint="send"></textarea>
+      <button class="chat-send" id="chat-send" type="submit" aria-label="送出" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-2.5-6.5z"/></svg></button>
+    </form>
+  </section>
+</div>
+<noscript><p class="chat-noscript">聊天需要開啟 JavaScript。</p></noscript>
+</body></html>`);
+}

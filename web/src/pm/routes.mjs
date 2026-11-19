@@ -1,9 +1,9 @@
 import { AccountError } from '../auth/store.mjs';
 import { readForm } from '../auth/routes.mjs';
 import { mailId, uuid } from './service.mjs';
-import { assistantPage, dashboard, decisionsPage, html, itemPage, notificationsPage, tasksPage } from './pages.mjs';
+import { assistantPage, chatPage, dashboard, decisionsPage, html, itemPage, notificationsPage, tasksPage } from './pages.mjs';
 
-export const workspacePages = new Set(['/', '/tasks', '/decisions', '/status', '/notifications', '/architecture']);
+export const workspacePages = new Set(['/', '/chat', '/tasks', '/decisions', '/status', '/notifications', '/architecture']);
 
 export function createProjectRoutes({ pm, data, auth, origin, groupId, send }) {
   const reads = { dashboard: 'dashboard', tasks: 'listTasks', decisions: 'listDecisions', notifications: 'notifications' };
@@ -49,6 +49,7 @@ export function createProjectRoutes({ pm, data, auth, origin, groupId, send }) {
         if (url.pathname === '/tasks') return tasksPage(res, member, await pm.listTasks(member, url.searchParams), head);
         if (url.pathname === '/decisions') return decisionsPage(res, await pm.listDecisions(member), head);
         if (url.pathname === '/status') return assistantPage(res, head);
+        if (url.pathname === '/chat') return chatPage(res, { head });
         if (url.pathname === '/notifications') return notificationsPage(res, await pm.notifications(member), head);
         const id = url.pathname.slice('/items/'.length);
         const item = mailId.test(id) && Number.isSafeInteger(Number(id)) ? await data.item(groupId, id) : null;
