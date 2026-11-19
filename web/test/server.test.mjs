@@ -21,12 +21,22 @@ test('anonymous shell is public, data is private, invalid OAuth state rejected',
 test('hosted privacy policy is publicly readable without granting access to project data', async t => {
  const f = await fixture(t);
  const home = await f.get('/');
- assert.match(await home.text(), /href="\/privacy">隱私權政策/);
+ const homeHtml = await home.text();
+ assert.match(homeHtml, /<title>nekonode · 專案工作台<\/title>/);
+ assert.match(homeHtml, /<section id="login" class="login">\s*<h1>nekonode<\/h1>/);
+ assert.match(homeHtml, /href="\/privacy">隱私權政策/);
+ const homeHead = await f.get('/', {method: 'HEAD'});
+ assert.equal(homeHead.status, 200);
+ assert.match(homeHead.headers.get('content-type'), /^text\/html/);
+ assert.equal(await homeHead.text(), '');
  const policy = await f.get('/privacy');
  assert.equal(policy.status, 200);
  assert.match(policy.headers.get('content-type'), /^text\/html/);
  assert.equal(policy.headers.get('set-cookie'), null);
- assert.match(await policy.text(), /Google.*openid/);
+ const policyHtml = await policy.text();
+ assert.match(policyHtml, /nekonode 隱私權政策/);
+ assert.match(policyHtml, /Google.*openid/);
+ assert.match(policyHtml, /Google user data/);
  const head = await f.get('/privacy', {method: 'HEAD'});
  assert.equal(head.status, 200);
  assert.equal(await head.text(), '');

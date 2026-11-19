@@ -3,30 +3,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>隱私權政策 · NekoNode Hub</title>
+  <title>nekonode 隱私權政策 · Privacy Policy</title>
   <link rel="stylesheet" href="/style.css">
   <link rel="stylesheet" href="/tech.css">
 </head>
 <body>
   <main>
     <article class="login account-page" aria-labelledby="privacy-title">
-      <nav aria-label="頁面導覽"><a href="/">返回 Hub 首頁</a></nav>
-      <h1 id="privacy-title">NekoNode Hub 隱私權政策</h1>
-      <p>NekoNode Hub 是邀請制的專案工作台。專案成員可以查看架構、工作回報與交接紀錄。這份政策說明 Hub 如何處理登入資料及其他工作台資料。</p>
+      <nav class="account-actions" aria-label="頁面導覽">
+        <a href="/">返回 nekonode 首頁</a>
+        <a href="#privacy-en" lang="en">English privacy policy</a>
+      </nav>
+      <h1 id="privacy-title">nekonode 隱私權政策</h1>
+      <p>nekonode（Hub）是邀請制的專案協作工作台。專案成員可以查看系統架構、工作回報與交接紀錄。這份政策適用於 hub.nekonode.cloud 的工作台及登入服務。</p>
       <section>
-        <h2>使用 Google 帳號登入</h2>
-        <p>Hub 透過 Google OpenID Connect 的 <code>openid</code> 權限驗證身分。我們使用 Google 回傳的帳號識別碼（<code>sub</code>）來登入或綁定符合資格的 Hub 成員，並把這個識別碼與成員帳號、綁定狀態及相關時間一起保存在 Hub。Hub 的 Google 登入不要求電子郵件、個人資料、Gmail 或 Google Drive 權限。</p>
-        <p>Hub 伺服器會與 Google 交換一次性授權碼以驗證身分。Google 簽發的登入權杖不會存入 Hub 的成員帳號資料表。Google 帳號識別碼只用於身分驗證、成員綁定及安全稽核。</p>
+        <h2>Google 使用者資料的存取與用途</h2>
+        <p>只有當你選擇以 Google 帳號登入、接受邀請或新增登入方式時，nekonode 才會向 Google 請求 <code>openid</code> 權限。伺服器會向 Google 交換一次性授權碼並驗證身分權杖。nekonode 使用權杖中的 Google 帳號識別碼（<code>sub</code>）辨識你的成員身分、綁定登入方式及留下安全稽核紀錄。這個流程不要求讀取 Google 電子郵件、姓名、個人相片、Gmail 或 Google Drive。</p>
+      </section>
+      <section>
+        <h2>Google 資料的儲存與分享</h2>
+        <p>nekonode 會在工作台的資料庫中保存 Google 帳號識別碼、對應的成員帳號、綁定狀態及時間。登入權杖只在伺服器驗證身分時處理，不會存入成員帳號資料。登入及綁定流程也會使用必要的瀏覽器 Cookie 維持工作階段、驗證登入請求。</p>
+        <p>Google 帳號識別碼不會顯示給其他組員、出售或用於廣告。受託託管服務處理伺服器與資料庫的運作，授權的維運人員只能在提供支援、排查故障或維護安全所需的範圍存取相關紀錄。</p>
+      </section>
+      <section>
+        <h2>保存、解除綁定與刪除請求</h2>
+        <p>登入綁定有效期間，nekonode 會保存 Google 帳號識別碼以辨認你。你可在帳號設定解除 Google 綁定，並保留至少一種登入方式。解除後便無法再憑該 Google 綁定登入。歷程及稽核紀錄可能因排查問題與維護安全而保留，解除綁定不會立即刪除這些紀錄。</p>
+        <p>如需查詢、更正或刪除個人資料，請聯絡邀請你加入的專案負責人，或使用 Google 登入同意畫面上的支援信箱。提出請求時，請勿提供密碼、登入權杖或邀請連結。</p>
       </section>
       <section>
         <h2>其他登入方式與工作台資料</h2>
-        <p>使用 Discord 或 GitHub 登入時，Hub 使用該平台的帳號識別碼辨認成員，並可能顯示 GitHub 的公開帳號名稱。登入與綁定會使用必要的 Cookie 維持工作階段和驗證請求。Hub 會記錄登入、綁定和解除綁定等帳號操作，供支援與安全稽核使用。</p>
-        <p>組員的顯示名稱、工作回報及交接內容供該組有權限的成員查閱。工作台會讀取該專案的 Agent Mail 或 GitHub 工作紀錄。網站託管及維運人員在提供服務、處理故障或保護帳號時，可能接觸必要的工作台資料與連線紀錄。Hub 不會將 Google 帳號識別碼提供給其他組員或用於廣告。</p>
+        <p>Discord 或 GitHub 登入會用到該平台的帳號識別碼。GitHub 綁定也可能顯示公開帳號名稱。登入、綁定及解除綁定等操作會留下稽核紀錄。</p>
+        <p>組員顯示名稱、工作回報及交接內容供該組有權限的成員查閱。工作台會讀取該專案的 Agent Mail 或 GitHub 工作紀錄。託管服務及維運人員為運行網站、修復故障或保護帳號，可能處理必要的工作台資料及連線紀錄。</p>
       </section>
-      <section>
-        <h2>解除綁定與資料請求</h2>
-        <p>已登入的成員可在帳號設定解除 Google 綁定，並須保留至少一種登入方式。解除後，Hub 會停用該帳號的登入綁定。綁定歷程與安全紀錄可能因維運與稽核需要保留。</p>
-        <p>如需查詢、更正或刪除 Hub 的個人資料，請聯絡邀請你加入的專案負責人，或使用 Google 登入同意畫面所列的支援信箱。</p>
+      <section id="privacy-en" lang="en">
+        <h2>nekonode Privacy Policy</h2>
+        <p>nekonode (Hub) is an invitation-only project workspace for viewing architecture, work reports, and handoffs. This policy covers the workspace and sign-in at hub.nekonode.cloud.</p>
+        <h3>Access and use of Google user data</h3>
+        <p>We request the OpenID Connect <code>openid</code> scope when you choose Google to sign in, accept an invitation, or link a sign-in method. Our server exchanges the one-time authorization code and verifies the Google ID token. We use the Google account identifier (<code>sub</code>) to authenticate your workspace membership, link your Google sign-in method, and audit these account actions. We do not request access to your Google email address, name, photo, Gmail, or Drive.</p>
+        <h3>Storage and sharing of Google user data</h3>
+        <p>Our database stores the Google account identifier with the corresponding workspace membership, link status, and timestamps. The server processes Google-issued tokens to verify identity without storing them in membership records. Essential cookies maintain your workspace session and protect sign-in requests. We do not display Google account identifiers to other members, sell them, or use them for advertising. Our hosting provider operates the infrastructure, and authorized administrators may access relevant records to support or secure the service.</p>
+        <h3>Retention and removal</h3>
+        <p>We keep the Google account identifier while the sign-in link is active. You can unlink Google in account settings while keeping at least one sign-in method. Unlinking disables that Google sign-in link. Link history and security audit records may be retained for troubleshooting and security. To request access, correction, or deletion, contact the project administrator who invited you or use the support address shown on the Google OAuth consent screen.</p>
+        <h3>Other sign-in methods and workspace data</h3>
+        <p>Discord and GitHub sign-in use those providers’ account identifiers. A GitHub link can display the public GitHub username. Account actions are audited. Authorized project members can see the workspace display names, reports, and handoffs for their project. The workspace reads the project’s Agent Mail and GitHub work records. Hosting providers and authorized administrators may process the workspace data and connection logs needed to operate, troubleshoot, and secure the service.</p>
       </section>
     </article>
   </main>

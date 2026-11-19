@@ -26,15 +26,19 @@ export function createApp({ data, accounts, devices, map, groupId, origin, provi
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         return res.end(req.method === 'HEAD' ? undefined : policy);
       }
-      if (!['GET','POST'].includes(req.method)) return send(res,405,{error:'不支援此操作'});
+      const headHome = req.method === 'HEAD' && u.pathname === '/';
+      if (!headHome && !['GET','POST'].includes(req.method)) return send(res,405,{error:'不支援此操作'});
       if (u.pathname.startsWith('/auth/') || u.pathname.startsWith('/invite/')) return await auth.handle(req, res, u);
       if (req.method === 'POST') return send(res,405,{error:'此介面唯讀'});
       if (u.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
       if (assets.has(u.pathname)) {
         const [file,type,built]=assets.get(u.pathname);
         res.setHeader('Content-Type',type);
+        if (headHome) return res.end();
         const contents = await readFile(new URL(`../${built ? '.generated/ui' : 'public'}/${file}`, import.meta.url));
         return res.end(u.pathname === '/' ? contents.toString()
+          .replace('<title>Hub · 架構白板</title>', '<title>nekonode · 專案工作台</title>')
+          .replace('<section id="login" class="login" hidden>', '<section id="login" class="login">')
           .replace('<!-- oauth-login -->', auth.loginLinks)
           .replace('<!-- hosted-privacy-link -->', '<a class="small" href="/privacy">隱私權政策</a>') : contents);
       }
