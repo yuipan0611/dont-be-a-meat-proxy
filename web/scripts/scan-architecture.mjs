@@ -321,7 +321,7 @@ export async function scanArchitecture(path,{repo,revision,skip=[],sourceRevisio
  return {
   version:1,project:curated.project??summary.name??(inventory.prefix?basename(repository):(sourceRepo?.split('/').at(-1)||basename(repository))),
   description:curated.description??summary.description??`從 ${services.length} 個目錄或服務探索 ${modules.length} 個檔案。`,
-  heading:curated.heading,hostGroup:curated.hostGroup,board,flows,repo:sourceRepo,ref:shaRef.test(commit)?commit:(curated.ref??'HEAD'),
+  heading:curated.heading,hostGroup:curated.hostGroup,board,flows,flowSources:curated.flowSources,repo:sourceRepo,ref:shaRef.test(commit)?commit:(curated.ref??'HEAD'),
   pathPrefix:inventory.prefix,reviewedRevision:curated.reviewedRevision,nodes:curated.nodes??services.map(s=>({...s,paths:s.modules})),
   symbols,sources,atlas,
   codeSnapshot:{revision:commit,dirty:revision?false:dirty,snapshotHash:sha(JSON.stringify({symbols,sources,atlas})),source:'靜態來源快照'},

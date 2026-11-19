@@ -6,7 +6,7 @@ import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
 import {scanArchitecture} from './scan-architecture.mjs';
 import {buildUI} from './build-ui.mjs';
-import {assets,csp} from '../src/assets.mjs';
+import {agentGuideAssets,assets,csp} from '../src/assets.mjs';
 import {isInside,regularFile} from './map-files.mjs';
 import {initMap} from './map-init.mjs';
 
@@ -14,7 +14,7 @@ const marker='.hub-map-output';
 const pagesMarker='.nojekyll';
 const staticAssets = new Map([
  ['/', ['index.html', 'text/html; charset=utf-8']],
- ...[...assets].filter(([path]) => !['/pm.js','/favicon.ico'].includes(path) && !path.endsWith('.png')),
+ ...[...assets].filter(([path]) => !agentGuideAssets.has(path) && !['/pm.js','/favicon.ico'].includes(path) && !path.endsWith('.png')),
 ]);
 const siteFiles=new Map([
  ...[...staticAssets].map(([path,[,type]])=>[path==='/'?'index.html':path.slice(1),type]),
@@ -61,7 +61,9 @@ export async function exportSite(repository,out,{notesFile}={}) {
    const output=join(site,path==='/'?'index.html':path.slice(1));
    if(path==='/'){
     const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
-    await writeFile(output,html.replace('name="hub-map-mode" content="hosted"','name="hub-map-mode" content="static"'));
+    await writeFile(output,html
+     .replace('name="hub-map-mode" content="hosted"','name="hub-map-mode" content="static"')
+     .replace('<script defer src="./pm.js"></script>',''));
    }else{
     await cp(built?join(ui,file):new URL(`../public/${file}`,import.meta.url),output);
    }

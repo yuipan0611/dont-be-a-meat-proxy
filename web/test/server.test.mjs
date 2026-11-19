@@ -72,3 +72,45 @@ test('group move revokes the original map and group sites keep separate source w
  a.changeGroup('group-b');
  assert.equal((await a.get('/api/architecture',{headers:aSession})).status,401);
 });
+
+test('For Agents discovery is public while the architecture snapshot still requires a session',async t=>{
+ const f=await fixture(t);
+ for(const [path,type] of [['/for-agents','text/html'],['/for-agents.md','text/markdown'],['/llms.txt','text/plain'],['/for-agents.js','text/javascript'],['/webmcp.js','text/javascript']]){
+  const response=await f.get(path);
+  assert.equal(response.status,200,path);
+  assert.equal(response.headers.get('content-type'),type+'; charset=utf-8');
+  assert.equal(response.headers.get('cache-control'),'no-store');
+  const body=await response.text();
+  assert.doesNotMatch(body,/owner\/repo|function fn\(\) \{\}/);
+ }
+ assert.equal((await f.get('/api/me')).status,401);
+ assert.equal((await f.get('/api/architecture')).status,401);
+ assert.equal((await f.get('/for-agents.html')).status,404);
+});
+
+test('hosted board has one branded workspace header and preserves the login redirect', async t => {
+ const f = await fixture(t);
+ const anonymous = await f.get('/architecture');
+ assert.equal(anonymous.status, 302);
+ assert.equal(anonymous.headers.get('location'), '/login');
+ const headers = await f.login();
+ const board = await (await f.get('/architecture', {headers})).text();
+ assert.equal((board.match(/<header[ >]/g) ?? []).length, 1);
+ assert.match(board, /nekonode-round-face\.svg/);
+ assert.match(board, /href="\/architecture" aria-current="page"/);
+ assert.match(board, /href="\/for-agents"/);
+});
+
+test('draft storage scope is stable for a member and distinct across groups', async t => {
+ const b = await fixture(t, {groupId:'group-b'});
+ const a = await fixture(t);
+ const headers = await a.login();
+ const owner = async (site, session) => (await (await site.get('/api/me', {headers:session})).json()).draftOwner;
+ const first = await owner(a, headers);
+ assert.match(first, /^[0-9a-f]{64}$/);
+ assert.equal(await owner(a, await a.login()), first);
+ assert.notEqual(await owner(b, await b.login()), first);
+ a.revoke();
+ assert.equal((await a.get('/api/me', {headers})).status, 401);
+ assert.equal((await a.get('/api/architecture', {method:'POST', headers})).status, 405);
+});

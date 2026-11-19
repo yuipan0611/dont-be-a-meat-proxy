@@ -764,6 +764,11 @@ flows:
   - id: handoff
     name: Mac 交接給 Windows
     description: 寄件端保存交接，收件端主動讀取；Mail 不會直接推送到 Windows。
+    sources:
+      Mac 準備交接: ['client/hub-hook.mjs#modeSend', 'client/hub-hook.mjs#queueItem']
+      Mail 保存原文: ['client/mail-client.mjs#createMailClient.sendItem']
+      Windows 主動收件: ['client/mail-client.mjs#createMailClient.fetchEvents', 'client/mail-client.mjs#createMailClient.readMessage']
+      下一段工作接續: ['client/mail-client.mjs#syncInbox', 'client/hub-hook.mjs#modeStart']
     steps:
       - - client
         - Mac 準備交接
@@ -859,10 +864,10 @@ board:
       errors: 未確認的動作不能被當成已批准。
       icon: person
       type: context
-      x: 40
-      y: 40
-      w: 290
-      h: 150
+      x: 48
+      y: 70
+      w: 222
+      h: 76
       pageId: context:person
       pages:
         - service:client
@@ -881,10 +886,10 @@ board:
           line: 1
       icon: computer
       type: context
-      x: 40
-      y: 300
-      w: 290
-      h: 150
+      x: 48
+      y: 236
+      w: 222
+      h: 76
       pageId: service:client
     - id: vps
       name: nekonode 協作主機
@@ -899,10 +904,10 @@ board:
           line: 1
       icon: server
       type: context
-      x: 430
-      y: 200
-      w: 290
-      h: 150
+      x: 368
+      y: 236
+      w: 222
+      h: 76
       pageId: vps
     - id: windows
       name: Windows 工作站
@@ -917,10 +922,10 @@ board:
           line: 1
       icon: computer
       type: context
-      x: 430
-      y: 500
-      w: 290
-      h: 150
+      x: 368
+      y: 416
+      w: 222
+      h: 76
       pageId: service:client
     - id: discord
       name: Discord
@@ -937,10 +942,10 @@ board:
           line: 1
       icon: message
       type: context
-      x: 820
-      y: 40
-      w: 290
-      h: 150
+      x: 688
+      y: 70
+      w: 222
+      h: 76
       pageId: context:discord
       pages:
         - service:bot
@@ -958,10 +963,10 @@ board:
           line: 1
       icon: code
       type: context
-      x: 820
-      y: 500
-      w: 290
-      h: 150
+      x: 688
+      y: 416
+      w: 222
+      h: 76
       pageId: context:github
       pages:
         - service:bot
@@ -987,11 +992,12 @@ board:
       - HTTPS · Issues
   bounds:
     - id: remote
-      x: 400
-      y: 160
-      w: 350
-      h: 250
-      label: VPS · 共同協作中心
+      x: 347
+      y: 194
+      w: 264
+      h: 138
+      label: nekonode VPS
+      tone: core
   servicePage:
     id: vps
     name: nekonode VPS
@@ -1003,18 +1009,22 @@ board:
         - - gateway
           - validator
           - bank-proxy
+        - { x: 0, y: 0, columns: 1, tone: ingress }
       - - 協作核心
-        - - mail
+        - - web
           - clock
-          - bot
+          - mail
           - bridge
-          - web
+          - bot
           - token-applier
+        - { x: 298, y: 0, columns: 2, tone: core }
       - - 記憶與資料
-        - - memory
-          - postgres
+        - - postgres
+          - memory
+        - { x: 890, y: 0, columns: 1, tone: data }
       - - 主機維運
         - - ops
+        - { x: 890, y: 280, columns: 1, tone: ops }
   shortcuts:
     - home
     - vps

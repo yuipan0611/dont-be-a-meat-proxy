@@ -1,6 +1,7 @@
 import { validGroup } from './group-map.mjs';
 import { assets,csp } from './assets.mjs';
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createAuth } from './auth/routes.mjs';
 import { createProjectRoutes, workspacePages } from './pm/routes.mjs';
@@ -19,8 +20,11 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
   async function whiteboard(res, head = false) {
     const contents = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    return res.end(head ? undefined : contents
-      .replace('<!-- workspace-navigation -->', demo ? '' : navigation('/architecture')));
+    const page = demo ? contents : contents.replace(
+      /<!-- preview-header -->[\s\S]*?<!-- \/preview-header -->/,
+      navigation('/architecture', {logout: true, forAgents: true}),
+    );
+    return res.end(head ? undefined : page);
   }
   return createServer({ requestTimeout: 15_000 }, async (req, res) => {
     res.setHeader('Cache-Control','no-store');
@@ -63,7 +67,11 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
       if (u.pathname.startsWith('/api/')) {
         const member = await auth.session(req);
         if (!member || member.group_id !== groupId) return send(res,401,{error:'請先登入；若資格已撤銷請聯絡負責人'});
-        if (u.pathname === '/api/me') return send(res,200,{name:member.display_name,demo});
+        if (u.pathname === '/api/me') {
+          const draftOwner = demo ? 'demo' : createHash('sha256')
+            .update(JSON.stringify([groupId,member.member_id])).digest('hex');
+          return send(res,200,{name:member.display_name,demo,draftOwner});
+        }
         if (u.pathname === '/api/architecture') return send(res,200,publicMap);
         const codeMatch=u.pathname.match(/^\/api\/code\/(.+)$/);
         if(codeMatch){let id;try{id=decodeURIComponent(codeMatch[1]);}catch{return send(res,400,{error:'無效的函式識別'});}

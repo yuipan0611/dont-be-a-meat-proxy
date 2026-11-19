@@ -41,5 +41,26 @@ export function createPageIndex(map) {
  return pages;
 }
 export function pageAncestors(pages,id){const chain=[],seen=new Set();let page=pages.get(id);while(page){if(seen.has(page.id))throw Error('cyclic architecture page tree');seen.add(page.id);chain.unshift(page);page=pages.get(page.parent);}return chain;}
-export function searchPages(pages,query,limit=60){const q=query.trim().toLowerCase();if(!q)return [];return [...pages.values()].filter(p=>p.kind!=='code'&&[p.name,p.description,p.detail?.path,p.detail?.name].some(s=>s?.toLowerCase().includes(q))).slice(0,limit);}
+export function pageHash(id) {
+ return '#'+new URLSearchParams({page:id});
+}
+export function searchPages(pages,query,limit=60) {
+ const q=query.trim().toLowerCase();
+ if(!q)return [];
+ const index=[...pages.values()].filter(p=>p.kind!=='code');
+ const fields=p=>[p.name,p.description,p.detail?.path,p.detail?.name,p.flowId]
+  .filter(Boolean).map(value=>value.toLowerCase());
+ const matches=index.filter(p=>fields(p).some(value=>value.includes(q)));
+ if(matches.length)return matches.slice(0,limit);
+ const terms=q.replace(/([\p{Script=Han}])[到給與和](?=\s|[\p{Script=Han}])/gu,'$1 ')
+  .split(/[\s、，,]+/u).filter(Boolean);
+ if(terms.length<2)return [];
+ const titleMatches=[],otherMatches=[];
+ for(const page of index){
+  const values=fields(page), title=page.name?.toLowerCase()??'';
+  if(terms.every(term=>title.includes(term)))titleMatches.push(page);
+  else if(terms.every(term=>values.some(value=>value.includes(term))))otherMatches.push(page);
+ }
+ return titleMatches.concat(otherMatches).slice(0,limit);
+}
 export function cardPageId(node){if(node.pageId)return node.pageId;if(node.symbolId)return `fn:${node.symbolId}`;if(node.symbolIds)return node.id;return `service:${node.serviceId??node.id}`;}

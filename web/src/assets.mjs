@@ -1,6 +1,14 @@
 export const csp="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const js='text/javascript; charset=utf-8',css='text/css; charset=utf-8',text='text/plain; charset=utf-8';
+export const agentGuideAssets=new Map([
+ ['/for-agents',['for-agents.html','text/html; charset=utf-8']],
+ ['/for-agents.md',['for-agents.md','text/markdown; charset=utf-8']],
+ ['/for-agents.js',['for-agents.js',js]],
+ ['/llms.txt',['llms.txt',text]],
+]);
 export const assets=new Map([
+ ...agentGuideAssets,
+ ['/webmcp.js',['webmcp.js',js]],
  ['/pm.css',['pm.css',css]],
  ['/pm.js',['pm.js',js]],
  ['/favicon.ico',['brand/nekonode-app-icon.svg','image/svg+xml']],

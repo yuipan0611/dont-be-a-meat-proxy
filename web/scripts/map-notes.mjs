@@ -56,9 +56,13 @@ function displayBoard(raw,known,paths) {
   for(const group of page.groups){
    if(!Array.isArray(group)||!string(group[0])||!Array.isArray(group[1]))continue;
    const ids=group[1].filter(s=>known.has(s)&&!seen.has(s)&&seen.add(s));
-   if(ids.length)groups.push([group[0],ids]);
+   if(!ids.length)continue;
+   const [label,,layout]=group;
+   const validLayout=record(layout)&&['x','y'].every(k=>Number.isFinite(layout[k])&&Math.abs(layout[k])<=10_000)
+    &&Number.isInteger(layout.columns)&&layout.columns>=1&&layout.columns<=4;
+   groups.push(validLayout?[label,ids,{x:layout.x,y:layout.y,columns:layout.columns,tone:id(layout.tone)?layout.tone:undefined}]:[label,ids]);
   }
-  const rest=[...known].filter(s=>!seen.has(s));
+  const rest=[...known.keys()].filter(s=>!seen.has(s));
   if(rest.length)groups.push(['其他服務',rest]);
   board.servicePage={id:page.id,name:page.name,description:string(page.description)?page.description:undefined,direct,groups};
  }
@@ -72,7 +76,7 @@ function displayBoard(raw,known,paths) {
   }));
   if(Array.isArray(raw.contextEdges))board.contextEdges=raw.contextEdges.filter(e=>Array.isArray(e)&&ids.has(e[0])&&ids.has(e[1])&&string(e[2])).map(e=>e.slice(0,3));
  }
- if(Array.isArray(raw.bounds))board.bounds=raw.bounds.filter(b=>record(b)&&id(b.id)&&string(b.label)&&['x','y','w','h'].every(k=>Number.isFinite(b[k])&&Math.abs(b[k])<=10_000)).map(({id,label,x,y,w,h})=>({id,label,x,y,w,h}));
+ if(Array.isArray(raw.bounds))board.bounds=raw.bounds.filter(b=>record(b)&&id(b.id)&&string(b.label)&&['x','y','w','h'].every(k=>Number.isFinite(b[k])&&Math.abs(b[k])<=10_000)).map(({id:boundId,label,x,y,w,h,tone})=>({id:boundId,label,x,y,w,h,tone:id(tone)?tone:undefined}));
  if(Array.isArray(raw.shortcuts))board.shortcuts=raw.shortcuts.filter(string);
  if(record(raw.workAliases))board.workAliases=Object.fromEntries(Object.entries(raw.workAliases).filter(([key,value])=>known.has(key)&&id(value)));
  return board;
@@ -150,15 +154,21 @@ export function applyMapNotes({notes,modules,symbols,texts,connections,entrypoin
    messages.push({id:`message:${name}`,name,title,description,why:'用明確種類讓收件端判斷該怎麼處理，並保留原始紀錄。',output:'保存在訊息來源的原文',...pick(note,['why','input','output','errors']),sources:[anchor]});
   }
  }
- const flows=[];
+ const flows=[],flowSources=[];
  for(const flow of notes.flows??[]){
   if(flow.steps.some(([serviceId])=>!known.has(serviceId))){warnings.push(`流程略過未收錄的服務：${flow.id}`);continue;}
   flows.push({id:flow.id,name:flow.name,description:string(flow.description)?flow.description:'依序探索這個專案的零件。',steps:flow.steps});
+  const references=flow.steps.flatMap(([,title])=>{
+   const ids=record(flow.sources)&&Object.hasOwn(flow.sources,title)?flow.sources[title]:null;
+   const visible=Array.isArray(ids)?ids.slice(0,5).filter(id=>typeof id==='string'&&Object.hasOwn(symbols,id)):[];
+   return visible.length?[[title,visible]]:[];
+  });
+  if(references.length)flowSources.push([flow.id,Object.fromEntries(references)]);
  }
  const paths=new Set(modules.map(m=>m.path));
  return {
   ...pick(notes,projectKeys),
   ...(Array.isArray(notes.nodes)?{nodes:notes.nodes.filter(n=>record(n)&&id(n.id)&&string(n.name)).map(n=>({id:n.id,name:n.name,paths:Array.isArray(n.paths)?n.paths.filter(p=>typeof p==='string'&&validPath(p.replace(/\/$/,''))&&[...paths].some(path=>pathWithin(path,p.replace(/\/$/,'')))):[]}))}:{}),
-  board:displayBoard(notes.board,known,paths),services,connections:merged,messages,flows,
+  board:displayBoard(notes.board,known,paths),services,connections:merged,messages,flows,flowSources:Object.fromEntries(flowSources),
  };
 }

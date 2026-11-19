@@ -14,10 +14,11 @@ const views = [
   ['/notifications', '通知'], ['/architecture', '架構白板'], ['/auth/settings', '帳號設定'],
 ];
 
-export function navigation(current, { logout = false } = {}) {
+export function navigation(current, { logout = false, forAgents = false } = {}) {
   const links = views.map(([href, label]) => `<a href="${href}"${current === href ? ' aria-current="page"' : ''}>${label}</a>`).join('');
   return `<header class="pm-header"><div class="pm-header-inner">${brand}
     <nav class="pm-nav" aria-label="主要導覽">${links}</nav>
+    ${forAgents ? '<a class="agent-entry" id="agent-entry" href="/for-agents">For Agents</a>' : ''}
     ${logout ? '<form class="pm-logout" data-pm-form data-next="/login" method="post" action="/auth/logout"><button class="pm-button pm-secondary" type="submit">登出</button></form>' : ''}
   </div></header>`;
 }

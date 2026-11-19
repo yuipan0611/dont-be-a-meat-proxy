@@ -1,3 +1,18 @@
+// A protected board link keeps its fragment through the same-site /login redirect.
+const boardPageKey = 'hub.login.page';
+if (location.pathname === '/login') {
+  const page = new URLSearchParams(location.hash.slice(1)).get('page');
+  if (page && page.length <= 320) {
+    try { sessionStorage.setItem(boardPageKey, page); } catch {}
+  }
+} else if (location.pathname === '/' && document.querySelector('.pm-nav a[href="/architecture"]')) {
+  try {
+    const pending = sessionStorage.getItem(boardPageKey);
+    sessionStorage.removeItem(boardPageKey);
+    if (pending) location.replace('/architecture#' + new URLSearchParams({page: pending}));
+  } catch {}
+}
+
 document.addEventListener('submit', async event => {
   const form = event.target;
   if (form.id === 'pm-invite-form') {
