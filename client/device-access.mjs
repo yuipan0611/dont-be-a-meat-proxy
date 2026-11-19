@@ -47,7 +47,7 @@ export function createDeviceAccess({ store, applier, hubUrl, randomBytes = nodeR
     if (res.status !== 'applied') {
       await compensateIssue(`issue_${res.status}`);
       log({ ev: 'connect.failed', tokenId: t.tokenId, status: res.status });
-      return { ok: false, text: '發放失敗：Hub 沒有確認套用這把 token，已標記待撤銷，背景會持續核對直到確認拒絕；目前不能宣稱入口已撤銷。請稍後再試；持續失敗請找 operator。' };
+      return { ok: false, text: '發放失敗：nekonode 沒有確認套用這把 token，已標記待撤銷，背景會持續核對直到確認拒絕；目前不能宣稱入口已撤銷。請稍後再試；持續失敗請找 operator。' };
     }
     try {
       await store.audit({ groupId: member.groupId, actorType, actorId, action: 'device.issue.applied', targetTable: 'devices',
@@ -74,7 +74,7 @@ export function createDeviceAccess({ store, applier, hubUrl, randomBytes = nodeR
       return { ok: true, text: `已撤銷 ${tokenId}：舊設定的下一個請求會被拒（已用舊 token 實測 401）。其他裝置不受影響；要重新接上請再打 /connect。` };
     }
     log({ ev: 'revoke.pending', tokenId, status: res.status, probe: res.probe });
-    return { ok: false, text: `${tokenId} 已停用申請，但 Hub 還沒確認完成（狀態：待撤銷）。它不會再被重新開放；operator 會處理，完成前請不要當作已撤銷。` };
+    return { ok: false, text: `${tokenId} 已停用申請，但 nekonode 還沒確認完成（狀態：待撤銷）。它不會再被重新開放；operator 會處理，完成前請不要當作已撤銷。` };
   }
 
   return { connect, revoke };

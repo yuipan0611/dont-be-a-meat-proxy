@@ -47,7 +47,9 @@ try {
     const encoded = {};
     const draftFiles = git('ls-tree', commit, '--', 'web/scripts/map-init.mjs').length
       ? ['scripts/map-init.mjs', 'scripts/map-inference.mjs', 'scripts/map-summary.mjs'] : [];
-    for (const file of [...mapFiles, ...draftFiles]) {
+    const brandFiles = git('ls-tree', commit, '--', 'web/public/pm.css').length
+      ? ['public/pm.css', 'public/brand/nekonode-app-icon.svg', 'public/brand/nekonode-round-face.svg'] : [];
+    for (const file of [...mapFiles, ...draftFiles, ...brandFiles]) {
       const path = 'web/' + file;
       if (!/^100(?:644|755) blob /.test(git('ls-tree', commit, '--', path).toString())) {
         throw Error('Expected a committed regular file: ' + path);

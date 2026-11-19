@@ -23,7 +23,7 @@ function redirect(res, location, status = 302, cookies) {
   res.end();
 }
 
-async function readForm(req) {
+export async function readForm(req, maxBytes = 4096) {
   if (req.headers['content-type']?.split(';')[0] !== 'application/x-www-form-urlencoded') {
     throw new AccountError(415, '請透過工作台送出表單。');
   }
@@ -31,7 +31,7 @@ async function readForm(req) {
   let length = 0;
   for await (const chunk of req.iterator({ destroyOnReturn: false })) {
     length += chunk.length;
-    if (length > 4096) {
+    if (length > maxBytes) {
       req.resume();
       throw new AccountError(413, '表單內容太長。');
     }
@@ -40,7 +40,7 @@ async function readForm(req) {
   return new URLSearchParams(Buffer.concat(chunks).toString());
 }
 
-export function createAuth({ accounts, devices, groupId, origin, providerConfig, fetchImpl, now, demo }) {
+export function createAuth({ accounts, devices, groupId, origin, providerConfig, fetchImpl, now, demo, pm }) {
   const providers = createProviders({ config: providerConfig, origin, fetchImpl, now });
   const flows = new Map();
   const sessions = new Map();
@@ -113,7 +113,7 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
       (issuer !== null && !adapter.issuers.includes(issuer))) throw new AccountError(400, '登入已失效，請重新登入。');
     flows.delete(key);
     res.setHeader('Set-Cookie', cookie('hub_oauth', '', 0));
-    if (params.has('error')) return redirect(res, flow.linkSession ? '/auth/settings?changed=cancelled' : '/?login=cancelled');
+    if (params.has('error')) return redirect(res, flow.linkSession ? '/auth/settings?changed=cancelled' : '/login?login=cancelled');
     if (!code) throw new AccountError(400, '登入已失效，請重新登入。');
 
     // Linking requires the exact browser session that initiated the operation.
@@ -147,6 +147,9 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
   async function route(req, res, url) {
     const path = url.pathname, isPost = req.method === 'POST';
     if (isPost && req.headers.origin !== origin) throw new AccountError(403, '來源無效。');
+    if (isPost && !path.startsWith('/invite/') && path !== '/auth/logout') {
+      rate(await requireMember(req), 'account-write', 60);
+    }
     const oauth = path.match(/^\/auth\/(login|callback|link|unlink)(?:\/([a-z]+))?$/);
     if (oauth) {
       const [, action, named] = oauth;
@@ -172,6 +175,7 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
       const inviteHash = digest(code);
       const group = await accounts.invitePage(inviteHash);
       if (!isPost) return invitePage(res, code, group, providers);
+      rate({ member_id: inviteHash }, 'invite-oauth', 20);
       return begin(res, (await readForm(req)).get('provider'), { inviteHash });
     }
     if (path === '/auth/logout') {
@@ -183,7 +187,8 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
     const member = await requireMember(req);
     if (path === '/auth/settings' && !isPost) {
       const notices = new Map([['linked', '登入方式已綁定。'], ['unlinked', '登入方式已解除。'], ['cancelled', '你已取消綁定。']]);
-      return settingsPage(res, member, await accounts.ownLogins(member.member_id), providers, notices.get(url.searchParams.get('changed')));
+      return settingsPage(res, member, await accounts.ownLogins(member.member_id), providers, notices.get(url.searchParams.get('changed')),
+        pm ? await pm.notificationPreference(member) : null);
     }
     if (path === '/auth/invites' || path === '/auth/invites/revoke') {
       ownerOnly(member);
@@ -238,7 +243,7 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
   }
 
   return {
-    loginLinks: loginLinks(providers), session, prune,
+    loginLinks: loginLinks(providers), session, prune, rate,
     async handle(req, res, url) {
       try { await route(req, res, url); }
       catch (error) {

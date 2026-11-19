@@ -102,7 +102,11 @@ class GatewayLaunchTest(unittest.TestCase):
             self.assertIn('hindsight', up[1].args)
             # No model endpoint is probed by this stage; readiness remains a separate acceptance.
             self.assertFalse(any('/v1/messages' in str(c) or '/chat/completions' in str(c) for c in mem.call_args_list))
-            self.assertEqual(copy.call_args.args, (launch.PRIVATE / 'bot/hubbot.sender.json', 'synthetic-identity', 10002, 10002))
+            self.assertEqual(
+                [call.args for call in copy.call_args_list],
+                [(launch.PRIVATE / surface / 'hubbot.sender.json', 'synthetic-identity', 10002, 10002)
+                 for surface in ('bot', 'web')],
+            )
 
 
 if __name__ == '__main__':

@@ -159,7 +159,7 @@ test('TC-13 (simulated): send → wake → read → receipt round trip ≤ 60 s,
       const wb = await watchB;
       const tWakeB = performance.now();
       assert.equal(wb.code, 2, wb.stderr);
-      assert.match(wb.stderr, new RegExp(`Hub 新訊息 #${id}（不是錯誤）`));
+      assert.match(wb.stderr, new RegExp(`nekonode 新訊息 #${id}（不是錯誤）`));
       const read = await b.run(['read', String(id)]);
       assert.ok(read.stdout.includes(`ping ${i}`));
       const receipt = await b.run(['send'], { to: [a.agent], subject: `receipt #${id}`, kind: 'help', intent: 'action', summary: `已讀 #${id}`, text: `已讀原文 #${id}` });

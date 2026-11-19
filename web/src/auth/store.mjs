@@ -10,7 +10,7 @@ export class AccountError extends Error {
 const invalidInvite = () => new AccountError(403, '這個邀請連結已失效。請向組長取得新的連結。');
 const signIn = () => new AccountError(401, '請先登入；若資格已撤銷請聯絡負責人');
 
-export function createAccountStore({ pool, groupId, guildId }) {
+export function createAccountStore({ pool, groupId, guildId, discordPreferences = false }) {
   const { tx, audit } = createHubDb({ pool, groupId });
   const fromLogins = 'from public.member_logins where group_id = $1 and (guild_id is null or guild_id = $2)';
   const logs = (client, where, ...args) => client.query(
@@ -40,6 +40,8 @@ export function createAccountStore({ pool, groupId, guildId }) {
     if (provider === 'discord') {
       await client.query('insert into public.discord_links (member_id, guild_id, discord_user_id) values ($1, $2, $3)',
         [memberId, guildId, subject]);
+      if (discordPreferences) await client.query(`insert into project_management.discord_preferences (group_id,member_id,enabled)
+        values ($1,$2,false) on conflict (group_id,member_id) do update set enabled=false`, [groupId, memberId]);
     } else {
       await client.query(`insert into public.member_identities (member_id, group_id, provider, subject, display_hint, linked_via)
         values ($1, $2, $3, $4, $5, $6)`, [memberId, groupId, provider, subject, displayHint, via]);

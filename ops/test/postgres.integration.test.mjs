@@ -20,6 +20,7 @@ const migrationNames = [
   '20261122000000_l08_l05_decision_groups.sql',
   '20261123000000_decision_mail_delivery.sql',
   '20261124000000_l10_member_identities.sql',
+  '20261125000000_l11_web_project_management.sql',
 ];
 assert.deepEqual(readdirSync(join(root, 'supabase/migrations')).filter(f => f.endsWith('.sql')).sort(), migrationNames);
 const migrationManifest = migrationNames.map(filename => ({ filename,
@@ -140,7 +141,9 @@ test('L-01 isolated pgvector deployment, atomic migrations, access control and d
     { env: { ...env, PGPASSWORD: webPassword } }).trim();
     assert.equal(login('hub', 'select id from groups'), 'group-web');
     assert.throws(() => login('postgres', 'select 1'), /permission denied/);
-    assert.throws(() => login('hub', 'select * from decisions'), /permission denied/);
+    assert.equal(login('hub', 'select count(*) from decisions'), '0');
+    assert.equal(login('hub', 'select count(*) from project_management.tasks'), '0');
+    assert.throws(() => login('hub', 'select * from assistant_budget'), /permission denied/);
     sql('delete from groups where id = \'group-web\'');
   });
   await t.test('restart preserves committed data and migration history', () => {

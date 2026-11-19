@@ -218,7 +218,7 @@ test('watch: a new message wakes Claude with a short notice (ID + summary + how 
   const sent = await hub.send('BlueLake', handoff({ intent: 'question', kind: 'help' }));
   const r = await drive(p, win.clock);
   assert.equal(r.exitCode, 2);
-  assert.match(r.stderr, new RegExp(`Hub 新訊息 #${sent.messageId}（不是錯誤）`));
+  assert.match(r.stderr, new RegExp(`nekonode 新訊息 #${sent.messageId}（不是錯誤）`));
   assert.match(r.stderr, /help\/question/);
   assert.match(r.stderr, new RegExp(`hub-hook.mjs read ${sent.messageId}`));
   assert.ok(!r.stderr.includes('PR：https://github.com/o/r/pull/1'), 'full text stays in staging');
@@ -250,7 +250,7 @@ test('watch: a message already announced in this session does not wake it again'
   assert.equal(first.exitCode, 2);
   const second = await drive(win.run('watch', {}, { watchMaxMs: 60_000 }), win.clock);
   assert.match(second.stderr, /例行重新掛載/);
-  assert.doesNotMatch(second.stderr, /Hub 新訊息/);
+  assert.doesNotMatch(second.stderr, /nekonode 新訊息/);
 });
 
 test('watch: only one watcher per session — a second one exits 0 at once while the first is alive', async () => {
@@ -337,7 +337,7 @@ test('watch: an unreachable Hub wakes Claude once after ~1 min and keeps retryin
   hub.up();
   await hub.send('BlueLake', handoff());
   const back = await drive(p, win.clock);
-  assert.match(back.stderr, /Hub 新訊息 #1/);
+  assert.match(back.stderr, /nekonode 新訊息 #1/);
 });
 
 // ---- checkpoint / send / stop (CLI-03, FR-08, AC-02.4, AC-04.x) ----

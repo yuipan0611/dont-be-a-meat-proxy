@@ -152,7 +152,7 @@ SR-ID-08 的作者歸屬：proxy 依已驗證服務 token 強填 `recorded_by`�
 
 ### API-05｜Discord、撤銷與確定性指令（L；M 撤銷用 operator 腳本）
 
-- 身分依決策 #8 使用 `members.id`。工作台支援 Discord、GitHub 和 Google 登入，Discord 專屬功能使用 `discord_links`。兩個入口共用裝置 token 登記與 TokenApplier。
+- 身分依決策 #8 使用 `members.id`。工作台支援 Discord、GitHub 和 Google 登入。所有專案管理功能可在 nekonode 網頁使用。Discord 私訊通知依 `discord_links` 與成員設定決定。兩個入口共用裝置 token 登記與 TokenApplier。
 - `/connect`：檢查 guild＋Discord user 成員表，3 秒內 ephemeral defer，再依工具發「一段設定＋短說明」，不在公開頻道／URL query 放 token；不執行遠端下載腳本。**每裝置一份 token（YUI 已定）**，該裝置不同工具沿用，不另發工具 token；新增另一裝置不影響其他裝置 token。同裝置原值遺失需明確輪替（撤銷舊 token ID，再核發新值），不提供原值重看；回覆列裝置標籤／token ID。M operator 分別給 Mac／Windows token，L 先套 registry／Caddy、validate／reload 成功才回憑證，不由 LLM 選組或發 token。
 - `/revoke token_id`：只本人／operator 能撤；`active→revocation_pending→revoked`。先使 bank-proxy 拒絕，再套 Caddy allowlist／reload；成功後以舊 token、原 MCP session 做 401 probe 才回成功。Caddy 失敗時留 pending、報部分失敗並找 operator，不能回滾成重新開放。備份還原仍套最新 denylist；不承諾取消進行中的請求／SSE。
 - `TokenApplier` 接縫（GAP-14）：bot 沒有 Docker socket／Caddy admin 權限；只寫本機受限 spool 的 `issue/revoke(request_id,group_id,token_id,credential_ref,expected_revision)`，等 host helper 回 `{request_id,config_revision,status,error?}`。helper 取單一 writer lock、檢查版本、由固定 group 映射生成設定，validate→原子 rename→固定 `docker compose exec caddy caddy reload ...`；不接受任意命令／路徑／Caddyfile。並行發／撤 token 依序處理，舊 revision 衝突重新讀 registry，不能整份舊清單蓋掉新撤銷；request ID 去重。validate 失敗不替換；reload 失敗保留上一個運行版本／收據，撤銷留 pending 並停止再發新 token，operator 依 denylist 重建與重試，不能默默「回復」被撤銷 token。M 手動、L 受管程序；spool／Caddy 私密目錄 0700、檔案 0600 或等效 ACL，收據不含 token，admin 仍不 publish。
@@ -162,6 +162,14 @@ SR-ID-08 的作者歸屬：proxy 依已驗證服務 token 強填 `recorded_by`�
 - 通知：保存成功後才送，使用 outbox 防 crash 漏記。**依 SR-NTF-04：Q-06 未決前，Discord 送出失敗記 failed，不自動補發**；429 也記原因與 Retry-After，補發政策核准後才啟退避重試。Discord 與 DB 無共同交易，送出結果未知保留 unknown，人工／核准政策核對，不能承諾 exactly-once 或悄悄重發；DM 失敗不自動把內容轉公開。
 
 token 撤銷單位依 YUI 定案為**每裝置**：撤 Windows token 會拒絕該裝置共用它的工具，Mac token 仍可收發。這覆蓋 Brief 的「每人」及舊 SRS 的「每裝置每工具」措辭，不再是選擇未決；同裝置輪替是明確的 revoke→issue，不因別台裝置 connect 而隱式撤銷。
+
+### API-05a｜nekonode 網頁專案管理（L-11）
+
+- `/login` 與 `/privacy` 公開，`/`、工作頁與白板要登入。OAuth state、callback、一次性邀請、裝置發放和撤銷沿用 L-10。工作頁的讀取和同源 POST 用登入方式重新對應有效的組員身分，變更按組員 UUID 限流。網頁稽核使用 `平台:編號`。背景 Mail 索引獨立執行，讀取頁面不建立紀錄。
+- `project-management/` 提供 web 和 bot 共用的助理、額度、Issue 建立、決策權限與 Mail writer。決策先在 scoped Postgres 保存含冪等鍵的操作，仍顯示草稿。使用原鍵重試，收到 Mail ID 才更新狀態與稽核。S1 的組長規則共用，S2 是尚未啟用的策略入口。
+- 網頁任務與尚待 Mail 確認的操作存於 `project_management` schema，由 RLS 和組別登入角色一起隔離。操作 key 在 POST 重試時不改。選擇 Issue 同步時，用已設定的組別 repo 寫入憑證，先保存 Issue 結果，再寫 Mail。Issue 結果未知時留待核對，避免重建。每次指派、認領和變更狀態留下獨立 Mail ID。
+- 網頁助理和 bot 連同一個 LLM gateway。它只公開本組交接與決策工具，答案需通過 Mail ID 引用核對；引用同時顯示台北時間。閘道以共用台北日界額度決定是否呼叫上游模型。
+- 通知中心用組員 UUID 保存已讀狀態。既有 Discord 通知保留原偏好，成員可關閉；從網頁新綁定預設關閉。有 Discord 連結才可開啟私訊。
 
 ### API-06｜問答、確認與 session 生命週期（M；grant 擴充 L）
 

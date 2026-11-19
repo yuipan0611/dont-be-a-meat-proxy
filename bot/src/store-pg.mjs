@@ -4,20 +4,12 @@
 import pg from 'pg';
 import { createHubDb } from '../../client/hub-db.mjs';
 import { createDeviceStore } from '../../client/device-store.mjs';
-import { decisionAction } from './decision-action.mjs';
+import { createDecisionStore, DECISION_COLS } from '../../project-management/decision-store.mjs';
 
 const NOTIF_COLS = `id, group_id, member_id, mail_id::int as mail_id, recipient_agent, label, sender, subject, summary,
   to_char(mail_created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as mail_created_at, state`;
 
-const DECISION_COLS = `id, group_id, draft_mail_id::int as draft_mail_id, draft_id, author_agent, subject, summary, text,
-  status, version, confirmed_by, confirmed_by_discord_id, confirmed_by_name,
-  to_char(confirmed_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as confirmed_at,
-  decision_reason, discord_message_id, mail_action, mail_message_id, reminder_sent,
-  to_char(reminder_sent_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as reminder_sent_at,
-  to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as created_at,
-  to_char(updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as updated_at`;
-
-export function createPgStore({ pool, groupId: boundGroup = 'group-a' }) {
+export function createPgStore({ pool, groupId: boundGroup = 'group-a', decisionPolicy = 's1' }) {
   const { tx, scope, requireGroup } = createHubDb({ pool, groupId: boundGroup });
   const deviceStore = createDeviceStore({ pool, groupId: boundGroup });
   const { audit } = deviceStore;
@@ -41,7 +33,9 @@ export function createPgStore({ pool, groupId: boundGroup = 'group-a' }) {
       if (groupId !== boundGroup) return [];
       const r = await q(
         `select l.discord_user_id from public.members m join public.discord_links l on l.member_id = m.id and l.status = 'active'
-          where m.group_id = $1 and m.role = 'owner' and m.status = 'active'`, [groupId]);
+          where m.group_id = $1 and m.role = 'owner' and m.status = 'active'
+            and not exists (select from project_management.discord_preferences p
+              where p.group_id = m.group_id and p.member_id = m.id and not p.enabled)`, [groupId]);
       return r.rows.map((x) => x.discord_user_id);
     },
 
@@ -95,7 +89,10 @@ export function createPgStore({ pool, groupId: boundGroup = 'group-a' }) {
       const r = await q(
         `select distinct n.member_id, l.discord_user_id from public.discord_notifications n
            join public.discord_links l on l.member_id = n.member_id and l.status = 'active'
-          where n.group_id = ${scope} and n.state in ('pending','held','failed')`);
+          join public.members m on m.id=n.member_id and m.group_id=n.group_id and m.status='active'
+          where n.group_id = ${scope} and n.state in ('pending','held','failed')
+            and not exists (select from project_management.discord_preferences p
+              where p.group_id=n.group_id and p.member_id=n.member_id and not p.enabled)`);
       return r.rows.map((x) => ({ memberId: x.member_id, discordUserId: x.discord_user_id }));
     },
 
@@ -148,6 +145,7 @@ export function createPgStore({ pool, groupId: boundGroup = 'group-a' }) {
            case
              when d.status = 'confirmed' then '已確認'
              when d.status = 'rejected' then '已駁回'
+             when d.status = 'withdrawn' then '已撤回'
              when d.status = 'draft' then '草稿'
              when n.label like '決策%' then '草稿'
              else null
@@ -159,88 +157,7 @@ export function createPgStore({ pool, groupId: boundGroup = 'group-a' }) {
       return r.rows;
     },
 
-    async recordDecisionDraft({ groupId, draftMailId, draftId, authorAgent, subject = '', summary = '', text = '', createdAt = null }) {
-      requireGroup(groupId);
-      const dId = draftId ?? `dec_${draftMailId}`;
-      const r = await q(
-        `insert into public.decisions (group_id, draft_mail_id, draft_id, author_agent, subject, summary, text, created_at)
-         values ($1, $2, $3, $4, $5, $6, $7, coalesce($8::timestamptz, now()))
-         on conflict (group_id, draft_mail_id) do update set updated_at = now()
-         returning ${DECISION_COLS}`,
-        [groupId, draftMailId, dId, authorAgent, subject, summary, text, createdAt]
-      );
-      return r.rows[0];
-    },
-
-    async getDecisionByMailId(draftMailId) {
-      const r = await q(`select ${DECISION_COLS} from public.decisions where group_id = ${scope} and draft_mail_id = $1`, [draftMailId]);
-      return r.rows[0] ?? null;
-    },
-
-    async getDecisionByDraftId(draftId) {
-      const r = await q(`select ${DECISION_COLS} from public.decisions where group_id = ${scope} and (draft_id = $1 or draft_mail_id::text = $1)`, [draftId]);
-      return r.rows[0] ?? null;
-    },
-
-    async listDecisions(groupId, { status, limit = 50 } = {}) {
-      if (groupId !== boundGroup) return [];
-      if (status) {
-        const r = await q(
-          `select ${DECISION_COLS} from public.decisions where group_id = $1 and status = $2 order by created_at desc, id desc limit $3`,
-          [groupId, status, limit]
-        );
-        return r.rows;
-      }
-      const r = await q(
-        `select ${DECISION_COLS} from public.decisions where group_id = $1 order by created_at desc, id desc limit $2`,
-        [groupId, limit]
-      );
-      return r.rows;
-    },
-
-    async deliverDecision(request, send) {
-      const { draftMailId, memberId, status } = request;
-      if (!['confirmed', 'rejected'].includes(status)) throw new Error('Invalid decision action');
-      const lock = async c => {
-        const r = await c.query(`select ${DECISION_COLS} from public.decisions where group_id = ${scope} and draft_mail_id = $1 for update`, [draftMailId]);
-        return r.rows[0];
-      };
-      const owner = async (c, id) => {
-        const r = await c.query(`select 1 from public.members where group_id = ${scope} and id = $1 and status = 'active' and role = 'owner'`, [id]);
-        if (!r.rowCount) throw new Error('Decision permission denied');
-      };
-      // This transaction commits even if the subsequent network request fails or the process dies.
-      const prepared = await tx(async c => {
-        const d = await lock(c);
-        if (!d) throw new Error('Decision not found');
-        await owner(c, memberId);
-        if (d.status !== 'draft') return { already: true, decision: d };
-        if (d.mail_action && d.mail_action.status !== status) throw new Error('Another decision action is pending');
-        if (!d.mail_action) await c.query(`update public.decisions set mail_action = $2 where group_id = ${scope} and draft_mail_id = $1`, [draftMailId, decisionAction(d, request)]);
-        return null;
-      });
-      if (prepared) return prepared;
-      // Row lock serializes separate bot processes, including retries after an unknown Mail result.
-      return tx(async c => {
-        const d = await lock(c);
-        await owner(c, memberId);
-        if (d.status !== 'draft') return { already: true, decision: d };
-        const a = d.mail_action;
-        await owner(c, a.memberId);
-        const receipt = await send(a);
-        if (!Number.isSafeInteger(receipt?.messageId) || receipt.messageId < 1) throw new Error('Mail receipt unconfirmed');
-        const r = await c.query(`update public.decisions set status = $2, confirmed_by = $3,
-          confirmed_by_discord_id = $4, confirmed_by_name = $5, confirmed_at = $6::timestamptz,
-          updated_at = $6::timestamptz, version = version + 1, mail_message_id = $7
-          where group_id = ${scope} and draft_mail_id = $1 returning ${DECISION_COLS}`,
-          [draftMailId, a.status, a.memberId, a.discordUserId, a.memberName, a.now, receipt.messageId]);
-        await audit({ groupId: boundGroup, actorType: 'member', actorId: a.discordUserId,
-          action: `discord.decision.${a.status}`, requestId: a.key,
-          details: { draft_mail_id: draftMailId, status: a.status, confirmed_by: a.memberName,
-            confirmed_at: a.now, mail_message_id: receipt.messageId } }, c);
-        return { already: false, decision: r.rows[0] };
-      });
-    },
+    ...createDecisionStore({ pool, groupId: boundGroup, policy: decisionPolicy }),
 
     async updateDecisionStatus({ draftMailId, status, memberId, discordUserId, memberName, reason = null, now = null }) {
       const r = await q(

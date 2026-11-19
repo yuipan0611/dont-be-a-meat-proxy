@@ -12,8 +12,12 @@ import {initMap} from './map-init.mjs';
 
 const marker='.hub-map-output';
 const pagesMarker='.nojekyll';
+const staticAssets = new Map([
+ ['/', ['index.html', 'text/html; charset=utf-8']],
+ ...[...assets].filter(([path]) => !['/pm.js','/favicon.ico'].includes(path) && !path.endsWith('.png')),
+]);
 const siteFiles=new Map([
- ...[...assets].map(([path,[,type]])=>[path==='/'?'index.html':path.slice(1),type]),
+ ...[...staticAssets].map(([path,[,type]])=>[path==='/'?'index.html':path.slice(1),type]),
  ['map.json','application/json; charset=utf-8'],
 ]);
 
@@ -26,7 +30,7 @@ async function canReplace(path) {
  const known=new Set([...siteFiles.keys(),marker,pagesMarker]);
  for(const entry of await readdir(path,{withFileTypes:true,recursive:true})){
   const file=relative(path,join(entry.parentPath,entry.name)).split(sep).join('/');
-  if(file==='fonts'&&entry.isDirectory())continue;
+  if(['fonts','brand'].includes(file)&&entry.isDirectory())continue;
   if(!entry.isFile()||!known.has(file))throw Error('輸出資料夾含有其他檔案，請指定新目錄');
  }
  if(!entries.includes(marker)||await readFile(join(path,marker),'utf8')!=='hub-map v1\n')throw Error('輸出資料夾已存在，請指定空目錄');
@@ -51,8 +55,9 @@ export async function exportSite(repository,out,{notesFile}={}) {
  const site=join(work,'site'),previous=join(work,'previous'),ui=join(work,'ui');
  try{
   await mkdir(join(site,'fonts'),{recursive:true});
+  await mkdir(join(site,'brand'),{recursive:true});
   await buildUI(ui,'silent');
-  for(const [path,[file,,built]]of assets){
+  for(const [path,[file,,built]]of staticAssets){
    const output=join(site,path==='/'?'index.html':path.slice(1));
    if(path==='/'){
     const html=await readFile(new URL('../public/index.html',import.meta.url),'utf8');
@@ -101,7 +106,7 @@ export async function serveSite(directory) {
  return server;
 }
 
-export const mapUsage='Usage: hub map <repo-path> [--out dir] [--serve]\n       hub map init <repo-path> [--out dir] [--yes | --offline]';
+export const mapUsage='Usage: nekonode map <repo-path> [--out dir] [--serve]\n       nekonode map init <repo-path> [--out dir] [--yes | --offline]';
 export async function runMap(args,{hub,log=console.log,confirm}={}) {
  const init=args[0]==='init';
  const {values,positionals}=parseArgs({args:init?args.slice(1):args,allowPositionals:true,options:{

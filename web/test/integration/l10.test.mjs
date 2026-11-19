@@ -185,7 +185,7 @@ test('GitHub and Google invitations each create one identity, even with identica
   assert.equal(sql(`select count(*) from member_identities where row_to_json(member_identities)::text like '%${fakeEmail}%' or row_to_json(member_identities)::text like '%fake-provider-refresh%'`), '0');
   assert.equal(sql("select count(*) from member_invites where used_by_member in (select id from members where display_name in ('Anne','Bo'))"), '2');
   assert.equal((await f.post('/auth/invites', a, { name: 'Unauthorized' })).status, 403);
-  assert.match(await (await f.get('/auth/settings', { cookie: a })).text(), /綁定 Discord 才能收通知/);
+  assert.match(await (await f.get('/auth/settings', { cookie: a })).text(), /綁定 Discord 後，可選擇加收私訊/);
 });
 
 test('an invitation is consumed once under concurrency and rejects expired or revoked codes', async t => {
@@ -256,7 +256,10 @@ test('removed member and foreign group cannot use an existing session or the oth
   assert.equal((await a.get('/auth/settings', { cookie: session })).status, 401);
   assert.equal((await b.pool.query('select count(*)::int as n from member_logins')).rows[0].n, 0);
   await assert.rejects(a.pool.query("select token_hash from devices"), /permission denied/);
-  await assert.rejects(a.pool.query("select * from decisions"), /permission denied/);
+  sql("insert into decisions (group_id,draft_mail_id,draft_id,author_agent) values ('group-b',911,'dec_911','RedStone')");
+  assert.equal((await a.pool.query('select * from decisions where draft_mail_id=911')).rowCount, 0);
+  assert.equal((await b.pool.query('select * from decisions where draft_mail_id=911')).rowCount, 1);
+  assert.equal((await a.pool.query("update decisions set status='confirmed' where draft_mail_id=911")).rowCount, 0);
   await assert.rejects(a.pool.query("insert into members (group_id, display_name) values ('group-b','foreign')"), /row-level security/);
   await assert.rejects(a.pool.query("set role service_role"), /permission denied/);
   for (const role of ['anon', 'authenticated']) {
@@ -310,7 +313,7 @@ test('Discord still uses the legacy callback URI and can be enrolled from an inv
   assert.equal((await (await f.get('/api/me', { cookie: member })).json()).name, 'Discord attendee');
   assert.equal(sql("select provider from member_logins where display_name='Discord attendee'"), 'discord');
   assert.equal(sql("select count(*) from discord_links where discord_user_id='200000000000000048' and status='active'"), '1');
-  assert.doesNotMatch(await (await f.get('/auth/settings', { cookie: member })).text(), /綁定 Discord 才能收通知/);
+  assert.doesNotMatch(await (await f.get('/auth/settings', { cookie: member })).text(), /綁定 Discord 後，可選擇加收私訊/);
 });
 
 test('failure to persist the web issuance audit cancels an already applied token without revealing it', async t => {

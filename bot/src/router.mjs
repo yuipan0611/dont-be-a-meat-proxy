@@ -14,7 +14,7 @@ const NO_MENTIONS = { parse: [] };
 
 export const COMMANDS = Object.freeze([
   {
-    name: 'connect', description: '取得這台裝置接上 Hub 的設定（只有你看得到）',
+    name: 'connect', description: '取得這台裝置接上 nekonode 的設定（只有你看得到）',
     options: [
       { type: 3, name: 'platform', description: '裝置平台', required: true, choices: [
         { name: 'Mac', value: 'macos' }, { name: 'Windows', value: 'windows' }, { name: 'Linux', value: 'linux' }] },
@@ -33,7 +33,7 @@ export const COMMANDS = Object.freeze([
     ],
   },
   {
-    name: 'task', description: '建立 GitHub Issue 任務並同步至 Hub',
+    name: 'task', description: '建立 GitHub Issue 任務並同步至 nekonode',
     options: [
       { type: 3, name: 'title', description: '任務標題', required: true, max_length: 200 },
       { type: 3, name: 'repo', description: 'GitHub repo（例：owner/repo，預設為專案 repo）', required: false, max_length: 100 },
@@ -98,12 +98,13 @@ export function createRouter({ store, connect, assistant, decisions = null, task
     await ix.deferReply({ flags: EPHEMERAL });
     const reply = (content, extra = {}) => ix.editReply({ content, allowedMentions: NO_MENTIONS, ...extra });
     try {
-      const member = ix.guildId ? await store.findMemberByDiscord(String(ix.guildId), String(ix.user.id)) : null;
+      const userId = String(ix.user.id);
+      const actorId = 'discord:' + userId;
+      const member = ix.guildId ? await store.findMemberByDiscord(String(ix.guildId), userId) : null;
       if (!member) {
-        await store.audit({ groupId: null, actorType: 'member', actorId: String(ix.user.id), action: `discord.${ix.commandName}.denied`, requestId: String(ix.id), details: { reason: 'not_member' } });
+        await store.audit({ groupId: null, actorType: 'member', actorId, action: `discord.${ix.commandName}.denied`, requestId: String(ix.id), details: { reason: 'not_member' } });
         return reply(NOT_MEMBER);
       }
-      const actorId = String(ix.user.id);
       const requestId = String(ix.id);
       if (ix.commandName === 'connect') {
         const r = await connect.connect({ member, platform: ix.options.getString('platform'), label: ix.options.getString('device'), requestId, actorId });
@@ -120,7 +121,7 @@ export function createRouter({ store, connect, assistant, decisions = null, task
         await store.audit({ groupId: member.groupId, actorType: 'member', actorId, action: 'discord.status', requestId, details: { kind: r.kind, citations: r.citations ?? [] } });
         await reply(r.text);
         if (ix.options.getBoolean('public') === true && r.kind === 'answer') {
-          await ix.followUp({ content: `<@${actorId}> 選擇公開的 /status 回答：\n${r.text}`, allowedMentions: NO_MENTIONS });
+          await ix.followUp({ content: `<@${userId}> 選擇公開的 /status 回答：\n${r.text}`, allowedMentions: NO_MENTIONS });
         }
         return;
       }
@@ -131,7 +132,7 @@ export function createRouter({ store, connect, assistant, decisions = null, task
         const assignee = ix.options.getString('assignee');
         const staged = taskService.stageTask({
           member,
-          creatorDiscordId: actorId,
+          creatorDiscordId: userId,
           guildId: ix.guildId,
           title,
           repo,

@@ -1,5 +1,6 @@
 import { PLATFORMS, deviceSetupContent } from '../../../client/device-access.mjs';
 import { PROVIDER_NAMES } from './providers.mjs';
+import { brandIcon, discordSetting, navigation as workspaceNavigation } from '../pm/pages.mjs';
 import { csp } from '../assets.mjs';
 
 const accountCsp = csp + ' https://discord.com https://github.com https://accounts.google.com';
@@ -14,7 +15,7 @@ export const loginLinks = providers => [...providers.keys()].map(provider =>
 const button = (label, style = 'button') => `<button type="submit" class="${style}">${label}</button>`;
 const form = (target, fields, label, style) => `<form method="post" action="${target}">${fields}${button(label, style)}</form>`;
 const hidden = (name, value) => `<input type="hidden" name="${name}" value="${escapeHtml(value)}">`;
-const nav = '<nav class="account-actions" aria-label="帳號導覽"><a href="/">返回工作台</a><a href="/auth/settings">帳號設定</a><a href="/auth/devices">裝置 token</a></nav>';
+const nav = '<nav class="account-actions" aria-label="帳號導覽"><a href="/">返回總覽</a><a href="/auth/settings">帳號設定</a><a href="/auth/devices">裝置 token</a></nav>';
 
 export function page(res, status, title, body, navigation = nav) {
   // Browsers can apply form-action to the OAuth provider redirect after an account form POST.
@@ -24,8 +25,8 @@ export function page(res, status, title, body, navigation = nav) {
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
   res.end(`<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} · Hub</title><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/tech.css"></head>
-<body><main><section class="login account-page">${navigation}<h1>${title}</h1>${body}</section></main></body></html>`);
+<title>${title} · nekonode</title>${brandIcon}<link rel="stylesheet" href="/pm.css"><script defer src="/pm.js"></script><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/tech.css"></head>
+<body>${navigation === nav ? workspaceNavigation('/auth/settings', { logout: true }) : ''}<main><section class="login account-page">${navigation}<h1>${title}</h1>${body}</section></main></body></html>`);
 }
 
 export function errorPage(res, status, message, providers) {
@@ -41,7 +42,7 @@ export function invitePage(res, code, group, providers) {
     '<a href="/">返回工作台</a>');
 }
 
-export function settingsPage(res, member, methods, providers, notice) {
+export function settingsPage(res, member, methods, providers, notice, preference) {
   const logins = Object.entries(PROVIDER_NAMES).map(([provider, name]) => {
     const method = methods.find(link => link.provider === provider);
     if (!method && !providers.has(provider)) return '';
@@ -54,7 +55,7 @@ export function settingsPage(res, member, methods, providers, notice) {
   page(res, 200, '帳號設定', `<p>${escapeHtml(member.display_name)}</p>
     ${notice ? `<p class="notice" role="status">${notice}</p>` : ''}
     <ul class="account-list">${logins}</ul>
-    ${methods.some(method => method.provider === 'discord') ? '' : '<p class="muted">綁定 Discord 才能收通知、使用 /status 和處理決策。</p>'}
+    ${discordSetting(preference ?? { linked: methods.some(method => method.provider === 'discord'), enabled: false })}
     ${member.role === 'owner' ? '<p><a href="/auth/invites">管理邀請連結</a></p>' : ''}`);
 }
 

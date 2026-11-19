@@ -27,7 +27,7 @@ function readOptional(path, fallback) {
     return readJSON(path);
   } catch (error) {
     if (error.code === 'ENOENT') return fallback;
-    throw new Error('Cannot read Hub configuration. Check the JSON settings and permissions.');
+    throw new Error('Cannot read nekonode configuration. Check the JSON settings and permissions.');
   }
 }
 
@@ -35,11 +35,11 @@ function credentials() {
   const stat = lstatSync(credentialsPath);
   if (!stat.isFile() || stat.nlink !== 1 ||
       (!windows && (stat.uid !== process.getuid() || (stat.mode & 0o7777) !== 0o600))) {
-    throw new Error('Unsafe Hub credential permissions');
+    throw new Error('Unsafe nekonode credential permissions');
   }
   const device = readOptional(credentialsPath);
   if (!tokenIsSafe(device?.token) || !agentPattern.test(device?.agent ?? '') || device.platform !== actualPlatform) {
-    throw new Error('Invalid Hub device configuration');
+    throw new Error('Invalid nekonode device configuration');
   }
   return device;
 }
@@ -63,7 +63,7 @@ async function askDevice(groups) {
     if (platform !== actualPlatform) throw new Error(`Select ${actualPlatform} in /connect for this device`);
     const ids = Object.keys(groups);
     const groupId = ids.length === 1 ? ids[0] : await ask(`Group from /connect (${ids.join('/') }): `);
-    if (!Object.hasOwn(groups, groupId)) throw new Error('Unknown Hub group');
+    if (!Object.hasOwn(groups, groupId)) throw new Error('Unknown nekonode group');
     hidden = true;
     process.stderr.write('Device token (hidden): ');
     const token = await ask('');
@@ -138,7 +138,7 @@ function setupClaude(url) {
   const legacyHooks = [shared, settings].some((data) => Object.values(data.hooks ?? {}).flat()
     .some((group) => group?.hooks?.some((hook) => hook.args?.some((arg) => arg.endsWith('/client/hub-hook.mjs')) ||
       hook.command?.includes('client/hub-hook.mjs'))));
-  if (legacyHooks) throw new Error('This project has legacy Hub hooks. See onboarding-S1 and run hub setup after migrating them.');
+  if (legacyHooks) throw new Error('This project has legacy nekonode hooks. See onboarding-S1 and run nekonode setup after migrating them.');
   // Prepare the merge before touching .mcp.json, so malformed settings fail cleanly.
   settings.hooks ??= {};
   for (const [name, group] of Object.entries(hookGroups())) {
@@ -148,7 +148,7 @@ function setupClaude(url) {
   const mcp = readOptional(files.mcp, { mcpServers: {} });
   const existingMcp = mcp.mcpServers?.hub;
   if (existingMcp && !isDeepStrictEqual(existingMcp, expectedMcp(url))) {
-    throw new Error('This project already defines a different hub MCP server. See onboarding-S1 before running hub setup.');
+    throw new Error('This project already defines a different hub MCP server. See onboarding-S1 before running nekonode setup.');
   }
   const projects = readOptional(projectsPath, {});
   const ownedMcp = projects[cwd]?.ownedMcp || !existingMcp;
@@ -157,7 +157,7 @@ function setupClaude(url) {
     const added = appCommand('claude', ['mcp', 'add', '--scope', 'project', '--transport', 'http',
       'hub', url, '--header', `Authorization: ${header}`], { encoding: 'utf8', timeout: 15000 });
     if (added.status !== 0 || !isDeepStrictEqual(readOptional(files.mcp, {})?.mcpServers?.hub, expectedMcp(url))) {
-      throw new Error('Claude could not register hub MCP. Run hub setup after checking this project’s Claude settings.');
+      throw new Error('Claude could not register hub MCP. Run nekonode setup after checking this project’s Claude settings.');
     }
   }
   mkdirSync(dirname(files.hooks), { recursive: true });
@@ -179,7 +179,7 @@ async function check(label, operation) {
 
 export async function diagnose(profile, device) {
   const url = profile.hub_mail_url;
-  const ready = await check('Hub readiness 200', async () => {
+  const ready = await check('nekonode readiness 200', async () => {
     const response = await fetch(new URL('/health/readiness', url), {
       redirect: 'error', signal: AbortSignal.timeout(10000), headers: { authorization: `Bearer ${device.token}` },
     });
@@ -189,7 +189,7 @@ export async function diagnose(profile, device) {
     }
   });
   if (!ready) return false;
-  return check('Hub inbox can be listed', async () => {
+  return check('nekonode inbox can be listed', async () => {
     const client = createMailClient({
       url, token: device.token, projectKey: profile.project_key, agentName: device.agent,
       fetch: (url, options) => fetch(url, { ...options, redirect: 'error' }),
@@ -244,19 +244,29 @@ function setUserPath(add, entries = []) {
       }
       changed.push([path, line]);
     } catch {
-      console.log(`Shell PATH entry needs manual attention. Hub command: ${join(bin, 'hub')}`);
+      console.log(`Shell PATH entry needs manual attention. nekonode command: ${join(bin, 'nekonode')}`);
     }
   }
   return changed;
 }
 
+const launcherShell = '#!/bin/sh\nexec node "$(dirname "$0")/../launch.mjs" "$@"\n';
+const launcherCmd = '@echo off\r\nnode "%~dp0..\\launch.mjs" %*\r\n';
+
+function installCommand(name, flag = 'w') {
+  const write = (file, contents) => {
+    try { writeFileSync(join(bin, file), contents, { flag, mode: 0o700 }); }
+    catch (error) { if (flag !== 'wx' || error.code !== 'EEXIST') throw error; }
+  };
+  write(name, launcherShell);
+  if (windows) write(name + '.cmd', launcherCmd);
+}
+
 function installLaunchers(release) {
   mkdirSync(bin, { recursive: true, mode: 0o700 });
   copyFileSync(join(release.destination, 'client', 'launch.mjs'), launcher);
-  writeFileSync(join(bin, 'hub'), '#!/bin/sh\nexec node "$(dirname "$0")/../launch.mjs" "$@"\n', { mode: 0o700 });
-  if (windows) {
-    writeFileSync(join(bin, 'hub.cmd'), '@echo off\r\nnode "%~dp0..\\launch.mjs" %*\r\n');
-  }
+  installCommand('nekonode');
+  installCommand('hub');
 }
 
 export async function install(release, origin, format) {
@@ -276,12 +286,12 @@ export async function install(release, origin, format) {
     if (paths) setUserPath(false, paths);
     throw error;
   }
-  console.log(`✅ Hub ${release.version} installed. Open a new terminal for hub update and hub doctor.`);
+  console.log(`✅ nekonode ${release.version} installed. Open a new terminal for nekonode update and nekonode doctor.`);
   try {
     setupClaude(profile.hub_mail_url);
   } catch (error) {
     console.error(`❌ ${error.message}`);
-    console.error('The Hub client is available. Run hub setup to retry this project’s Claude setup.');
+    console.error('The nekonode client is available. Run nekonode setup to retry this project’s Claude setup.');
     process.exitCode = 1;
   }
 }
@@ -295,13 +305,15 @@ async function update() {
     try {
       const profile = groupProfile(release.groups, device.groupId, base);
       if (!await release.candidate.diagnose(profile, device)) throw new Error('Candidate self-check failed');
+      // A successful update also repairs launchers installed before the rename.
+      installCommand('nekonode', 'wx');
       if (release.id === state.current) {
         writeJSON(statePath, { ...state, profile });
-        console.log(`✅ Hub ${release.version} is current.`);
+        console.log(`✅ nekonode ${release.version} is current.`);
         return;
       }
       writeJSON(statePath, { ...state, current: release.id, previous: state.current, profile });
-      console.log(`✅ Updated Hub to ${release.version}. Previous version retained.`);
+      console.log(`✅ Updated nekonode to ${release.version}. Previous version retained.`);
     } catch (error) {
       release.discard();
       throw error;
@@ -340,7 +352,7 @@ async function uninstall() {
     for (const name of ['bin', 'releases', 'projects.json', 'launch.mjs', 'state.json']) {
       rmSync(join(root, name), { force: true, recursive: true });
     }
-    console.log('✅ Hub client uninstalled. Revoke the device token with Discord /revoke when you no longer need it.');
+    console.log('✅ nekonode client uninstalled. Revoke the device token in nekonode account settings when you no longer need it.');
   });
 }
 
@@ -352,27 +364,27 @@ function runtimeEnv(device, state) {
 async function mapRepository(args, state) {
   const helpArgs = args[0] === 'init' ? args.slice(1) : args;
   if (helpArgs.length === 1 && ['--help', '-h'].includes(helpArgs[0])) {
-    console.log('Usage: hub map <repo-path> [--out dir] [--serve]\n       hub map init <repo-path> [--out dir] [--yes | --offline]');
+    console.log('Usage: nekonode map <repo-path> [--out dir] [--serve]\n       nekonode map init <repo-path> [--out dir] [--yes | --offline]');
     return;
   }
   let hub;
   if (args[0] === 'init' && !args.includes('--offline') && state?.profile?.hub_mail_url) {
     try { hub = { url: state.profile.hub_mail_url, token: credentials().token }; }
     catch (error) {
-      if (error.code !== 'ENOENT') console.error('Hub 裝置憑證無法使用，將以規則產生草稿。');
+      if (error.code !== 'ENOENT') console.error('nekonode 裝置憑證無法使用，將以規則產生草稿。');
     }
   }
   const source = new URL('../web/scripts/map-cli.mjs', import.meta.url);
   if (existsSync(fileURLToPath(source))) return (await import(source.href)).runMap(args, { hub });
 
   const payload = new URL('./map-runtime.json', import.meta.url);
-  if (!existsSync(fileURLToPath(payload))) throw Error('This Hub release has no map tools. Run hub update.');
+  if (!existsSync(fileURLToPath(payload))) throw Error('This nekonode release has no map tools. Run nekonode update.');
   const tools = await mkdtemp(join(tmpdir(), 'hub-map-tools-'));
   try {
     const files = readJSON(fileURLToPath(payload));
     for (const [path, encoded] of Object.entries(files)) {
       if (!/^(?:package(?:-lock)?\.json|(?:public|scripts|src)\/(?:fonts\/)?[A-Za-z0-9_-]+\.[A-Za-z0-9]+)$/.test(path)) {
-        throw Error('Invalid Hub map runtime file');
+        throw Error('Invalid nekonode map runtime file');
       }
       const destination = join(tools, path);
       await mkdir(dirname(destination), { recursive: true });
@@ -381,7 +393,7 @@ async function mapRepository(args, state) {
     const result = appCommand('npm', ['ci', '--omit=dev', '--ignore-scripts', '--prefer-offline', '--no-audit', '--no-fund'], {
       cwd: tools, stdio: 'inherit', timeout: 120_000, windowsHide: true,
     });
-    if (result.status !== 0) throw Error('Could not install Hub map dependencies. Check npm and its registry connection.');
+    if (result.status !== 0) throw Error('Could not install nekonode map dependencies. Check npm and its registry connection.');
     const entry = pathToFileURL(join(tools, 'scripts', 'map-cli.mjs'));
     return await (await import(entry.href)).runMap(args, { hub });
   } finally {
@@ -394,7 +406,7 @@ export async function main(state, [command, ...args]) {
   if (command === 'map') return mapRepository(args, state);
   if (command === 'uninstall' && !args.length) return uninstall();
   if (!['update', 'doctor', 'setup', 'hook', 'claude', 'codex', 'cursor'].includes(command)) {
-    throw new Error('Usage: hub map | update | doctor | uninstall | setup | claude | codex | cursor');
+    throw new Error('Usage: nekonode map | update | doctor | uninstall | setup | claude | codex | cursor');
   }
   if (command === 'update') {
     try {
@@ -404,9 +416,11 @@ export async function main(state, [command, ...args]) {
       throw new Error(`Update stopped. Your installed release remains active. ${error.message}`);
     }
   } else if (command === 'doctor') {
-    console.log(`Hub ${state.current.slice(0, -41)}`);
-    if (!await diagnose(state.profile, credentials())) {
-      console.error('Check /connect, your agent name and the Hub connection, then run hub doctor again.');
+    console.log(`nekonode ${state.current.slice(0, -41)}`);
+    if (await diagnose(state.profile, credentials())) {
+      installCommand('nekonode', 'wx');
+    } else {
+      console.error('Check /connect, your agent name and the nekonode connection, then run nekonode doctor again.');
       process.exitCode = 1;
     }
   } else if (command === 'setup') {

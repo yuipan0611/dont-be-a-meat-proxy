@@ -33,7 +33,7 @@ try{
  $('#workspace').hidden=false;
  $('#project-name').textContent=map.heading??map.project;
  $('#project-description').textContent=map.description;
- document.title=`${map.project} · 架構白板`;
+ document.title='nekonode · 架構白板';
  if(standalone){
   $('.main-tabs').hidden=true;
   $('#refresh').hidden=true;
@@ -41,13 +41,6 @@ try{
  }else{
   $('#demo').hidden=!me.demo;
   $('#account').append(node('span',me.name));
-  if(!me.demo){
-   const settings=node('a','帳號設定','secondary');
-   settings.href='/auth/settings';
-   const devices=node('a','裝置 token','secondary');
-   devices.href='/auth/devices';
-   $('#account').append(settings,devices,button('登出',async()=>{await fetch('/auth/logout',{method:'POST'});location.reload();}));
-  }
   await refresh();
   setInterval(()=>{if(!document.hidden&&!document.activeElement?.closest('.card,.workbench'))refresh();},30000);
  }

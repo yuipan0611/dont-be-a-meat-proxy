@@ -41,7 +41,7 @@ export function writeJSON(path, value, mode = 0o600) {
 
 export function distURL(value = process.env.HUB_DIST_URL || dist) {
   if (value === dist || /^http:\/\/127\.0\.0\.1:\d+\/dist\/$/.test(value)) return value;
-  throw new Error('Invalid Hub distribution URL');
+  throw new Error('Invalid nekonode distribution URL');
 }
 
 export async function download(base, name, max = 2 * 1024 * 1024) {
@@ -61,13 +61,13 @@ export async function download(base, name, max = 2 * 1024 * 1024) {
 
 export function publicConfig(value) {
   if (!record(value) || Object.keys(value).length !== 1 || !record(value.groups) || !Object.keys(value.groups).length) {
-    throw new Error('Invalid public Hub group config');
+    throw new Error('Invalid public nekonode group config');
   }
   for (const [id, group] of Object.entries(value.groups)) {
     if (!/^group-[a-z]$/.test(id) || !record(group) || Object.keys(group).sort().join() !== 'clock_agent,memory_agent,peers' ||
         !canonicalName(group.clock_agent) || !canonicalName(group.memory_agent) ||
         !Array.isArray(group.peers) || !group.peers.every(canonicalName)) {
-      throw new Error('Invalid canonical names in public Hub group config');
+      throw new Error('Invalid canonical names in public nekonode group config');
     }
   }
   return value.groups;
@@ -77,24 +77,24 @@ export function releaseManifest(value) {
   if (!record(value) || Object.keys(value).sort().join() !== 'archives,bootstrap_sha256,commit,files,version' ||
       typeof value.version !== 'string' || value.version.length > 64 || !version.test(value.version) ||
       typeof value.commit !== 'string' || !/^[a-f0-9]{40}$/.test(value.commit) || !digest(value.bootstrap_sha256) ||
-      !record(value.archives) || Object.keys(value.archives).sort().join() !== 'tar.gz,zip' || !record(value.files)) throw new Error('Invalid Hub manifest');
+      !record(value.archives) || Object.keys(value.archives).sort().join() !== 'tar.gz,zip' || !record(value.files)) throw new Error('Invalid nekonode manifest');
   const id = `${value.version}-${value.commit}`;
   for (const format of ['tar.gz', 'zip']) {
     const archive = value.archives[format];
     if (!record(archive) || Object.keys(archive).sort().join() !== 'name,sha256' || archive.name !== `hub-client-${id}.${format}` || !digest(archive.sha256)) {
-      throw new Error('Invalid Hub archive metadata');
+      throw new Error('Invalid nekonode archive metadata');
     }
   }
   for (const [file, hash] of Object.entries(value.files)) {
     if (!digest(hash) || (!installerFiles.includes(file) &&
         (!filePattern.test(file) || file.split('/').includes('test')))) {
-      throw new Error('Invalid Hub file metadata');
+      throw new Error('Invalid nekonode file metadata');
     }
   }
   for (const file of ['client/hub.mjs', 'client/launch.mjs', 'client/hub-release.mjs', ...installerFiles]) {
-    if (!Object.hasOwn(value.files, file)) throw new Error('Incomplete Hub manifest');
+    if (!Object.hasOwn(value.files, file)) throw new Error('Incomplete nekonode manifest');
   }
-  if (value.bootstrap_sha256 !== value.files['client/hub-release.mjs']) throw new Error('Hub bootstrap metadata differs');
+  if (value.bootstrap_sha256 !== value.files['client/hub-release.mjs']) throw new Error('nekonode bootstrap metadata differs');
   return { ...value, id };
 }
 
@@ -108,14 +108,14 @@ export function ps(script, extraEnv = {}) {
     '-Command', "$ErrorActionPreference='Stop'; " + script], {
     env: { ...process.env, ...extraEnv }, encoding: 'utf8', timeout: 30000, windowsHide: true,
   });
-  if (result.status !== 0) throw new Error('PowerShell could not complete the Hub file operation');
+  if (result.status !== 0) throw new Error('PowerShell could not complete the nekonode file operation');
   return result.stdout;
 }
 
 function privateRoot() {
   mkdirSync(root, { mode: 0o700, recursive: true });
   const stat = lstatSync(root);
-  if (!stat.isDirectory() || (!windows && stat.uid !== process.getuid())) throw new Error('Unsafe Hub install directory');
+  if (!stat.isDirectory() || (!windows && stat.uid !== process.getuid())) throw new Error('Unsafe nekonode install directory');
   if (windows) {
     ps(`
       $sid = [Security.Principal.WindowsIdentity]::GetCurrent().User
@@ -140,7 +140,7 @@ export async function withLock(action) {
   try {
     mkdirSync(lock, { mode: 0o700 });
   } catch (error) {
-    if (error.code === 'EEXIST') throw new Error('Another Hub install, update or uninstall is in progress');
+    if (error.code === 'EEXIST') throw new Error('Another nekonode install, update or uninstall is in progress');
     throw error;
   }
   try {
@@ -151,7 +151,7 @@ export async function withLock(action) {
 }
 
 export function releasePath(id) {
-  if (typeof id !== 'string' || !idPattern.test(id)) throw new Error('Invalid installed Hub release ID');
+  if (typeof id !== 'string' || !idPattern.test(id)) throw new Error('Invalid installed nekonode release ID');
   return join(releases, id);
 }
 
@@ -164,7 +164,7 @@ function unpack(format, archive, destination) {
     `, { HUB_ARCHIVE: archive, HUB_EXTRACT: destination });
   } else {
     const result = spawnSync('tar', ['-xzf', archive, '-C', destination], { timeout: 30000 });
-    if (result.status !== 0) throw new Error('Could not extract Hub tarball. Check that tar is installed.');
+    if (result.status !== 0) throw new Error('Could not extract nekonode tarball. Check that tar is installed.');
   }
 }
 
@@ -180,14 +180,14 @@ function verifyInstalled(directory, files) {
       else if (entry.isFile() && Object.hasOwn(files, name)) {
         checkHash(readFileSync(path), files[name], name);
         found.push(name);
-      } else throw new Error('Unexpected file in Hub archive');
+      } else throw new Error('Unexpected file in nekonode archive');
     }
   }
-  if (found.length !== Object.keys(files).length) throw new Error('Hub archive is missing a file');
+  if (found.length !== Object.keys(files).length) throw new Error('nekonode archive is missing a file');
 }
 
 export async function stageRelease(base, format) {
-  if (!['tar.gz', 'zip'].includes(format)) throw new Error('Unsupported Hub archive format');
+  if (!['tar.gz', 'zip'].includes(format)) throw new Error('Unsupported nekonode archive format');
   const manifest = releaseManifest(JSON.parse(await download(base, 'manifest.json')));
   const groups = publicConfig(JSON.parse(await download(base, 'config.json')));
   const { name, sha256: expected } = manifest.archives[format];
@@ -208,7 +208,7 @@ export async function stageRelease(base, format) {
     verifyInstalled(bundle, files);
     try {
       // A previous update may have activated this exact immutable release.
-      if (!lstatSync(destination).isDirectory()) throw new Error('Unsafe Hub release directory');
+      if (!lstatSync(destination).isDirectory()) throw new Error('Unsafe nekonode release directory');
       verifyInstalled(destination, files);
     } catch (error) {
       if (error.code !== 'ENOENT') throw error;
@@ -228,7 +228,7 @@ export async function stageRelease(base, format) {
 }
 
 export function groupProfile(groups, groupId, origin) {
-  if (!Object.hasOwn(groups, groupId)) throw new Error('Your group is absent from the public Hub config');
+  if (!Object.hasOwn(groups, groupId)) throw new Error('Your group is absent from the public nekonode config');
   return {
     ...groups[groupId], group_id: groupId, project_key: `/data/projects/${groupId}`,
     hub_mail_url: new URL('/mcp/', distURL(origin)).href,
@@ -249,7 +249,7 @@ if (process.argv[2] === 'install' && isBootstrap()) {
     await withLock(async () => {
       try {
         lstatSync(statePath);
-        throw new Error('Hub is installed. Run hub update.');
+        throw new Error('nekonode is installed. Run nekonode update.');
       } catch (error) {
         if (error.code !== 'ENOENT') throw error;
       }

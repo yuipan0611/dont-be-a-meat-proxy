@@ -17,15 +17,15 @@ async function fixture(t,{groupId='group-a',ownMap=map}={}){
  async function login(){const r=await get('/auth/login');const state=new URL(r.headers.get('location')).searchParams.get('state');const done=await get('/auth/callback?code=code&state='+state,{headers:{cookie:'hub_oauth='+state}});assert.equal(done.status,302);return {cookie:done.headers.get('set-cookie').match(/hub_session=[^;]+/)[0],state};}
  return {get,login,changeGroup(group){memberGroup=group;},revoke(){active=false;},expire(){clock=5*3600_000;},calls:()=>calls};
 }
-test('anonymous shell is public, data is private, invalid OAuth state rejected',async t=>{const f=await fixture(t);assert.equal((await f.get('/')).status,200);assert.equal((await f.get('/api/overview')).status,401);assert.equal((await f.get('/auth/callback?code=x&state=wrong')).status,400);assert.equal(f.calls(),0);});
+test('login is public, data is private, invalid OAuth state rejected',async t=>{const f=await fixture(t);assert.equal((await f.get('/')).headers.get('location'),'/login');assert.equal((await f.get('/api/overview')).status,401);assert.equal((await f.get('/auth/callback?code=x&state=wrong')).status,400);assert.equal(f.calls(),0);});
 test('hosted privacy policy is publicly readable without granting access to project data', async t => {
  const f = await fixture(t);
- const home = await f.get('/');
+ const home = await f.get('/login');
  const homeHtml = await home.text();
- assert.match(homeHtml, /<title>nekonode · 專案工作台<\/title>/);
- assert.match(homeHtml, /<section id="login" class="login">\s*<h1>nekonode<\/h1>/);
+ assert.match(homeHtml, /<title>登入 · nekonode<\/title>/);
+ assert.match(homeHtml, /<h1>nekonode<\/h1>/);
  assert.match(homeHtml, /href="\/privacy">隱私權政策/);
- const homeHead = await f.get('/', {method: 'HEAD'});
+ const homeHead = await f.get('/login', {method: 'HEAD'});
  assert.equal(homeHead.status, 200);
  assert.match(homeHead.headers.get('content-type'), /^text\/html/);
  assert.equal(await homeHead.text(), '');

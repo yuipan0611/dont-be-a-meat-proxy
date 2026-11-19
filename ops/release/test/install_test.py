@@ -236,11 +236,22 @@ fs.writeFileSync('.mcp.json', JSON.stringify(settings));
                 self.assertEqual(json.loads(before)['profile']['memory_agent'], 'NavyOrchid')
                 status, output = self.terminal(['sh', '-c', '. "$HOME/.profile"; hub doctor'])
                 self.assertEqual(status, 0, output)
+                self.assertIn('nekonode 1.0.0', output)
                 self.assertNotIn(TOKEN, output)
+                executable = root / 'bin/nekonode'
+                self.assertTrue(executable.is_file())
+                if os.name == 'nt':
+                    self.assertTrue((root / 'bin/nekonode.cmd').is_file())
+                status, output = self.terminal(['sh', '-c', '. "$HOME/.profile"; nekonode doctor'])
+                self.assertEqual(status, 0, output)
+                self.assertIn('nekonode 1.0.0', output)
+                executable.unlink()
+                self.assertEqual(self.terminal([hub, 'doctor'])[0], 0)
+                self.assertTrue(executable.is_file(), 'old installations acquire the alias when using the upgraded client')
 
                 status, output = self.terminal([hub, 'map', 'init', '--help'])
                 self.assertEqual(status, 0, output)
-                self.assertIn('hub map init <repo-path>', output)
+                self.assertIn('nekonode map init <repo-path>', output)
 
                 status, output = self.terminal([hub, 'hook', 'inbox'])
                 self.assertEqual(status, 0, output)
@@ -250,7 +261,7 @@ fs.writeFileSync('.mcp.json', JSON.stringify(settings));
                 session = json.dumps({'session_id': 'p7-installer-fixture'})
                 status, output = self.terminal([hub, 'hook', 'start', '--json', session])
                 self.assertEqual(status, 0, output)
-                self.assertIn('hub hook inbox', output)
+                self.assertIn('nekonode hook inbox', output)
                 self.assertNotIn('無法取得', output)
                 self.env['HUB_WATCH_MAX_MS'] = '1'
                 status, output = self.terminal([hub, 'hook', 'watch', '--json', session])

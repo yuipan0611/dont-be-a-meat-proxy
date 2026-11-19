@@ -12,6 +12,7 @@ roots:
   - ops
   - server
   - bot
+  - project-management
   - web
   - deploy
   - supabase
@@ -20,7 +21,7 @@ sourceOnly: true
 services:
   client:
     name: Mac／Windows 工作站
-    description: 把 AI 工作的交接存進 Hub，再把別人的交接帶回目前工作。
+    description: 把 AI 工作的交接存進 Mail，再把別人的交接帶回目前工作。
     why: 讓換電腦、換 session 後仍能接著工作。
     input: 開工、寄件、確認與離線待送項目
     output: Mail 保存回執、本機收件與上下文
@@ -109,11 +110,11 @@ services:
     anchor: async function run(
     icon: message
   web:
-    name: 架構導覽網站
-    description: 把真實零件、串接與程式碼整理成可點選的說明。
-    why: 幫新手由全貌一路找到原始碼。
-    input: Discord 登入、架構快照、組別工作回報
-    output: 唯讀架構圖、函式原碼與工作紀錄
+    name: nekonode 網頁工作台
+    description: 提供總覽、任務、決策、助理、通知與架構白板。
+    why: 組員登入後可協作，也可從架構找到原始碼。
+    input: Discord／GitHub／Google 登入、架構快照、組別工作回報
+    output: 網頁工作紀錄、Mail 寫入收據與架構圖
     errors: 登入失效回 401；來源失聯有明確錯誤，不假裝是空資料。
     path: web/src/server.mjs
     anchor: export function createApp
@@ -842,7 +843,7 @@ flows:
         - HTTPS · MCP recall
 board:
   name: 協作系統白板
-  sidebar: Hub 工作空間
+  sidebar: nekonode 工作空間
   why: 讓你在一張白板看見跨電腦協作，再逐頁深入每個零件。
   input: 任務、訊息與來源快照
   flowDescription: 看交接、動作確認與記憶索引的先後順序。
@@ -886,7 +887,7 @@ board:
       h: 150
       pageId: service:client
     - id: vps
-      name: Hub 協作主機
+      name: nekonode 協作主機
       subtitle: VPS · 點開看每個服務
       description: 一台遠端電腦，讓兩台工作站不必同時開機也能交換交接。
       why: 工作站關閉時，訊息仍有共同保存的地方。
@@ -993,7 +994,7 @@ board:
       label: VPS · 共同協作中心
   servicePage:
     id: vps
-    name: Hub VPS
+    name: nekonode VPS
     description: 打開遠端主機，看每個服務如何分工。
     direct:
       - client

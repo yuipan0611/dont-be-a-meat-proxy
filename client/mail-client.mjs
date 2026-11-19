@@ -84,7 +84,7 @@ export function createMailClient(opts) {
       }
       const code = e?.cause?.code ?? e?.code;
       if (NOT_CONNECTED_CODES.has(code)) {
-        throw new MailError('E-HUB', '未送達：Hub 連不上', { reason: 'network', delivery: 'not_saved', retryable: true, details: { code } });
+        throw new MailError('E-HUB', '未送達：nekonode 連不上', { reason: 'network', delivery: 'not_saved', retryable: true, details: { code } });
       }
       throw new MailError('E-HUB', UNCONFIRMED, { reason: 'network', delivery: 'unconfirmed', retryable: true, details: { code } });
     } finally {
@@ -98,7 +98,7 @@ export function createMailClient(opts) {
     }
     if (res.status === 429) {
       const ra = Number(res.headers.get('retry-after'));
-      throw new MailError('E-HUB', '未送達：Hub 忙碌，稍後用同一 key 重送', {
+      throw new MailError('E-HUB', '未送達：nekonode 忙碌，稍後用同一 key 重送', {
         reason: 'rate_limited', retryable: true, details: { retryAfterMs: Number.isFinite(ra) && ra > 0 ? ra * 1000 : null },
       });
     }
@@ -106,7 +106,7 @@ export function createMailClient(opts) {
       throw new MailError('E-HUB', UNCONFIRMED, { reason: 'unavailable', delivery: 'unconfirmed', retryable: true, details: { status: res.status } });
     }
     if (res.status >= 400) {
-      throw new MailError('E-HUB', `Hub 拒絕請求（HTTP ${res.status}）`, { reason: 'rejected', details: { status: res.status } });
+      throw new MailError('E-HUB', `nekonode 拒絕請求（HTTP ${res.status}）`, { reason: 'rejected', details: { status: res.status } });
     }
     if (notify) return null;
     try {
@@ -129,7 +129,7 @@ export function createMailClient(opts) {
       // Nothing but the handshake was sent, so no message can have been stored.
       if (e instanceof MailError && e.delivery === 'unconfirmed') {
         e.delivery = 'not_saved';
-        e.message = '未送達：無法連線 Hub';
+        e.message = '未送達：無法連線 nekonode';
       }
       throw e;
     }
@@ -357,7 +357,7 @@ function isUrl(v) {
 /** Client-side pre-check (SDS API-02). Throws MailError; never mutates the item. */
 export function validateItem(item, { roster = null } = {}) {
   if (item.attachments !== undefined || item.attachmentPaths !== undefined) {
-    throw new MailError('E-ATTACH', 'Hub 不收附件，請放 PR／commit 連結', { reason: 'attachment' });
+    throw new MailError('E-ATTACH', 'nekonode 不收附件，請放 PR／commit 連結', { reason: 'attachment' });
   }
   if (!Array.isArray(item.to) || item.to.length === 0 || !item.to.every(nonEmpty)) {
     throw fieldError('to', '收件者至少一位');
@@ -382,7 +382,7 @@ export function validateItem(item, { roster = null } = {}) {
   if (item.workContext !== undefined) validateWorkContext(item.workContext);
   const rules = detectSecrets(item.subject, item.summary, item.text, links, unfinished, item.workContext ? JSON.stringify(item.workContext) : '');
   if (rules.length) {
-    throw new MailError('E-SECRET', 'Hub 禁止存放密碼／API key', {
+    throw new MailError('E-SECRET', 'nekonode 禁止存放密碼／API key', {
       reason: 'secret', details: { rules, rulesVersion: SECRET_RULES_VERSION },
     });
   }
@@ -410,7 +410,7 @@ function toolError(payload) {
         reason: 'idempotency_conflict',
       });
     default:
-      return new MailError('E-HUB', err.message ?? 'Hub tool error', { reason: 'tool_error', details: { type: err.type } });
+      return new MailError('E-HUB', err.message ?? 'nekonode tool error', { reason: 'tool_error', details: { type: err.type } });
   }
 }
 

@@ -12,6 +12,12 @@ services:
       HUB_PG_PASSWORD_FILE: /run/web/hub-web.password
       MAIL_URL: http://mail-a:8765/mcp/
       MAIL_PROJECT_KEY: /data/projects/${HUB_GROUP_ID:?set HUB_GROUP_ID}
+      MAIL_WRITER_URL: http://validator:8766/mcp/
+      MAIL_WRITER_SENDER_FILE: /run/web/hubbot.sender.json
+      LLM_GATEWAY_URL: http://llm-gateway:8790
+      LLM_GATEWAY_KEY_FILE: /run/web/llm-gateway.key
+      LLM_MODEL: ${HUB_LLM_MODEL:-hub-llm}
+      DECISION_POLICY: ${HUB_DECISION_POLICY:-s1}
       MAIL_TOKEN_FILE: /run/web/mail-a.env
       DISCORD_GUILD_ID: ${HUB_DISCORD_GUILD_ID:?set HUB_DISCORD_GUILD_ID}
       DISCORD_APPLICATION_ID: ${HUB_DISCORD_APPLICATION_ID:?set HUB_DISCORD_APPLICATION_ID}
@@ -27,7 +33,7 @@ services:
       - ${HUB_TOKEN_SPOOL_DIR:-/var/lib/neighbor-hub/token-spool}:/spool
       - ${HUB_WEB_MAP_FILE:?set absolute HUB_WEB_MAP_FILE}:/app/web/architecture.json:ro
     ports: ["127.0.0.1:${HUB_WEB_PORT:-8781}:8080"]
-    networks: [mail_a_net, hub_db_net, web_egress]
+    networks: [mail_a_net, hub_db_net, web_egress, llm_net]
     # Use the TokenApplier spool owner UID/GID, shared with the bot.
     user: "${HUB_WEB_UID:?set HUB_WEB_UID}:${HUB_WEB_GID:?set HUB_WEB_GID}"
     read_only: true
@@ -43,5 +49,8 @@ networks:
   hub_db_net:
     external: true
     name: neighbor-hub-db_hub-db-net
+  llm_net:
+    external: true
+    name: ${HUB_LLM_NETWORK:-neighbor-hub-memory_llm-net}
   web_egress:
     driver: bridge

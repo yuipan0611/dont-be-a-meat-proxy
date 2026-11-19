@@ -3,15 +3,24 @@ import { assets,csp } from './assets.mjs';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { createAuth } from './auth/routes.mjs';
+import { createProjectRoutes, workspacePages } from './pm/routes.mjs';
+import { loginPage, navigation } from './pm/pages.mjs';
 
-export function createApp({ data, accounts, devices, map, groupId, origin, providerConfig = {}, fetchImpl = fetch, demo = false, now = Date.now }) {
+export function createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig = {}, fetchImpl = fetch, demo = false, now = Date.now }) {
   if(!validGroup(groupId))throw Error('invalid bound group');
   const metadata=entries=>Object.fromEntries(Object.entries(entries??{}).map(([id,{code,...meta}])=>[id,meta]));
   const publicMap={...map,symbols:metadata(map.symbols),sources:metadata(map.sources)};
-  const auth = createAuth({ accounts, devices, groupId, origin, providerConfig, fetchImpl, now, demo });
+  const auth = createAuth({ accounts, devices, groupId, origin, providerConfig, fetchImpl, now, demo, pm });
   function send(res, status, value) {
     res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8' });
     res.end(JSON.stringify(value));
+  }
+  const workspace = pm ? createProjectRoutes({ pm, data, auth, groupId, origin, send }) : null;
+  async function whiteboard(res, head = false) {
+    const contents = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    return res.end(head ? undefined : contents
+      .replace('<!-- workspace-navigation -->', demo ? '' : navigation('/architecture')));
   }
   return createServer({ requestTimeout: 15_000 }, async (req, res) => {
     res.setHeader('Cache-Control','no-store');
@@ -26,22 +35,31 @@ export function createApp({ data, accounts, devices, map, groupId, origin, provi
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         return res.end(req.method === 'HEAD' ? undefined : policy);
       }
-      const headHome = req.method === 'HEAD' && u.pathname === '/';
-      if (!headHome && !['GET','POST'].includes(req.method)) return send(res,405,{error:'不支援此操作'});
-      if (u.pathname.startsWith('/auth/') || u.pathname.startsWith('/invite/')) return await auth.handle(req, res, u);
+      const head = req.method === 'HEAD';
+      if (!['GET', 'POST', 'HEAD'].includes(req.method)) return send(res,405,{error:'不支援此操作'});
+      if (u.pathname.startsWith('/auth/') || u.pathname.startsWith('/invite/')) {
+        return head ? send(res,405,{error:'不支援此操作'}) : await auth.handle(req, res, u);
+      }
+      if (u.pathname.startsWith('/api/pm/') && workspace && !head) return await workspace.api(req, res, u);
       if (req.method === 'POST') return send(res,405,{error:'此介面唯讀'});
-      if (u.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
+      if (u.pathname === '/login') return loginPage(res, auth.loginLinks, { cancelled: u.searchParams.get('login') === 'cancelled', head });
+      if (workspacePages.has(u.pathname) || u.pathname.startsWith('/items/')) {
+        const member = await auth.session(req);
+        if (!member) {
+          res.writeHead(302, { Location: '/login' });
+          return res.end();
+        }
+        if (u.pathname === '/architecture' || (demo && u.pathname === '/')) return await whiteboard(res, head);
+        if (workspace) return await workspace.page(req, res, u, member);
+      }
       if (assets.has(u.pathname)) {
         const [file,type,built]=assets.get(u.pathname);
         res.setHeader('Content-Type',type);
-        if (headHome) return res.end();
+        if (head) return res.end();
         const contents = await readFile(new URL(`../${built ? '.generated/ui' : 'public'}/${file}`, import.meta.url));
-        return res.end(u.pathname === '/' ? contents.toString()
-          .replace('<title>Hub · 架構白板</title>', '<title>nekonode · 專案工作台</title>')
-          .replace('<section id="login" class="login" hidden>', '<section id="login" class="login">')
-          .replace('<!-- oauth-login -->', auth.loginLinks)
-          .replace('<!-- hosted-privacy-link -->', '<a class="small" href="/privacy">隱私權政策</a>') : contents);
+        return res.end(contents);
       }
+      if (head) return send(res,405,{error:'不支援此操作'});
       if (u.pathname.startsWith('/api/')) {
         const member = await auth.session(req);
         if (!member || member.group_id !== groupId) return send(res,401,{error:'請先登入；若資格已撤銷請聯絡負責人'});

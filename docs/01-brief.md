@@ -46,7 +46,7 @@ S2、S3 是後續推廣階段，進入前各自另過 Gate；本 Brief 只定它
 
 ### G-04｜人能從手機掌握進度
 - 驗收操作：在 Discord 問「現在做到哪」，回覆要引用專案記憶中最近的紀錄（ID 與時間）。
-- 有人交接給我、或 Agent Mail 收件人是我時，Discord 通知我。可以從 Discord 建任務（先建成 GitHub Issue）。
+- 從 nekonode 網頁讀交接、管理任務和處理決策。已綁定 Discord 的成員可加收私訊，既有 Discord 建 Issue 指令保留。
 
 ### G-05｜新手 5 分鐘內接上
 - 組員在 Discord 打 `/connect`，取得一段設定，貼進自己的 AI 工具後即可使用。只有 Claude Code、Antigravity 能做到一行指令；其他工具是一段設定（F-02）。
@@ -66,7 +66,7 @@ S2、S3 是後續推廣階段，進入前各自另過 Gate；本 Brief 只定它
 
 | 層 | 選擇 | 角色 |
 |---|---|---|
-| 任務看板 | GitHub Issues（官方 GitHub MCP） | 任務狀態的唯一真相 |
+| 任務看板 | nekonode 網頁、Agent Mail、Postgres | 可選擇建立 GitHub Issue |
 | AI 通訊 | mcp_agent_mail_rust，一組一個容器 | agent 身分、收件匣、同步／非同步傳訊；交接原文保存在這裡 |
 | 專案記憶 | Hindsight，一組一個 bank，前面加 bank 代理 | 交接、決策的記憶；關閉 delete／clear |
 | 驗證 | Caddy 反向代理 | 每人一個 token，可撤銷 |
@@ -78,7 +78,7 @@ S2、S3 是後續推廣階段，進入前各自另過 Gate；本 Brief 只定它
 
 交換的內容有 4 種：**任務、交接、求助、決策**。
 
-- 任務一律以 GitHub Issue 為準：從 Discord 或 agent 訊息建立的任務，先建成 Issue，訊息內只放 Issue 連結。
+- 網頁任務逐次寫入 Mail 並可選擇串接 GitHub Issue。既有 Discord 或 agent 的建 Issue 流程先取得 Issue 連結。
 - 交接：session 結束時（或每完成一段）自動寫入；原文一律保存並可取回（Hindsight 萃取會漏資訊、會轉簡體，F-05）。
 - 決策：草稿也寫入；轉為正式要確認。S1 由 YUI 確認；S2 起由提出者以外的任一組員確認，YUI 可否決。確認者、時間、草稿 ID 都寫入資料庫。
 - 查進度的回覆預設只有提問者看得到，可選擇公開。
@@ -126,11 +126,11 @@ S2、S3 是後續推廣階段，進入前各自另過 Gate；本 Brief 只定它
 | 5 | 組員安裝 | 不裝 Orca，只加一段連線設定 | 11-16 grilling |
 | 6 | 交換內容 | 任務／交接／求助／決策；程式碼走 GitHub | 11-16 grilling |
 | 7 | 人的入口 | Discord，雙向 | 11-16 grilling |
-| 8 | 身分 | 以 `members.id` 識別成員。可用 Discord、GitHub 或 Google 登入工作台，使用 Discord 功能前需綁定 Discord。新成員用一次性邀請加入。 | L-10，2026-11-19 |
+| 8 | 身分 | 以 `members.id` 識別成員。新成員用一次性邀請加入。Discord、GitHub、Google 任一方式登入後，所有專案管理功能都可在 nekonode 網頁使用。Discord 私訊是選用的通知管道，需先綁定帳號。 | L-11，2026-11-19 |
 | 9 | 記憶寫入 | 交接自動；決策要確認；兩者都寫進資料庫 | 11-16 grilling |
 | 10 | LLM 費用 | S1、S2 由 YUI 負擔並設上限；S3 再議 | 11-16 grilling |
-| 11 | 任務看板 | GitHub Issues | 11-16 grilling |
-| 12 | 真相來源 | 任務以 GitHub 為準；其餘以 Hub 為準 | 11-16 grilling |
+| 11 | 任務看板 | 網頁任務清單，選配 GitHub Issues | L-11，2026-11-19 |
+| 12 | 真相來源 | 網頁任務和決策以共用 Mail 與 Postgres 為準，GitHub Issue 開關依 GitHub | L-11，2026-11-19 |
 | 13 | S1 裝置 | Mac（Orca）＋ Windows 桌電（Claude Code）＋手機 | 11-16 grilling |
 | 14 | 開發原則 | 能參考的就抄，不要自己設計 | 11-16 |
 | 15 | 架構（D-1） | Agent Mail Rust＋Hindsight＋Caddy＋GitHub＋Discord bot 膠水 | G1 |

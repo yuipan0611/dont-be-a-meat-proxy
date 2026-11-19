@@ -4,6 +4,15 @@ import { createHash } from 'node:crypto';
 import pg from 'pg';
 import { createApp } from './server.mjs';
 import { loadGroupMap,validGroup } from './group-map.mjs';
+import { createAssistant, createReadOnlyTools, MODEL, projectAssistantInstructions } from '../../project-management/assistant.mjs';
+import { createGatewayBudget } from '../../project-management/budget.mjs';
+import { createDecisionMailWriter } from '../../project-management/decision-mail.mjs';
+import { createDecisionStore } from '../../project-management/decision-store.mjs';
+import { createGitHubClient } from '../../project-management/github.mjs';
+import { createMailClient } from '../../client/mail-client.mjs';
+import { createGatewayClient } from '../../ops/llm-gateway/client.mjs';
+import { createProjectManagement, projectAssistantStore } from './pm/service.mjs';
+import { createProjectStore } from './pm/store.mjs';
 import { createData } from './data.mjs';
 import { createAccountStore } from './auth/store.mjs';
 import { createDeviceAccess } from '../../client/device-access.mjs';
@@ -48,8 +57,21 @@ const pool = new pg.Pool({
 pool.on('error', () => process.stderr.write('web database connection error\n'));
 const tokenText = await secret('MAIL_TOKEN_FILE');
 const token = tokenText.match(/^HTTP_BEARER_TOKEN=([A-Za-z0-9_-]{32,128})$/m)?.[1] ?? tokenText;
-const data = createData({ map, mailConfig: { url: required('MAIL_URL'), token, projectKey, agentName: 'HubGuide', groupId },
-  githubToken: process.env.GITHUB_TOKEN_FILE ? await secret('GITHUB_TOKEN_FILE') : null });
+const mailConfig = { url: required('MAIL_URL'), token, projectKey, agentName: 'HubGuide', groupId };
+const githubToken = process.env.GITHUB_TOKEN_FILE ? await secret('GITHUB_TOKEN_FILE').catch(() => '') : '';
+const data = createData({ map, mailConfig, githubToken });
+const policy = process.env.DECISION_POLICY || 's1';
+const writer = await createDecisionMailWriter({
+  url: required('MAIL_WRITER_URL'), senderFile: required('MAIL_WRITER_SENDER_FILE'),
+  projectKey, token, timeoutMs: 5000,
+});
+const reader = createMailClient({ ...mailConfig, timeoutMs: 5000 });
+const gateway = createGatewayClient({
+  baseUrl: required('LLM_GATEWAY_URL'), key: await secret('LLM_GATEWAY_KEY_FILE'), timeoutMs: 45_000,
+});
+const github = createGitHubClient({ token: () => githubToken || null, defaultRepo: map.repo,
+  fetch: (url, options) => fetch(url, { ...options, redirect: 'error', signal: AbortSignal.timeout(10_000) }),
+});
 try {
   const group = await pool.query('select id from public.groups where id = $1', [groupId]);
   if (!group.rowCount) throw new Error();
@@ -57,13 +79,30 @@ try {
   await pool.end();
   throw new Error('web database group unavailable, check migration and web-init');
 }
-const accounts = createAccountStore({ pool, groupId, guildId });
+const accounts = createAccountStore({ pool, groupId, guildId, discordPreferences: true });
+const store = createProjectStore({ pool, groupId, guildId });
+const decisions = createDecisionStore({ pool, groupId, policy });
+const assistantStore = projectAssistantStore({ groupId, data, decisions });
+const clock = { nowMs: Date.now };
+const assistant = createAssistant({ llm: gateway, model: process.env.LLM_MODEL || MODEL,
+  system: projectAssistantInstructions, budget: createGatewayBudget({ store: assistantStore, clock }),
+  tools: createReadOnlyTools({ store: assistantStore, mail: reader, handoffsAndDecisionsOnly: true }),
+});
+const pm = createProjectManagement({ groupId, map, store, data, decisions, writer, github,
+  assistant, policy, issueEnabled: Boolean(githubToken),
+});
 const devices = createDeviceAccess({
   store: createDeviceStore({ pool, groupId, actorType: 'member' }),
   applier: createSpoolApplier({ dir: spool, groupId }),
   hubUrl: origin, actorType: 'member',
   log: record => process.stderr.write(JSON.stringify(record) + '\n'),
 });
-const server = createApp({ data, accounts, devices, map, groupId, origin, providerConfig });
-server.listen(8080,'0.0.0.0',()=>console.log('project guide listening on 8080'));
-for(const signal of ['SIGTERM','SIGINT']) process.once(signal,()=>server.close(async()=>{await pool.end();process.exit(0);}));
+const server = createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig });
+const syncMail = () => pm.syncMail().catch(() => process.stderr.write('web Mail index temporarily unavailable\n'));
+const interval = setInterval(syncMail, 15_000);
+void syncMail();
+server.listen(8080, '0.0.0.0', () => console.log('project guide listening on 8080'));
+for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => {
+  clearInterval(interval);
+  server.close(async () => { await pool.end(); process.exit(0); });
+});

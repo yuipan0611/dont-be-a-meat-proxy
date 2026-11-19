@@ -318,7 +318,8 @@ on conflict do nothing; commit;""")
         if not path.exists():
             write(path, secrets.token_hex(32) + '\n', gateway_uid, gateway_uid)
         secret_file(path, gateway_uid)
-    put_secret(PRIVATE / 'bot/llm-gateway.key', secret_file(gateway_private / 'bot.key', gateway_uid), botuid, botuid)
+    for surface in ('bot', 'web'):
+        put_secret(PRIVATE / surface / 'llm-gateway.key', secret_file(gateway_private / 'bot.key', gateway_uid), botuid, botuid)
     if ENV.get('HUB_LLM_BACKEND') in ('gemini-api-free', 'gemini-api-paid'):
         put_secret(gateway_private / 'gemini-api.key', secret_file(PRIVATE / 'gemini-api.key'), gateway_uid, gateway_uid, 0o600)
     if ENV.get('HUB_LLM_BACKEND', 'groq-api') == 'groq-api':
@@ -349,17 +350,18 @@ r=urllib.request.Request('http://127.0.0.1:8888/v1/default/banks/group-a',data=b
 assert urllib.request.urlopen(r,timeout=60).status==200
 """
     mem('exec', '-T', 'hindsight', 'python', '-c', py)
+    # The existing register command provisions the shared Mail writer before either consumer starts.
+    run([ROOT / 'ops/bootstrap', '--state-dir', PRIVATE, '--url', 'http://127.0.0.1:8765/mcp/'], 'Mail writer registration')
+    for surface in ('bot', 'web'):
+        put_secret(PRIVATE / surface / 'hubbot.sender.json', secret_file(PRIVATE / 'hubbot.sender.json'),
+                   int(ENV['HUB_BOT_UID']), int(ENV['HUB_BOT_GID']))
+    p = PRIVATE / 'memorybridge.sender.json'
+    os.chown(p, int(ENV['HUB_OPS_UID']), int(ENV['HUB_OPS_GID']))
     hub('up', '-d', '--no-deps', 'web')
     run(['curl', '--fail', '--silent', '--retry', '15', '--retry-connrefused', '--retry-all-errors', '--retry-delay', '1',
          '--connect-timeout', '2', '--max-time', '5', '--retry-max-time', '30',
          '--output', '/dev/null', 'http://127.0.0.1:8781/explorer.js'], 'UI explorer readiness')
     hub('run', '--rm', '--no-deps', 'bot', 'check-config')
-    # Run bootstrap only on loopback, retaining prior Mac/Windows/clock sender identities.
-    run([ROOT / 'ops/bootstrap', '--state-dir', PRIVATE, '--url', 'http://127.0.0.1:8765/mcp/'], 'MemoryBridge registration')
-    p = PRIVATE / 'memorybridge.sender.json'
-    os.chown(p, int(ENV['HUB_OPS_UID']), int(ENV['HUB_OPS_GID']))
-    put_secret(PRIVATE / 'bot/hubbot.sender.json', secret_file(PRIVATE / 'hubbot.sender.json'),
-               int(ENV['HUB_BOT_UID']), int(ENV['HUB_BOT_GID']))
     evidence('new_services', 'gateway liveness only (not LLM readiness); Hindsight healthy; bank created; bank-proxy healthy; explorer.js 200; bot config OK')
     unchanged(J['before'])
     office()

@@ -12,7 +12,9 @@
     "test:integration": "node --test test/integration/*.test.mjs",
     "build": "node scripts/build-architecture.mjs && node scripts/build-ui.mjs",
     "prestart": "npm run build",
-    "predemo": "npm run build"
+    "predemo": "npm run build",
+    "test:browser": "node --test test/browser/*.test.mjs",
+    "pretest:browser": "npm run build"
   },
   "dependencies": {
     "@babel/parser": "7.29.14",
@@ -25,5 +27,8 @@
     "react-dom": "19.3.1",
     "tar": "7.5.23",
     "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "playwright": "1.58.2"
   }
 }
