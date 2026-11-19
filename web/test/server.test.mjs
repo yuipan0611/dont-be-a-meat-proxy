@@ -18,6 +18,23 @@ async function fixture(t,{groupId='group-a',ownMap=map}={}){
  return {get,login,changeGroup(group){memberGroup=group;},revoke(){active=false;},expire(){clock=5*3600_000;},calls:()=>calls};
 }
 test('anonymous shell is public, data is private, invalid OAuth state rejected',async t=>{const f=await fixture(t);assert.equal((await f.get('/')).status,200);assert.equal((await f.get('/api/overview')).status,401);assert.equal((await f.get('/auth/callback?code=x&state=wrong')).status,400);assert.equal(f.calls(),0);});
+test('hosted privacy policy is publicly readable without granting access to project data', async t => {
+ const f = await fixture(t);
+ const home = await f.get('/');
+ assert.match(await home.text(), /href="\/privacy">隱私權政策/);
+ const policy = await f.get('/privacy');
+ assert.equal(policy.status, 200);
+ assert.match(policy.headers.get('content-type'), /^text\/html/);
+ assert.equal(policy.headers.get('set-cookie'), null);
+ assert.match(await policy.text(), /Google.*openid/);
+ const head = await f.get('/privacy', {method: 'HEAD'});
+ assert.equal(head.status, 200);
+ assert.equal(await head.text(), '');
+ assert.equal((await f.get('/privacy.html')).status, 404);
+ assert.equal((await f.get('/privacy', {method: 'POST'})).status, 405);
+ assert.equal((await f.get('/api/overview')).status, 401);
+ assert.equal(f.calls(), 0);
+});
 test('OAuth state single use, member rechecked, no group override',async t=>{const f=await fixture(t),l=await f.login();assert.equal((await f.get('/auth/callback?code=x&state='+l.state,{headers:{cookie:'hub_oauth='+l.state}})).status,400);assert.equal((await f.get('/api/overview?group_id=other',{headers:l})).status,200);assert.equal(f.calls(),1);f.revoke();assert.equal((await f.get('/api/architecture',{headers:l})).status,401);assert.equal((await f.get('/api/overview',{headers:l})).status,401);});
 test('session expiry and same-origin logout',async t=>{const f=await fixture(t),l=await f.login();assert.equal((await f.get('/auth/logout',{method:'POST',headers:l})).status,403);assert.equal((await f.get('/auth/logout',{method:'POST',headers:{...l,origin:'https://hub.example'}})).status,200);assert.equal((await f.get('/api/overview',{headers:l})).status,401);const l2=await f.login();f.expire();assert.equal((await f.get('/api/overview',{headers:l2})).status,401);});
 test('only safe fixed assets; data responses deny framing/cache',async t=>{const f=await fixture(t),l=await f.login();const r=await f.get('/api/architecture',{headers:l});assert.equal(r.headers.get('cache-control'),'no-store');assert.match(r.headers.get('content-security-policy'),/frame-ancestors 'none'/);assert.equal((await f.get('/architecture.json')).status,404);assert.equal((await f.get('/api/overview',{method:'POST',headers:l})).status,405);});
