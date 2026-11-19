@@ -55,3 +55,9 @@
 ## 限制
 - 不碰 VPS、不 push、不用 `spikes/`、不動其他 worktree、不放任何真秘密。
 - 部署由 PM 經 YUI 同意後執行。
+
+## 追加（YUI 2026-11-19）：產品名稱改為 nekonode
+- 所有**使用者看得到的名稱**從「Hub」改成「nekonode」，和網站設計一致。範圍包括：網頁標題、導覽、登入頁、總覽、通知文字、安裝程式提示、`hub doctor` 輸出、Discord bot 回覆文字、onboarding 文件。
+- **內部識別不改**，避免影響已部署的系統：網域 `hub.nekonode.cloud`、Compose 服務名、資料庫、MCP 伺服器名 `hub`、環境變數、檔案路徑。
+- CLI 新增 `nekonode` 指令，`hub` 保留成相容別名（`hub update` 等照常可用），安裝程式兩個都裝。
+- Discord bot 的顯示名稱另外由 Codex 在 Developer Portal 改，不在這張票。
