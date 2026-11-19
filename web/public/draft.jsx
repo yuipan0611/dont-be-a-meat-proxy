@@ -1,11 +1,12 @@
 import React,{createContext,useContext,useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {ReactFlow,Background,Controls,Handle,Position,ConnectionMode,MarkerType,NodeResizer,getViewportForBounds} from '@xyflow/react';
-import {Server,AppWindow,Database,Layers,ShieldCheck,Laptop,Mail,Timer,FileCode,MessageCircle,ArrowLeft,Undo2,Redo2,StickyNote,Group,Download,Upload,File,Link,Copy,Trash2} from 'lucide-react';
+import {Server,AppWindow,Database,Layers,ShieldCheck,Laptop,Mail,Timer,FileCode,MessageCircle,ArrowLeft,Undo2,Redo2,StickyNote,Group,Download,Upload,File,Link,Copy,Trash2,PenTool} from 'lucide-react';
 import {siDiscord,siGithub} from 'simple-icons';
 import {edgeTypes} from './board-edge.jsx';
 import {exportedCanvas,importedCanvas,canvasColor} from './canvas-file.js';
-import {exportedDrawio} from './drawio-file.js';
+import {exportedDrawio,importedDrawio,drawioSignature} from './drawio-file.js';
+import {openDrawioEditor,drawioAvailable} from './drawio-embed.js';
 import {loadDraft} from './draft-store.js';
 import './draft.css';
 
@@ -46,6 +47,7 @@ function flowEdge(edge){
 function DraftEditor({store,name,close,dialog}){
  const api=useRef(null),input=useRef(null),fileInput=useRef(null),importRequest=useRef(0),surface=useRef(null);
  const [incoming,setIncoming]=useState(null),[importError,setImportError]=useState('');
+ const [drawioBusy,setDrawioBusy]=useState(false),[notice,setNotice]=useState('');
  const [canvas,setCanvas]=useState(store.canvas),live=useRef(canvas);
  const [selection,select]=useState(null),[tool,setTool]=useState(''),[status,setStatus]=useState('已存於本機'),[failed,setFailed]=useState(false);
  const history=useRef({past:[],future:[],typing:null}),saveTicket=useRef(0),mounted=useRef(true);
@@ -179,6 +181,27 @@ function DraftEditor({store,name,close,dialog}){
   commit({...doc,viewport},null,true);api.current.setViewport(viewport);
   choose(null);setTool('');setIncoming(null);
  }
+ async function editInDrawio(){
+  if(drawioBusy)return;
+  setDrawioBusy(true);setImportError('');setNotice('');
+  try{
+   if(!await drawioAvailable())throw Error('這個網站尚未安裝 draw.io 編輯器，請聯絡負責人');
+   const doc=live.current;
+   // 草稿沒被改過時，直接交回上次從 draw.io 存下的原始圖檔，保留 draw.io 特有的樣式。
+   const xml=doc.drawio?.sig===drawioSignature(doc)?doc.drawio.xml:exportedDrawio(doc,name);
+   const saved=await openDrawioEditor({host:dialog,xml,title:name});
+   if(saved==null||!mounted.current)return;
+   const back=await importedDrawio(saved,{knownNodes:doc.nodes,kinds:Object.keys(kinds)});
+   const next={nodes:back.nodes,edges:back.edges,viewport:api.current?.getViewport()??doc.viewport};
+   next.drawio={xml:saved,sig:drawioSignature(next)};
+   commit(next);choose(null);setTool('');
+   setNotice(back.dropped?`已帶回 draw.io 的修改。有 ${back.dropped} 條沒有接上兩端的線段放不進草稿，仍保留在 draw.io 原始圖檔中，下次用 draw.io 開啟時會看到。`:'已帶回 draw.io 的修改，可以按「復原」回到修改前。');
+  }catch(error){
+   if(mounted.current)setImportError('draw.io：'+error.message);
+  }finally{
+   if(mounted.current)setDrawioBusy(false);
+  }
+ }
  function download(format){
   const drawio=format==='drawio';
   const content=drawio?exportedDrawio(live.current,name):JSON.stringify(exportedCanvas(live.current),null,2);
@@ -210,7 +233,9 @@ function DraftEditor({store,name,close,dialog}){
    <input ref={fileInput} type="file" accept=".canvas" hidden onChange={readFile}/>
    <button title="匯入 JSON Canvas" onClick={()=>fileInput.current.click()}><Upload/>匯入</button>
    <button title="匯出 JSON Canvas" aria-label="匯出 JSON Canvas" onClick={()=>download('canvas')}><Download/>.canvas</button>
-   <button title="匯出 draw.io 可編輯圖檔" aria-label="匯出 draw.io" onClick={()=>download('drawio')}><Download/>.drawio</button></header>
+   <button title="匯出 draw.io 可編輯圖檔" aria-label="匯出 draw.io" onClick={()=>download('drawio')}><Download/>.drawio</button>
+   <button className="draft-drawio" title="在 draw.io 編輯器中開啟這份草稿，按「儲存並離開」帶回" disabled={drawioBusy} onClick={editInDrawio}><PenTool/>{drawioBusy?'draw.io 開啟中…':'用 draw.io 編輯'}</button></header>
+  {notice&&<div className="draft-import" role="status">{notice}<button onClick={()=>setNotice('')}>關閉</button></div>}
   {importError&&<div className="draft-import" role="alert">{importError}<button onClick={()=>setImportError('')}>關閉</button></div>}
   {incoming&&<div className="draft-import" role="group" aria-label="確認匯入"><span>{incoming.name} · {incoming.doc.nodes.length} 個節點，{incoming.doc.edges.length} 條連線。匯入後可按「復原」。</span>
    <button onClick={importDrawing}>取代目前草稿</button><button onClick={()=>setIncoming(null)}>取消</button></div>}

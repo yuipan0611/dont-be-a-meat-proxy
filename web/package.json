@@ -31,6 +31,7 @@
     "yaml": "2.9.1"
   },
   "devDependencies": {
+    "@xmldom/xmldom": "0.9.12",
     "playwright": "1.58.2"
   }
 }

@@ -6,8 +6,9 @@ import { readFile } from 'node:fs/promises';
 import { createAuth } from './auth/routes.mjs';
 import { createProjectRoutes, workspacePages } from './pm/routes.mjs';
 import { loginPage, navigation } from './pm/pages.mjs';
+import { serveDrawio } from './drawio-static.mjs';
 
-export function createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig = {}, fetchImpl = fetch, demo = false, now = Date.now }) {
+export function createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig = {}, fetchImpl = fetch, demo = false, now = Date.now, drawioDir = null }) {
   if(!validGroup(groupId))throw Error('invalid bound group');
   const metadata=entries=>Object.fromEntries(Object.entries(entries??{}).map(([id,{code,...meta}])=>[id,meta]));
   const publicMap={...map,symbols:metadata(map.symbols),sources:metadata(map.sources)};
@@ -40,6 +41,14 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
         return res.end(req.method === 'HEAD' ? undefined : policy);
       }
       const head = req.method === 'HEAD';
+      // 自架 draw.io：只給已登入的成員（demo 模式除外），避免本站被當成公開的 draw.io 主機。
+      if (u.pathname === '/drawio' || u.pathname.startsWith('/drawio/')) {
+        if (!demo) {
+          const member = await auth.session(req);
+          if (!member || member.group_id !== groupId) return send(res,401,{error:'請先登入；若資格已撤銷請聯絡負責人'});
+        }
+        return await serveDrawio(req, res, u.pathname, drawioDir);
+      }
       if (!['GET', 'POST', 'HEAD'].includes(req.method)) return send(res,405,{error:'不支援此操作'});
       if (u.pathname.startsWith('/auth/') || u.pathname.startsWith('/invite/')) {
         return head ? send(res,405,{error:'不支援此操作'}) : await auth.handle(req, res, u);

@@ -3,6 +3,7 @@ import { constants } from 'node:fs';
 import { createHash } from 'node:crypto';
 import pg from 'pg';
 import { createApp } from './server.mjs';
+import { fileURLToPath } from 'node:url';
 import { loadGroupMap,validGroup } from './group-map.mjs';
 import { createAssistant, createReadOnlyTools, MODEL, projectAssistantInstructions } from '../../project-management/assistant.mjs';
 import { createGatewayBudget } from '../../project-management/budget.mjs';
@@ -97,7 +98,9 @@ const devices = createDeviceAccess({
   hubUrl: origin, actorType: 'member',
   log: record => process.stderr.write(JSON.stringify(record) + '\n'),
 });
-const server = createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig });
+// 自架 draw.io 的靜態檔目錄（正式機以唯讀掛載）；沒有安裝時 /drawio/ 回 404，白板按鈕會提示尚未安裝。
+const drawioDir = process.env.HUB_DRAWIO_DIR || fileURLToPath(new URL('../.generated/drawio', import.meta.url));
+const server = createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig, drawioDir });
 const syncMail = () => pm.syncMail().catch(() => process.stderr.write('web Mail index temporarily unavailable\n'));
 const interval = setInterval(syncMail, 15_000);
 void syncMail();
