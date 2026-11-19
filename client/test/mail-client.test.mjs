@@ -309,7 +309,7 @@ test('once any attempt was unconfirmed, exhausting retries still reports 保存�
 
 // ---- durable receive (SDS API-03) ----
 
-function inboxHub({ pages, messages, failRead = new Set(), cursorError }) {
+function inboxHub({ pages, messages, failRead = new Set(), cursorError, markResult, ackResult }) {
   return fakeFetch((rpc) => {
     const hs = handshake(rpc);
     if (hs) return hs;
@@ -323,7 +323,11 @@ function inboxHub({ pages, messages, failRead = new Set(), cursorError }) {
       if (cursorError) return toolResult(rpc.id, { error: { type: cursorError, message: cursorError } }, true);
       return toolResult(rpc.id, pages[a.after ?? 0]);
     }
-    if (rpc.params.name === 'mark_message_read') return toolResult(rpc.id, { message_id: a.message_id, read: true });
+    if (rpc.params.name === 'mark_message_read') return toolResult(rpc.id, markResult ?? { message_id: a.message_id, read: true });
+    if (rpc.params.name === 'acknowledge_message') {
+      if (ackResult === false) return { status: 503, body: 'down' };
+      return toolResult(rpc.id, { message_id: a.message_id, acknowledged: true });
+    }
     throw new Error('unexpected ' + JSON.stringify(rpc));
   });
 }
@@ -384,12 +388,32 @@ for (const type of ['CURSOR_EXPIRED', 'CURSOR_AHEAD']) {
   });
 }
 
-test('markRead calls mark_message_read for this agent only when asked', async () => {
+test('markRead marks the message and then acknowledges it for this recipient', async () => {
   const fetch = inboxHub({ pages: {}, messages: {} });
-  await client(fetch, { agentName: 'RedStone' }).markRead(12);
-  const [call] = toolCalls(fetch);
-  assert.equal(call.rpc.params.name, 'mark_message_read');
-  assert.deepEqual(call.rpc.params.arguments, { project_key: PROJECT, agent_name: 'RedStone', message_id: 12 });
+  const result = await client(fetch, { agentName: 'RedStone' }).markRead(12);
+  const calls = toolCalls(fetch).map(call => call.rpc.params);
+  assert.deepEqual(calls.map(call => call.name), ['mark_message_read', 'acknowledge_message']);
+  for (const call of calls) {
+    assert.deepEqual(call.arguments, { project_key: PROJECT, agent_name: 'RedStone', message_id: 12 });
+  }
+  assert.equal(result.read, true);
+  assert.equal(result.acknowledged, true);
+});
+
+test('markRead returns the successful read with the acknowledgment error', async () => {
+  const fetch = inboxHub({ pages: {}, messages: {}, ackResult: false });
+  const result = await client(fetch).markRead(12);
+  assert.equal(result.read, true);
+  assert.equal(result.acknowledged, false);
+  assert.equal(result.ackError.reason, 'unavailable');
+});
+
+test('markRead does not acknowledge a message Mail refused to mark read', async () => {
+  const fetch = inboxHub({ pages: {}, messages: {}, markResult: { read: false } });
+  const result = await client(fetch).markRead(12);
+  assert.equal(result.read, false);
+  assert.equal(result.acknowledged, false);
+  assert.deepEqual(toolCalls(fetch).map(call => call.rpc.params.name), ['mark_message_read']);
 });
 
 test('staging.put never overwrites an already staged original', async () => {

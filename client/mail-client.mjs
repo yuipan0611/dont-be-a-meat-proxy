@@ -298,9 +298,18 @@ export function createMailClient(opts) {
     return withRetry(() => sendControl(msg), msg.idempotencyKey, opts);
   }
 
-  /** Marks one message read for this agent. Call only after the agent has actually taken the original. */
+  /** Marks the original read and records that this recipient received it. */
   async function markRead(messageId) {
-    return callTool('mark_message_read', { project_key: projectKey, agent_name: agentName, message_id: messageId });
+    const args = { project_key: projectKey, agent_name: agentName, message_id: messageId };
+    const read = await callTool('mark_message_read', args);
+    if (read.read !== true) return { ...read, acknowledged: false };
+    try {
+      const receipt = await callTool('acknowledge_message', args);
+      if (receipt.acknowledged !== true) throw new Error('Mail did not confirm acknowledgment');
+      return { ...read, acknowledged: true };
+    } catch (ackError) {
+      return { ...read, acknowledged: false, ackError };
+    }
   }
 
   return { sendItem, sendWithRetry, sendControl, sendControlWithRetry, fetchEvents, readMessage, markRead, callTool, agentName, projectKey };

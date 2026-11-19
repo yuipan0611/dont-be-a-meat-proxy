@@ -235,6 +235,14 @@ function describeError(e) {
   return `${e.message}（${e.reason ?? e.code}）`;
 }
 
+async function markReceived({ client, j, clock }, id, budget) {
+  const result = await withBudget(client.markRead(id), budget, clock);
+  if (result?.ackError) {
+    const { reason, code } = result.ackError;
+    j.log({ t: clock.now(), ev: 'acknowledge-failed', id, error: reason ?? code ?? 'unconfirmed' });
+  }
+}
+
 function deliveryText(e) {
   if (e.delivery === 'unconfirmed') return '保存結果未確認：已用同一個 key 留在本機待送，之後自動重送，不會變成兩筆';
   return '未送達（沒有保存）';
@@ -490,7 +498,7 @@ async function modeStart(ctx, input) {
   if (shownFully.length) {
     j.addSeen(shownFully);
     for (const id of shownFully) {
-      try { await withBudget(client.markRead(id), Math.min(left(), 3_000), clock); } catch (e) { j.log({ t: clock.now(), ev: 'markRead-failed', id, error: describeError(e) }); }
+      try { await markReceived(ctx, id, Math.min(left(), 3_000)); } catch (e) { j.log({ t: clock.now(), ev: 'markRead-failed', id, error: describeError(e) }); }
     }
   }
 
@@ -656,7 +664,7 @@ async function modeRead(ctx, args) {
   const f = formatFull(staged.message, { command: ctx.cfg.command });
   j.addSeen([id]);
   let note = '';
-  try { await withBudget(client.markRead(id), 10_000, clock); } catch (e) { note = `\n（nekonode 已讀標記未成功：${describeError(e)}；本機已記為已讀）`; }
+  try { await markReceived(ctx, id, 10_000); } catch (e) { note = `\n（nekonode 已讀標記未成功：${describeError(e)}；本機已記為已讀）`; }
   return { stdout: f.text + note + '\n' };
 }
 
