@@ -43,3 +43,4 @@
 - 參數不用 `offline=1`：實測會讓 draw.io 藏起「儲存並退出」按鈕；改用 `stealth=1`，同樣不連任何外部網站（端對端測試確認外部請求 0 次）。佈景用 `ui=kennedy&dark=1`。
 - 「空白 draw.io 畫布」入口還沒做，列為後續建議（docs/15 §8 第 3 點）。
 - 順手修好 L-12 的手機版問題：設計草稿頂列在手機上換行時，第二行按鈕被工具列蓋住。
+- 授權：draw.io 不在白板打包的套件內，所以沒有加進 `/board-licenses.txt`；改為隨靜態檔提供 Apache-2.0 全文於 `/drawio/LICENSE.txt`（來源 `web/public/vendor/drawio-LICENSE.txt`）。
