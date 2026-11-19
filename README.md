@@ -16,3 +16,7 @@
 唯讀 UI 提供專案總覽、可點架構、工作與交接定位；本機先看範例：`npm ci --prefix web --ignore-scripts`，再 `npm run demo --prefix web`，開啟 http://127.0.0.1:8080 。正式 Discord 登入與 VPS 尚需操作者配置及驗收。見 [使用說明](web/README.md)、[交付紀錄](docs/09-ui-delivery.md)、[部署手冊](docs/ops/runbook-UI-guide.md)。
 
 架構工作台第二版已改為架構優先首頁，支援五層導覽與四條核心流程程式碼。見 [第二版交付與 PM 驗收](docs/10-architecture-workbench.md)。
+
+## 提案
+
+[Hub 常駐 Agent 聊天網頁提案](docs/15-agent-chat-proposal.md)（草案，獨立網頁入口與 NekoChat Lite 品牌）
