@@ -37,3 +37,12 @@
 .draft-import{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:#312b25;border-bottom:1px solid #675849;overflow-wrap:anywhere}
 .draft-import[role=alert]{color:#ffccb9}
 .draft-frame .react-flow__handle{opacity:0;pointer-events:none}
+
+/* L-13：draw.io 編輯器面板（放在設計草稿的 <dialog> 裡，蓋滿整個畫面） */
+.drawio-overlay{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;background:#1e1f22}
+.drawio-overlay iframe{flex:1;width:100%;height:100%;border:0;background:#1e1f22}
+.drawio-loading{margin:0;padding:12px 16px;color:#f0e9df;font-size:14px}
+.drawio-loading button{margin-left:8px}
+/* 設計草稿的頂列要能自動長高：手機上按鈕會換到第二行。L-11 的 `.board-shell header:not(.pm-header)` 把所有 header 鎖在固定高度
+   （特異性較高），會讓第二行的匯入／匯出／draw.io 按鈕被下面的工具列蓋住，所以這裡用更高的特異性解開。 */
+.board-shell header.draft-head:not(.pm-header){height:auto;min-height:46px;flex-shrink:0}

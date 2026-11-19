@@ -1,6 +1,6 @@
 # L-13 工作票：把 draw.io（diagrams.net）編輯器內建進架構白板
 
-- 負責：PM-Emily｜提出：YUI（2026-11-20）｜狀態：派 Codex
+- 負責：PM-Emily｜提出：YUI（2026-11-20）｜狀態：✅ 程式完成（YUI 指定改由 PM-Emily 親自實作，Codex 派工已停止），本機測試全過，待部署。說明與後續建議見 [docs/15-drawio-whiteboard.md](15-drawio-whiteboard.md)
 
 ## 背景
 - YUI 想把 https://app.diagrams.net/ 的功能內建進 nekonode 架構白板。不是每次都要打開，需要時才用，放在合適的位置。
@@ -38,3 +38,8 @@
 ## 限制
 - 不碰 VPS、不 push、不放任何秘密，部署由 PM 經 YUI 同意後執行。
 - 不改 draw.io 原始碼本身，只用設定和參數控制。這樣以後才能直接升級版本。
+
+## 實作與原規格的差異（PM 實作時決定）
+- 參數不用 `offline=1`：實測會讓 draw.io 藏起「儲存並退出」按鈕；改用 `stealth=1`，同樣不連任何外部網站（端對端測試確認外部請求 0 次）。佈景用 `ui=kennedy&dark=1`。
+- 「空白 draw.io 畫布」入口還沒做，列為後續建議（docs/15 §8 第 3 點）。
+- 順手修好 L-12 的手機版問題：設計草稿頂列在手機上換行時，第二行按鈕被工具列蓋住。

@@ -28,10 +28,13 @@ services:
       GOOGLE_OAUTH_CLIENT_SECRET_FILE: /run/web/google-client.secret
       TOKEN_SPOOL_DIR: /spool
       GITHUB_TOKEN_FILE: ${HUB_WEB_GITHUB_TOKEN_FILE:-}
+      # 自架 draw.io 靜態檔（L-13）。沒有安裝時目錄是空的，/drawio/ 回 404，白板會提示尚未安裝。
+      HUB_DRAWIO_DIR: /app/web/drawio-static
     volumes:
       - ${HUB_WEB_SECRET_DIR:-/var/lib/neighbor-hub/private/web}:/run/web:ro
       - ${HUB_TOKEN_SPOOL_DIR:-/var/lib/neighbor-hub/token-spool}:/spool
       - ${HUB_WEB_MAP_FILE:?set absolute HUB_WEB_MAP_FILE}:/app/web/architecture.json:ro
+      - ${HUB_WEB_DRAWIO_DIR:-/var/lib/neighbor-hub/drawio/current}:/app/web/drawio-static:ro
     ports: ["127.0.0.1:${HUB_WEB_PORT:-8781}:8080"]
     networks: [mail_a_net, hub_db_net, web_egress, llm_net]
     # Use the TokenApplier spool owner UID/GID, shared with the bot.

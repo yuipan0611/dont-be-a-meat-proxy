@@ -43,6 +43,16 @@ hub map "../my-team-repo" --out "./hub-map-site" --serve
 
 使用 `.canvas` 匯出 JSON Canvas 或匯入編輯。選檔後會先顯示節點與連線數量，確認取代後可在當次編輯內復原。Obsidian 的檔案與網址節點會保留路徑或網址。使用 `.drawio` 匯出後，在 diagrams.net 以「File → Open From → Device」開啟可編輯圖檔。
 
+### 用 draw.io 編輯（L-13）
+
+草稿頂列的「用 draw.io 編輯」會在同一畫面開啟自架的 draw.io（`/drawio/`，v32.6.10，Apache-2.0）。編輯完按「儲存並退出」，修改會帶回草稿並存進 IndexedDB；按「退出」則不改變草稿。draw.io 只在按下按鈕時才載入，而且不連外部網站（`stealth=1`）。
+
+- 本機開發：先跑 `node scripts/fetch-drawio.mjs`，它會下載固定版本並驗證 sha256，解壓到 `.generated/drawio/`（不進 git）。`npm run demo` 會自動使用這個目錄。
+- 正式機：用 `HUB_DRAWIO_DIR` 指定目錄（compose 唯讀掛載 `/var/lib/neighbor-hub/drawio/current`）；沒有安裝時 `/drawio/` 回 404，按鈕會提示尚未安裝。
+- `/drawio/*` 只給已登入的成員，並使用專屬的 CSP（只限本站，只能被本站嵌入）。
+- 端對端測試：`node --test test/browser/l13.test.mjs`（需要 Chrome；沒裝 draw.io 時會略過）。
+- 設計與後續建議：[docs/15-drawio-whiteboard.md](../docs/15-drawio-whiteboard.md)；部署與升級：[runbook-L13](../docs/ops/runbook-L13-drawio.md)。
+
 ## For Agents
 
 `/for-agents`、`/for-agents.md` 與 `/llms.txt` 提供公開接入說明。具備 WebMCP 的瀏覽器在登入後的白板分頁可使用 `search_architecture`、`get_architecture_page` 和 `open_architecture_page`。每次有效呼叫都重新向同源 `/api/me` 檢查現任成員資格，工具可回傳快照中繼資料及更新當前分頁。原始碼由受保護的快照 API 提供。 [Chrome 測試及除錯方式](https://developer.chrome.com/docs/devtools/agents/webmcp-debugging)
