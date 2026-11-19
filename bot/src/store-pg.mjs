@@ -2,6 +2,8 @@
 // Every multi-row change is one transaction. Discord IDs stay strings (never JS numbers).
 
 import pg from 'pg';
+import { createHubDb } from '../../client/hub-db.mjs';
+import { createDeviceStore } from '../../client/device-store.mjs';
 import { decisionAction } from './decision-action.mjs';
 
 const NOTIF_COLS = `id, group_id, member_id, mail_id::int as mail_id, recipient_agent, label, sender, subject, summary,
@@ -16,39 +18,13 @@ const DECISION_COLS = `id, group_id, draft_mail_id::int as draft_mail_id, draft_
   to_char(updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as updated_at`;
 
 export function createPgStore({ pool, groupId: boundGroup = 'group-a' }) {
-  if (!/^[a-z][a-z0-9-]{1,62}$/.test(boundGroup)) throw new Error('invalid group_id');
-  const scope = "'" + boundGroup + "'"; // restricted identifier above; never a caller-controlled SQL fragment
-  const requireGroup = (id) => { if (id !== boundGroup) throw new Error('Group boundary'); };
-
-  async function tx(fn) {
-    const c = await pool.connect();
-    try {
-      await c.query('begin');
-      const r = await fn(c);
-      await c.query('commit');
-      return r;
-    } catch (e) {
-      await c.query('rollback').catch(() => {});
-      throw e;
-    } finally {
-      c.release();
-    }
-  }
+  const { tx, scope, requireGroup } = createHubDb({ pool, groupId: boundGroup });
+  const deviceStore = createDeviceStore({ pool, groupId: boundGroup });
+  const { audit } = deviceStore;
   const q = (text, values) => pool.query(text, values);
 
-  async function audit({ groupId = null, actorType, actorId, action, targetTable = null, targetId = null, requestId = null, details = {} }, c = pool) {
-    // Anonymous refusals belong to this bot instance; explicit foreign groups still fail below.
-    groupId ??= boundGroup;
-    requireGroup(groupId);
-    await c.query(
-      `insert into public.audit_log (group_id, actor_type, actor_id, action, target_table, target_id, request_id, details)
-       values ($1,$2,$3,$4,$5,$6,$7,$8)`,
-      [groupId, actorType, actorId, action, targetTable, targetId, requestId, details],
-    );
-  }
-
   return {
-    audit,
+    ...deviceStore,
 
     async findMemberByDiscord(guildId, discordUserId) {
       const r = await q(
@@ -67,42 +43,6 @@ export function createPgStore({ pool, groupId: boundGroup = 'group-a' }) {
         `select l.discord_user_id from public.members m join public.discord_links l on l.member_id = m.id and l.status = 'active'
           where m.group_id = $1 and m.role = 'owner' and m.status = 'active'`, [groupId]);
       return r.rows.map((x) => x.discord_user_id);
-    },
-
-    async issueDevice({ memberId, groupId, label, platform, tokenId, tokenPrefix, tokenHash, actorId, requestId }) {
-      requireGroup(groupId);
-      return tx(async (c) => {
-        const { rows } = await c.query(
-          `insert into public.devices (member_id, group_id, label, platform, token_id, token_prefix, token_hash, allowed_agents)
-           values ($1,$2,$3,$4,$5,$6,$7,array(
-             select distinct a.agent_name from public.devices d
-             cross join lateral unnest(d.allowed_agents) as a(agent_name)
-             where d.member_id = $1 and d.group_id = $2 and d.platform = $4 and d.status = 'active'
-             order by a.agent_name
-           )) returning allowed_agents`, [memberId, groupId, label, platform, tokenId, tokenPrefix, tokenHash]);
-        await audit({ groupId, actorType: 'bot', actorId, action: 'device.issue.request', targetTable: 'devices', targetId: tokenId, requestId, details: { platform, token_prefix: tokenPrefix } }, c);
-        return rows[0].allowed_agents;
-      });
-    },
-
-    async requestRevocation({ tokenId, memberId, actorId, reason, requestId }) {
-      return tx(async (c) => {
-        const r = await c.query(
-          `update public.devices set status = 'revocation_pending', revocation_requested_at = now(), revoked_by = $3, revoke_reason = $4
-            where group_id = ${scope} and token_id = $1 and member_id = $2 and status = 'active' returning group_id`, [tokenId, memberId, actorId, reason]);
-        if (!r.rowCount) return false;
-        await audit({ groupId: r.rows[0].group_id, actorType: 'bot', actorId, action: 'device.revoke.request', targetTable: 'devices', targetId: tokenId, requestId, details: { reason } }, c);
-        return true;
-      });
-    },
-
-    async completeRevocation({ tokenId, actorId, requestId, configRevision }) {
-      await tx(async (c) => {
-        const r = await c.query(
-          `update public.devices set status = 'revoked', revoked_at = now(), config_revision = coalesce($2, config_revision)
-            where group_id = ${scope} and token_id = $1 and status = 'revocation_pending' returning group_id`, [tokenId, configRevision]);
-        if (r.rowCount) await audit({ groupId: r.rows[0].group_id, actorType: 'bot', actorId, action: 'device.revoke.applied', targetTable: 'devices', targetId: tokenId, requestId, details: { config_revision: configRevision } }, c);
-      });
     },
 
     async watchedAgents() {

@@ -13,7 +13,7 @@
 
 | 詞 | 本文件的意思 |
 |---|---|
-| 成員 | 一位人類，身分＝其 Discord 帳號（決策 #8）。S1 只有 YUI 一位成員。 |
+| 成員 | 以 `members.id` 識別的一位人類（決策 #8）。可用 Discord、GitHub 或 Google 登入工作台，使用 Discord 功能前需綁定 Discord。新組員用組長的一次性邀請加入。 |
 | agent | 成員在某台裝置、某個 AI 工具裡的工作階段（例：Mac 上 Orca 裡的 Claude、Windows 上的 Claude Code）。每個 agent 有可辨識的名稱，並歸屬於一位成員。 |
 | Hub | 24 小時在線的共用服務，保存交接、決策、訊息（決策 #13：除任務外的唯一真相）。 |
 | 項目 | agent 之間交換的內容，只有 4 種：**任務、交接、求助、決策**（決策 #6）。 |
@@ -154,7 +154,7 @@ AC 原則：每條只驗一項可判斷的承諾；「可查到」指在 Hub 的
 
 ### US-12 用 Discord `/connect` 接上（G-05）〔上線（11-30）〕（MVP 期間由 YUI 手動發 token、在 Caddy 撤銷，見 SRS SR-ID）
 
-身為新加入的組員，我想在 Discord 打 `/connect` 拿到一段設定，貼進我的 AI 工具就能用，以便 5 分鐘內上手且不用安裝 Orca（決策 #5、#8）。
+身為新加入的組員，我想從工作台的 **裝置 token** 或 Discord 的 `/connect` 領取裝置憑證與安裝指令，以便 5 分鐘內接上 AI 工具（決策 #5、#8）。
 
 - AC-12.1：Given YUI 是成員（S1）　When 在 Discord 打 `/connect`　Then bot 回覆一段設定（Claude Code／Antigravity 可為一行指令，F-02）與貼到哪裡的簡短說明，且只有 YUI 看得到（不公開在頻道）。
 - AC-12.2：Given YUI 把設定貼進 Windows 的 Claude Code　When 重新啟動工具　Then 該 agent 能連上 Hub、以 YUI 名下的 agent 身分收發項目（可用 US-01 驗證）。

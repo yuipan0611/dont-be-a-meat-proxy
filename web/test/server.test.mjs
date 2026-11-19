@@ -7,8 +7,10 @@ const map={symbols:{'allowed.mjs#fn':{id:'allowed.mjs#fn',code:'function fn() {}
 async function fixture(t,{groupId='group-a',ownMap=map}={}){
  let memberGroup=groupId;
  let active=true,clock=0,calls=0;
- const data={async member(id){return active && id==='42'?{group_id:memberGroup,display_name:'Member'}:null;},async snapshot(group){assert.equal(group,groupId);calls++;return {items:[{id:'1'}]};}};
- const server=createApp({map:ownMap,data,groupId,origin:'https://hub.example',clientId:'id',clientSecret:'secret',now:()=>clock,fetchImpl:async url=>new Response(JSON.stringify(url.endsWith('/token')?{access_token:'private'}:{id:'42'}))});
+ const member=()=>active?{member_id:'test-member',identity_id:'test-discord-link',group_id:memberGroup,display_name:'Member'}:null;
+ const accounts={async login(provider,id){assert.equal(provider,'discord');return id==='200000000000000001'?member():null;},async session(s){assert.equal(s.memberId,'test-member');assert.equal(s.provider,'discord');return member();}};
+ const data={async snapshot(group){assert.equal(group,groupId);calls++;return {items:[{id:'1'}]};}};
+ const server=createApp({map:ownMap,data,accounts,groupId,origin:'https://hub.example',providerConfig:{discord:{clientId:'id',clientSecret:'secret'}},now:()=>clock,fetchImpl:async url=>new Response(JSON.stringify(url.endsWith('/token')?{access_token:'private'}:{id:'200000000000000001'}))});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
  const base=`http://127.0.0.1:${server.address().port}`;
  const get=(path,opts={})=>fetch(base+path,{redirect:'manual',...opts});

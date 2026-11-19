@@ -24,7 +24,7 @@ export function projectItem(m, map) {
     verification: w.test_result ? `AI 回報：${String(w.test_result).slice(0, 500)}` : '尚無測試結果',
   };
 }
-export function createData({ pool, map, mailConfig, githubToken, fetchImpl = fetch, now = () => Date.now() }) {
+export function createData({ map, mailConfig, githubToken, fetchImpl = fetch, now = () => Date.now() }) {
   let cached = null;
   let pending = null;
   async function refresh() {
@@ -59,10 +59,6 @@ export function createData({ pool, map, mailConfig, githubToken, fetchImpl = fet
     return cached;
   }
   return {
-    async member(discordId) {
-      const r = await pool.query(`select m.id, m.group_id, m.display_name from public.members m join public.discord_links l on l.member_id=m.id where l.discord_user_id=$1 and l.guild_id=$2 and l.status='active' and m.status='active' and m.group_id=$3`, [discordId, mailConfig.guildId, mailConfig.groupId]);
-      return r.rows[0] ?? null;
-    },
     async snapshot(groupId) {
       if (groupId !== mailConfig.groupId) throw new Error('group denied');
       if (cached && cached.expires > now()) return cached;

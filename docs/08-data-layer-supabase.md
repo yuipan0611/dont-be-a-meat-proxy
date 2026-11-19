@@ -1,7 +1,7 @@
 # 08 資料層（Supabase 規格）— T15
 
 - 版本 0.1｜2026-11-17｜作者：swe-Tom｜審查：PM-Emily
-- 範圍：我們**自有**的資料（組、成員、裝置 token、HubClock 計時、Discord 綁定、稽核）。**上線批次 2026-11-30 起生效**；MVP（11-23）照舊用檔案（Caddy allowlist、HubClock 狀態檔）。
+- 範圍：我們**自有**的資料（組、成員、登入身分、邀請、裝置 token、HubClock 計時、稽核）。**上線批次 2026-11-30 起生效**；MVP（11-23）照舊用檔案（Caddy allowlist、HubClock 狀態檔）。
 - 不在範圍：Mail 的 SQLite／archive、Hindsight 的表（不改原生 schema，SDS）；SDS 的 decisions／grants／bridge／budget 表（見 §10「待對齊」）。
 - 產出：`supabase/config.toml`（`supabase init`，CLI 2.109.1 實際產生，只改 `project_id`）、`supabase/migrations/*.sql`、`supabase/seed.sql`、`supabase/tests/rls_test.sql`。
 
@@ -17,7 +17,7 @@
 | 新表預設權限 | 舊雲端專案 public 新表對三 role 全授權；新 CLI 註明新表**不再自動公開**（`auto_expose_new_tables`）。我們一律明寫 revoke／grant，三種預設結果一致 | RLS 頁；`config.toml` 內 CLI 註解 |
 | function | `set search_path = ''`、revoke execute from anon/authenticated | Supabase database advisor 慣例 |
 
-**存取模型**：成員不直接連 DB、不用 Supabase Auth。所有讀寫都由伺服器元件（bot、bank-proxy、ops）以 `service_role` 進行；`anon`／`authenticated` 沒有任何表權限、也沒有 policy（兩層拒絕）。不用 `auth.uid()`，所以純 Postgres 也能跑。
+**存取模型**：成員不直接連 DB、不用 Supabase Auth。bot、bank-proxy、ops 使用 `service_role`。每組網頁以自己的資料庫登入角色連線，由 RLS 約束讀寫。 `anon` 和 `authenticated` 都沒有這些表的 grant 或 policy。不用 `auth.uid()`，所以純 Postgres 也能跑。
 
 ## 2. 表
 
@@ -27,7 +27,10 @@
 | `members` | 人（S1 只有 YUI） | `role` owner／member；`status` active／removed，`removed_at` 必須一致 |
 | `devices` | **每裝置一把入口 token** | 只存 `token_hash`（SHA-256 hex）＋`token_prefix`＋`token_id`；`status` active→revocation_pending→revoked；`revoked_at` 與 status 一致。觸發器：**revoked 不可復活、pending 不可退回 active、hash 不可改**（輪替＝撤舊＋新增一列） |
 | `caddy_allowlist_export`（view） | render-caddy 的唯一輸入 | 只列 `status='active'` 且成員 active；`security_invoker=true` |
-| `discord_links` | `/connect` 綁定 | Discord ID 存字串（不轉 JS number）；同 guild 一個 Discord 帳號同時只綁一位成員（partial unique） |
+| `discord_links` | Discord 登入、指令和通知 | Discord ID 存字串，同一 guild 的每個 Discord 帳號同時只綁一位成員。 |
+| `member_identities` | GitHub 和 Google 登入 | 成員由 `members.id` 識別。每組同一平台的 subject 只能有一個有效綁定，每位成員每個平台最多一個。GitHub 用數字 ID，Google 用 OIDC `sub`。 |
+| `member_invites` | 一次性邀請 | SHA-256 雜湊、建立者、有效期限和消耗狀態。有效期限預設 72 小時。 |
+| `member_logins`（view） | 工作台身分查詢 | 以 `security_invoker` 合併啟用中的 `discord_links`、`member_identities`，只納入啟用中的成員。 |
 | `hub_clock_requests` | HubClock 計時（SDS API-06） | question：`deadline = root_created_at + 24h`；action：未 presented 不得有 deadline，presented 後 `deadline = presented_at + 30min`；`version` 供 compare-and-set；`resolved_at` 與終態一致 |
 | `hub_clock_outbox` | 固定 idempotency key 的待寄結果 | `event_key` PK；`sent` 且 target=mail 必須有 `result_mail_id` |
 | `hub_clock_cursors` | `fetch_inbox_events` cursor | 每 consumer 一列 |
@@ -39,6 +42,7 @@ token 為 ≥256 bit 隨機值，SHA-256 足以比對，不需 bcrypt／argon2 �
 
 | 元件（批次） | 讀 | 寫 |
 |---|---|---|
+| 網頁工作台（L-10） | 該組的群組名稱、成員、登入身分、邀請及裝置清單 | 邀請兌換時新增普通成員與登入身分。管理登入綁定、邀請和裝置，並附加稽核事件。 |
 | bot `/connect`、`/revoke`（L） | members、discord_links、devices | devices（發／請求撤銷）、discord_links、audit_log |
 | host `TokenApplier`／`ops/render-caddy`、`ops/revoke`（L） | `caddy_allowlist_export`、devices | devices（`config_revision`、pending→revoked）、audit_log |
 | bank-proxy（L） | devices（`token_hash`＋`status='active'`＋group）、groups（bank_id） | —（拒絕事件可寫 audit_log，待對齊） |
@@ -178,3 +182,9 @@ PGSSLMODE=disable supabase db push --db-url 'postgresql://postgres:<local>@127.0
 ### L-08 組別應用邊界（本機驗證）
 
 `hub_app`／`service_role` 的 raw SQL 仍具跨組權限；L-08 以固定 group_id 的 bot store、bank-proxy registry 與 TokenApplier SQL 強制限制組別，並以 composite member/group FK 防止混組寫入。bridge cursor 以 `(group_id, agent_name)` 為主鍵，容許各組使用相同 Mail agent 名稱。詳見 `docs/ops/L08-group-isolation.md` 與 `20261121000000_l08_group_boundaries.sql`；grp-test／grp-test2 本機 TC-14 通過，VPS/TLS/實際 Discord 接入尚待操作者驗收。
+
+### L-10 網頁身分與各組權限
+
+`ops/postgres web-init <group-id>` 建立該組專用的 PostgreSQL 登入角色。其名稱由群組 ID 的 SHA-256 衍生，RLS 從 `session_user` 判定組別。網頁只獲准讀寫登入、加入、發放裝置和稽核所需的欄位。機器人、TokenApplier 和維運工具沿用原登入角色。
+
+登入查詢以組別、平台和 subject 為鍵。工作台保存平台帳號提示或成員初次填入的顯示名稱。平台 email 及 OAuth token 不會寫入。Discord 指令、私訊及決策依 `discord_links` 判斷資格。新增成員時以交易鎖定邀請列，綁定成功才標記已使用。網頁操作的 `audit_log.actor_id` 使用 `provider:subject`。 [部署手冊](ops/runbook-L10-oauth.md)

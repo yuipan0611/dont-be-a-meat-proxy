@@ -12,7 +12,7 @@ DEMO_PORT=8084 npm run demo --prefix web
 npm test --prefix web
 ```
 
-demo 只綁 loopback，使用真實來源快照與標有示範的工作紀錄。正式入口使用 Discord 登入和固定組別資料來源。
+demo 只綁 loopback，使用真實來源快照與標有示範的工作紀錄。各組工作台使用專用資料庫角色和固定的資料來源。啟用 GitHub 或 Google 後，登入頁會與 Discord 一起列出這些選項。部署及驗收見 [L-10 部署手冊](../docs/ops/runbook-L10-oauth.md)。
 
 ```sh
 # 開發 checkout 可直接預覽另一個 repo

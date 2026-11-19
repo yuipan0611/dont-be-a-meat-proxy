@@ -6,6 +6,7 @@ WORKDIR /app
 COPY bot/package.json bot/package-lock.json /app/bot/
 RUN cd /app/bot && npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY client/mail-client.mjs client/private-files.mjs /app/client/
+COPY client/device-access.mjs client/device-store.mjs client/hub-db.mjs client/token-applier.mjs /app/client/
 COPY ops/llm-gateway/client.mjs /app/ops/llm-gateway/client.mjs
 COPY bot/src /app/bot/src
 USER node
