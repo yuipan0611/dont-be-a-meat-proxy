@@ -152,6 +152,7 @@ SR-ID-08 的作者歸屬：proxy 依已驗證服務 token 強填 `recorded_by`�
 
 ### API-05｜Discord、撤銷與確定性指令（L；M 撤銷用 operator 腳本）
 
+- 身分依決策 #8 使用 `members.id`。工作台支援 Discord、GitHub 和 Google 登入，Discord 專屬功能使用 `discord_links`。兩個入口共用裝置 token 登記與 TokenApplier。
 - `/connect`：檢查 guild＋Discord user 成員表，3 秒內 ephemeral defer，再依工具發「一段設定＋短說明」，不在公開頻道／URL query 放 token；不執行遠端下載腳本。**每裝置一份 token（YUI 已定）**，該裝置不同工具沿用，不另發工具 token；新增另一裝置不影響其他裝置 token。同裝置原值遺失需明確輪替（撤銷舊 token ID，再核發新值），不提供原值重看；回覆列裝置標籤／token ID。M operator 分別給 Mac／Windows token，L 先套 registry／Caddy、validate／reload 成功才回憑證，不由 LLM 選組或發 token。
 - `/revoke token_id`：只本人／operator 能撤；`active→revocation_pending→revoked`。先使 bank-proxy 拒絕，再套 Caddy allowlist／reload；成功後以舊 token、原 MCP session 做 401 probe 才回成功。Caddy 失敗時留 pending、報部分失敗並找 operator，不能回滾成重新開放。備份還原仍套最新 denylist；不承諾取消進行中的請求／SSE。
 - `TokenApplier` 接縫（GAP-14）：bot 沒有 Docker socket／Caddy admin 權限；只寫本機受限 spool 的 `issue/revoke(request_id,group_id,token_id,credential_ref,expected_revision)`，等 host helper 回 `{request_id,config_revision,status,error?}`。helper 取單一 writer lock、檢查版本、由固定 group 映射生成設定，validate→原子 rename→固定 `docker compose exec caddy caddy reload ...`；不接受任意命令／路徑／Caddyfile。並行發／撤 token 依序處理，舊 revision 衝突重新讀 registry，不能整份舊清單蓋掉新撤銷；request ID 去重。validate 失敗不替換；reload 失敗保留上一個運行版本／收據，撤銷留 pending 並停止再發新 token，operator 依 denylist 重建與重試，不能默默「回復」被撤銷 token。M 手動、L 受管程序；spool／Caddy 私密目錄 0700、檔案 0600 或等效 ACL，收據不含 token，admin 仍不 publish。
@@ -367,9 +368,9 @@ Hindsight 生成 `HINDSIGHT_API_LLM_PROVIDER=anthropic`、`HINDSIGHT_API_LLM_MOD
 
 ## 2026-11-17 補充：UI 唯讀契約
 
-網頁 GET `/api/me`、`/api/architecture`、`/api/overview`、`/api/items/:id` 均重新驗證 Discord link、active member 與固定組別；session 4 小時、重啟登出；OAuth state 一次性 5 分鐘。POST 僅同源 logout。Mail 讀 fetch_topic，不更新未讀、通知游標。GitHub 只讀設定 repo；30 秒快取、來源故障保留原成功時間。
+網頁每次存取受保護的頁面及 API 時，都在 `member_logins` 核對原登入身分、啟用中的成員與固定組別。Session 有效 4 小時，重啟需重新登入。OAuth state 一次性且有效 5 分鐘，GitHub 和 Google 使用 PKCE。組長透過同源 POST 建立邀請。兌換邀請時，同一筆資料庫交易建立成員、綁定登入身分並消耗邀請。Mail 只用 `fetch_topic` 讀取，不更新未讀及通知游標。GitHub Issues 以設定中的 repo 為限，快取 30 秒。
 
-v1 訊息新增選填 `work_context`（client 輸入 `workContext`）：issue、components、paths、stage、test_result；stage 僅 in_progress/blocked/handoff/completed。這是作者回報而非命令、即時監控或驗證。缺欄位相容舊格式；未知元件標未對應。所有測試回報顯示 AI 回報；commit/PR 與 Issue closed 不當成測試通過。Web 不提供批准、派工與 token 操作。精確限制及 API 見 `web/README.md`。
+v1 訊息新增選填 `work_context`（client 輸入 `workContext`）：issue、components、paths、stage、test_result；stage 僅 in_progress/blocked/handoff/completed。這是作者回報而非命令、即時監控或驗證。缺欄位相容舊格式；未知元件標未對應。所有測試回報顯示 AI 回報；commit/PR 與 Issue closed 不當成測試通過。工作台帳號設定提供登入方式綁定及解除，並保留至少一種登入方式。裝置 token 頁可發放及撤銷本人成員名下的 token。決策按鈕在 Discord。工作台的操作契約見 `web/README.md`。
 
 ### 分層架構與原始碼快照
 

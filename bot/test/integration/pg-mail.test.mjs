@@ -68,7 +68,7 @@ test('pg: connects as hub_app with role service_role; anon cannot read the new t
   const { pool, db } = await freshStore();
   const r = await pool.query('select session_user, current_user');
   assert.deepEqual(r.rows[0], { session_user: 'hub_app', current_user: 'service_role' });
-  assert.equal(execFileSync('docker', ['exec', name, 'psql', '-X', '-Atq', '-U', 'postgres', '-d', db, '-c', `select has_table_privilege('anon','discord_notifications','SELECT'), has_table_privilege('authenticated','assistant_budget','SELECT'), count(*) filter (where relrowsecurity) from pg_class where relnamespace='public'::regnamespace and relkind='r'`], { encoding: 'utf8' }).trim(), 'f|f|14');
+  assert.equal(execFileSync('docker', ['exec', name, 'psql', '-X', '-Atq', '-U', 'postgres', '-d', db, '-c', `select has_table_privilege('anon','discord_notifications','SELECT'), has_table_privilege('authenticated','assistant_budget','SELECT'), count(*) filter (where relrowsecurity) from pg_class where relnamespace='public'::regnamespace and relkind='r'`], { encoding: 'utf8' }).trim(), 'f|f|16');
 });
 
 test('pg: 20 concurrent reservations never exceed the cap (atomic E-QUOTA check)', { skip: skipPg }, async () => {

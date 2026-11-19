@@ -19,6 +19,7 @@ const migrationNames = [
   '20261121000000_l08_group_boundaries.sql',
   '20261122000000_l08_l05_decision_groups.sql',
   '20261123000000_decision_mail_delivery.sql',
+  '20261124000000_l10_member_identities.sql',
 ];
 assert.deepEqual(readdirSync(join(root, 'supabase/migrations')).filter(f => f.endsWith('.sql')).sort(), migrationNames);
 const migrationManifest = migrationNames.map(filename => ({ filename,
@@ -124,6 +125,24 @@ test('L-01 isolated pgvector deployment, atomic migrations, access control and d
     sql('revoke connect on database hindsight from public');
     assert.throws(() => login('hindsight', 'select 1'), /permission denied/);
   });
+  await t.test('web-init creates a group login with restricted TCP access and preserves it on retry', () => {
+    const webDir = join(privateDir, 'web');
+    const webPassword = randomBytes(32).toString('hex');
+    mkdirSync(webDir, { mode: 0o700 });
+    writeFileSync(join(webDir, 'hub-web.password'), webPassword, { mode: 0o600 });
+    assert.throws(() => pg('web-init', ['group-a']), /Group does not exist/);
+    sql("insert into groups(id,display_name,project_key,mail_hostname) values ('group-web','網頁測試','/data/projects/group-web','web.local')");
+    const name = pg('web-init', ['group-web']).trim();
+    assert.match(name, /^hub_web_[0-9a-f]{40}$/);
+    assert.equal(pg('web-init', ['group-web']).trim(), name);
+    const login = (database, query) => run('docker', ['compose', '-p', project, '-f', composeFile, 'exec', '-T',
+      '-e', 'PGPASSWORD', 'db', 'psql', '-X', '-h', '127.0.0.1', '-U', name, '-d', database, '-Atqc', query],
+    { env: { ...env, PGPASSWORD: webPassword } }).trim();
+    assert.equal(login('hub', 'select id from groups'), 'group-web');
+    assert.throws(() => login('postgres', 'select 1'), /permission denied/);
+    assert.throws(() => login('hub', 'select * from decisions'), /permission denied/);
+    sql('delete from groups where id = \'group-web\'');
+  });
   await t.test('restart preserves committed data and migration history', () => {
     sql("insert into groups(id,display_name,project_key,mail_hostname) values ('group-a','繁中備份 🚀','/data/projects/group-a','hub.local')");
     compose('restart', 'db');
@@ -149,7 +168,7 @@ test('L-01 isolated pgvector deployment, atomic migrations, access control and d
     run('docker', ['compose', '-p', project, '-f', composeFile, 'exec', '-T', 'db', 'pg_restore', '-U', 'postgres', '-d', 'hub_restore', '--no-owner', '--exit-on-error'], { input: dump });
     assert.equal(pg('psql', ['-d', 'hub_restore', '-Atqc', 'select display_name from groups']).trim(), '繁中備份 🚀');
     assertLedger('hub_restore');
-    assert.equal(pg('psql', ['-d', 'hub_restore', '-Atqc', "select has_table_privilege('anon','devices','SELECT'), has_table_privilege('service_role','audit_log','UPDATE'), count(*) filter(where relrowsecurity) from pg_class where relnamespace='public'::regnamespace and relkind='r'"]).trim(), 'f|f|14');
+    assert.equal(pg('psql', ['-d', 'hub_restore', '-Atqc', "select has_table_privilege('anon','devices','SELECT'), has_table_privilege('service_role','audit_log','UPDATE'), count(*) filter(where relrowsecurity) from pg_class where relnamespace='public'::regnamespace and relkind='r'"]).trim(), 'f|f|16');
     // The original SQLite restore verification remains compatible with the extended manifest.
     run('bash', [join(root, 'ops/restore'), '--backup', archive, '--verify-only']);
   });

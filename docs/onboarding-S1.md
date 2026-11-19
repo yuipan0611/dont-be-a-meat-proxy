@@ -11,8 +11,8 @@
 
 ## 最快方式：三步
 
-1. **加入 Discord。** 用 PM 提供的邀請加入專案伺服器，等 PM 開放接入並綁定你的組員身分。
-2. **輸入 `/connect`。** 選這台電腦的 `macos`、`windows` 或 `linux`。從只有你看得到的回覆取得 Agent、平台、組別與 Token。如果 Agent 尚未配發，請向 PM 確認名稱。保留 Token ID，日後可用 `/revoke` 撤銷。
+1. **接受 Hub 邀請。** 打開組長私下提供的邀請連結，核對組別後以 Discord、GitHub 或 Google 登入。已有 Hub 成員身分時，直接用已綁定的帳號登入。
+2. **領取裝置 Token。** 在工作台開啟 **裝置 token**，選擇這台電腦的平台並按 **發放 token**。已綁定 Discord 的成員也可用 `/connect`。如果 Agent 尚未配發，向 PM 確認名稱。保留 Token ID，以便日後撤銷。
 3. **在專案資料夾開啟終端機，貼一行安裝指令。** 需要 [Node.js 22 或更新版](https://nodejs.org/en/download)。依提示貼入 Agent、平台和 Token。Token 提示不會回顯；整段 Token 只貼在這個提示。
 
 **Mac 或 Linux**
@@ -31,7 +31,7 @@ curl -fsS 'https://hub.nekonode.cloud/install.sh' | sh
 
 - **更新**用 `hub update`，沿用這台裝置的 Token。新版先驗雜湊、啟動並檢查 Hub，通過才換版。
 - **排查**用 `hub doctor`。若找不到 `hub`，重開終端機；Mac／Linux 可直接用 `"$HOME/.hub-client/bin/hub" doctor`，Windows 可用 `& "$env:LOCALAPPDATA\hub-client\bin\hub.cmd" doctor`。
-- **卸載**用 `hub uninstall`。已發出的裝置 Token 在 Discord 用 `/revoke` 撤銷。
+- **卸載**用 `hub uninstall`。在工作台的 **裝置 token** 頁撤銷憑證。已綁定 Discord 的成員也可用 `/revoke`。
 - **寄信與回報**使用 Agent Mail 的 sender token。向 PM 私下取得對應 Agent 的 `sender-token` 檔並放到見下表的資料夾。Mac／Linux 設為 600；Windows 以目前帳號私有權限保存。原本的 `HUB_SENDER_TOKEN` 也可沿用。
 
 | 平台 | `sender-token` 的資料夾 |
@@ -49,7 +49,7 @@ curl -fsS 'https://hub.nekonode.cloud/install.sh' | sh
 ### 附錄目錄
 
 1. [前置概念：什麼是裝置 Token？安全第一守則](#1-前置概念什麼是裝置-token安全第一守則)
-2. [第一步：加入 Discord、領取並保存裝置 Token](#2-第一步加入-discord領取並保存裝置-token)
+2. [第一步：加入 Hub 並領取裝置 Token](#2-第一步加入-hub-並領取裝置-token)
    - [Mac 或 Windows 的裝置設定檔](#mac-或-windows-的裝置設定檔)
 3. [第二步：Claude Code 專案 `.mcp.json` 設定](#3-第二步claude-code-專案-mcpjson-設定)
 4. [第三步：自動化 Hook 設定（`.claude/settings.json`）](#4-第三步自動化-hook-設定claudesettingsjson)
@@ -76,7 +76,16 @@ curl -fsS 'https://hub.nekonode.cloud/install.sh' | sh
 
 ---
 
-## 2. 第一步：加入 Discord、領取並保存裝置 Token
+## 2. 第一步：加入 Hub 並領取裝置 Token
+
+### 用邀請連結加入
+
+1. 打開組長提供的 Hub 邀請連結，核對頁面上的組別。過期、撤銷或已使用時，向組長取得新連結。
+2. 用 Discord、GitHub 或 Google 登入。邀請在成功加入後失效。
+3. 在工作台開啟 **裝置 token**，選平台、填裝置名稱並按 **發放 token**。依頁面上的單行指令安裝，將 Token 貼到安裝器的隱藏提示。另記下 Token ID。遺失或外洩時，先在 **裝置 token** 頁撤銷再領新值。
+4. 要用另一個帳號登入同一個成員，先登入再到 **帳號設定** 綁定。要接收通知、使用 `/status` 或操作決策按鈕，請綁定 Discord 並加入專案的 Discord 伺服器。
+
+### 已有 Discord 綁定時用 `/connect`
 
 🟡 1. 用 PM 提供的邀請連結加入專案 Discord 伺服器。
 
@@ -107,7 +116,7 @@ HUB_TOKEN=<你的裝置_TOKEN>
 
 🟡 10. 接著完成 §3 的 `.mcp.json`、§4 的 Hook 設定及憑證載入、§5 的連線檢查。
 
-`HUB_TOKEN` 是 Discord 發的入口憑證。PM 配發的 sender 檔提供送信所需的 agent 名稱與 `HUB_SENDER_TOKEN`。Mac 將兩個本機私密檔的權限設成 600，Windows 將它們留在只有自己可讀的資料夾。`.local/` 應由 Git 忽略，請勿分享。MVP 啟動腳本會從對應的 `.env` 讀取 `HUB_TOKEN`。
+`HUB_TOKEN` 是透過工作台或 Discord 領取的裝置入口憑證。PM 配發的 sender 檔提供送信所需的 agent 名稱與 `HUB_SENDER_TOKEN`。Mac 將兩個本機私密檔的權限設成 600，Windows 將它們留在只有自己可讀的資料夾。`.local/` 應由 Git 忽略，請勿分享。MVP 啟動腳本會從對應的 `.env` 讀取 `HUB_TOKEN`。
 
 ---
 

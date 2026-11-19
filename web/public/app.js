@@ -41,7 +41,13 @@ try{
  }else{
   $('#demo').hidden=!me.demo;
   $('#account').append(node('span',me.name));
-  if(!me.demo)$('#account').append(button('登出',async()=>{await fetch('/auth/logout',{method:'POST'});location.reload();}));
+  if(!me.demo){
+   const settings=node('a','帳號設定','secondary');
+   settings.href='/auth/settings';
+   const devices=node('a','裝置 token','secondary');
+   devices.href='/auth/devices';
+   $('#account').append(settings,devices,button('登出',async()=>{await fetch('/auth/logout',{method:'POST'});location.reload();}));
+  }
   await refresh();
   setInterval(()=>{if(!document.hidden&&!document.activeElement?.closest('.card,.workbench'))refresh();},30000);
  }

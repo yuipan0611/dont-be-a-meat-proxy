@@ -278,10 +278,14 @@ on conflict do nothing; commit;""")
     botuid = int(ENV['HUB_BOT_UID']); opsuid = int(ENV['HUB_OPS_UID']); opsgid = int(ENV['HUB_OPS_GID'])
     for name, uid in (('bot', botuid), ('web', botuid)):
         directory(PRIVATE / name, uid, uid)
-        for filename in ('hub-app.password', 'mail-a.env'):
-            # Original mail-a.env may belong to the pre-existing ops UID.
-            value = (PRIVATE / filename).read_text().strip()
-            put_secret(PRIVATE / name / filename, value, uid, uid)
+        # Original mail-a.env may belong to the pre-existing ops UID.
+        put_secret(PRIVATE / name / 'mail-a.env', (PRIVATE / 'mail-a.env').read_text().strip(), uid, uid)
+    put_secret(PRIVATE / 'bot/hub-app.password', (PRIVATE / 'hub-app.password').read_text().strip(), botuid, botuid)
+    web_password = PRIVATE / 'web/hub-web.password'
+    if not web_password.exists():
+        put_secret(web_password, secrets.token_hex(32), botuid, botuid)
+    secret_file(web_password, botuid, (0o400,))
+    pg('web-init', ENV['HUB_GROUP_ID'])
     for filename in ('discord.token',):
         put_secret(PRIVATE / 'bot' / filename, secret_file(PRIVATE / filename), botuid, botuid)
     put_secret(PRIVATE / 'web/discord-client.secret', secret_file(PRIVATE / 'discord-client.secret'), botuid, botuid)
@@ -551,7 +555,7 @@ def main():
         require(ENV['HUB_LLM_BACKEND'] in ('groq-api', 'disabled', 'gemini-cli', 'antigravity-cli', 'gemini-api-free', 'gemini-api-paid'), 'unknown LLM backend')
         ENV.update(HUB_GROUP_ID='group-a', HUB_PRIVATE_DIR=str(PRIVATE), HUB_TOKEN_SPOOL_DIR=str(SPOOL),
                    HUB_PG_PROJECT='neighbor-hub-db', HUB_MAIL_PORT='8765', HUB_BANKPROXY_PORT='8780', HUB_WEB_PORT='8781',
-                   HUB_WEB_GITHUB_TOKEN_FILE='', HUB_WEB_ORIGIN=ENV['HUB_PUBLIC_URL'])
+                   HUB_WEB_GITHUB_TOKEN_FILE='', HUB_WEB_ORIGIN=ENV['HUB_PUBLIC_URL'], HUB_WEB_SECRET_DIR=str(PRIVATE / 'web'))
         # Do not permit inherited env credentials to bypass the intended missing-GitHub gate.
         for k in ('GITHUB_TOKEN', 'GITHUB_PAT', 'HINDSIGHT_LLM_BASE_URL', 'HINDSIGHT_LLM_PROVIDER'):
             ENV.pop(k, None)

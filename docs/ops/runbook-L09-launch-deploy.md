@@ -93,7 +93,7 @@ systemctl list-units --all 'hub-token-applier*' --no-pager
 
 建立/核對 group-a、YUI active owner、唯一 active Discord link，設 bank_id=group-a；不 seed 測試成員。建立專用秘密與 state 目錄（不同 container 只 mount 自己必要檔案），空 validator policy 不覆寫既有 YUI allowlist。`ops/postgres hindsight-init` 在同一 L-01 cluster 建 hindsight database／hindsight_app、vector，保留密碼，驗 `hindsight_app→hub`、`hub_app→hindsight`、PUBLIC→hindsight 的 CONNECT 都是 false。
 
-預期：各 APPLY/SKIP、`migrations_total=9`、`secrets_and_db=...cross DB CONNECT denied`、三個原容器不變、STEP 2 PASS。
+預期：各 APPLY/SKIP、`migrations_total` 與 checkout 的 SQL 檔數量一致（含 L-10 時為 10）、`secrets_and_db=...cross DB CONNECT denied`、三個原容器不變、STEP 2 PASS。
 
 失敗回復：留 schema、audit、秘密與 volume，先修正前置後重跑此段；不要把 pending/revoked 裝置改 active。migration 失敗先查 checksum／SQL，優先 forward migration；若確需資料回復，停止本輪新 DB consumers，走 [L-01 §5](runbook-L01-postgres.md) 隔離 restore／改名程序，重新核對所有已撤銷 token，絕不直接 pg_restore --clean 正式 hub。
 

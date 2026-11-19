@@ -67,7 +67,7 @@
 | SR-ID-03 | MVP | 撤銷＝把該 token 從 Caddy 允許清單刪掉並 reload。reload 成功後，該 token 的**下一個請求**被拒（含已開著的 session）；其他 token 照常（F-01b E5）。已進入後端的請求不保證中斷。 | AC-12.4 |
 | SR-ID-04 | MVP | MVP 期間 token 由 YUI 手動產生、手動填進設定、手動撤銷；不經 Discord。 | US-12 |
 | SR-ID-05 | 上線 | `/connect`：只有成員能用；回覆是 ephemeral；每次發一把**新的**裝置 token，舊 token 不因此失效；撤銷某一把不影響其他把。token 只出現在這則 ephemeral 回覆，之後不能再查看原值。 | AC-12.1、12.3～12.5 |
-| SR-ID-06 | 上線 | 成員＝Discord user ID 在成員名單上。S1 名單只有 YUI。名單來源（S2）待確認。 | AC-08.6、12.3 |
+| SR-ID-06 | 上線 | 成員身分為 `members.id`。以同一組內已綁定的 Discord、GitHub 或 Google 身分登入。組長可發一次性邀請給新成員。Discord 通知、`/status` 和決策需要 Discord 綁定。 | AC-08.6、12.3；L-10 |
 | SR-ID-07 | MVP | 寄件者身分由 Hub 依該 session 註冊的 agent 決定，不採用內容裡自報的作者。S1 一組內共用同一個後端憑證（F-01b），組內互信；S2 起的冒名防護 **待對齊 T7**。 | AC-01.1、04.4 |
 | SR-ID-08 | 上線 | 寫入 Hindsight 時，代理依 token 強制填作者，不採用 agent 自填的 `metadata.author`（F-05 §4）。 | R-1、AC-04.4 |
 
@@ -303,7 +303,7 @@
 | 11 | 專案現況摘要的內容（Q-10） | FR-11 | 上線前 |
 | 12 | 決策草稿期限 | SR-DEC-05 | 上線前 |
 | 13 | 保存期限與備份頻率 | SR-KEEP-06 | MVP 前 |
-| 14 | S2 成員名單來源 | SR-ID-06 | S2 Gate |
+| 14 | S2 成員由組長發一次性邀請 | SR-ID-06 | L-10 定案 |
 
 ### 4.2 待對齊 T7（實作方式，不影響產品承諾）
 
