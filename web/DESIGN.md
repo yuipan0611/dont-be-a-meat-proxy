@@ -11,6 +11,7 @@ colors:
   source-accent: "#8bbdff"
   border: "#38393f"
   control-border: "#4c4d54"
+  card-surface: "#242529"
   card-border: "#585962"
   card-selected: "#302c2b"
   card-highlight: "#f6b68b"
@@ -77,7 +78,7 @@ components:
     rounded: "{rounded.secondary}"
     padding: "7px 12px"
   page-card:
-    backgroundColor: "{colors.surface}"
+    backgroundColor: "{colors.card-surface}"
     textColor: "{colors.text}"
     rounded: "{rounded.card}"
     padding: "8px 9px 8px 12px"
