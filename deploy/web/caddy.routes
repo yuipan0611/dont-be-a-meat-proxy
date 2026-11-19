@@ -1,8 +1,9 @@
 # Import inside a route block, before a fallback handle importing private auth.
+# 正式機系統 Caddy 為 2.6.2，不認 log_skip（2.8+ 才有）；skip_log 在 2.6 起可用、新版仍相容。
 # Matched web requests terminate here. MCP/memory keep their existing bearer checks.
 @project_guide path / /privacy /app.js /explorer.js /pages.js /board.js /board.css /board-licenses.txt /tech.css /fonts/inter-latin.woff2 /fonts/geist-mono-latin.woff2 /font-licenses.txt /style.css /auth/* /invite/* /api/*
 @project_guide_secrets path /invite/* /auth/callback /auth/callback/*
 handle @project_guide {
-  log_skip @project_guide_secrets
+  skip_log @project_guide_secrets
   reverse_proxy 127.0.0.1:8781
 }
