@@ -47,3 +47,11 @@
 - 推送 GitHub 屬對外發佈：必須由 PM 經 YUI 在對話中明確同意後執行；worker 只準備，不推。
 - 新增內容時，不要把秘密、真實 ID、IP、email、本機絕對路徑寫進程式或文件；需要時用 placeholder 或設定檔（不進 git）。去識別化規則表放在 `ops/publish/`，新增敏感類型要同步更新規則。
 - 第一次上架的稽核紀錄：codex-P8 worktree 的 `publish-review/publish-audit.md`（gitleaks 108→0、217 commits）。
+
+## 需要電腦操作（GUI）時改派 Codex
+
+- Orca 裡的 Claude Code 是終端機版，**沒有 Computer use**（點畫面、桌面 App、RustDesk、需登入的網頁）。Codex 有。
+- 需要 GUI 時，Claude 不要硬做或叫使用者自己點，改用：`sh ops/agents/delegate-gui.sh "<具體步驟與完成條件>"`。它會在固定工作區 `codex-gui` 啟動 Codex（`--keep-open`），附上標準安全規則，完成後以 `worker_done` 回報。
+- 能用 CLI／API 完成的（gh、curl、ssh、orca）就不要派 GUI。
+- 安全規則不變：登入、密碼、token、client secret、驗證碼、CAPTCHA、UAC 一律由 YUI 親手處理；Codex 不讀、不複製、不輸入任何秘密。
+- 專案 `.claude/settings.json` 有一個 `UserPromptSubmit` hook（`ops/agents/gui-intent-hook.mjs`），偵測到 GUI 類請求時自動提醒以上流程；它只注入提醒，不阻擋、不執行動作。
