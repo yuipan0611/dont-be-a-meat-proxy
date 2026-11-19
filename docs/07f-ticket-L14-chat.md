@@ -1,6 +1,6 @@
 # L-14 工作票：聊天頁（像 LINE 一樣看得到「已送達／已讀」）
 
-- 負責：PM-Emily（UX、前端、驗收）＋ Codex（後端）｜提出：YUI（2026-11-20）｜狀態：進行中
+- 負責：PM-Emily（UX、前端、驗收）＋ Codex（後端）｜提出：YUI（2026-11-20）｜狀態：✅ 程式完成（前端 PM、後端 Codex 18055f4），本機測試全過，**待部署**；客戶端需發 1.0.4 才有「已讀」
 - 參考：rakazo（https://github.com/elie222/rakazo，Apache-2.0）的聊天清單、對話、輸入列、「新訊息」分隔線規則。只參考互動設計；它是 React Native，我們用自己的技術重寫，不複製程式碼。
 
 ## 背景
@@ -132,3 +132,29 @@
 - 圖片與附件。
 - 已讀回條的「誰讀了」明細。
 - Capacitor 包成 App 上架。
+
+## 完成紀錄（2026-11-20）
+- 前端（PM）：`/chat` 頁殼、`chat.js`、`chat.css`、9 種貓咪頭像與走路圖、PWA manifest、demo 假資料、導覽列「聊天」。
+- 後端（Codex，18055f4）：receipts 快取、`web/src/chat/service.mjs`、API、客戶端 `markRead` 後補 `acknowledge_message`。
+- 測試：web 87（含 `chat-page.test.mjs`、Codex 的 `chat.test.mjs`）、client 111、bot 80，全部通過。瀏覽器流程測試 `web/test/browser/l14.test.mjs` 通過，項目包括：
+  - 清單：綠點、貓咪頭像
+  - 送出：傳送中（貓咪走路）→ 已送達 → 已讀
+  - 失敗：重試後不重複
+  - 疑似密碼：擋下並把文字放回輸入框
+  - 輸入法選字中按 Enter 不會送出、Shift+Enter 換行
+  - 返回清單後綠點消失
+  - 電腦版兩欄、深色模式
+  - 無錯誤
+- 截圖：`docs/ui/l14-*.png`（手機版：清單、傳送中、已送達、已讀、失敗、深色；電腦版）。
+
+## 上線需要的步驟（PM，先取得 YUI 同意）
+1. 重建 web。這次沒有資料庫 migration，也不改 Caddy 路由（`/chat`、`/chat.js`、`/chat.css`、`/manifest.webmanifest`、`/brand/*` 都要確認在 web.routes 裡）。
+   - 注意：現有 web.routes 只列了特定路徑，所以要把 `/chat /chat.js /chat.css /manifest.webmanifest /brand/*` 加進 `@project_guide`，並驗證後 reload。
+2. 發佈客戶端 1.0.4。Mac 和 Windows 跑 `hub update` 之後，對方的 AI 收到訊息才會變成「已讀」；更新前只會顯示「已送達」。
+3. 驗收：手機開 `/chat` → 傳給「我的 Windows」→ 看到已送達。Windows 開 AI 收到後，手機上變成已讀。
+
+## 轉成手機 App 的路線（建議）
+1. **現在：PWA**。已經可以「加到主畫面」：iPhone 用 Safari 的「分享 → 加入主畫面」，Android 用 Chrome 的「安裝應用程式」。打開後是全螢幕，沒有網址列，跟 App 很像。
+2. **下一步：推播通知**。這是聊天 App 最重要的功能：沒開 App 也能收到「Ann 傳來訊息」。PWA 在 iOS 16.4 以上加到主畫面後也能推播，需要 service worker 和 Web Push 金鑰。預估 2 到 3 人日，要另外評估隱私與通知文字。
+3. **再下一步：Capacitor 包成真的 App**，上架 App Store 和 Google Play。程式幾乎不用改，同一份網頁包起來就好，但要處理登入（OAuth 回呼改成 App 的深層連結）和上架審查。預估 1 到 2 週，另外要付開發者帳號費用（Apple 每年 USD 99、Google 一次 USD 25）。
+4. 不建議重寫成 React Native 或原生 App：一個人維護兩套程式的成本太高。
