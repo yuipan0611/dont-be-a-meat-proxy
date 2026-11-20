@@ -1,6 +1,6 @@
 # L-13 工作票：把 draw.io（diagrams.net）編輯器內建進架構白板
 
-- 負責：PM-Emily｜提出：YUI（2026-11-20）｜狀態：✅ 程式完成（YUI 指定改由 PM-Emily 親自實作，Codex 派工已停止），本機測試全過，待部署。說明與後續建議見 [docs/15-drawio-whiteboard.md](15-drawio-whiteboard.md)
+- 負責：PM-Emily｜提出：YUI（2026-11-20）｜狀態：✅ 程式完成（YUI 指定改由 PM-Emily 親自實作，Codex 派工已停止），本機測試全過；✅ 2026-11-20 已部署（與 L-14 一起）。說明與後續建議見 [docs/15-drawio-whiteboard.md](15-drawio-whiteboard.md)
 
 ## 背景
 - YUI 想把 https://app.diagrams.net/ 的功能內建進 nekonode 架構白板。不是每次都要打開，需要時才用，放在合適的位置。

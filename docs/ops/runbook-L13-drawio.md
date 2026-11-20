@@ -19,6 +19,8 @@
    chmod -R a+rX /var/lib/neighbor-hub/drawio
    ```
    預期輸出：`draw.io v32.6.10 已安裝到 …`。如果雜湊不符，腳本會停下來，不會安裝。
+   - 不要把輸出接給 `| tail`：會蓋掉失敗的結束碼，`ln` 照樣執行，`current` 就會指向不存在的目錄。
+   - 暫存資料夾建在目的地旁邊，不放 `/tmp`。正式機的 `/tmp` 在另一個磁碟，跨磁碟搬移會出現 EXDEV 錯誤（2026-11-20 首次部署時遇到，已修正）。
 4. 重建 web（同 L-11／L-12 的方式，只重建 web）。`deploy/web/compose.web.yaml` 已經把 `/var/lib/neighbor-hub/drawio/current` 以唯讀方式掛到容器的 `/app/web/drawio-static`。
 5. Caddy：把 `deploy/web/caddy.routes` 套到該組的 `hub-private/<group>/web.routes`（多了 `/drawio /drawio/*`）。
    - 正式機的 Caddy 是 2.6.2，要用 `skip_log`，不能用 `log_skip`，repo 裡的版本已經是正確的。
