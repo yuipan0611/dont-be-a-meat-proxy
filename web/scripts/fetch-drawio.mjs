@@ -5,8 +5,7 @@
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, renameSync, writeFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const DRAWIO_VERSION = 'v32.6.10';
@@ -14,11 +13,17 @@ export const DRAWIO_SHA256 = 'a57b06b3b6a876a351dacfe65d027d9509319cd030e9bacf6a
 const url = `https://github.com/jgraph/drawio/releases/download/${DRAWIO_VERSION}/draw.war`;
 const excluded = ['WEB-INF/*', 'META-INF/*', 'service-worker.js', 'service-worker.js.map', 'workbox-*.js', 'workbox-*.js.map', 'plugins/*'];
 
+// 暫存資料夾放在目的地旁邊（同一個磁碟），最後的 rename 才不會因為 /tmp 在別的磁碟而失敗（EXDEV）。
+export function stagingDirFor(target) {
+  mkdirSync(dirname(target), { recursive: true });
+  return mkdtempSync(join(dirname(target), '.drawio-staging-'));
+}
+
 export async function fetchDrawio(outDir) {
   const target = resolve(outDir);
   const marker = join(target, 'DRAWIO_VERSION');
   if (existsSync(marker) && readFileSync(marker, 'utf8').trim() === DRAWIO_VERSION) return { target, skipped: true };
-  const work = mkdtempSync(join(tmpdir(), 'drawio-'));
+  const work = stagingDirFor(target);
   try {
     const res = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(300_000) });
     if (!res.ok) throw new Error(`下載 draw.io 失敗：HTTP ${res.status}`);
@@ -34,7 +39,6 @@ export async function fetchDrawio(outDir) {
     // Apache-2.0 授權全文（draw.war 本身沒有附在根目錄），隨靜態檔一起提供：/drawio/LICENSE.txt
     copyFileSync(fileURLToPath(new URL('../public/vendor/drawio-LICENSE.txt', import.meta.url)), join(staging, 'LICENSE.txt'));
     rmSync(target, { recursive: true, force: true });
-    mkdirSync(resolve(target, '..'), { recursive: true });
     renameSync(staging, target);
     return { target, skipped: false };
   } finally {
