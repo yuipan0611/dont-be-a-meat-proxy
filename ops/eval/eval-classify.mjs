@@ -283,17 +283,25 @@ export async function runEval({
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const args = process.argv.slice(2);
   const jsonOutput = args.includes('--json');
+  const metricsInput = args.includes('--metrics-input');
+  if (metricsInput && jsonOutput) {
+    console.error('Choose one output format: --metrics-input or --json');
+    process.exit(2);
+  }
   const fixtureIdx = args.indexOf('--fixtures');
   const fixturesPath = fixtureIdx !== -1 ? args[fixtureIdx + 1] : DEFAULT_FIXTURES_PATH;
   const reportIdx = args.indexOf('--report');
   const reportOut = reportIdx !== -1 ? args[reportIdx + 1] : null;
 
   runEval({ fixturesPath })
-    .then(async ({ report, metrics }) => {
+    .then(async ({ report, metrics, results }) => {
       if (reportOut) await writeFile(reportOut, report, 'utf8');
-      if (jsonOutput) console.log(JSON.stringify(metrics, null, 2));
+      if (metricsInput) {
+        const rows = results.map(({ ground_truth, prediction }) => ({ ground_truth, prediction }));
+        console.log(JSON.stringify({ results: rows, providerErrors: metrics.providerErrors }));
+      } else if (jsonOutput) console.log(JSON.stringify(metrics, null, 2));
       else console.log(report);
-      process.exit(metrics.passed ? 0 : 1);
+      process.exitCode = metrics.passed ? 0 : 1;
     })
     .catch((err) => {
       console.error('EVAL-01 evaluation failed:', err);
