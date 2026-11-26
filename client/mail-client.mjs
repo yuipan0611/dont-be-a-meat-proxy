@@ -291,13 +291,20 @@ export function createMailClient(opts) {
       if (e instanceof MailError) e.idempotencyKey = idempotencyKey;
       throw e;
     }
+    // A control acknowledgement proves storage only, never approval or agent pickup.
+    const delivery = confirmMail({ state: 'queued', idempotencyKey,
+      threadId: threadId ?? idempotencyKey }, receipt);
+    if (delivery.state === 'unconfirmed') {
+      throw new MailError('E-HUB', UNCONFIRMED, { reason: delivery.reason,
+        delivery: 'unconfirmed', retryable: true, idempotencyKey });
+    }
     return {
       status: 'saved',
-      messageId: receipt.message_id,
-      createdTs: receipt.created_ts,
-      threadId: receipt.thread_id,
-      idempotencyKey,
-      replay: receipt.idempotent_replay === true,
+      messageId: delivery.messageId,
+      createdTs: delivery.createdTs,
+      threadId: delivery.threadId,
+      idempotencyKey: delivery.idempotencyKey,
+      replay: delivery.replay,
     };
   }
 

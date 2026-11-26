@@ -533,3 +533,28 @@ for (const receipt of [{}, { message_id: '42' }, { message_id: 0 },
     });
   });
 }
+
+const presentedControl = () => ({ to: ['QuietHarbor'], subject: 'presented #12', threadId: EVENT_ID,
+  control: { v: 1, event_type: 'presented', root_mail_id: 12 }, idempotencyKey: CTL_KEY });
+for (const receipt of [{}, { message_id: '42' }, { message_id: 0 },
+  { message_id: 42, thread_id: 'another-thread' }, { status: 'queued', message_id: 42 }]) {
+  test(`sendControl preserves uncertainty for invalid receipt: ${JSON.stringify(receipt)}`, async () => {
+    const fetch = fakeFetch(rpc => handshake(rpc) ?? toolResult(rpc.id, receipt));
+    await rejectsWith(client(fetch).sendControl(presentedControl()), {
+      code: 'E-HUB', reason: 'protocol', delivery: 'unconfirmed', retryable: true, idempotencyKey: CTL_KEY,
+    });
+  });
+}
+test('sendControl preserves auth rejection and post-send transport uncertainty', async () => {
+  for (const [status, code, delivery, retryable] of [[401, 'E-AUTH', 'not_saved', false], [503, 'E-HUB', 'unconfirmed', true]]) {
+    await rejectsWith(client(failingTool(status)).sendControl(presentedControl()), {
+      code, delivery, retryable, idempotencyKey: CTL_KEY,
+    });
+  }
+});
+test('sendControl still accepts a minimal native storage receipt', async () => {
+  const fetch = fakeFetch(rpc => handshake(rpc) ?? toolResult(rpc.id, {message_id:42}));
+  assert.deepEqual(await client(fetch).sendControl(presentedControl()), {
+    status:'saved', messageId:42, createdTs:undefined, threadId:undefined, idempotencyKey:CTL_KEY, replay:false,
+  });
+});

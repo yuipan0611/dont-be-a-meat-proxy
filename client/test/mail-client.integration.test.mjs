@@ -146,3 +146,25 @@ test('wrong bearer token maps to E-AUTH', { skip }, async () => {
   const bad = createMailClient({ url: hub.url, token: 'wrong-token', projectKey: PROJECT, agentName: 'BlueLake', senderToken: 'x' });
   await assert.rejects(bad.sendItem(item('nope')), (e) => e.code === 'E-AUTH' && e.delivery === 'not_saved');
 });
+
+test('presented control round trip preserves payload and same-key replay without creating approval', { skip }, async () => {
+  const root = await mac.sendItem(item('control receipt integration root'));
+  const key = randomUUID();
+  const control = { v: 1, event_type: 'presented', root_mail_id: root.messageId,
+    recipient_session: 'win-control-it', agent: 'RedStone' };
+  const request = { to: ['BlueLake'], subject: 'presented control integration',
+    threadId: root.threadId, control, idempotencyKey: key };
+  const first = await win.sendControl(request);
+  const replay = await win.sendControl(request);
+  assert.equal(first.status, 'saved');
+  assert.ok(Number.isSafeInteger(first.messageId) && first.messageId > 0);
+  assert.equal(first.threadId, root.threadId);
+  assert.equal(replay.messageId, first.messageId);
+  assert.equal(replay.replay, true);
+  const {message} = await mac.readMessage(first.messageId);
+  assert.equal(message.topic, 'control');
+  assert.equal(message.from, 'RedStone');
+  assert.deepEqual(message.to, ['BlueLake']);
+  assert.deepEqual(JSON.parse(message.body_md), control);
+  assert.equal(JSON.parse(message.body_md).choice, undefined);
+});

@@ -1030,3 +1030,38 @@ test('checkpoint keeps malformed Mail evidence queued, then retries the same key
   assert.equal(sends[0].headers.authorization, 'Bearer test-device-token');
   assert.equal(sends[0].rpc.params.arguments.sender_token, 'test-sender');
 });
+
+test('presented retains an uncertain control and resends the identical record without inventing approval', async () => {
+  const hub = createFakeHub();
+  const root = await hub.send('BlueLake', handoff({ intent: 'question' }));
+  const m = machine(hub);
+  await m.run('read', {}, { args: [String(root.messageId)] });
+  let valid = false;
+  const fetch = fakeFetch(rpc => handshake(rpc) ?? toolResult(rpc.id, valid
+    ? {message_id:42,thread_id:rpc.params.arguments.thread_id,idempotent_replay:true}
+    : {status:'queued',message_id:42}));
+  const real = createMailClient({url:'https://hub.test/mcp/', token:'fixture-device',
+    senderToken:'test-sender',projectKey:CONFIG.project_key,agentName:'RedStone',fetch});
+  const createClient = () => ({...hub.client('RedStone'),sendControl:real.sendControl});
+  const first = await m.run('presented', {}, {args:[String(root.messageId)],createClient});
+  assert.equal(first.exitCode, 1);
+  assert.match(first.stderr, /保存結果未確認/);
+  assert.equal(outbox(m).length, 1);
+  const pending = JSON.parse(readFileSync(join(m.dataDir,'outbox',outbox(m)[0]),'utf8'));
+  assert.equal(pending.delivery, 'unconfirmed');
+  valid = true;
+  await m.run('stop', {stop_hook_active:true}, {createClient});
+  assert.equal(outbox(m).length, 0);
+  const sends = fetch.calls.filter(c => c.rpc.method === 'tools/call');
+  assert.equal(sends.length, 2);
+  assert.deepEqual(sends[0].rpc.params, sends[1].rpc.params);
+  const args = sends[0].rpc.params.arguments;
+  assert.equal(sends[0].headers.authorization, 'Bearer fixture-device');
+  assert.equal(args.sender_token, 'test-sender');
+  assert.equal(args.topic, 'control');
+  assert.deepEqual(args.to, ['JadeBluff']);
+  const body = JSON.parse(args.body_md);
+  assert.equal(body.event_type, 'presented');
+  assert.equal(body.root_mail_id, root.messageId);
+  assert.equal(body.choice, undefined);
+});

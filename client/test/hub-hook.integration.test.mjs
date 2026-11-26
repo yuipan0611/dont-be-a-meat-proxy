@@ -175,3 +175,24 @@ test('TC-13 (simulated): send → wake → read → receipt round trip ≤ 60 s,
   console.log('TC-13 rows (seconds):\n' + rows.map((r) => `${r.dir} #${r.i}  send→B wake ${r.wakeB.toFixed(2)}  round trip ${r.roundTrip.toFixed(2)}`).join('\n'));
   for (const r of rows) assert.ok(r.roundTrip <= 60, `${r.dir} #${r.i} round trip ${r.roundTrip}s`);
 });
+
+test('presented CLI stores a control in the real Mail inbox without an approval choice', { skip }, async () => {
+  const sent = await mac.run(['send'], {to:['RedStone'],subject:'presented CLI integration',
+    kind:'help',intent:'question',summary:'show confirmation',text:'show this question'});
+  assert.equal(sent.code, 0, sent.stderr);
+  const rootId = Number(sent.stdout.match(/#(\d+)/)[1]);
+  const read = await win.run(['read', String(rootId)]);
+  assert.equal(read.code, 0, read.stderr);
+  const presented = await win.run(['presented', String(rootId)]);
+  assert.equal(presented.code, 0, presented.stderr);
+  assert.match(presented.stdout, /已保存 #\d+/);
+  const id = Number(presented.stdout.match(/#(\d+)/)[1]);
+  const {message} = await clockAgent.readMessage(id);
+  assert.equal(message.from, 'RedStone');
+  assert.equal(message.topic, 'control');
+  assert.deepEqual(message.to, [clockName]);
+  const body = JSON.parse(message.body_md);
+  assert.equal(body.event_type, 'presented');
+  assert.equal(body.root_mail_id, rootId);
+  assert.equal(body.choice, undefined);
+});
