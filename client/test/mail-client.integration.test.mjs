@@ -168,3 +168,22 @@ test('presented control round trip preserves payload and same-key replay without
   assert.deepEqual(JSON.parse(message.body_md), control);
   assert.equal(JSON.parse(message.body_md).choice, undefined);
 });
+
+test('a storage receipt and a subsequent work report carry separate evidence', { skip }, async () => {
+  const request = await mac.sendItem(item('Please run the check.'));
+  assert.equal(request.status, 'saved');
+  const original = (await win.readMessage(request.messageId)).message;
+  assert.equal(JSON.parse(original.body_md).work_context, undefined);
+
+  const report = await win.sendItem(item('I finished the check.', {
+    to: [mac.agentName],
+    threadId: request.threadId,
+    sourceSession: 'recipient-session-it',
+    workContext: { stage: 'completed' },
+  }));
+  const reply = (await mac.readMessage(report.messageId)).message;
+  assert.notEqual(reply.id, original.id);
+  assert.equal(reply.from, original.to[0]);
+  assert.equal(reply.thread_id, original.thread_id);
+  assert.equal(JSON.parse(reply.body_md).work_context.stage, 'completed');
+});
