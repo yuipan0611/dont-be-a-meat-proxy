@@ -1,0 +1,8 @@
+[
+  {"input":{"state":"queued","idempotencyKey":"fixture-key","threadId":"fixture-thread"},"label":"已排隊"},
+  {"input":{"state":"mail_saved","idempotencyKey":"fixture-key","messageId":42,"replay":false},"label":"Mail 已儲存 #42"},
+  {"input":{"state":"unconfirmed","idempotencyKey":"fixture-key","reason":"protocol"},"label":"保存結果未確認"},
+  {"input":{"state":"mail_saved","idempotencyKey":"fixture-key","messageId":"42"},"invalid":true},
+  {"input":{"state":"mail_saved","idempotencyKey":"fixture-key","messageId":true},"invalid":true},
+  {"input":{"state":"agent_accepted","idempotencyKey":"fixture-key"},"invalid":true}
+]

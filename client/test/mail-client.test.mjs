@@ -521,3 +521,15 @@ test('sendControlWithRetry reuses the same key across a 503 and succeeds', async
   const keys = fetch.calls.filter((c) => c.rpc.method === 'tools/call').map((c) => c.rpc.params.arguments.idempotency_key);
   assert.deepEqual(keys, [CTL_KEY, CTL_KEY]);
 });
+
+// A parseable MCP payload is not evidence that Mail saved this handoff.
+for (const receipt of [{}, { message_id: '42' }, { message_id: 0 },
+  { message_id: 42, thread_id: 'another-thread' }, { status: 'queued', message_id: 42 }]) {
+  test(`sendItem rejects an invalid or mismatched receipt: ${JSON.stringify(receipt)}`, async () => {
+    const fetch = fakeFetch(rpc => handshake(rpc) ?? toolResult(rpc.id, receipt));
+    await rejectsWith(client(fetch).sendItem(baseItem()), {
+      code: 'E-HUB', reason: 'protocol', delivery: 'unconfirmed',
+      retryable: true, idempotencyKey: EVENT_ID,
+    });
+  });
+}

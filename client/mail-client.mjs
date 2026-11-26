@@ -1,3 +1,4 @@
+import { confirmMail } from './generated/handoff.mjs';
 // mail-client.mjs — Hub message send/receive glue (H-03; SDS v0.3 API-02, API-03).
 // Zero dependencies; Node >= 20 (global fetch, AbortController, crypto.randomUUID).
 
@@ -185,13 +186,19 @@ export function createMailClient(opts) {
       if (e instanceof MailError) e.idempotencyKey = clientEventId;
       throw e;
     }
+    const delivery = confirmMail({ state: 'queued', idempotencyKey: clientEventId,
+      threadId: item.threadId ?? clientEventId }, receipt);
+    if (delivery.state === 'unconfirmed') {
+      throw new MailError('E-HUB', UNCONFIRMED, { reason: delivery.reason,
+        delivery: 'unconfirmed', retryable: true, idempotencyKey: clientEventId });
+    }
     return {
       status: 'saved',
-      messageId: receipt.message_id,
-      createdTs: receipt.created_ts,
-      threadId: receipt.thread_id,
-      idempotencyKey: clientEventId,
-      replay: receipt.idempotent_replay === true,
+      messageId: delivery.messageId,
+      createdTs: delivery.createdTs,
+      threadId: delivery.threadId,
+      idempotencyKey: delivery.idempotencyKey,
+      replay: delivery.replay,
     };
   }
 

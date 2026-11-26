@@ -1001,3 +1001,32 @@ test('L-05 / SR-DEC-04: start displays drafts and confirmed decisions separately
   assert.match(c, /草稿決策（待確認）：/);
   assert.match(c, /#1.*決策：登入改用 OAuth.*狀態：草稿，待確認/);
 });
+
+import { createMailClient } from '../mail-client.mjs';
+import { fakeFetch, handshake, toolResult } from './helpers/fakes.mjs';
+test('checkpoint keeps malformed Mail evidence queued, then retries the same key without claiming agent pickup', async () => {
+  const hub = createFakeHub();
+  const m = machine(hub);
+  let valid = false;
+  const fetch = fakeFetch(rpc => handshake(rpc) ?? toolResult(rpc.id, valid
+    ? { message_id: 42, thread_id: rpc.params.arguments.thread_id, idempotent_replay: true }
+    : { status: 'queued', message_id: 42 }));
+  const real = createMailClient({ url: 'https://hub.test/mcp/', token: 'test-device-token',
+    senderToken: 'test-sender', projectKey: CONFIG.project_key, agentName: 'RedStone', fetch });
+  const createClient = () => ({ ...hub.client('RedStone'), sendItem: real.sendItem });
+  const first = await m.run('checkpoint', { summary: 's', text: 'handoff unchanged' }, { createClient });
+  assert.equal(first.exitCode, 1);
+  assert.match(first.stderr, /保存結果未確認/);
+  assert.equal(outbox(m).length, 1);
+  const pending = JSON.parse(readFileSync(join(m.dataDir, 'outbox', outbox(m)[0]), 'utf8'));
+  assert.equal(pending.delivery, 'unconfirmed');
+  valid = true;
+  const second = await m.run('stop', { stop_hook_active: true }, { createClient });
+  assert.equal(outbox(m).length, 0);
+  assert.doesNotMatch(JSON.stringify(second), /agent 已接手/);
+  const sends = fetch.calls.filter(c => c.rpc.method === 'tools/call');
+  assert.equal(sends.length, 2);
+  assert.deepEqual(sends[0].rpc.params, sends[1].rpc.params);
+  assert.equal(sends[0].headers.authorization, 'Bearer test-device-token');
+  assert.equal(sends[0].rpc.params.arguments.sender_token, 'test-sender');
+});
