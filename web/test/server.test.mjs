@@ -114,3 +114,29 @@ test('draft storage scope is stable for a member and distinct across groups', as
  assert.equal((await a.get('/api/me', {headers})).status, 401);
  assert.equal((await a.get('/api/architecture', {method:'POST', headers})).status, 405);
 });
+
+test('work report stages agree with the sending client, including legacy records', () => {
+  for (const stage of ['in_progress', 'blocked', 'handoff', 'completed']) {
+    const work = { stage };
+    validateWorkContext(work);
+    assert.equal(projectItem({ id: 1, body_md: JSON.stringify({ work_context: work }) }, map).stage, stage);
+  }
+  for (const stage of ['verified', 'unreported', null, 1]) {
+    assert.throws(() => validateWorkContext({ stage }), e => e.details.field === 'workContext.stage');
+    const body = JSON.stringify({ work_context: { stage, test_result: 'passed' } });
+    assert.equal(projectItem({ id: 1, body_md: body }, map).stage, 'unreported');
+  }
+});
+
+test('only displayable test result text becomes a verification note', () => {
+  const verification = value => projectItem({
+    id: 1, body_md: JSON.stringify({ work_context: { stage: 'completed', test_result: value } }),
+  }, map).verification;
+  for (const value of [undefined, null, '', '  ', true, 1, {}, ['passed']]) {
+    assert.equal(verification(value), '尚無測試結果');
+  }
+  assert.equal(verification('27 passed'), 'AI 回報：27 passed');
+  assert.equal(verification('x'.repeat(510)), 'AI 回報：' + 'x'.repeat(500));
+  const sensitive = 'x'.repeat(501) + '-----BEGIN PRIVATE KEY-----';
+  assert.equal(verification(sensitive), '尚無測試結果');
+});

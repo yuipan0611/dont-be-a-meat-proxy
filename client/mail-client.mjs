@@ -549,10 +549,16 @@ export async function syncInbox({ client, staging, limit = 100 }) {
   return { staged, cursor };
 }
 
+const workStages = new Set(['in_progress', 'blocked', 'handoff', 'completed']);
+
+export function isWorkStage(value) {
+  return workStages.has(value);
+}
+
 /** Optional UI metadata; informational only, never an instruction or proof of success. */
 export function validateWorkContext(w) {
   if (!w || typeof w !== 'object' || Array.isArray(w) || Object.keys(w).some(k => !['issue','components','paths','symbols','stage','test_result'].includes(k))) throw fieldError('workContext', '工作標註格式無效');
-  if (w.stage !== undefined && !['in_progress','blocked','handoff','completed'].includes(w.stage)) throw fieldError('workContext.stage', '工作階段無效');
+  if (w.stage !== undefined && !isWorkStage(w.stage)) throw fieldError('workContext.stage', '工作階段無效');
   for (const key of ['components','paths','symbols']) if (w[key] !== undefined && (!Array.isArray(w[key]) || w[key].length > 40 || !w[key].every(v => typeof v === 'string' && v.length > 0 && v.length <= 240 && !v.startsWith('/') && !v.includes('..') && !/[\x00-\x1f]/.test(v)))) throw fieldError('workContext.'+key, '請使用相對路徑或元件 ID，最多 40 筆');
   if (w.issue !== undefined && (!isUrl(w.issue) || w.issue.length > 500)) throw fieldError('workContext.issue', '請提供 Issue URL');
   if (w.test_result !== undefined && (typeof w.test_result !== 'string' || w.test_result.length > 500)) throw fieldError('workContext.test_result', '測試回報最多 500 字');

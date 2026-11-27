@@ -1,4 +1,4 @@
-import { createMailClient, detectSecrets } from '../../client/mail-client.mjs';
+import { createMailClient, detectSecrets, isWorkStage } from '../../client/mail-client.mjs';
 
 const chatSession = /^web-chat:([0-9a-f]{64})$/;
 const receiptInterval = 8000;
@@ -18,6 +18,7 @@ export function projectItem(m, map) {
   if (!envelope) e = {};
   const safe = (value, fallback) => typeof value === 'string' && !detectSecrets(value).length ? value : fallback;
   const w = e.work_context && typeof e.work_context === 'object' ? e.work_context : {};
+  const testResult = safe(w.test_result, '').slice(0, 500);
   const paths = Array.isArray(w.paths) ? w.paths.filter(p => typeof p === 'string' && !p.startsWith('/') && !p.includes('..')).slice(0, 40) : [];
   const componentIds = (map.nodes ?? []).filter(n => (Array.isArray(w.components) && w.components.includes(n.id)) || paths.some(p => n.paths.some(prefix => p.startsWith(prefix)))).map(n => n.id);
   const links = [...new Set([...(Array.isArray(e.links) ? e.links : []), w.issue].map(v => safeLink(v, map.repo)).filter(Boolean))];
@@ -26,10 +27,10 @@ export function projectItem(m, map) {
     summary: safe(e.summary, '請查看原文。'), text: safe(envelope ? e.text ?? e.summary : m.body_md, '原文已隱藏。'),
     chatSender: typeof e.source_session === 'string' ? chatSession.exec(e.source_session)?.[1] ?? null : null,
     unfinished: Array.isArray(e.unfinished) ? e.unfinished : [],
-    stage: ['in_progress','blocked','handoff','completed'].includes(w.stage) ? w.stage : 'unreported',
+    stage: isWorkStage(w.stage) ? w.stage : 'unreported',
     components: componentIds, paths, links, symbols: Array.isArray(w.symbols)?w.symbols.filter(s=>Object.hasOwn(map.symbols??{},s)):[],
     hasCommit: links.some(l => /\/(commit|pull)\//.test(l)),
-    verification: w.test_result ? `AI 回報：${String(w.test_result).slice(0, 500)}` : '尚無測試結果',
+    verification: testResult.trim() ? `AI 回報：${testResult}` : '尚無測試結果',
   };
 }
 export function createData({ map, mailConfig, githubToken, fetchImpl = fetch, now = () => Date.now() }) {
