@@ -140,3 +140,39 @@ test('only displayable test result text becomes a verification note', () => {
   const sensitive = 'x'.repeat(501) + '-----BEGIN PRIVATE KEY-----';
   assert.equal(verification(sensitive), '尚無測試結果');
 });
+
+test('work reports preserve valid references in legacy mail and resolve Windows paths', () => {
+  const knownSymbol = 'client/hook.mjs#run';
+  const workMap = { ...map, symbols: { [knownSymbol]: {} } };
+  const badPaths = ['/tmp/a', 'C:\\temp\\a', '\\\\server\\share\\a', 'D:local', '../parent',
+    'client/a\nb', '  ', 'x'.repeat(241), 2];
+  for (const path of badPaths) {
+    assert.throws(() => validateWorkContext({ paths: [path] }), e => e.details.field === 'workContext.paths');
+  }
+  const workContext = { paths: ['client\\hook.mjs', 'web/src/main.mjs'],
+    components: ['unknown'], symbols: ['client\\hook.mjs#run', 'missing.mjs#run'] };
+  validateWorkContext(workContext);
+  const item = projectItem({ id: 1, body_md: JSON.stringify({ work_context: {
+    ...workContext, paths: [...badPaths, 'sk-' + 'x'.repeat(24), ...workContext.paths],
+  } }) }, workMap);
+  assert.deepEqual(item.paths, ['client/hook.mjs', 'web/src/main.mjs']);
+  assert.deepEqual(item.components, ['client']);
+  assert.deepEqual(item.symbols, [knownSymbol]);
+});
+
+test('work reports cap legacy references at the sending limit', () => {
+  const paths = Array.from({ length: 41 }, (_, index) => `client/${index}.mjs`);
+  const components = Array.from({ length: 41 }, (_, index) => `component-${index}`);
+  const symbols = paths.map(path => `${path}#run`);
+  for (const [key, values] of Object.entries({ paths, components, symbols })) {
+    assert.throws(() => validateWorkContext({ [key]: values }), e => e.details.field === 'workContext.' + key);
+  }
+  const workMap = { ...map, nodes: components.map(id => ({ id, paths: [] })),
+    symbols: Object.fromEntries(symbols.map(id => [id, {}])) };
+  const item = projectItem({ id: 1, body_md: JSON.stringify({
+    work_context: { paths, components, symbols },
+  }) }, workMap);
+  assert.deepEqual(item.paths, paths.slice(0, 40));
+  assert.deepEqual(item.components, components.slice(0, 40));
+  assert.deepEqual(item.symbols, symbols.slice(0, 40));
+});

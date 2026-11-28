@@ -40,3 +40,5 @@ EVAL_PROVIDER=fake node ops/eval/eval-classify.mjs --metrics-input | python3 -B 
 審查 `1111671..f265fbd` 時，沿 hook 與 HubClock 的 outbox 核對待送、有效回執和重送。合約編譯檢查通過，針對 Mail 與 lifecycle 重跑 184 項測試，全部通過且無跳過。原生 Mail 驗證了同 key 重送、presented 控制訊息及同串 agent 回報。
 
 下一階段整合工作回報的讀寫規則。client 和工作台共用工作階段清單，舊紀錄的未知階段顯示「尚未標註工作階段」。有效測試文字保有「AI 回報」標示，空白、非文字或命中既有敏感字串規則時顯示「尚無測試結果」。本輪 web 與 client 定向回歸 153 項通過，無跳過。Web 建置與 Chrome 工作詳情驗收通過。
+
+2026-11-28 接續整合元件、檔案路徑與函式識別碼的讀寫規則。工作台逐筆過濾舊紀錄，保留合法項目，並將 Windows 相對路徑轉為 GitHub 連結及架構圖使用的斜線格式。Web 測試 92 項及 client 定向回歸 128 項均通過，無跳過。Web 建置、契約檢查及本機 Chrome 的合成 Mail 工作詳情驗收通過。

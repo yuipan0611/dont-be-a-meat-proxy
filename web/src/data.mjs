@@ -1,4 +1,4 @@
-import { createMailClient, detectSecrets, isWorkStage } from '../../client/mail-client.mjs';
+import { createMailClient, detectSecrets, isWorkReference, isWorkStage, MAX_WORK_REFERENCES } from '../../client/mail-client.mjs';
 
 const chatSession = /^web-chat:([0-9a-f]{64})$/;
 const receiptInterval = 8000;
@@ -11,6 +11,15 @@ export function safeLink(value, repo) {
       u.pathname.startsWith(`/${repo}/`) ? u.href : null;
   } catch { return null; }
 }
+
+function readWorkReferences(values) {
+  return Array.isArray(values)
+    ? values.filter(value => isWorkReference(value) && !detectSecrets(value).length).slice(0, MAX_WORK_REFERENCES)
+    : [];
+}
+
+const toRepoPath = value => value.replaceAll('\\', '/');
+
 export function projectItem(m, map) {
   let e;
   try { e = JSON.parse(m.body_md); } catch {}
@@ -19,8 +28,12 @@ export function projectItem(m, map) {
   const safe = (value, fallback) => typeof value === 'string' && !detectSecrets(value).length ? value : fallback;
   const w = e.work_context && typeof e.work_context === 'object' ? e.work_context : {};
   const testResult = safe(w.test_result, '').slice(0, 500);
-  const paths = Array.isArray(w.paths) ? w.paths.filter(p => typeof p === 'string' && !p.startsWith('/') && !p.includes('..')).slice(0, 40) : [];
-  const componentIds = (map.nodes ?? []).filter(n => (Array.isArray(w.components) && w.components.includes(n.id)) || paths.some(p => n.paths.some(prefix => p.startsWith(prefix)))).map(n => n.id);
+  const paths = readWorkReferences(w.paths).map(toRepoPath);
+  const components = readWorkReferences(w.components);
+  const componentIds = (map.nodes ?? [])
+    .filter(node => components.includes(node.id) || paths.some(path => node.paths.some(prefix => path.startsWith(prefix))))
+    .map(node => node.id);
+  const symbols = readWorkReferences(w.symbols).map(toRepoPath).filter(id => Object.hasOwn(map.symbols ?? {}, id));
   const links = [...new Set([...(Array.isArray(e.links) ? e.links : []), w.issue].map(v => safeLink(v, map.repo)).filter(Boolean))];
   return { id: String(m.id), subject: safe(m.subject, '未命名紀錄'), author: m.from ?? m.sender_name ?? '未知',
     createdAt: m.created_ts, threadId: m.thread_id, kind: e.kind ?? 'legacy',
@@ -28,7 +41,7 @@ export function projectItem(m, map) {
     chatSender: typeof e.source_session === 'string' ? chatSession.exec(e.source_session)?.[1] ?? null : null,
     unfinished: Array.isArray(e.unfinished) ? e.unfinished : [],
     stage: isWorkStage(w.stage) ? w.stage : 'unreported',
-    components: componentIds, paths, links, symbols: Array.isArray(w.symbols)?w.symbols.filter(s=>Object.hasOwn(map.symbols??{},s)):[],
+    components: componentIds, paths, links, symbols,
     hasCommit: links.some(l => /\/(commit|pull)\//.test(l)),
     verification: testResult.trim() ? `AI 回報：${testResult}` : '尚無測試結果',
   };
