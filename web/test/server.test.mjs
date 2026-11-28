@@ -176,3 +176,18 @@ test('work reports cap legacy references at the sending limit', () => {
   assert.deepEqual(item.components, components.slice(0, 40));
   assert.deepEqual(item.symbols, symbols.slice(0, 40));
 });
+
+test('work reports distinguish unmatched component IDs from missing annotations', () => {
+  const project = workContext => projectItem({
+    id: 1, body_md: JSON.stringify({ work_context: workContext }),
+  }, map);
+  assert.deepEqual(project().unmatchedComponents, []);
+
+  const unmatched = project({ components: ['retired-worker', 'retired-worker', '/outside', 4, 'sk-' + 'x'.repeat(24)] });
+  assert.deepEqual(unmatched.components, []);
+  assert.deepEqual(unmatched.unmatchedComponents, ['retired-worker']);
+
+  const matched = project({ components: ['client', 'retired-worker'], paths: ['client/hook.mjs'] });
+  assert.deepEqual(matched.components, ['client']);
+  assert.deepEqual(matched.unmatchedComponents, ['retired-worker']);
+});

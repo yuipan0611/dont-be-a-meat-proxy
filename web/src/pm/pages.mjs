@@ -163,8 +163,10 @@ export function notificationsPage(res, list, head) {
 export function itemPage(res, item, head) {
   if (!item) return html(res, '找不到 Mail 紀錄', '<h1>找不到 Mail 紀錄</h1><p><a href="/">返回總覽</a></p>', { status: 404, head });
   const sources = workReportSourceLinks(item.symbols);
+  const unmatched = item.unmatchedComponents ?? [];
   html(res, item.subject, `<article class="pm-panel"><p class="pm-tag">Mail #${e(item.id)}</p>
     <h1>${e(item.subject)}</h1><p class="pm-metadata">${e(item.author)} · ${e(date(item.createdAt))}</p>
+    ${unmatched.length ? `<p class="pm-original">未對應元件：${e(unmatched.join('、'))}</p>` : ''}
     <div class="pm-original">${e(item.text)}</div>
     ${sources.length ? `<h2>相關程式</h2><ul>${sources.map(({ href, symbolId }) =>
       `<li><a href="${e(href)}">${e(symbolId)}</a></li>`).join('')}</ul>` : ''}

@@ -29,10 +29,11 @@ export function projectItem(m, map) {
   const w = e.work_context && typeof e.work_context === 'object' ? e.work_context : {};
   const testResult = safe(w.test_result, '').slice(0, 500);
   const paths = readWorkReferences(w.paths).map(toRepoPath);
-  const components = readWorkReferences(w.components);
+  const components = new Set(readWorkReferences(w.components));
   const componentIds = (map.nodes ?? [])
-    .filter(node => components.includes(node.id) || paths.some(path => node.paths.some(prefix => path.startsWith(prefix))))
+    .filter(node => components.has(node.id) || paths.some(path => node.paths.some(prefix => path.startsWith(prefix))))
     .map(node => node.id);
+  const unmatchedComponents = [...components].filter(id => !componentIds.includes(id));
   const symbols = readWorkReferences(w.symbols).map(toRepoPath).filter(id => Object.hasOwn(map.symbols ?? {}, id));
   const links = [...new Set([...(Array.isArray(e.links) ? e.links : []), w.issue].map(v => safeLink(v, map.repo)).filter(Boolean))];
   return { id: String(m.id), subject: safe(m.subject, '未命名紀錄'), author: m.from ?? m.sender_name ?? '未知',
@@ -41,7 +42,7 @@ export function projectItem(m, map) {
     chatSender: typeof e.source_session === 'string' ? chatSession.exec(e.source_session)?.[1] ?? null : null,
     unfinished: Array.isArray(e.unfinished) ? e.unfinished : [],
     stage: isWorkStage(w.stage) ? w.stage : 'unreported',
-    components: componentIds, paths, links, symbols,
+    components: componentIds, unmatchedComponents, paths, links, symbols,
     hasCommit: links.some(l => /\/(commit|pull)\//.test(l)),
     verification: testResult.trim() ? `AI 回報：${testResult}` : '尚無測試結果',
   };
