@@ -355,19 +355,20 @@ export function createExplorer({map,api,draftOwner,onItem,onClear=()=>{},onOpenA
  const resumeDraft=new URLSearchParams(location.hash.slice(1)).get('draft')==='1';
  toggleSidebar(sidebarOpen);restore();
  if(resumeDraft)launchDraft();
- const architectureActions=createArchitectureActions({
-  map,pages,flows,origin:location.origin,currentPage,
-  openPage(id){
-   closeDraft?.();
-   if(command.open){commandNavigating=true;command.close();}
-   onOpenArchitecture();
-   if(id!==current)go(id,{syncCanvas:true});
-   else draw(true);
-   title.focus({preventScroll:true});
-  },
- });
+ function openPage(id){
+  if(!pages.has(id))return false;
+  closeDraft?.();
+  if(command.open){commandNavigating=true;command.close();}
+  onOpenArchitecture();
+  if(id!==current)go(id,{syncCanvas:true});
+  else draw(true);
+  title.focus({preventScroll:true});
+  return true;
+ }
+ const architectureActions=createArchitectureActions({map,pages,flows,origin:location.origin,currentPage,openPage});
  return {
   architectureActions,
+  openPage,
   update(data,item){snapshot=data;workFocus=item;if(!playing){draw();renderInspector(selected);}},
   showWork(item){workFocus=item;onClear();go(servicePage?.id??'home');},
   get scope(){return current;},

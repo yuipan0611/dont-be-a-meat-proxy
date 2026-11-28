@@ -44,6 +44,15 @@ export function pageAncestors(pages,id){const chain=[],seen=new Set();let page=p
 export function pageHash(id) {
  return '#'+new URLSearchParams({page:id});
 }
+
+export function workReportSourceLinks(symbolIds) {
+ if (!Array.isArray(symbolIds)) return [];
+ return [...new Set(symbolIds)].map(symbolId => {
+  const pageId = 'code:' + symbolId;
+  return { symbolId, pageId, href: '/architecture' + pageHash(pageId) };
+ });
+}
+
 export function searchPages(pages,query,limit=60) {
  const q=query.trim().toLowerCase();
  if(!q)return [];
