@@ -3,6 +3,7 @@ import { taipeiTime } from '../../../project-management/notify-format.mjs';
 import { decisionLabels } from '../../../project-management/decision-action.mjs';
 import { taskStatuses } from '../../../project-management/task.mjs';
 import { workReportSourceLinks } from '../../public/pages.js';
+import { onboardingPage } from '../onboarding-page.mjs';
 
 export const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -37,18 +38,13 @@ export function html(res, title, body, { status = 200, head = false, current, pu
 }
 
 export function loginPage(res, oauthLinks, { cancelled, head } = {}) {
-  html(res, '登入', `<div class="pm-sign-in"><section class="pm-sign-in-copy">
-    <h1>nekonode</h1>
-    <p>nekonode 是邀請制的專案協作工作台。專案成員可以探索系統架構和唯讀原始碼、查看工作回報，並接續其他成員的交接。</p>
-    <p>登入後可管理任務、查看交接、處理決策，以及向專案助理查詢進度。</p>
-    </section><section class="pm-panel pm-sign-in-panel"><h2>成員登入</h2>
-    <p>使用已綁定的帳號登入。Google 登入使用帳號識別碼確認你的成員身分。</p>
-    ${cancelled ? '<p role="status">你已取消登入。準備好後可以再試一次。</p>' : ''}
-    <div class="pm-oauth">${oauthLinks}</div>
-    <details class="pm-invite"><summary>有邀請連結？</summary><form id="pm-invite-form">
+  const controls = `${cancelled ? '<p class="pp-notice" role="status">你已取消登入。準備好後可以再試一次。</p>' : ''}
+    ${oauthLinks}
+    <details><summary>有邀請連結？</summary><form id="pm-invite-form">
       <label>邀請網址<input type="url" name="invite" required autocomplete="off"></label>
-      <button type="submit" class="pm-button pm-secondary">開啟邀請</button><p class="pm-message" role="status"></p>
-    </form></details><a href="/privacy">隱私權政策</a></section></div>`, { publicPage: true, head });
+      <button type="submit">開啟邀請</button><p role="status"></p>
+    </form></details><p class="pp-links"><a href="/privacy">隱私權政策</a></p>`;
+  return onboardingPage(res, { mode: 'hub', controls, head });
 }
 
 const statusLabels = { todo: '待辦', doing: '進行中', blocked: '阻塞', done: '完成' };

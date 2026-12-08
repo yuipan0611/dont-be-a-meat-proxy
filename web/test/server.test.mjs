@@ -30,7 +30,7 @@ test('hosted privacy policy is publicly readable without granting access to proj
  const home = await f.get('/login');
  const homeHtml = await home.text();
  assert.match(homeHtml, /<title>登入 · nekonode<\/title>/);
- assert.match(homeHtml, /<h1>nekonode<\/h1>/);
+ assert.match(homeHtml, /<h1 id="pp-login-title">登入 Hub 工作台<\/h1>/);
  assert.match(homeHtml, /href="\/privacy">隱私權政策/);
  const homeHead = await f.get('/login', {method: 'HEAD'});
  assert.equal(homeHead.status, 200);

@@ -9,8 +9,8 @@ export const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]);
 
-export const loginLinks = (providers, returnTo = '') => [...providers.keys()].map(provider =>
-  `<a class="button" href="/auth/login/${provider}${returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : ''}">使用 ${PROVIDER_NAMES[provider]} 登入</a>`).join('');
+export const loginLinks = (providers, returnTo = '', linkClass = () => 'button') => [...providers.keys()].map((provider, index) =>
+  `<a class="${linkClass(index)}" href="/auth/login/${provider}${returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : ''}">使用 ${PROVIDER_NAMES[provider]} 登入</a>`).join('');
 
 const button = (label, style = 'button') => `<button type="submit" class="${style}">${label}</button>`;
 const form = (target, fields, label, style) => `<form method="post" action="${target}">${fields}${button(label, style)}</form>`;

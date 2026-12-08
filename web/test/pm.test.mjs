@@ -51,7 +51,7 @@ test('public login links to each configured provider, invitations and the privac
   for (const provider of ['discord', 'github', 'google']) assert.match(body, new RegExp('/auth/login/' + provider));
   assert.match(body, /有邀請連結/);
   assert.match(body, /href="\/privacy"/);
-  assert.match(body, /nekonode-round-face\.svg/);
+  assert.match(body, /nekonode-app-icon\.svg/);
   assert.equal((await request('/favicon.ico')).status, 200);
 });
 

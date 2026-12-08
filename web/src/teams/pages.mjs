@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { escapeHtml } from '../auth/pages.mjs';
 import { renderInviteQrSvg } from './invite-qr.mjs';
+import { onboardingPage, onboardingProviderClass } from '../onboarding-page.mjs';
 
 const e = escapeHtml;
 const time = value => new Intl.DateTimeFormat('zh-TW', {
@@ -25,11 +26,12 @@ export function teamPage(res, title, markup, { account, status = 200, head = fal
 }
 
 export function directoryPage(res, { account, teams, auth, head, cancelled }) {
-  if (!account) return teamPage(res, '登入團隊白板', `<section class="pw-panel pw-sign-in">
-    <p>登入後可建立小組，或透過邀請連結加入一個小組。</p>
-    ${cancelled ? '<p role="status">已取消登入。你可以再試一次。</p>' : ''}
-    <div class="pw-actions">${auth.teamLoginLinks()}</div>
-    <a href="/login">已有 Hub 工作台帳號</a></section>`, { head });
+  if (!account) {
+    const controls = `${cancelled ? '<p class="pp-notice" role="status">已取消登入。你可以再試一次。</p>' : ''}
+      ${auth.teamLoginLinks(undefined, onboardingProviderClass)}
+      <p class="pp-links"><a href="/privacy">隱私權政策</a></p>`;
+    return onboardingPage(res, { mode: 'team', controls, head });
+  }
   const cards = teams.map(team => `<li><a href="/teams/${team.id}"><strong>${e(team.name)}</strong><span>${roleName(team.role)}</span></a></li>`).join('');
   return teamPage(res, '我的小組', `<div class="pw-grid">
     <section class="pw-panel"><h2>工作空間</h2>

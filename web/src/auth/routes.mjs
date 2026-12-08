@@ -263,9 +263,9 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
 
   return {
     teamToken, clearTeamCookie,
-    teamLoginLinks: code => [...providers.keys()].map(provider =>
-      `<a class="pw-button pw-primary" href="/auth/team-login/${provider}${code ? '?join=' + encodeURIComponent(code) : ''}">使用 ${PROVIDER_NAMES[provider]} 登入</a>`).join(''),
-    loginLinks: returnTo => loginLinks(providers, boardPath(returnTo)), session, prune, rate,
+    teamLoginLinks: (code, linkClass = () => 'pw-button pw-primary') => [...providers.keys()].map((provider, index) =>
+      `<a class="${linkClass(index)}" href="/auth/team-login/${provider}${code ? '?join=' + encodeURIComponent(code) : ''}">使用 ${PROVIDER_NAMES[provider]} 登入</a>`).join(''),
+    loginLinks: (returnTo, linkClass) => loginLinks(providers, boardPath(returnTo), linkClass), session, prune, rate,
     async handle(req, res, url) {
       try { await route(req, res, url); }
       catch (error) {
