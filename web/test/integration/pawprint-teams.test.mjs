@@ -140,6 +140,7 @@ test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard 
   const member = await f.login(42, loginHref);
   assert.equal(member.target, join);
   assert.equal((await f.req(main, { headers: member })).status, 404, 'OAuth callback does not enroll a member');
+  assert.equal((await f.req(group + '/board?layout=canvas', { headers: member })).status, 404);
   assert.equal((await f.post(join, member, {}, 'https://other.example')).status, 403);
   assert.match(await (await f.req(join, { headers: member })).text(), /確認加入小組/);
   const retries = await Promise.all([f.post(join, member), f.post(join, member)]);
@@ -147,6 +148,9 @@ test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard 
   assert.equal((await f.admin.query('select count(*)::int as n from pawprint_team.members where team_id=$1', [groupId])).rows[0].n, 2);
   assert.match(await (await f.req(group + '?joined=1', { headers: member })).text(), /替 Agent 取名字/);
   assert.equal((await f.req(group + '/board', { headers: member })).status, 200);
+  const preview = await f.req(group + '/board?layout=canvas', { headers: member });
+  assert.equal(preview.status, 200);
+  assert.match(await preview.text(), /data-name="&lt;北側工作台&gt;" data-role="member"/);
   assert.equal((await f.post(group + '/invites', member)).status, 403);
 
   const stranger = await f.login(43);
@@ -341,6 +345,62 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
     return response.status;
   }, { endpoint, snapshot: gitSnapshot });
   assert.equal(deniedUpload, 403);
+
+  const frontendErrors = [];
+  for (const page of [owner, member]) {
+    page.on('pageerror', error => frontendErrors.push(error.message));
+    await page.getByRole('link', { name: '試用新版畫布' }).click();
+    assert.equal(new URL(page.url()).searchParams.get('layout'), 'canvas');
+    await page.getByRole('heading', { name: '夥伴工作室' }).waitFor();
+    await page.getByRole('button', { name: '搜尋白板', exact: true }).waitFor();
+  }
+  const importButton = owner.getByRole('button', { name: '匯入 Git 快照', exact: true });
+  await importButton.waitFor();
+  assert.equal(await member.getByRole('button', { name: '匯入 Git 快照' }).count(), 0);
+  git('commit', '-q', '--allow-empty', '-m', '新版畫布匯入驗收');
+  const updatedSnapshot = join(repository, 'updated-git-snapshot.json');
+  execFileSync(process.execPath, [gitExporter, repository, updatedSnapshot], { stdio: 'pipe' });
+  const newPicker = owner.waitForEvent('filechooser');
+  await importButton.click();
+  await (await newPicker).setFiles(updatedSnapshot);
+  await owner.getByText('Git 快照已匯入。', { exact: true }).waitFor();
+  await member.getByRole('button', { name: /提交 .*新版畫布匯入驗收/ }).waitFor();
+
+  await owner.getByRole('button', { name: '新增便貼', exact: true }).click();
+  const noteInput = owner.getByRole('textbox', { name: '便貼內容' });
+  await noteInput.fill('雙瀏覽器驗收便貼');
+  await owner.getByRole('heading', { name: '夥伴工作室' }).click();
+  for (const page of [owner, member]) {
+    await page.getByRole('button', { name: '搜尋白板', exact: true }).click();
+    const search = page.getByRole('searchbox', { name: '搜尋白板' });
+    await search.fill('雙瀏覽器驗收便貼');
+    await page.getByRole('button', { name: /便貼.*雙瀏覽器驗收便貼/ }).click();
+    await page.getByRole('button', { name: '討論', exact: true }).click();
+  }
+  await member.getByRole('textbox', { name: '新增回覆' }).fill('組員已看到匯入的 Git 樹');
+  await member.getByRole('button', { name: '送出回覆', exact: true }).click();
+  const reply = owner.getByRole('list', { name: '討論回覆' }).getByText('組員已看到匯入的 Git 樹');
+  await reply.waitFor();
+  await owner.getByRole('complementary', { name: '物件討論' }).getByRole('button', { name: '關閉' }).click();
+  const previewImage = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/kWQAAAAASUVORK5CYII=', 'base64');
+  for (let version = 1; version <= 3; version++) {
+    const button = version === 1 ? '新增設計' : '加下一版…';
+    const chooseDesign = owner.waitForEvent('filechooser');
+    await owner.getByRole('button', { name: button, exact: true }).click();
+    await (await chooseDesign).setFiles({ name: `畫布草圖 ${version}.png`, mimeType: 'image/png', buffer: previewImage });
+    const designName = `設計 V${version}：畫布草圖 ${version}`;
+    await member.getByLabel(designName).waitFor();
+    if (version < 3) {
+      await owner.getByRole('button', { name: '搜尋白板', exact: true }).click();
+      await owner.getByRole('searchbox', { name: '搜尋白板' }).fill(`畫布草圖 ${version}`);
+      await owner.getByRole('button', { name: new RegExp(`設計版本.*畫布草圖 ${version}`) }).click();
+    }
+  }
+  assert.equal(await member.locator('.world [data-relation=version]').count(), 2);
+  assert.deepEqual(frontendErrors, []);
+  await member.getByRole('link', { name: '標準白板' }).click();
+  assert.equal(new URL(member.url()).search, '');
+  await member.getByRole('button', { name: 'Git 歷史', exact: true }).waitFor();
 
   await owner.goto(f.root + teamPath);
   await owner.getByText('Fixture42', { exact: true }).first().waitFor();

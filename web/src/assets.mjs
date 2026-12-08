@@ -40,5 +40,7 @@ export const assets=new Map([
  ['/pages.js',['pages.js',js]],
  ['/board.js',['board.js',js,true]],
  ['/board.css',['board.css',css,true]],
+ ['/pawprint-team-board.js',['pawprint-team-board.js',js,true]],
+ ['/pawprint-team-board.css',['pawprint-team-board.css',css,true]],
  ['/board-licenses.txt',['THIRD_PARTY_LICENSES.txt',text,true]],
 ]);

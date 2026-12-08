@@ -7,16 +7,23 @@ export function boardPath(path) {
   return typeof path === 'string' && /^\/git-boards\/[a-zA-Z0-9_-]{1,64}$/.test(path) ? path : '';
 }
 
-export function boardPage(res, head, { team, viewScope } = {}) {
+export function boardPage(res, head, { team, viewScope, canvasPreview } = {}) {
   res.setHeader('Content-Security-Policy', csp.replace("img-src 'self'", "img-src 'self' data:").replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  if (team && canvasPreview) {
+    return res.end(head ? undefined : `<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${escapeHtml(team.name)} · Pawprint</title><link rel="icon" href="/brand/nekonode-app-icon.svg">
+<link rel="stylesheet" href="/pawprint-team-board.css"><script type="module" src="/pawprint-team-board.js"></script></head>
+<body><div id="pawprint-team-board" data-team="${escapeHtml(team.id)}" data-name="${escapeHtml(team.name)}" data-role="${team.role === 'owner' ? 'owner' : 'member'}"></div></body></html>`);
+  }
   res.end(head ? undefined : `<!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${team ? escapeHtml(team.name) + " · Pawprint" : "Git 白板 · open-heptabase"}</title><link rel="icon" href="/brand/nekonode-app-icon.svg">
 <link rel="stylesheet" href="/git-board-host.css"><link rel="stylesheet" href="/git-board-assets/board.css">
 <script type="module" src="/git-board-host.js"></script></head>
 <body class="git-board-page${team ? " git-board-team" : ""}">
-${team ? `<header class="team-board-header"><a href="/teams">我的小組</a><div>${escapeHtml(team.name)}</div><a href="/teams/${team.id}">成員與邀請</a></header>` : ""}
+${team ? `<header class="team-board-header"><a href="/teams">我的小組</a><div>${escapeHtml(team.name)}</div><a href="/teams/${team.id}/board?layout=canvas">試用新版畫布</a><a href="/teams/${team.id}">成員與邀請</a></header>` : ""}
 <main id="git-board-root" aria-label="Git 白板"${team ? ` data-team="${team.id}" data-view-scope="${viewScope}" data-role="${team.role}"` : ""}></main></body></html>`);
 }
 

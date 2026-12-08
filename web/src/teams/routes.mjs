@@ -67,7 +67,10 @@ export function createTeamRoutes({ teams, auth, origin }) {
     const team = await teams.get(token, id);
     if (!team) fail(404, '找不到這個小組。');
     if (action === 'board' && !inviteId && !post) {
-      return boardPage(res, head, { team, viewScope: tokenDigest(team.id + ':' + team.member_id) });
+      return boardPage(res, head, {
+        team, viewScope: tokenDigest(team.id + ':' + team.member_id),
+        canvasPreview: url.searchParams.get('layout') === 'canvas',
+      });
     }
     if (!action && !post) {
       const [members, invites, agents] = await Promise.all([

@@ -8,7 +8,7 @@
   "scripts": {
     "start": "node src/main.mjs",
     "demo": "node src/demo.mjs",
-    "test": "node --test test/*.test.mjs",
+    "test": "tsc -p tsconfig.json && node --test test/*.test.mjs",
     "test:integration": "node --test test/integration/*.test.mjs",
     "build": "node scripts/build-architecture.mjs && node scripts/build-ui.mjs",
     "prestart": "npm run build",
@@ -32,7 +32,11 @@
     "yaml": "2.9.1"
   },
   "devDependencies": {
+    "@types/node": "22.20.0",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
     "@xmldom/xmldom": "0.9.12",
-    "playwright": "1.58.2"
+    "playwright": "1.58.2",
+    "typescript": "5.9.3"
   }
 }
