@@ -5,8 +5,7 @@ import { Logo } from './Logo.tsx';
 import { LoginPage } from './LoginPage.tsx';
 import { BoardView } from './board/BoardView.tsx';
 import { needsDecision } from './board/model.ts';
-import { GitPanel } from './git/GitPanel.tsx';
-import { DecisionsPanel } from './DecisionsPanel.tsx';
+import { parseTeamRoute, toGitSnapshot } from './git/contract.ts';
 import { ActivityView } from './ActivityView.tsx';
 import { ArchitectureView } from './ArchitectureView.tsx';
 
@@ -16,6 +15,7 @@ type Status = { kind: 'loading' } | { kind: 'login'; error?: string } | { kind: 
 const PAGES: Array<[Page, string]> = [['board', '團隊看板'], ['activity', '交接與紀錄'], ['architecture', '系統架構']];
 
 export function App() {
+  const route = useMemo(() => parseTeamRoute(location.pathname, location.search), []);
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
   const [overview, setOverview] = useState<Overview | null>(null);
   const [git, setGit] = useState<GitSnapshot | null>(null);
@@ -23,7 +23,7 @@ export function App() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [page, setPage] = useState<Page>('board');
   const [openId, setOpenId] = useState<string | null>(null);
-  const [bg, setBg] = useState<'white' | 'paper'>(() => (localStorage.getItem('hub-board:bg') === 'paper' ? 'paper' : 'white'));
+  const [bg, setBg] = useState<'white' | 'paper'>(() => (localStorage.getItem('hub-board:bg') === 'white' ? 'white' : 'paper'));
 
   const handle = useCallback((e: unknown) => {
     if (e instanceof UnauthorizedError) setStatus({ kind: 'login', error: '登入已過期或資格已變更，請重新登入。' });
@@ -39,11 +39,11 @@ export function App() {
       (me) => {
         setStatus({ kind: 'ready', me });
         void refresh();
-        api.git().then(setGit, (e) => { setGit({ available: false, message: '提交紀錄暫時讀不到。', branches: [], commits: [] }); handle(e); });
+        api.gitBoard(route).then((page) => setGit(toGitSnapshot(page)), (e) => { setGit({ available: false, message: '提交紀錄暫時讀不到。', branches: [], commits: [] }); handle(e); });
       },
       (e) => setStatus(e instanceof UnauthorizedError ? { kind: 'login' } : { kind: 'failed', message: e instanceof Error ? e.message : '無法連線' }),
     );
-  }, [refresh, handle]);
+  }, [refresh, handle, route]);
 
   useEffect(() => {
     if (status.kind !== 'ready') return;
@@ -73,6 +73,7 @@ export function App() {
       <header className="topbar">
         <Logo size={24} title="Hub" />
         <strong style={{ color: 'var(--ink)' }}>Hub</strong>
+        {route.teamId && <><span className="crumb-sep">/</span><span className="crumb">{route.teamId}</span></>}
         <span className="crumb-sep">/</span>
         <span className="crumb">{PAGES.find(([p]) => p === page)?.[1]}</span>
         <span className="spacer" />
@@ -102,8 +103,8 @@ export function App() {
             <span className="spacer" />
             {page === 'board' && (
               <div className="segmented" role="group" aria-label="白板底色">
-                <button aria-pressed={bg === 'white'} onClick={() => setBg('white')}>白色</button>
                 <button aria-pressed={bg === 'paper'} onClick={() => setBg('paper')}>紙色</button>
+                <button aria-pressed={bg === 'white'} onClick={() => setBg('white')}>白色</button>
               </div>
             )}
             <button className="btn btn-sm" onClick={() => void refresh()}>重新整理</button>
@@ -112,14 +113,13 @@ export function App() {
           {(loadError || sourceProblems.length > 0) && <p className="notice notice-error banner" role="alert">{loadError ?? sourceProblems.join('；')}</p>}
           {page === 'board' && (
             <div className="workspace">
-              <GitPanel git={git} />
-              <BoardView items={items} bg={bg} onOpenItem={openItem} />
+              <BoardView items={items} git={git} asks={asks} bg={bg} onOpenItem={openItem}
+                onLoadMore={git?.nextOffset ? () => api.gitBoard(route, git.nextOffset!).then((page) => setGit((prev) => toGitSnapshot(page, prev ?? undefined)), handle) : undefined} />
             </div>
           )}
           {page === 'activity' && <ActivityView items={items} openId={openId} onOpen={setOpenId} />}
           {page === 'architecture' && <ArchitectureView map={map} />}
         </main>
-        {page === 'board' && <DecisionsPanel asks={asks} onOpen={openItem} />}
       </div>
     </div>
   );

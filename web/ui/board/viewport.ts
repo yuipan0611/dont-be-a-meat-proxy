@@ -56,14 +56,19 @@ export function boundsOf(rects: Rect[]): Rect | null {
 }
 
 /** Camera that shows every rect inside a screen of the given size, never zooming past 100%. */
-export function fitRects(rects: Rect[], size: { w: number; h: number }, padding = 48): Viewport {
+export interface Inset { top: number; right: number; bottom: number; left: number }
+
+/** Camera that shows every rect inside the screen minus the inset (room for floating UI), never past 100%. */
+export function fitRects(rects: Rect[], size: { w: number; h: number }, padding: number | Inset = 48): Viewport {
+  const p = typeof padding === 'number' ? { top: padding, right: padding, bottom: padding, left: padding } : padding;
   const b = boundsOf(rects);
-  if (!b || size.w <= 0 || size.h <= 0) return { x: padding, y: padding, zoom: 1 };
-  const zoom = clampZoom(Math.min(1, (size.w - padding * 2) / Math.max(b.w, 1), (size.h - padding * 2) / Math.max(b.h, 1)));
+  const w = size.w - p.left - p.right, h = size.h - p.top - p.bottom;
+  if (!b || w <= 0 || h <= 0) return { x: p.left, y: p.top, zoom: 1 };
+  const zoom = clampZoom(Math.min(1, w / Math.max(b.w, 1), h / Math.max(b.h, 1)));
   return {
     zoom,
-    x: (size.w - b.w * zoom) / 2 - b.x * zoom,
-    y: (size.h - b.h * zoom) / 2 - b.y * zoom,
+    x: p.left + (w - b.w * zoom) / 2 - b.x * zoom,
+    y: p.top + (h - b.h * zoom) / 2 - b.y * zoom,
   };
 }
 

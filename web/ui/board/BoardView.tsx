@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import type { WorkItem } from '../types.ts';
+import type { GitSnapshot, WorkItem } from '../types.ts';
+import { layoutGit, type LaidCommit } from '../git/lanes.ts';
+import { gitGeometry, LANE_W } from '../git/geometry.ts';
+import { GitTree } from '../git/GitTree.tsx';
+import { DecisionsCard } from '../DecisionsPanel.tsx';
 import { InfiniteCanvas, type CanvasApi } from './InfiniteCanvas.tsx';
 import {
   addLink, addNote, agentCards, canLink, cardRects, linkPath, moveCard, NOTE_H, NOTE_W, parseBoard, removeLink, removeNote,
@@ -8,13 +12,21 @@ import {
 import type { Point, Rect } from './viewport.ts';
 
 const STORAGE_KEY = 'hub-board:v1';
+const FIT_INSET = { top: 150, right: 290, bottom: 72, left: 40 };
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
 type Drag = { id: string; pointer: number; start: Point; origin: Point; moved: boolean };
 type Connect = { from: string; to: Point; over: string | null };
 type Pending = { from: string; to: string; at: Point };
 
-export function BoardView({ items, bg, onOpenItem }: { items: WorkItem[]; bg: 'white' | 'paper'; onOpenItem: (id: string) => void }) {
+export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { items: WorkItem[]; git: GitSnapshot | null; asks: WorkItem[]; bg: 'white' | 'paper'; onOpenItem: (id: string) => void; onLoadMore?: () => void }) {
+  const [tool, setTool] = useState<'select' | 'connect'>('select');
+  const layout = useMemo(() => (git?.available && git.commits.length ? layoutGit(git.commits, git.branches, git.defaultBranch) : null), [git]);
+  const geo = useMemo(() => (layout ? gitGeometry(layout, { x: -(layout.lanes * LANE_W + 320), y: 0 }) : null), [layout]);
+  const [branch, setBranch] = useState<string | null>(null);
+  const [commit, setCommit] = useState<LaidCommit | null>(null);
+  const shownBranch = branch ?? layout?.arms.at(-1)?.branch ?? null;
+  const shownCommit = commit ?? (layout && shownBranch ? layout.commits.find((c) => c.refs.includes(shownBranch)) ?? null : null);
   const [board, setBoard] = useState<BoardState>(() => parseBoard(localStorage.getItem(STORAGE_KEY)));
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedLink, setSelectedLink] = useState<string | null>(null);
@@ -33,13 +45,14 @@ export function BoardView({ items, bg, onOpenItem }: { items: WorkItem[]; bg: 'w
     const map = new Map<string, Rect & { kind: string }>();
     for (const r of cardRects(cards, board)) map.set(r.id, { ...r, kind: 'card' });
     for (const n of board.notes) map.set(n.id, { x: n.x, y: n.y, w: NOTE_W, h: NOTE_H, kind: 'note' });
+    if (geo) for (const [hash, p] of geo.commit) map.set(`commit:${hash}`, { x: p.x - 6, y: p.y - 6, w: 12, h: 12, kind: 'commit' });
     if (drag?.moved) {
       const r = map.get(drag.id);
       if (r) map.set(drag.id, { ...r, x: drag.origin.x, y: drag.origin.y });
     }
     return map;
   }, [cards, board, drag]);
-  const rectList = useMemo(() => [...rects.values()], [rects]);
+  const rectList = useMemo(() => [...[...rects.values()].filter((r) => r.kind !== 'commit'), ...(geo ? [{ ...geo.bounds, kind: 'git' }] : [])], [rects, geo]);
 
   // Connecting: follow the pointer anywhere on the page until it is released.
   useEffect(() => {
@@ -58,6 +71,7 @@ export function BoardView({ items, bg, onOpenItem }: { items: WorkItem[]; bg: 'w
       if (!api || !target) return;
       const check = canLink(board, connect.from, target);
       if (!check.ok) { if (target !== connect.from) setToast(check.reason); return; }
+      if (target.startsWith('commit:')) { setBoard((b) => addLink(b, connect.from, target, 'refs', newId('link'))); return; }
       setPending({ from: connect.from, to: target, at: api.toWorld(e.clientX, e.clientY) });
     };
     const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') setConnect(null); };
@@ -69,6 +83,7 @@ export function BoardView({ items, bg, onOpenItem }: { items: WorkItem[]; bg: 'w
 
   function startDrag(e: ReactPointerEvent<HTMLElement>, id: string) {
     if (e.button !== 0 || editing === id) return;
+    if (tool === 'connect') { setSelected(id); startConnect(e, id); return; }
     e.stopPropagation();
     setSelected(id);
     setSelectedLink(null);
@@ -123,9 +138,10 @@ export function BoardView({ items, bg, onOpenItem }: { items: WorkItem[]; bg: 'w
     }
   }
 
+  const ARROWS: Record<string, string> = { 上: 'M12 19V5m-6 6 6-6 6 6', 右: 'M5 12h14m-6-6 6 6-6 6', 下: 'M12 5v14m-6-6 6 6 6-6', 左: 'M19 12H5m6-6-6 6 6 6' };
   const handles = (r: Rect): Array<[string, Point]> => [
-    ['上', { x: r.x + r.w / 2, y: r.y }], ['右', { x: r.x + r.w, y: r.y + r.h / 2 }],
-    ['下', { x: r.x + r.w / 2, y: r.y + r.h }], ['左', { x: r.x, y: r.y + r.h / 2 }],
+    ['上', { x: r.x + r.w / 2, y: r.y - 18 }], ['右', { x: r.x + r.w + 18, y: r.y + r.h / 2 }],
+    ['下', { x: r.x + r.w / 2, y: r.y + r.h + 18 }], ['左', { x: r.x - 18, y: r.y + r.h / 2 }],
   ];
   const selRect = selected ? rects.get(selected) : undefined;
   const linkObj = selectedLink ? board.links.find((l) => l.id === selectedLink) : undefined;
@@ -133,15 +149,20 @@ export function BoardView({ items, bg, onOpenItem }: { items: WorkItem[]; bg: 'w
   return (
     <InfiniteCanvas
       label="團隊看板"
+      fitInset={FIT_INSET}
       bg={bg}
       rects={rectList}
-      className={connect ? 'connecting' : ''}
+      className={connect || tool === 'connect' ? 'connecting' : ''}
       onBackgroundDown={() => { setSelected(null); setSelectedLink(null); setPending(null); setEditing(null); }}
       onKeyDown={onKey}
       world={(api) => {
         apiRef.current = api;
         return (
           <>
+            {layout && geo && (
+              <GitTree layout={layout} geo={geo} selectedBranch={shownBranch} selectedCommit={shownCommit?.hash ?? null} dropTarget={connect?.over ?? null}
+                onPickBranch={(b) => { setBranch(b); setCommit(null); }} onPickCommit={(c) => { setCommit(c); if (c.branch) setBranch(c.branch); }} />
+            )}
             <svg className="edges" aria-hidden="true">
               {board.links.map((l) => {
                 const a = rects.get(l.from), b = rects.get(l.to);
@@ -149,7 +170,7 @@ export function BoardView({ items, bg, onOpenItem }: { items: WorkItem[]; bg: 'w
                 const { d } = linkPath(a, b);
                 return (
                   <g key={l.id}>
-                    <path className={`line ${l.kind}`} d={d} style={{ strokeWidth: selectedLink === l.id ? 2.6 : undefined }} />
+                    <path className={`line ${l.to.startsWith('commit:') || l.from.startsWith('commit:') ? 'commit-ref' : l.kind}`} d={d} style={{ strokeWidth: selectedLink === l.id ? 2.6 : undefined }} />
                     <path className="hit" d={d} onPointerDown={(e) => { e.stopPropagation(); setSelectedLink(l.id); setSelected(null); }} />
                   </g>
                 );
@@ -162,6 +183,7 @@ export function BoardView({ items, bg, onOpenItem }: { items: WorkItem[]; bg: 'w
               const a = rects.get(l.from), b = rects.get(l.to);
               if (!a || !b) return null;
               const { mid } = linkPath(a, b);
+              if (l.to.startsWith('commit:')) return null;
               return (
                 <button key={l.id} className={`edge-label ${l.kind} ${selectedLink === l.id ? 'selected' : ''}`} style={{ left: mid.x, top: mid.y }}
                   onPointerDown={(e) => { e.stopPropagation(); setSelectedLink(l.id); setSelected(null); }}>
@@ -209,18 +231,43 @@ export function BoardView({ items, bg, onOpenItem }: { items: WorkItem[]; bg: 'w
               );
             })}
             {selRect && !drag?.moved && !connect && handles(selRect).map(([side, p]) => (
-              <button key={side} className="handle" aria-label={`從${side}邊拉線`} style={{ left: p.x, top: p.y, width: 14 / api.viewport.zoom, height: 14 / api.viewport.zoom, margin: `${-7 / api.viewport.zoom}px 0 0 ${-7 / api.viewport.zoom}px` }}
-                onPointerDown={(e) => startConnect(e, selected!)} />
+              <button key={side} className="handle arrow" aria-label={`從${side}邊拉出箭頭`} style={{ left: p.x, top: p.y, transform: `scale(${1 / api.viewport.zoom})` }}
+                onPointerDown={(e) => startConnect(e, selected!)}>
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ARROWS[side]} /></svg>
+              </button>
             ))}
           </>
         );
       }}
       overlay={(api) => (
         <>
-          <div className="local-note">連線和便利貼只存在這個瀏覽器</div>
-          <div className="float" style={{ top: 12, right: 12 }} onPointerDown={(e) => e.stopPropagation()}>
-            <button className="btn btn-ghost" onClick={newNote}>＋ 便利貼</button>
+          <div className="float tools" role="toolbar" aria-label="白板工具" style={{ top: 12, left: '50%', transform: 'translateX(-50%)' }} onPointerDown={(e) => e.stopPropagation()}>
+            <button className="tool" aria-label="選取" aria-pressed={tool === 'select'} onClick={() => setTool('select')}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 2-2 6z" /></svg>
+            </button>
+            <button className="tool" aria-label="新增便利貼" onClick={newNote}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v10l-6 6H4z" /><path d="M14 20v-6h6" /></svg>
+            </button>
+            <button className="tool" aria-label="拉連線：按住卡片或便利貼拖到另一張，或拖到提交白點" aria-pressed={tool === 'connect'} onClick={() => setTool((t) => (t === 'connect' ? 'select' : 'connect'))}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="6" r="2.5" /><path d="M8 16 16 8" /></svg>
+            </button>
           </div>
+          {layout && git && (
+            <div className="float-card repo-card" onPointerDown={(e) => e.stopPropagation()}>
+              <div className="repo-head"><span className="muted">工作樹</span><strong>{git.repo ?? '這個 repo'}</strong><span className="muted">{layout.arms.length} 條分支 · {layout.commits.length}{git.total && git.total > layout.commits.length ? ` / ${git.total}` : ''} 筆提交</span>
+                {onLoadMore && <button className="btn btn-ghost btn-sm" onClick={onLoadMore}>載入更早的提交</button>}</div>
+              {shownCommit && (
+                <div className="repo-commit" aria-live="polite">
+                  <span className="muted" style={{ fontSize: 11 }}>{shownCommit.branch ?? '提交'}{shownCommit.refs.length ? ' · 掌尖（最新提交）' : ''}</span>
+                  <strong>{shownCommit.url ? <a href={shownCommit.url} target="_blank" rel="noreferrer">{shownCommit.subject}</a> : shownCommit.subject}</strong>
+                  <span className="mono">{shownCommit.hash.slice(0, 7)} · {shownCommit.author} · {new Date(shownCommit.date).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' })}</span>
+                </div>
+              )}
+            </div>
+          )}
+          {!layout && git && <div className="float-card repo-card"><span className="muted">{git.message ?? '這次建置沒有附上 Git 歷史。'}</span></div>}
+          <DecisionsCard asks={asks} onOpen={onOpenItem} />
+          <div className="local-note">連線和便利貼目前只存在這個瀏覽器</div>
           {pending && (() => {
             const p = api.toLocal(pending.at);
             return (

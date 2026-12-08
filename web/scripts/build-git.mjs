@@ -1,5 +1,6 @@
-// Snapshots the repository's branch history for the cat-paw Git panel. Runs at build time only;
-// the server never shells out to git. Without a .git directory (Docker build) it records why.
+// MOCK SOURCE for local preview: snapshots this checkout's history in the shape of the Hub Git board
+// API (GET /api/git-boards/:boardId/git). The real Hub serves that route from its own store; this
+// file only lets `npm run demo` draw a true tree. Runs at build time; the server never shells out.
 import { execFileSync } from 'node:child_process';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
@@ -29,20 +30,23 @@ export function snapshot(cwd = root) {
   try {
     const refs = parseRefs(git('for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads', 'refs/remotes/origin'));
     const tips = [...new Set(refs.map((r) => r.tip))];
-    const commits = parseLog(git('log', '--topo-order', `--max-count=${LIMIT}`, `--format=%H${SEP}%P${SEP}%an${SEP}%aI${SEP}%s%x1e`, ...tips));
-    let defaultBranch = 'main';
-    try { defaultBranch = git('symbolic-ref', '--short', 'refs/remotes/origin/HEAD').trim().replace(/^origin\//, ''); } catch {}
-    let repo;
-    try { repo = git('config', '--get', 'remote.origin.url').trim().replace(/^.*github\.com[/:]/, '').replace(/\.git$/, ''); } catch {}
-    return { available: true, repo, defaultBranch, branches: refs, commits };
+    let remote = null;
+    try { remote = git('config', '--get', 'remote.origin.url').trim(); } catch {}
+    const web = remote && /github\.com[/:]([\w.-]+\/[\w.-]+?)(?:\.git)?$/.exec(remote)?.[1];
+    const commits = parseLog(git('log', '--topo-order', `--max-count=${LIMIT}`, `--format=%H${SEP}%P${SEP}%an${SEP}%aI${SEP}%s%x1e`, ...tips))
+      .map((c) => ({ sha: c.hash, parents: c.parents, subject: c.subject, author: c.author, authoredAt: c.date, url: web ? `https://github.com/${web}/commit/${c.hash}` : null }));
+    let tags = [];
+    try { tags = parseRefs(git('for-each-ref', '--format=%(refname) %(objectname)', 'refs/tags')).map((t) => ({ name: t.name.replace(/^refs\/tags\//, ''), sha: t.tip })); } catch {}
+    return { commits, refs: refs.map((r) => ({ name: r.name, sha: r.tip })), tags, nextOffset: null, total: commits.length, remote: web ?? remote };
   } catch {
-    return { available: false, message: '這次建置沒有 Git 歷史（例如 Docker 映像裡沒有 .git）。', branches: [], commits: [] };
+    return { commits: [], refs: [], tags: [], nextOffset: null, total: 0, remote: null };
   }
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await mkdir(resolve(web, '.generated'), { recursive: true });
-  const value = snapshot();
+  // MOCK_GIT_REPO=/path/to/checkout previews another repo's tree (e.g. pawprint-board) in the demo.
+  const value = snapshot(process.env.MOCK_GIT_REPO || root);
   await writeFile(resolve(web, '.generated/git.json'), JSON.stringify(value));
-  console.log(value.available ? `git snapshot: ${value.commits.length} commits, ${value.branches.length} branches` : 'git snapshot: unavailable');
+  console.log(`git snapshot (mock source): ${value.commits.length} commits, ${value.refs.length} refs`);
 }

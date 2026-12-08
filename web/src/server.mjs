@@ -4,7 +4,9 @@ import { randomBytes, createHash } from 'node:crypto';
 const hash = s => createHash('sha256').update(s).digest('hex');
 const random = () => randomBytes(32).toString('base64url');
 const assets = { '/': ['index.html','text/html; charset=utf-8'], '/app.js': ['../.generated/ui/app.js','text/javascript; charset=utf-8'], '/app.css': ['../.generated/ui/app.css','text/css; charset=utf-8'], '/fonts/inter-latin.woff2': ['fonts/inter-latin.woff2','font/woff2'], '/font-licenses.txt': ['fonts/LICENSES.txt','text/plain; charset=utf-8'], '/ui-licenses.txt': ['../.generated/ui/THIRD_PARTY_LICENSES.txt','text/plain; charset=utf-8'] };
-const noGit = { available:false, message:'這次建置沒有附上 Git 歷史。', branches:[], commits:[] };
+// MOCK for local preview only: the real Hub owns /api/git-boards. This serves a build-time snapshot in the same shape.
+const noGit = { commits:[], refs:[], tags:[], nextOffset:null, total:0, remote:null };
+const gitBoardPath = /^\/api(?:\/teams\/[\w.-]{1,80})?\/git-boards\/[\w.-]{1,80}\/git$/;
 export function createApp({ data, map, git = noGit, origin, clientId, clientSecret, fetchImpl = fetch, demo = false, now = () => Date.now() }) {
   const sessions = new Map(), flows = new Map();
   const cookies = req => Object.fromEntries((req.headers.cookie ?? '').split(';').map(s => s.trim().split('=')));
@@ -55,6 +57,7 @@ export function createApp({ data, map, git = noGit, origin, clientId, clientSecr
         return redirect(res,'/',[cookie('hub_session',sid,4*3600),cookie('hub_oauth','',0)]);
       }
       if (u.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
+      if (/^\/teams(\/|$)/.test(u.pathname) && req.method === 'GET') { res.setHeader('Content-Type','text/html; charset=utf-8'); return res.end(await readFile(new URL('../public/index.html',import.meta.url))); }
       if (assets[u.pathname]) {
         const [file,type]=assets[u.pathname];
         res.setHeader('Content-Type',type);
@@ -65,7 +68,7 @@ export function createApp({ data, map, git = noGit, origin, clientId, clientSecr
         const member=demo ? {display_name:'示範使用者',group_id:'group-a'} : s && await data.member(s.discordId);
         if (!member) return send(res,401,{error:'請先登入；若資格已撤銷請聯絡負責人'});
         if (u.pathname === '/api/me') return send(res,200,{name:member.display_name,demo});
-        if (u.pathname === '/api/git') return send(res,200,git);
+        if (gitBoardPath.test(u.pathname)) { const offset=Math.max(0,Number.parseInt(u.searchParams.get('offset')??'0',10)||0), size=100, commits=git.commits.slice(offset,offset+size); res.setHeader('X-Hub-Mock','build-snapshot'); return send(res,200,{...git,commits,nextOffset:offset+size<git.commits.length?offset+size:null,total:git.commits.length}); }
         if (u.pathname === '/api/architecture') return send(res,200,{...map,symbols:Object.fromEntries(Object.entries(map.symbols??{}).map(([id,{code,...meta}])=>[id,meta]))});
         const codeMatch=u.pathname.match(/^\/api\/code\/(.+)$/);
         if(codeMatch){let id;try{id=decodeURIComponent(codeMatch[1]);}catch{return send(res,400,{error:'無效的函式識別'});}

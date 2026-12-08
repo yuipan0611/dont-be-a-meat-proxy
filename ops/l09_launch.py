@@ -348,7 +348,7 @@ assert urllib.request.urlopen(r,timeout=60).status==200
     hub('up', '-d', '--no-deps', 'web')
     run(['curl', '--fail', '--silent', '--retry', '15', '--retry-connrefused', '--retry-all-errors', '--retry-delay', '1',
          '--connect-timeout', '2', '--max-time', '5', '--retry-max-time', '30',
-         '--output', '/dev/null', 'http://127.0.0.1:8781/explorer.js'], 'UI explorer readiness')
+         '--output', '/dev/null', 'http://127.0.0.1:8781/app.js'], 'UI app readiness')
     hub('run', '--rm', '--no-deps', 'bot', 'check-config')
     # Run bootstrap only on loopback, retaining prior Mac/Windows/clock sender identities.
     run([ROOT / 'ops/bootstrap', '--state-dir', PRIVATE, '--url', 'http://127.0.0.1:8765/mcp/'], 'MemoryBridge registration')
@@ -356,7 +356,7 @@ assert urllib.request.urlopen(r,timeout=60).status==200
     os.chown(p, int(ENV['HUB_OPS_UID']), int(ENV['HUB_OPS_GID']))
     put_secret(PRIVATE / 'bot/hubbot.sender.json', secret_file(PRIVATE / 'hubbot.sender.json'),
                int(ENV['HUB_BOT_UID']), int(ENV['HUB_BOT_GID']))
-    evidence('new_services', 'gateway liveness only (not LLM readiness); Hindsight healthy; bank created; bank-proxy healthy; explorer.js 200; bot config OK')
+    evidence('new_services', 'gateway liveness only (not LLM readiness); Hindsight healthy; bank created; bank-proxy healthy; app.js 200; bot config OK')
     unchanged(J['before'])
     office()
 
@@ -439,7 +439,7 @@ def step5():
     for tid in ('tok_mvpmac01', 'tok_mvpwindows01'):
         require(tid in allowed, 'MVP credential missing from DB export')
         require(request(ENV['HUB_PUBLIC_URL'] + '/health/readiness', allowed[tid]) == 200, 'MVP public readiness failed')
-    for path in ('/', '/explorer.js'):
+    for path in ('/', '/app.js'):
         require(request(ENV['HUB_PUBLIC_URL'] + path) == 200, 'public UI route failed')
     require(request(ENV['HUB_PUBLIC_URL'] + '/api/architecture') == 401, 'UI API must require session')
     require(request(ENV['HUB_PUBLIC_URL'] + '/memory/mcp/group-a/') == 401, 'memory must require bearer')

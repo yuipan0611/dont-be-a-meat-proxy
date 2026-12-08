@@ -77,6 +77,7 @@ export interface GitCommit {
   subject: string;
   author: string;
   date: string;
+  url?: string | null;
 }
 
 export interface GitBranch {
@@ -84,6 +85,7 @@ export interface GitBranch {
   tip: string;
 }
 
+/** What the board draws from. Built from a GitBoardPage by toGitSnapshot (ui/git/contract.ts). */
 export interface GitSnapshot {
   available: boolean;
   message?: string;
@@ -91,4 +93,20 @@ export interface GitSnapshot {
   defaultBranch?: string;
   branches: GitBranch[];
   commits: GitCommit[];
+  nextOffset?: number | null;
+  total?: number;
+}
+
+/**
+ * Wire contract of the Hub Git board API, as given by Yui on 2026-12-09:
+ *   GET /api/git-boards/:boardId/git            (personal)
+ *   GET <team prefix>/api/git-boards/:boardId/git (team; see gitBoardUrl)
+ */
+export interface GitBoardPage {
+  commits: Array<{ sha: string; parents: string[]; subject: string; author: string; authoredAt: string; url?: string | null }>;
+  refs: Array<{ name: string; sha: string }>;
+  tags?: Array<{ name: string; sha: string }>; // GUESS: same shape as refs
+  nextOffset: number | null;
+  total: number;
+  remote?: unknown; // GUESS: shown only when it is a string or has a string `url`/`name`
 }

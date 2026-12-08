@@ -1,4 +1,5 @@
-import type { Architecture, GitSnapshot, Me, Overview } from './types.ts';
+import type { Architecture, GitBoardPage, Me, Overview } from './types.ts';
+import { gitBoardUrl, type TeamRoute } from './git/contract.ts';
 
 export class UnauthorizedError extends Error {
   constructor() {
@@ -17,7 +18,7 @@ export const api = {
   me: () => getJson<Me>('/api/me'),
   overview: () => getJson<Overview>('/api/overview'),
   architecture: () => getJson<Architecture>('/api/architecture'),
-  git: () => getJson<GitSnapshot>('/api/git'),
+  gitBoard: (route: TeamRoute, offset = 0) => getJson<GitBoardPage>(gitBoardUrl(route, offset)),
   async logout(): Promise<void> {
     await fetch('/auth/logout', { method: 'POST' });
   },
