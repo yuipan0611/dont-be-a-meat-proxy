@@ -21,6 +21,7 @@
   let timer = 0;
   let timerLeft = STEP_MS;
   let timerStarted = 0;
+  let chosen = null; // { scene, buttons } of the last demo decision, reset when the step changes
 
   const say = text => { status.textContent = text; };
   const caption = i => scenes[i].querySelector('.pp-caption b').textContent;
@@ -62,10 +63,21 @@
     toggle.setAttribute('aria-label', play ? '暫停操作示範（停在目前畫面）' : '從目前位置繼續播放操作示範');
   }
 
+  function resetChoice() {
+    if (!chosen) return;
+    chosen.scene.classList.remove('is-chose-approve', 'is-chose-reject');
+    chosen.buttons.forEach(b => b.setAttribute('aria-pressed', 'false'));
+    chosen = null;
+  }
+
   /** Show step `i` from its first frame (or as a still frame when mode is 'still'). */
   function show(i) {
     index = i;
     setJoined(false);
+    resetChoice();
+    // Lets the CSS highlight the chapter/task the current step belongs to.
+    const chapter = steps[index].getAttribute('data-pp-chapter');
+    if (chapter != null) tour.setAttribute('data-pp-chapter', chapter);
     paint();
     steps.forEach((b, k) => (k === index ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current')));
     scenes.forEach((s, k) => (k === index ? restart(s) : s.classList.remove('is-active')));
@@ -131,6 +143,30 @@
       say(on ? '示範：隊友已確認加入，範例小組成員變成 2 人。' : '示範已重設：隊友尚未確認加入。');
     });
   }
+
+  // Delegated: task buttons jump to their first step; decision buttons change only the demo picture.
+  tour.addEventListener('click', e => {
+    const el = e.target && e.target.closest && e.target.closest('[data-pp-goto], [data-pp-choice]');
+    if (!el) return;
+    if (el.hasAttribute('data-pp-goto')) {
+      const i = Number(el.getAttribute('data-pp-goto'));
+      if (steps[i]) select(i);
+      return;
+    }
+    const scene = el.closest('[data-pp-scene]');
+    const value = el.getAttribute('data-pp-choice');
+    const buttons = [...el.parentElement.querySelectorAll('[data-pp-choice]')];
+    const again = el.getAttribute('aria-pressed') === 'true';
+    resetChoice();
+    holdTimer();
+    mode = 'still';
+    paint();
+    if (again) { say('示範已重設：還沒有人做決定。'); return; }
+    scene.classList.add(`is-chose-${value}`);
+    el.setAttribute('aria-pressed', 'true');
+    chosen = { scene, buttons };
+    say(el.getAttribute('data-pp-say'));
+  });
 
   reduce.addEventListener('change', () => {
     if (reduce.matches && mode !== 'still') { holdTimer(); mode = 'still'; paint(); }

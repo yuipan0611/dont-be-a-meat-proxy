@@ -42,6 +42,8 @@ const ACTORS = {
   creator: { name: '建立者', img: '/brand/black.png' },
   mate: { name: '隊友', img: '/brand/calico.png' },
   team: { name: '全組', img: '' },
+  agent: { name: 'Agent', img: '' },
+  human: { name: '你', img: '/brand/black.png' },
 };
 
 // Three named chapters, two steps each.
@@ -136,41 +138,138 @@ const SCENES = [
   </div>`,
 ];
 
+// ── Feature guide (/tour): three tasks, two steps each, all on one sample worktree ──────────────
+// Grounded in what the Hub ships: Git history drawn as cat-paw arms (lanes.ts), board notes that
+// link to commit:<hash> (board/model.ts), handoff mail and 「需要你決定」 decision cards.
+
+const GUIDE_TASKS = [
+  { name: '建立與加入小組', desc: '開組、發黑貓 QR，隊友確認後才入組。', steps: [0, 1] },
+  { name: '從 Git 找到設計版本', desc: '貓掌分支對上設計卡 V1–V3，便貼直接引用提交。', steps: [2, 3] },
+  { name: 'Agent 接力與需要人確認', desc: 'Agent 互相交接，卡關時等你按核准或退回。', steps: [4, 5] },
+];
+
+const RELAY_LINK = '<a class="pp-next" href="/welcome#relay">下一步：看接力怎麼運作</a>';
+
+const GUIDE_STEPS = [
+  { actor: 'creator', label: '發黑貓 QR', title: '建立者：開組後產生黑貓邀請 QR Code', body: '任何已登入的人都能建立小組。建立者就是管理員，只有管理員能產生邀請。示範 QR 不導向任何邀請。', scene: SCENES[1], cls: 'pp-scene-2' },
+  { actor: 'mate', label: '確認加入', title: '隊友：登入後按「確認加入小組」', body: '登入不等於加入。按下確認，成員才從 1 人變 2 人。你可以在畫面上試按。', scene: SCENES[3], cls: 'pp-scene-4' },
+  { actor: 'team', label: '貓掌分支', title: '每條分支是一隻貓掌', body: '白板上的 Git 圖把分支畫成貓掌手臂：掌心在分支最新的提交，手臂往下接回它分出來的地方。', cls: 'pp-flow pp-g-git', scene: `
+  <div class="pp-git" aria-hidden="true">
+    <span class="pp-git-lane pp-git-lane-main"></span><span class="pp-git-lane pp-git-lane-arm"></span><span class="pp-git-fork"></span>
+    <span class="pp-git-paw"><img src="/brand/paw.svg" alt="" width="24" height="24"></span>
+    <span class="pp-git-row pp-git-r0"><span class="pp-git-dot pp-git-dot-arm"></span><span class="pp-ref">cat/login-tour</span><code>7d3e1a9</code><span class="pp-git-msg">登入頁 V3：手機直式</span></span>
+    <span class="pp-git-row pp-git-r1 pp-is-picked"><span class="pp-git-dot pp-git-dot-arm"></span><code>4b8c2f0</code><span class="pp-git-msg">V2：確認加入示範</span></span>
+    <span class="pp-git-row pp-git-r2"><span class="pp-git-dot"></span><span class="pp-ref pp-ref-main">main</span><code>a1c9e2f</code><span class="pp-git-msg">V1：初版登入頁</span></span>
+  </div>` },
+  { actor: 'team', label: '設計卡 V1–V3', title: '設計卡用版本線串起 V1–V3，便貼指到提交', body: '同一張設計的三個版本排成一條版本線。便貼直接引用 Git 提交，點一下就知道 V2 是哪次改的。', cls: 'pp-flow pp-g-cards', scene: `
+  <div class="pp-versions" aria-hidden="true">
+    <span class="pp-vcard"><span class="pp-vthumb pp-vthumb-1"></span><b>V1</b><code>a1c9e2f</code></span>
+    <span class="pp-vline"></span>
+    <span class="pp-vcard pp-is-picked"><span class="pp-vthumb pp-vthumb-2"></span><b>V2</b><code>4b8c2f0</code></span>
+    <span class="pp-vline"></span>
+    <span class="pp-vcard"><span class="pp-vthumb pp-vthumb-3"></span><b>V3</b><code>7d3e1a9</code></span>
+  </div>
+  <span class="pp-cite pp-pop" aria-hidden="true"><span class="pp-note pp-note-yellow">V2 為什麼多了確認鈕？<br>見提交 <code>4b8c2f0</code></span><span class="pp-cite-line"></span><span class="pp-commit-chip"><span class="pp-git-dot pp-git-dot-arm"></span><code>4b8c2f0</code></span></span>` },
+  { actor: 'agent', label: 'Agent 接力', title: 'Agent 之間自己交接', body: 'CalicoQA 做完測試，把交接留給 SesameDev：做了什麼、下一步、還缺什麼，都寫在同一張交接卡。', cls: 'pp-flow pp-g-relay', scene: `
+  <div class="pp-relay" aria-hidden="true">
+    <span class="pp-agent-card"><span class="pp-agent-head"><span class="pp-bot"></span><b>CalicoQA</b><span class="pp-tag pp-tag-done">完成</span></span><span class="pp-agent-line">登入頁測試全數通過</span></span>
+    <span class="pp-relay-arrow"><span class="pp-tag pp-tag-handoff">交接</span></span>
+    <span class="pp-agent-card pp-pop"><span class="pp-agent-head"><span class="pp-bot pp-bot-c"></span><b>SesameDev</b><span class="pp-tag pp-tag-doing">已接手</span></span><span class="pp-agent-line">下一步：部署預覽</span><span class="pp-agent-line pp-faint">還缺：上線前要人確認</span></span>
+  </div>` },
+  { actor: 'human', label: '需要你確認', title: '輪到人：核准或退回', body: 'Agent 卡在需要人決定的地方會停下來等你。試按核准或退回，只會改變示範畫面。', cls: 'pp-flow pp-g-decide', scene: `
+  <div class="pp-decide">
+    <span class="pp-decide-kicker" aria-hidden="true">需要你決定・SesameDev</span>
+    <b class="pp-decide-title" aria-hidden="true">V3 手機直式版要上線預覽嗎？</b>
+    <span class="pp-decide-ref" aria-hidden="true">依據提交 <code>7d3e1a9</code>・測試 CalicoQA 通過</span>
+    <span class="pp-decide-actions" role="group" aria-label="示範決定（只改變畫面）">
+      <button type="button" class="pp-choice pp-choice-ok pp-press" data-pp-choice="approve" data-pp-say="示範：你已核准，SesameDev 會繼續部署預覽。" aria-pressed="false">核准</button>
+      <button type="button" class="pp-choice" data-pp-choice="reject" data-pp-say="示範：你已退回，SesameDev 會留在原地等修改說明。" aria-pressed="false">退回</button>
+    </span>
+    <span class="pp-decide-result pp-result-approve" aria-hidden="true"><span class="pp-check"></span>已核准・SesameDev 繼續</span>
+    <span class="pp-decide-result pp-result-reject" aria-hidden="true">已退回・等待修改說明</span>
+  </div>` },
+];
+
 const MODES = new Set(['team', 'hub']);
 
 function actorTag(key) {
   const a = ACTORS[key];
-  const face = a.img ? `<img src="${a.img}" alt="" width="20" height="20">` : '<span class="pp-actor-all"></span>';
-  return `<span class="pp-actor pp-actor-${key}" aria-hidden="true">${face}${a.name}操作</span>`;
+  const face = a.img ? `<img src="${a.img}" alt="" width="20" height="20">`
+    : key === 'agent' ? '<span class="pp-bot pp-actor-bot"></span>' : '<span class="pp-actor-all"></span>';
+  return `<span class="pp-actor pp-actor-${key}" aria-hidden="true">${face}${a.name}${key === 'human' ? '確認' : '操作'}</span>`;
 }
+
+// Brand lockups: same size, spacing and warm palette; both lead back to the product home.
+const BRANDS = {
+  pawprint: { mark: '/brand/pawprint-cat.svg', w: 32, h: 32, name: 'Pawprint' },
+  nekonode: { mark: '/brand/nekonode-round-face.svg', w: 46, h: 32, name: 'nekonode' },
+};
+
+/** Top bar with the brand lockup. brand: 'pawprint' | 'nekonode'; sub: the product line shown after the name. */
+export function renderBrandBar({ brand, sub, extra = '' }) {
+  const b = BRANDS[brand];
+  if (!b) throw new TypeError(`renderBrandBar: unknown brand ${JSON.stringify(brand)}`);
+  return `<header class="pp-topbar">
+      <a class="pp-brand pp-brand-${brand}" href="/welcome" aria-label="${b.name} ${sub}・回到產品首頁"><img class="pp-brand-mark" src="${b.mark}" alt="" width="${b.w}" height="${b.h}"><span class="pp-brand-name">${b.name}</span><span class="pp-brand-sub">${sub}</span></a>
+      <span class="pp-topbar-links">${extra}<a class="pp-home-link" href="/welcome">產品首頁</a></span>
+    </header>`;
+}
+
+/**
+ * One tour: chapters of step buttons, stacked scenes, play/pause. Shared by the login pages and /tour.
+ * steps: [{ actor, label, title, body, scene, cls, after? }]; chapters: [{ name, desc?, steps: [i] }].
+ */
+function renderTour({ title, chapters, steps, note = '', variant = '' }) {
+  const total = steps.length;
+  const chapterOf = i => chapters.findIndex(c => c.steps.includes(i));
+  const chapterHtml = chapters.map((c, ci) => `
+      <li class="pp-chapter pp-chapter-${ci}">${variant === 'tasks'
+        ? `<button type="button" class="pp-task" data-pp-goto="${c.steps[0]}" id="pp-chapter-${ci}"><span class="pp-task-num" aria-hidden="true">任務 ${ci + 1}</span><b>${c.name}</b><span class="pp-task-desc">${c.desc}</span></button>`
+        : `<span class="pp-chapter-name" id="pp-chapter-${ci}">${c.name}</span>`}
+        <ol class="pp-chapter-steps" aria-labelledby="pp-chapter-${ci}">${c.steps.map(i => `
+          <li><button type="button" class="pp-step" data-pp-step="${i}" data-pp-chapter="${ci}" aria-controls="pp-scene-${i}"${i === 0 ? ' aria-current="step"' : ''}>
+            <span class="pp-step-num" aria-hidden="true">${i + 1}</span><span class="pp-step-label">${steps[i].label}</span><span class="pp-step-bar" aria-hidden="true"></span>
+          </button></li>`).join('')}
+        </ol>
+      </li>`).join('');
+
+  const scenes = steps.map((s, i) => `
+        <figure class="pp-scene ${s.cls}${i === 0 ? ' is-active' : ''}" id="pp-scene-${i}" data-pp-scene="${i}">
+          <div class="pp-scene-art">${s.scene}
+            ${actorTag(s.actor)}
+            <span class="pp-cursor" aria-hidden="true"></span>
+          </div>
+          <figcaption class="pp-caption"><span class="pp-caption-count">第 ${i + 1} / ${total} 步・${chapters[chapterOf(i)].name}・${ACTORS[s.actor].name}</span><b>${s.title}</b><span>${s.body}</span>${s.after ?? ''}</figcaption>
+        </figure>`).join('');
+
+  return `<section class="pp-tour${variant ? ` pp-tour-${variant}` : ''}" data-pp-tour data-pp-chapter="0" aria-labelledby="pp-tour-title">
+    <header class="pp-tour-head">
+      <div>
+        <p class="pp-demo-badge"><span class="pp-demo-dot" aria-hidden="true"></span>操作示範・範例資料</p>
+        <h2 id="pp-tour-title">${title}</h2>
+      </div>
+      <button type="button" class="pp-toggle" data-pp-toggle hidden><span class="pp-toggle-icon" aria-hidden="true"></span><span class="pp-toggle-text">播放示範</span></button>
+    </header>
+    <ol class="pp-chapters" aria-label="${variant === 'tasks' ? '選擇任務與步驟' : '選擇示範步驟'}">${chapterHtml}
+    </ol>
+    <div class="pp-stage">${scenes}
+    </div>
+    <p class="pp-status pp-sr-only" data-pp-status aria-live="polite"></p>
+    ${note}
+  </section>`;
+}
+
+const LOGIN_STEPS = STEPS.map((s, i) => ({ ...s, scene: SCENES[i], cls: `pp-scene-${i + 1}` }));
 
 export function renderOnboardingLogin({ mode, controls } = {}) {
   if (!MODES.has(mode)) throw new TypeError(`renderOnboardingLogin: mode must be "team" or "hub", got ${JSON.stringify(mode)}`);
   if (typeof controls !== 'string') throw new TypeError('renderOnboardingLogin: controls must be a trusted HTML string');
   const copy = COPY[mode];
-  const total = STEPS.length;
-
-  const chapters = CHAPTERS.map((c, ci) => `
-      <li class="pp-chapter"><span class="pp-chapter-name" id="pp-chapter-${ci}">${c.name}</span>
-        <ol class="pp-chapter-steps" aria-labelledby="pp-chapter-${ci}">${c.steps.map(i => `
-          <li><button type="button" class="pp-step" data-pp-step="${i}" aria-controls="pp-scene-${i}"${i === 0 ? ' aria-current="step"' : ''}>
-            <span class="pp-step-num" aria-hidden="true">${i + 1}</span><span class="pp-step-label">${STEPS[i].label}</span><span class="pp-step-bar" aria-hidden="true"></span>
-          </button></li>`).join('')}
-        </ol>
-      </li>`).join('');
-
-  const scenes = STEPS.map((s, i) => `
-        <figure class="pp-scene pp-scene-${i + 1}${i === 0 ? ' is-active' : ''}" id="pp-scene-${i}" data-pp-scene="${i}">
-          <div class="pp-scene-art">${SCENES[i]}
-            ${actorTag(s.actor)}
-            <span class="pp-cursor" aria-hidden="true"></span>
-          </div>
-          <figcaption class="pp-caption"><span class="pp-caption-count">第 ${i + 1} / ${total} 步・${ACTORS[s.actor].name}</span><b>${s.title}</b><span>${s.body}</span></figcaption>
-        </figure>`).join('');
+  const brand = mode === 'team' ? renderBrandBar({ brand: 'pawprint', sub: '自助小組' }) : renderBrandBar({ brand: 'nekonode', sub: 'Hub 工作台' });
 
   return `<main class="pp-onboarding pp-mode-${mode}" id="main">
   <section class="pp-login" aria-labelledby="pp-login-title">
-    <a class="pp-brand" href="${mode === 'team' ? '/teams' : '/login'}"><img src="/brand/pawprint-cat.svg" alt="" width="32" height="32"><span>Pawprint</span></a>
+    ${brand}
     <div class="pp-login-body">
       <p class="pp-eyebrow">${copy.eyebrow}</p>
       <h1 id="pp-login-title">${copy.title}</h1>
@@ -182,20 +281,29 @@ ${controls}
     </div>
     <p class="pp-login-foot">下方／右側是操作示範，使用範例小組與虛構 Agent，不含真實邀請或帳號。</p>
   </section>
-  <section class="pp-tour" data-pp-tour aria-labelledby="pp-tour-title">
-    <header class="pp-tour-head">
+  ${renderTour({ title: '從開小組到共用白板', chapters: CHAPTERS, steps: LOGIN_STEPS, note: copy.tourNote })}
+</main>`;
+}
+
+/**
+ * Stand-alone feature guide, for the Hub to mount at any public route (the local preview uses /tour).
+ * No controls are passed in: the only links are the /teams sign-in CTA and /welcome#relay.
+ */
+export function renderFeatureGuide() {
+  const steps = GUIDE_STEPS.map((s, i) => (i >= 4 ? { ...s, after: RELAY_LINK } : s));
+  return `<main class="pp-onboarding pp-guide" id="main">
+  <section class="pp-guide-intro" aria-labelledby="pp-guide-title">
+    ${renderBrandBar({ brand: 'pawprint', sub: '功能導覽' })}
+    <div class="pp-guide-hero">
       <div>
-        <p class="pp-demo-badge"><span class="pp-demo-dot" aria-hidden="true"></span>操作示範・範例資料</p>
-        <h2 id="pp-tour-title">從開小組到共用白板</h2>
+        <p class="pp-eyebrow">Pawprint 功能導覽</p>
+        <h1 id="pp-guide-title">挑一件事，看小組怎麼做到</h1>
+        <p class="pp-lead">三個任務都用同一個範例小組和虛構 Agent 示範。可以直接選步驟、隨時暫停，不需要登入，也不會寫入任何資料。</p>
       </div>
-      <button type="button" class="pp-toggle" data-pp-toggle hidden><span class="pp-toggle-icon" aria-hidden="true"></span><span class="pp-toggle-text">播放示範</span></button>
-    </header>
-    <ol class="pp-chapters" aria-label="選擇示範步驟">${chapters}
-    </ol>
-    <div class="pp-stage">${scenes}
+      <a class="pp-cta" href="/teams">登入，開始建立小組</a>
     </div>
-    <p class="pp-status pp-sr-only" data-pp-status aria-live="polite"></p>
-    ${copy.tourNote}
   </section>
+  ${renderTour({ title: '選一個任務開始', chapters: GUIDE_TASKS, steps, variant: 'tasks',
+    note: '<p class="pp-tour-note pp-guide-foot">看完了？<a href="/teams">登入建立你的小組</a>・<a href="/welcome#relay">了解 Agent 接力</a></p>' })}
 </main>`;
 }

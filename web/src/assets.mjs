@@ -22,6 +22,7 @@ export const assets=new Map([
  ['/brand/demo-qr.svg',['brand/demo-qr.svg','image/svg+xml']],
  ['/brand/pointer.svg',['brand/pointer.svg','image/svg+xml']],
  ['/brand/pawprint-cat.svg',['brand/pawprint-cat.svg','image/svg+xml']],
+ ['/brand/paw.svg',['brand/paw.svg','image/svg+xml']],
  ['/git-board-host.js',['git-board-host.js',js]],
  ['/git-board-host.css',['git-board-host.css',css]],
  ...catAssets,

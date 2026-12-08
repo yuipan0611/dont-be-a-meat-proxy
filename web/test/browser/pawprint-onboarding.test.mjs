@@ -32,6 +32,7 @@ test('both Hub logins preserve the provider controls and the tour remains a loca
   await desktop.getByText(/已取消登入/).waitFor();
   assert.equal(await desktop.locator('main').count(), 1);
   assert.equal(await desktop.getByRole('link', { name: /GitHub/ }).getAttribute('href'), '/auth/team-login/github');
+  assert.equal(await desktop.getByRole('link', { name: /Pawprint/ }).getAttribute('href'), '/welcome');
 
   const tour = desktop.locator('[data-pp-tour]');
   const activeStep = tour.locator('[aria-current=step]');
@@ -88,15 +89,67 @@ test('both Hub logins preserve the provider controls and the tour remains a loca
       await art.scrollIntoViewIfNeeded();
       await mobile.screenshot({ path: join(screenshots, `hub-team-mobile-${width}-confirmation.png`), animations: 'disabled' });
     }
+    const buttonTextSize = await art.locator('[data-pp-join]').evaluate(button => parseFloat(getComputedStyle(button).fontSize));
+    assert.ok(buttonTextSize >= 12, `the ${width}px confirmation button uses at least 12px text`);
+    await mobileTour.getByRole('button', { name: /建立 Agent/ }).click();
+    const agentArt = mobileTour.locator('.pp-scene.is-active .pp-s5');
+    await agentArt.waitFor();
+    const labels = await agentArt.locator('.pp-row small').evaluateAll(nodes => nodes.map(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const card = node.parentElement.getBoundingClientRect();
+      return {
+        name: node.textContent,
+        size: parseFloat(getComputedStyle(node).fontSize),
+        inside: Array.from(range.getClientRects()).every(rect =>
+          rect.left >= card.left - 1 && rect.right <= card.right + 1),
+      };
+    }));
+    assert.equal(labels.length, 2);
+    for (const { name, size, inside } of labels) {
+      assert.ok(size >= 12 && inside, `the ${width}px Agent label "${name}" reads inside its card at 12px or larger`);
+    }
+    if (screenshots) {
+      await agentArt.scrollIntoViewIfNeeded();
+      await mobile.screenshot({ path: join(screenshots, `hub-team-mobile-${width}-agent.png`), animations: 'disabled' });
+    }
     await mobile.close();
   }
 
   const noScript = await browser.newPage({ javaScriptEnabled: false });
   await noScript.goto(origin + '/login?login=cancelled&returnTo=%2Fgit-boards%2Fmain');
   assert.equal(await noScript.getByRole('link', { name: /GitHub/ }).getAttribute('href'), '/auth/login/github?returnTo=%2Fgit-boards%2Fmain');
+  assert.equal(await noScript.getByRole('link', { name: /nekonode/ }).getAttribute('href'), '/welcome');
   await noScript.getByText(/取消登入/).waitFor();
   assert.equal(await noScript.locator('main').count(), 1);
   await noScript.getByText(/有邀請連結/).click();
   await noScript.getByLabel('邀請網址').waitFor();
   await noScript.close();
+
+  await desktop.goto(origin + '/welcome');
+  await desktop.getByRole('link', { name: '功能導覽' }).click();
+  await desktop.waitForURL(origin + '/tour');
+  assert.equal(await desktop.locator('main').count(), 1);
+  assert.equal(await desktop.getByRole('link', { name: /登入，開始建立小組/ }).getAttribute('href'), '/teams');
+  await desktop.getByRole('button', { name: /從 Git 找到設計版本/ }).click();
+  await desktop.getByRole('button', { name: '設計卡 V1–V3', exact: true }).click();
+  const selectedScene = desktop.locator('.pp-scene.is-active');
+  assert.equal(await selectedScene.locator('.pp-vcard').count(), 3);
+  const selectedCommit = await selectedScene.locator('.pp-vcard.pp-is-picked code').textContent();
+  assert.equal(await selectedScene.locator('.pp-note code').textContent(), selectedCommit);
+  if (screenshots) await desktop.screenshot({ path: join(screenshots, 'hub-tour-design-versions.png'), fullPage: true, animations: 'disabled' });
+
+  await desktop.getByRole('button', { name: /Agent 接力與需要人確認/ }).click();
+  await desktop.getByRole('button', { name: /需要你確認/ }).click();
+  assert.equal(await selectedScene.getByRole('link', { name: /看接力/ }).getAttribute('href'), '/welcome#relay');
+  const priorRequests = requests.length;
+  const approve = selectedScene.getByRole('button', { name: '核准' });
+  const reject = selectedScene.getByRole('button', { name: '退回' });
+  await approve.click();
+  assert.equal(await approve.getAttribute('aria-pressed'), 'true');
+  await reject.click();
+  assert.equal(await approve.getAttribute('aria-pressed'), 'false');
+  assert.equal(await reject.getAttribute('aria-pressed'), 'true');
+  assert.equal(requests.length, priorRequests, 'guide decisions never contact the backend');
+  assert.deepEqual(browserErrors, []);
 });

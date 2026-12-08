@@ -9,7 +9,7 @@ import { chatPage, loginPage, navigation } from './pm/pages.mjs';
 import { serveDrawio } from './drawio-static.mjs';
 import { createTeamRoutes } from './teams/routes.mjs';
 import { boardAsset, boardPage, boardPath } from './git-board-page.mjs';
-import { onboardingProviderClass } from './onboarding-page.mjs';
+import { featureGuidePage, onboardingProviderClass } from './onboarding-page.mjs';
 
 export function createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig = {}, fetchImpl = fetch, demo = false, now = Date.now, drawioDir = null, gitBoard = null, teams = null }) {
   if(!validGroup(groupId))throw Error('invalid bound group');
@@ -25,7 +25,7 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
   async function welcome(res, head) {
     const contents = head ? undefined : (await readFile(new URL('../public/welcome.html', import.meta.url), 'utf8'))
       .replace('<!-- team-directory-link -->', teamRoutes ? '<a href="/teams">我的小組</a>' : '')
-      .replace('<!-- team-cta -->', teamRoutes ? '<a class="text-link" href="/teams">建立或加入小組</a>' : '');
+      .replace('<!-- team-cta -->', teamRoutes ? '<a class="text-link" href="/teams">建立或加入小組</a> <a class="text-link" href="/tour">功能導覽</a>' : '');
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return res.end(contents);
   }
@@ -53,6 +53,7 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
       }
       const head = req.method === 'HEAD';
       if ((req.method === 'GET' || head) && u.pathname === '/welcome') return await welcome(res, head);
+      if ((req.method === 'GET' || head) && u.pathname === '/tour' && teamRoutes) return featureGuidePage(res, head);
       // 自架 draw.io：只給已登入的成員（demo 模式除外），避免本站被當成公開的 draw.io 主機。
       if (u.pathname === '/drawio' || u.pathname.startsWith('/drawio/')) {
         if (!demo) {
