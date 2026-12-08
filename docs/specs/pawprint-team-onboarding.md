@@ -45,6 +45,7 @@ PAWPRINT_BROWSER=1 node --test web/test/integration/pawprint-teams.test.mjs
 
 - 正式版 `c9e412c3b363` 與資料庫連線授權修正 `1574e08` 已部署。驗證了公開首頁的互動交接、團隊入口、登入導向、白板匿名拒絕與無效邀請回應。[新版首頁](https://hub.nekonode.cloud/welcome) · [我的小組](https://hub.nekonode.cloud/teams)
 - PostgreSQL 18.7 專用角色可連線並執行獲授權的函數，直接讀取帳號表會被拒絕。部署前後原白板資料庫快照的 SHA-256 一致。驗證時自助小組與 Agent 筆數均為零。
+- 從正式團隊入口發起未登入的授權請求。GitHub、Discord、Google 各自回應登入頁，Hub 送出的回呼網址都在 `hub.nekonode.cloud`。PostgreSQL 再次唯讀查詢時，自助帳號、小組、成員、邀請和 Agent 都是 0 筆，既有白板為 revision 19，含 217 筆 Git 提交、1 則便貼及 3 則回覆。
 - Web 測試 96 項通過，前端建置通過。Apple Vision 和 ZXing 在 1024 px 與介面使用的 272 px 皆讀出測試黑貓 QR 的完整連結。
 - Chromium 使用桌面管理員和獨立的手機尺寸組員工作階段，搭配 PostgreSQL 18 與模擬 GitHub OAuth。已驗證建組、邀請、登入後尚未入組的白板拒絕、確認入組、Agent 命名、白板開啟及管理員看見新成員與 Agent。兩套解碼器讀到的瀏覽器 QR 截圖網址，與組員開啟的網址一致。
 - 以正式 Agent Mail 同一映像獨立執行客戶端整合測試，11 項通過。其中一項確認伺服器拒絕使用另一個 Agent 的寄件憑證。S2 仍需驗證入口能依各人的授權限制註冊、傳送及開放授權。
