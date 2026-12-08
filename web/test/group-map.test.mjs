@@ -37,5 +37,11 @@ test('GitHub snapshot is bound to its configured group and token stays at the AP
   groupId:'group-a',repo:'owner/example',token:'group-token',out,
   fetchImpl:async url=>String(url).includes('/commits/')?new Response(commit):new Response(null,{status:302,headers:{location:'https://untrusted.invalid/archive'}}),
  }),/GitHub/);
+ await assert.rejects(refreshGroupMap({
+  groupId:'group-a',repo:'owner/example',out,
+  fetchImpl:(url,options)=>String(url).startsWith('https://codeload.github.com/')
+   ? new Response(archive.subarray(0,-2))
+   : fetchImpl(url,options),
+ }),error=>error.code==='Z_BUF_ERROR');
  assert.equal((await loadGroupMap(out,'group-a')).codeSnapshot.revision,commit);
 });

@@ -2,8 +2,8 @@ import {mkdtemp,readFile,rename,rm,writeFile} from 'node:fs/promises';
 import {dirname,join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {randomUUID} from 'node:crypto';
-import {Readable,Transform,Writable} from 'node:stream';
-import {pipeline} from 'node:stream/promises';
+import {Readable,Transform} from 'node:stream';
+import {finished,pipeline} from 'node:stream/promises';
 import {createGunzip} from 'node:zlib';
 import {parseArgs} from 'node:util';
 import {fileURLToPath} from 'node:url';
@@ -43,42 +43,32 @@ async function downloadRepository({repo,ref,token,fetchImpl,root}) {
 
  const seen=new Set();
  let visited=0,size=0,archiveRoot=null;
- const untar=extract({
-  cwd:root,strip:1,strict:true,noMtime:true,noChmod:true,umask:0o077,maxMetaEntrySize:1024*1024,
-  filter(path,entry){
-   if(++visited>limits.entries){throw Error('GitHub archive 檔案數超過上限');}
-   if(!['File','OldFile'].includes(entry.type))return false;
-   const slash=path.indexOf('/');
-   if(slash<1)return false;
-   const prefix=path.slice(0,slash),relative=path.slice(slash+1);
-   if(!/^[\w.-]+$/.test(prefix)||prefix==='.'||prefix==='..'||blockedPath(relative)||entry.size>limits.fileBytes)return false;
-   if(archiveRoot===null)archiveRoot=prefix;
-   if(prefix!==archiveRoot||seen.has(relative.toLowerCase()))return false;
-   if(size+entry.size>16*1024*1024||seen.size>=limits.files)return false;
-   size+=entry.size;
-   seen.add(relative.toLowerCase());
-   return true;
-  },
- });
- // tar's parser reports completion with "close", after all admitted writes finish.
- const complete=new Promise((ok,reject)=>untar.on('close',ok).on('error',reject));
- const writable=createArchiveSink(untar);
- await Promise.all([
-  pipeline(Readable.fromWeb(response.body),cap(compressedLimit),createGunzip(),cap(archiveLimit),writable),
-  complete,
- ]);
+ const extractArchive=async stream=>{
+  await extract({
+   input:stream.iterator({destroyOnReturn:false}),
+   cwd:root,strip:1,strict:true,noMtime:true,noChmod:true,umask:0o077,maxMetaEntrySize:1024*1024,
+   filter(path,entry){
+    if(++visited>limits.entries){throw Error('GitHub archive 檔案數超過上限');}
+    if(!['File','OldFile'].includes(entry.type))return false;
+    const slash=path.indexOf('/');
+    if(slash<1)return false;
+    const prefix=path.slice(0,slash),relative=path.slice(slash+1);
+    if(!/^[\w.-]+$/.test(prefix)||prefix==='.'||prefix==='..'||blockedPath(relative)||entry.size>limits.fileBytes)return false;
+    if(archiveRoot===null)archiveRoot=prefix;
+    if(prefix!==archiveRoot||seen.has(relative.toLowerCase()))return false;
+    if(size+entry.size>16*1024*1024||seen.size>=limits.files)return false;
+    size+=entry.size;
+    seen.add(relative.toLowerCase());
+    return true;
+   },
+  });
+  // The tar reader stops at the archive terminator. Finish the gzip stream so its checksum and size limits are checked.
+  const drained=finished(stream,{cleanup:true});
+  stream.resume();
+  await drained;
+ };
+ await pipeline(Readable.fromWeb(response.body),cap(compressedLimit),createGunzip(),cap(archiveLimit),extractArchive);
  return revision;
-}
-
-function createArchiveSink(untar) {
- return new Writable({
-  write(chunk,encoding,callback){
-   try{if(untar.write(chunk))callback();else untar.once('drain',callback);}
-   catch(error){callback(error);}
-  },
-  final(callback){try{untar.end();callback();}catch(error){callback(error);}},
-  destroy(error,callback){if(error)untar.abort(error);callback(error);},
- });
 }
 
 export async function refreshGroupMap({groupId,repo,ref='HEAD',token,out,fetchImpl=fetch}) {
