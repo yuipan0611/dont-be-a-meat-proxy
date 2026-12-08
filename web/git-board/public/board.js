@@ -16,7 +16,10 @@ const clean = (item) => {
   return rest;
 };
 
-export function mountBoard(container, { boardId = "main", viewScope, apiRoot = "/api/git-boards", allowGitImport = false } = {}) {
+export function mountBoard(container, {
+  boardId = "main", viewScope, apiRoot = "/api/git-boards",
+  allowGitImport = false, allowLocalGitSync = true,
+} = {}) {
   const base = `${apiRoot}/${encodeURIComponent(boardId)}`;
   let snapshot = { revision: 0, items: [], conflicts: [], git: null };
   let commits = [],
@@ -1338,10 +1341,14 @@ export function mountBoard(container, { boardId = "main", viewScope, apiRoot = "
       "gb-muted",
       `已載入 ${commits.length} / ${data.total ?? snapshot.git?.total ?? "—"} 筆 · 最後同步 ${data.lastSyncAt ? new Date(data.lastSyncAt).toLocaleString("zh-TW") : snapshot.git?.lastSyncAt ? new Date(snapshot.git.lastSyncAt).toLocaleString("zh-TW") : "尚無"}`,
     );
-    gitPanel.append(
-      info,
-      btn("同步 Git", () => getGit(0, true)),
-    );
+    gitPanel.append(info);
+    if (allowLocalGitSync) {
+      gitPanel.append(btn("同步 Git", () => getGit(0, true)));
+    } else if (!(data.total ?? snapshot.git?.total)) {
+      gitPanel.append(el("p", "gb-muted", allowGitImport
+        ? "先在本機匯出 Git 快照，再選擇 JSON 檔匯入。"
+        : "管理員匯入 Git 快照後，這裡會顯示分支與提交。"));
+    }
     if (nextOffset != null)
       gitPanel.append(btn("載入更多", () => getGit(nextOffset)));
     gitPanel.append(btn("定位 Git 樹", focusGitTree));

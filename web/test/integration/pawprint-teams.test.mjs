@@ -2,9 +2,12 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import pg from 'pg';
 import { createApp } from '../../src/server.mjs';
@@ -13,6 +16,7 @@ import { createTeamStore } from '../../src/teams/store.mjs';
 const image = process.env.PAWPRINT_TEST_PG_IMAGE || 'postgres:17';
 const migration = new URL('../../../supabase/migrations/20261209000000_pawprint_teams.sql', import.meta.url);
 const connectMigration = new URL('../../../supabase/migrations/20261209000100_pawprint_database_connect.sql', import.meta.url);
+const gitExporter = fileURLToPath(new URL('../../git-board/bin/git-board-export.mjs', import.meta.url));
 const goodCredentials = [41, 42, 43];
 const fakeProvider = async (url, config) => {
   const path = new URL(url).pathname;
@@ -221,10 +225,26 @@ test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard 
   assert.equal((await f.req(main, { headers: member })).status, 401);
 });
 
-test('desktop owner and mobile member complete the team invitation and Agent setup', {
+test('desktop owner and mobile member complete team invitation, Agent setup and live Git import', {
   skip: !process.env.PAWPRINT_BROWSER && 'set PAWPRINT_BROWSER=1 to run the browser flow',
 }, async t => {
   const f = await fixture(t);
+  const repository = await mkdtemp(join(tmpdir(), 'pawprint-git-'));
+  t.after(() => rm(repository, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', [
+    '-C', repository, '-c', 'user.name=Pawprint Test', '-c', 'user.email=pawprint@example.test',
+    '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args,
+  ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  git('init', '-q', '-b', 'main');
+  git('commit', '-q', '--allow-empty', '-m', '建立共用白板');
+  git('switch', '-q', '-c', 'review');
+  git('commit', '-q', '--allow-empty', '-m', '準備交接驗收');
+  const reviewHead = git('rev-parse', 'HEAD');
+  git('switch', '-q', 'main');
+  git('commit', '-q', '--allow-empty', '-m', '更新工作說明');
+  const snapshotPath = join(repository, 'git-snapshot.json');
+  execFileSync(process.execPath, [gitExporter, repository, snapshotPath], { stdio: 'pipe' });
+  const gitSnapshot = await readFile(snapshotPath, 'utf8');
   const { chromium, devices } = await import('playwright');
   const browser = await chromium.launch({ channel: process.env.PAWPRINT_CHROME_CHANNEL || 'chrome' });
   t.after(() => browser.close());
@@ -285,10 +305,42 @@ test('desktop owner and mobile member complete the team invitation and Agent set
   const credential = await member.getByLabel(/Agent 憑證/).inputValue();
   assert.match(endpoint, /\/api\/teams\/.+\/git-boards\/main$/);
   assert.ok(/^paw_[A-Za-z0-9_-]{43}$/.test(credential), 'a new Agent receives a credential');
-  assert.equal((await fetch(endpoint, { headers: { authorization: 'Bearer ' + credential } })).status, 200);
   await member.getByRole('link', { name: '回到小組' }).click();
   await member.getByRole('link', { name: '開啟白板' }).click();
   assert.equal(new URL(member.url()).pathname, teamPath + '/board');
+  await member.getByRole('button', { name: 'Git 歷史', exact: true }).click();
+  await member.getByText('管理員匯入 Git 快照後，這裡會顯示分支與提交。').waitFor();
+  assert.equal(await member.getByRole('button', { name: '匯入 Git 快照' }).count(), 0);
+  assert.equal(await member.getByRole('button', { name: '同步 Git', exact: true }).count(), 0);
+
+  await owner.getByRole('link', { name: '回到小組' }).click();
+  await owner.getByRole('link', { name: '開啟白板' }).click();
+  await owner.getByRole('button', { name: 'Git 歷史', exact: true }).click();
+  await owner.getByText('先在本機匯出 Git 快照，再選擇 JSON 檔匯入。').waitFor();
+  assert.equal(await owner.getByRole('button', { name: '同步 Git', exact: true }).count(), 0);
+  const [filePicker] = await Promise.all([
+    owner.waitForEvent('filechooser'),
+    owner.getByRole('button', { name: '匯入 Git 快照' }).click(),
+  ]);
+  await filePicker.setFiles(snapshotPath);
+  await owner.getByText('Git 快照已匯入', { exact: true }).waitFor();
+  await owner.getByRole('button', { name: '追蹤分支 review' }).waitFor();
+  await member.getByRole('button', { name: '追蹤分支 main' }).waitFor();
+  await member.getByRole('button', { name: '追蹤分支 review' }).waitFor();
+  await member.getByRole('button', { name: '準備交接驗收 · ' + reviewHead.slice(0, 8) }).waitFor();
+
+  const readGit = await fetch(endpoint + '/git', { headers: { authorization: 'Bearer ' + credential } });
+  assert.equal(readGit.status, 200);
+  const history = await readGit.json();
+  assert.equal(history.total, 3);
+  assert.ok(history.refs.some(ref => ref.name === 'refs/heads/review' && ref.sha === reviewHead));
+  const deniedUpload = await member.evaluate(async ({ endpoint, snapshot }) => {
+    const response = await fetch(endpoint + '/git/sync', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: snapshot,
+    });
+    return response.status;
+  }, { endpoint, snapshot: gitSnapshot });
+  assert.equal(deniedUpload, 403);
 
   await owner.goto(f.root + teamPath);
   await owner.getByText('Fixture42', { exact: true }).first().waitFor();

@@ -10,6 +10,7 @@ try {
     boardId, viewScope: root.dataset.viewScope || me?.draftOwner,
     apiRoot: team ? `/api/teams/${team}/git-boards` : undefined,
     allowGitImport: root.dataset.role === 'owner',
+    allowLocalGitSync: !team,
   });
 } catch {
   root.setAttribute('role', 'alert');
