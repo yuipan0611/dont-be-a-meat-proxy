@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import type { GitSnapshot, WorkItem } from '../types.ts';
 import { layoutGit, type LaidCommit } from '../git/lanes.ts';
-import { gitGeometry, LANE_W } from '../git/geometry.ts';
+import { gitGeometry, LANE_W, TABLE_W } from '../git/geometry.ts';
+import { badgesByCommit, viewSnapshot, type GitView } from '../git/contract.ts';
 import { GitTree } from '../git/GitTree.tsx';
 import { DecisionsCard } from '../DecisionsPanel.tsx';
 import { InfiniteCanvas, type CanvasApi } from './InfiniteCanvas.tsx';
@@ -12,7 +13,7 @@ import {
 import type { Point, Rect } from './viewport.ts';
 
 const STORAGE_KEY = 'hub-board:v1';
-const FIT_INSET = { top: 150, right: 290, bottom: 72, left: 40 };
+const FIT_INSET = { top: 196, right: 290, bottom: 72, left: 40 };
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
 type Drag = { id: string; pointer: number; start: Point; origin: Point; moved: boolean };
@@ -21,11 +22,15 @@ type Pending = { from: string; to: string; at: Point };
 
 export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { items: WorkItem[]; git: GitSnapshot | null; asks: WorkItem[]; bg: 'white' | 'paper'; onOpenItem: (id: string) => void; onLoadMore?: () => void }) {
   const [tool, setTool] = useState<'select' | 'connect'>('select');
-  const layout = useMemo(() => (git?.available && git.commits.length ? layoutGit(git.commits, git.branches, git.defaultBranch) : null), [git]);
-  const geo = useMemo(() => (layout ? gitGeometry(layout, { x: -(layout.lanes * LANE_W + 320), y: 0 }) : null), [layout]);
+  const [view, setView] = useState<GitView>({ branch: null, remotes: true });
+  const shown = useMemo(() => (git?.available ? viewSnapshot(git, view) : null), [git, view]);
+  const layout = useMemo(() => (shown && shown.commits.length ? layoutGit(shown.commits, shown.branches, shown.defaultBranch) : null), [shown]);
+  const badges = useMemo(() => badgesByCommit(shown?.refs ?? []), [shown]);
+  const allBranches = useMemo(() => [...new Set((git?.refs ?? []).filter((r) => (r.kind === 'local' || r.kind === 'remote') && r.name !== 'HEAD').map((r) => r.name))].sort(), [git]);
+  const geo = useMemo(() => (layout ? gitGeometry(layout, { x: -(layout.lanes * LANE_W + TABLE_W + 140), y: 0 }) : null), [layout]);
   const [branch, setBranch] = useState<string | null>(null);
   const [commit, setCommit] = useState<LaidCommit | null>(null);
-  const shownBranch = branch ?? layout?.arms.at(-1)?.branch ?? null;
+  const shownBranch = branch ?? layout?.arms.filter((a) => a.named).at(-1)?.branch ?? null;
   const shownCommit = commit ?? (layout && shownBranch ? layout.commits.find((c) => c.refs.includes(shownBranch)) ?? null : null);
   const [board, setBoard] = useState<BoardState>(() => parseBoard(localStorage.getItem(STORAGE_KEY)));
   const [selected, setSelected] = useState<string | null>(null);
@@ -149,7 +154,7 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
   return (
     <InfiniteCanvas
       label="團隊看板"
-      fitInset={FIT_INSET}
+      fitInset={FIT_INSET} startRect={geo?.bounds}
       bg={bg}
       rects={rectList}
       className={connect || tool === 'connect' ? 'connecting' : ''}
@@ -160,7 +165,7 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
         return (
           <>
             {layout && geo && (
-              <GitTree layout={layout} geo={geo} selectedBranch={shownBranch} selectedCommit={shownCommit?.hash ?? null} dropTarget={connect?.over ?? null}
+              <GitTree layout={layout} geo={geo} badges={badges} head={shown?.head} selectedBranch={shownBranch} selectedCommit={shownCommit?.hash ?? null} dropTarget={connect?.over ?? null}
                 onPickBranch={(b) => { setBranch(b); setCommit(null); }} onPickCommit={(c) => { setCommit(c); if (c.branch) setBranch(c.branch); }} />
             )}
             <svg className="edges" aria-hidden="true">
@@ -252,20 +257,27 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="6" r="2.5" /><path d="M8 16 16 8" /></svg>
             </button>
           </div>
-          {layout && git && (
+          {git?.available && (
             <div className="float-card repo-card" onPointerDown={(e) => e.stopPropagation()}>
-              <div className="repo-head"><span className="muted">工作樹</span><strong>{git.repo ?? '這個 repo'}</strong><span className="muted">{layout.arms.length} 條分支 · {layout.commits.length}{git.total && git.total > layout.commits.length ? ` / ${git.total}` : ''} 筆提交</span>
+              <div className="repo-head"><span className="muted">工作樹</span><strong>{git.repo ?? '這個 repo'}</strong><span className="muted">{layout?.arms.filter((a) => a.named).length ?? 0} 條分支 · {layout?.commits.length ?? 0}{git.total && git.total > git.commits.length ? ` / ${git.total}` : ''} 筆提交</span>
                 {onLoadMore && <button className="btn btn-ghost btn-sm" onClick={onLoadMore}>載入更早的提交</button>}</div>
+              <div className="git-filter">
+                <select aria-label="顯示哪些分支" value={view.branch ?? ''} onChange={(e) => { setView((v) => ({ ...v, branch: e.target.value || null })); setBranch(null); setCommit(null); }}>
+                  <option value="">全部分支</option>
+                  {allBranches.map((b) => <option key={b} value={b}>{b}</option>)}
+                </select>
+                <label><input type="checkbox" checked={view.remotes} onChange={(e) => { setView((v) => ({ ...v, remotes: e.target.checked })); setCommit(null); }} />顯示遠端分支</label>
+              </div>
               {shownCommit && (
                 <div className="repo-commit" aria-live="polite">
-                  <span className="muted" style={{ fontSize: 11 }}>{shownCommit.branch ?? '提交'}{shownCommit.refs.length ? ' · 掌尖（最新提交）' : ''}</span>
+                  <span className="muted" style={{ fontSize: 11 }}>{shownCommit.branch && !shownCommit.branch.startsWith('~') ? shownCommit.branch : '合併進來的提交'}{shownCommit.refs.length ? ' · 掌尖（最新提交）' : ''}{shownCommit.parents.length > 1 ? ' · 合併提交' : ''}</span>
                   <strong>{shownCommit.url ? <a href={shownCommit.url} target="_blank" rel="noreferrer">{shownCommit.subject}</a> : shownCommit.subject}</strong>
                   <span className="mono">{shownCommit.hash.slice(0, 7)} · {shownCommit.author} · {new Date(shownCommit.date).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' })}</span>
                 </div>
               )}
             </div>
           )}
-          {!layout && git && <div className="float-card repo-card"><span className="muted">{git.message ?? '這次建置沒有附上 Git 歷史。'}</span></div>}
+          {!layout && git && !git.available && <div className="float-card repo-card"><span className="muted">{git.message ?? '這次建置沒有附上 Git 歷史。'}</span></div>}
           <DecisionsCard asks={asks} onOpen={onOpenItem} />
           <div className="local-note">連線和便利貼目前只存在這個瀏覽器</div>
           {pending && (() => {

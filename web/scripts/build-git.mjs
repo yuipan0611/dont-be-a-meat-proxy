@@ -21,14 +21,16 @@ export function parseLog(text) {
 export function parseRefs(text) {
   return text.split('\n').map((l) => l.trim()).filter(Boolean).map((l) => {
     const [ref, tip] = l.split(' ');
-    return { name: ref.replace(/^refs\/(heads|remotes\/origin)\//, ''), tip };
-  }).filter((b, i, all) => b.name !== 'HEAD' && all.findIndex((o) => o.name === b.name) === i);
+    return { name: ref, tip };
+  }).filter((b, i, all) => all.findIndex((o) => o.name === b.name) === i);
 }
 
 export function snapshot(cwd = root) {
   const git = (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
   try {
-    const refs = parseRefs(git('for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads', 'refs/remotes/origin'));
+    // Full ref names (refs/heads/x, refs/remotes/origin/x) plus HEAD, so the UI can tell local from remote like Git Graph.
+    const refs = parseRefs(git('for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads', 'refs/remotes'));
+    try { refs.push({ name: 'HEAD', tip: git('rev-parse', 'HEAD').trim() }); } catch {}
     const tips = [...new Set(refs.map((r) => r.tip))];
     let remote = null;
     try { remote = git('config', '--get', 'remote.origin.url').trim(); } catch {}

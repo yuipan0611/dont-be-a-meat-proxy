@@ -58,6 +58,7 @@ GET /api/teams/:teamId/git-boards/:boardId/git?offset=N   ← 團隊版只多 UR
 
 - 團隊前綴 `/api/teams/:teamId`（`TEAM_PREFIX`）。
 - 預設 boardId `main`；UI 路由 `/teams/:teamId`、`/teams/:teamId/boards/:boardId` 或 `?board=`。
+- `refs[].name` 我假設是完整名稱（`refs/heads/x`、`refs/remotes/origin/x`、`HEAD`）；若只給短名，`origin/` 開頭當遠端分支，其餘當本機分支。mock 現在輸出完整名稱並附 `HEAD`。
 - `tags`、`remote` 的形狀（目前 `remote` 接受字串，或帶字串 `url`／`name` 的物件）。
 
 **只在瀏覽器**
@@ -74,6 +75,8 @@ GET /api/teams/:teamId/git-boards/:boardId/git?offset=N   ← 團隊版只多 UR
 - `docs/ops/runbook-UI-guide.md` 第 66 行仍寫 `/explorer.js`。
 
 ## 操作
+
+- Git 區照 Git Graph 的慣例：每列有分支／遠端／標籤徽章、說明、日期、作者、短 hash；本機和遠端在同一提交時合成一個徽章（`frontend | origin`）；合併提交變淡，被合併的分支用等寬圓角側臂接進合併點；HEAD 所在提交是空心點。浮動卡片有「全部分支／單一分支」篩選和「顯示遠端分支」。
 
 - 空白處往任何方向拖曳就能平移，滾輪平移，Ctrl/⌘＋滾輪縮放，方向鍵、`+`、`-`、`0` 也可以；右下角小地圖可以點。
 - 工具列：選取、新增便利貼、拉連線。拉到卡片或便利貼上會問「擋住／參考」，拉到提交白點上直接成為虛線引用。

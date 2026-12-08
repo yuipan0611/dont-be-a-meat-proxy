@@ -249,3 +249,28 @@ h1, h2, h3, p { margin: 0; }
 .decisions-card .ask { padding: 10px; }
 .local-note { top: auto; bottom: 16px; }
 @media (max-width: 900px) { .repo-card { width: 220px; } .decisions-card { display: none; } }
+/* Git Graph columns beside the cat arms */
+.git-head { position: absolute; display: grid; align-items: end; height: 26px; padding: 0 12px; font-size: 12px; font-weight: 600; color: var(--muted);
+  border-bottom: 1px solid var(--line-strong); }
+.git-row { position: absolute; display: grid; align-items: center; padding: 0 12px; font-size: 13px; color: var(--ink); border-radius: 6px; cursor: pointer; }
+.git-row:hover { background: rgba(43, 39, 34, 0.045); }
+.git-row.on { background: var(--accent-soft); }
+.git-row.drop-target { box-shadow: inset 0 0 0 2px var(--accent); }
+.git-row.merge .subject, .git-row.merge .date, .git-row.merge .author, .git-row.merge .hash { color: var(--faint); }
+.git-row > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.git-row .desc { display: flex; align-items: center; gap: 6px; min-width: 0; padding-right: 12px; }
+.git-row .subject { overflow: hidden; text-overflow: ellipsis; }
+.git-row .date, .git-row .author { color: var(--muted); }
+.git-row .hash { color: var(--muted); font-size: 12px; }
+.ref-badge { flex: none; display: inline-flex; align-items: center; height: 22px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--surface);
+  font-size: 12px; overflow: hidden; }
+.ref-badge i { width: 4px; align-self: stretch; }
+.ref-badge b { font-weight: 600; padding: 0 7px; }
+.ref-badge em { font-style: italic; color: var(--muted); padding: 0 7px; border-left: 1px solid var(--line-strong); }
+.ref-badge.remote b { font-weight: 500; color: var(--muted); }
+.ref-badge.tag { gap: 4px; padding: 0 7px; color: var(--accent-text); border-color: rgba(200, 85, 61, 0.4); }
+.ref-badge.head-badge { padding: 0 7px; font-weight: 700; color: #fff; background: var(--primary); border-color: var(--primary); }
+.commit-dot.head { background: var(--surface); box-shadow: 0 0 0 2.5px var(--primary); }
+.git-filter { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
+.git-filter select { height: 30px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--ink); padding: 0 8px; font: inherit; max-width: 200px; }
+.git-filter label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
