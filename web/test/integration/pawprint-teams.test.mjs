@@ -3,6 +3,7 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { readFile, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
 import test from 'node:test';
 import pg from 'pg';
@@ -12,7 +13,6 @@ import { createTeamStore } from '../../src/teams/store.mjs';
 const image = process.env.PAWPRINT_TEST_PG_IMAGE || 'postgres:17';
 const migration = new URL('../../../supabase/migrations/20261209000000_pawprint_teams.sql', import.meta.url);
 const connectMigration = new URL('../../../supabase/migrations/20261209000100_pawprint_database_connect.sql', import.meta.url);
-const origin = 'https://pawprint.example';
 const goodCredentials = [41, 42, 43];
 const fakeProvider = async (url, config) => {
   const path = new URL(url).pathname;
@@ -63,13 +63,16 @@ async function fixture(t) {
   const poolFor = user => new pg.Pool({ host: '127.0.0.1', port, user, password, database: 'postgres' });
   appPool = poolFor('hub_pawprint_workbench');
   legacy = poolFor('legacy_web');
-  app = createApp({
-    groupId: 'group-a', origin, accounts: {}, map: {}, data: {}, teams: createTeamStore(appPool),
-    providerConfig: { github: { clientId: 'fixture', clientSecret: 'fixture-only' } }, fetchImpl: fakeProvider,
-  });
+  app = createServer();
   app.listen(0, '127.0.0.1');
   await once(app, 'listening');
   const root = 'http://127.0.0.1:' + app.address().port;
+  const origin = root;
+  const routes = createApp({
+    groupId: 'group-a', origin, accounts: {}, map: {}, data: {}, teams: createTeamStore(appPool),
+    providerConfig: { github: { clientId: 'fixture', clientSecret: 'fixture-only' } }, fetchImpl: fakeProvider,
+  });
+  app.on('request', routes.listeners('request')[0]);
   const req = (path, config = {}) => fetch(root + path, { redirect: 'manual', ...config });
   async function login(subject, path = '/auth/team-login/github') {
     const first = await req(path);
@@ -96,7 +99,7 @@ async function fixture(t) {
     assert.equal(response.status, 303);
     return response.headers.get('location');
   }
-  return { admin, appPool, legacy, req, post, login, json, newTeam, root };
+  return { admin, appPool, legacy, req, post, login, json, newTeam, root, origin };
 }
 
 test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard writes and revocation', async t => {
@@ -106,7 +109,7 @@ test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard 
   await assert.rejects(f.appPool.query('select * from pawprint_team.accounts'), error => error.code === '42501');
   await assert.rejects(f.appPool.query('select pawprint_team.account_for($1)', ['x']), error => error.code === '42501');
   assert.match(await (await f.req('/')).text(), /href="\/teams"/);
-  assert.equal((await f.req('/teams', { method: 'POST', headers: { origin } })).status, 401);
+  assert.equal((await f.req('/teams', { method: 'POST', headers: { origin: f.origin } })).status, 401);
 
   const owner = await f.login(41);
   const group = await f.newTeam(owner, '<北側工作台>');
@@ -157,6 +160,9 @@ test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard 
   assert.equal((await f.post(group + '/agents', owner, { name: 'calicoqa' })).status, 409);
   assert.equal((await f.post(second + '/agents', stranger, { name: 'CalicoQA' })).status, 200);
   assert.equal((await f.req('/api' + second + '/git-boards/main', { headers: credentials })).status, 401);
+  assert.equal((await f.req(group + '/agents', {
+    method: 'POST', headers: { ...credentials, origin: f.origin }, body: new URLSearchParams({ name: 'OtherAgent' }),
+  })).status, 401);
   assert.equal((await f.post(group + '/invites', { cookie: '' })).status, 401);
   assert.equal((await f.req(main, { headers: credentials })).status, 200);
   const note = { id: 'agent-handoff', type: 'note', text: '驗收完成' };
@@ -187,6 +193,9 @@ test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard 
   const revokeAgent = settings.match(/action="(\/teams\/[^/]+\/agents\/[^/]+\/revoke)"/)[1];
   const revokeInvite = settings.match(/action="(\/teams\/[^/]+\/invites\/[^/]+\/revoke)"/)[1];
   assert.equal((await f.post(revokeAgent, stranger)).status, 404);
+  assert.equal((await f.post(join, stranger)).status, 303);
+  assert.equal((await f.post(revokeAgent, stranger)).status, 404, 'an invited peer cannot revoke another member’s credential');
+  assert.equal((await f.req(main, { headers: credentials })).status, 200);
   assert.equal((await f.post(revokeAgent, owner)).status, 303);
   assert.equal((await f.req(main, { headers: credentials })).status, 401);
   assert.equal((await f.post(revokeInvite, member)).status, 403);
@@ -210,4 +219,78 @@ test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard 
   assert.equal((await f.req(main, { headers: { authorization: 'Bearer ' + secondToken } })).status, 401);
   assert.equal((await f.post('/teams/logout', member)).status, 303);
   assert.equal((await f.req(main, { headers: member })).status, 401);
+});
+
+test('desktop owner and mobile member complete the team invitation and Agent setup', {
+  skip: !process.env.PAWPRINT_BROWSER && 'set PAWPRINT_BROWSER=1 to run the browser flow',
+}, async t => {
+  const f = await fixture(t);
+  const { chromium, devices } = await import('playwright');
+  const browser = await chromium.launch({ channel: process.env.PAWPRINT_CHROME_CHANNEL || 'chrome' });
+  t.after(() => browser.close());
+  const desktop = await browser.newContext();
+  const mobile = await browser.newContext(devices['iPhone 13']);
+  const owner = await desktop.newPage();
+  const member = await mobile.newPage();
+  owner.setDefaultTimeout(8000);
+  member.setDefaultTimeout(8000);
+  async function useLocalGithub(context, id) {
+    await context.route(url => url.origin === f.origin && url.pathname === '/auth/team-login/github', async route => {
+      const start = await route.fetch({ maxRedirects: 0 });
+      assert.equal(start.status(), 302);
+      const headers = start.headers();
+      const authorization = new URL(headers.location);
+      assert.equal(authorization.origin + authorization.pathname, 'https://github.com/login/oauth/authorize');
+      const callback = new URL(authorization.searchParams.get('redirect_uri'));
+      assert.equal(callback.origin, f.origin);
+      callback.searchParams.set('state', authorization.searchParams.get('state'));
+      callback.searchParams.set('code', String(id));
+      await route.fulfill({ response: start, headers: { ...headers, location: callback.href } });
+    });
+  }
+  await useLocalGithub(desktop, 41);
+  await useLocalGithub(mobile, 42);
+
+  await owner.goto(f.root + '/welcome');
+  await owner.getByRole('link', { name: '建立或加入小組' }).click();
+  await owner.getByRole('link', { name: /GitHub/ }).click();
+  await owner.getByRole('heading', { name: '我的小組' }).waitFor({ timeout: 3000 });
+  await owner.getByLabel('小組名稱').fill('夥伴工作室');
+  await owner.getByRole('button', { name: '建立小組', exact: true }).click();
+  const teamPath = new URL(owner.url()).pathname;
+  await owner.getByRole('heading', { name: '夥伴工作室' }).waitFor();
+  await owner.getByRole('button', { name: '建立邀請連結與 QR Code' }).click();
+  const qr = owner.getByRole('figure', { name: '小組邀請 QR Code' }).locator('svg');
+  await qr.waitFor();
+  const invitation = await owner.getByLabel('邀請網址').inputValue();
+  if (process.env.PAWPRINT_QR_TEST_DIR) {
+    const screenshot = await qr.screenshot();
+    await writeFile(process.env.PAWPRINT_QR_TEST_DIR + '/browser-invite.png', screenshot, { mode: 0o600 });
+    await writeFile(process.env.PAWPRINT_QR_TEST_DIR + '/browser-invite-url.txt', invitation, { mode: 0o600 });
+  }
+
+  await member.goto(invitation);
+  assert.equal(await member.getByRole('button', { name: '確認加入小組' }).count(), 0);
+  await member.getByRole('link', { name: /GitHub/ }).click();
+  await member.getByRole('button', { name: '確認加入小組' }).waitFor();
+  assert.equal(member.url(), invitation);
+  const statusBeforeJoining = await member.evaluate(async path => (await fetch(path)).status, '/api' + teamPath + '/git-boards/main');
+  assert.equal(statusBeforeJoining, 404);
+  await member.getByRole('button', { name: '確認加入小組' }).click();
+  await member.getByRole('link', { name: '替 Agent 取名字' }).click();
+  await member.getByLabel('Agent 名稱').fill('CalicoQA');
+  await member.getByRole('button', { name: '建立 Agent' }).click();
+  await member.getByRole('heading', { name: '連接 CalicoQA' }).waitFor();
+  const endpoint = await member.getByLabel('白板 API 網址').inputValue();
+  const credential = await member.getByLabel(/Agent 憑證/).inputValue();
+  assert.match(endpoint, /\/api\/teams\/.+\/git-boards\/main$/);
+  assert.ok(/^paw_[A-Za-z0-9_-]{43}$/.test(credential), 'a new Agent receives a credential');
+  assert.equal((await fetch(endpoint, { headers: { authorization: 'Bearer ' + credential } })).status, 200);
+  await member.getByRole('link', { name: '回到小組' }).click();
+  await member.getByRole('link', { name: '開啟白板' }).click();
+  assert.equal(new URL(member.url()).pathname, teamPath + '/board');
+
+  await owner.goto(f.root + teamPath);
+  await owner.getByText('Fixture42', { exact: true }).first().waitFor();
+  await owner.getByText('CalicoQA', { exact: true }).waitFor();
 });

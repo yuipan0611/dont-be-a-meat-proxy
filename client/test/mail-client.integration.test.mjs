@@ -15,7 +15,7 @@ const PROJECT = '/data/projects/group-a';
 const skip = !(await mailBinAvailable()) && 'mcp-agent-mail binary not found (set MAIL_BIN)';
 const sha256 = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 
-let hub, mac, win, tmp;
+let hub, mac, win, tmp, macSenderToken;
 
 async function bootstrap(name) {
   // Operator bootstrap (H-02 does this on the VPS): register + open contact policy.
@@ -23,6 +23,7 @@ async function bootstrap(name) {
   await op.callTool('ensure_project', { human_key: PROJECT });
   const reg = await op.callTool('register_agent', { project_key: PROJECT, name, program: 'h03-it', model: 'none' });
   await op.callTool('set_contact_policy', { project_key: PROJECT, agent_name: name, policy: 'open' });
+  if (name === 'BlueLake') macSenderToken = reg.registration_token;
   return createMailClient({ url: hub.url, token: hub.token, projectKey: PROJECT, agentName: name, senderToken: reg.registration_token });
 }
 
@@ -145,6 +146,14 @@ test('TC-11: unknown recipient is rejected as E-RCPT and nothing is saved', { sk
 test('wrong bearer token maps to E-AUTH', { skip }, async () => {
   const bad = createMailClient({ url: hub.url, token: 'wrong-token', projectKey: PROJECT, agentName: 'BlueLake', senderToken: 'x' });
   await assert.rejects(bad.sendItem(item('nope')), (e) => e.code === 'E-AUTH' && e.delivery === 'not_saved');
+});
+
+test('the Mail server rejects a sender credential issued to a different Agent', { skip }, async () => {
+  const client = createMailClient({
+    url: hub.url, token: hub.token, projectKey: PROJECT, agentName: win.agentName, senderToken: macSenderToken,
+  });
+  await assert.rejects(client.sendItem(item('sender identity check', { to: [mac.agentName] })), error =>
+    error instanceof MailError && error.delivery === 'not_saved' && /sender_token/i.test(error.message));
 });
 
 test('presented control round trip preserves payload and same-key replay without creating approval', { skip }, async () => {

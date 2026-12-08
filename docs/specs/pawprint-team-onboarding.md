@@ -28,7 +28,7 @@ node web/git-board/bin/git-board-export.mjs /path/to/repository ./git-snapshot.j
 ## 驗收
 
 - 以真實 PostgreSQL 容器及模擬的 OAuth 回呼測試三個帳號。確認 OAuth 回來不自動入組、有效邀請可重送、非管理員無法發邀請、陌生組無法讀取或操作白板。
-- 驗證 Agent 名稱衝突、系統保留名稱、跨組憑證、署名、禁止同步 Git、私人便貼刪除、停用憑證，以及移除成員後舊邀請無法恢復存取。
+- 驗證 Agent 名稱衝突、系統保留名稱、跨組憑證、署名、禁止同步 Git、私人便貼刪除、停用憑證，以及移除成員後舊邀請無法恢復存取。另驗證 Agent 憑證無法再註冊 Agent，同組一般成員也無法停用別人的 Agent。
 - 在瀏覽器移動 V2、驗證前後版本線及重新載入。也從便貼拖出參考線並重開確認。
 - 手機相機、正式 OAuth 的真人雙帳號回呼及原生 Agent Mail 是獨立的端到端驗收項目。
 
@@ -36,11 +36,16 @@ node web/git-board/bin/git-board-export.mjs /path/to/repository ./git-snapshot.j
 npm --prefix web test
 npm --prefix web run build
 node --test web/test/integration/pawprint-teams.test.mjs
+PAWPRINT_BROWSER=1 node --test web/test/integration/pawprint-teams.test.mjs
 ```
+
+正式雙帳號驗收需要兩位操作人員。第一位從首頁登入並建立小組，將邀請頁留在桌面。第二位以手機相機開啟黑貓 QR，使用另一個 OAuth 帳號登入。登入後應回到原邀請，點「確認加入小組」後才進入小組。第二位建立 Agent 並開啟白板。第一位重新開啟小組頁時，應能看到新組員及其 Agent。
 
 ## 2026-12-09 正式站
 
 - 正式版 `c9e412c3b363` 與資料庫連線授權修正 `1574e08` 已部署。驗證了公開首頁的互動交接、團隊入口、登入導向、白板匿名拒絕與無效邀請回應。[新版首頁](https://hub.nekonode.cloud/welcome) · [我的小組](https://hub.nekonode.cloud/teams)
 - PostgreSQL 18.7 專用角色可連線並執行獲授權的函數，直接讀取帳號表會被拒絕。部署前後原白板資料庫快照的 SHA-256 一致。驗證時自助小組與 Agent 筆數均為零。
 - Web 測試 96 項通過，前端建置通過。Apple Vision 和 ZXing 在 1024 px 與介面使用的 272 px 皆讀出測試黑貓 QR 的完整連結。
+- Chromium 使用桌面管理員和獨立的手機尺寸組員工作階段，搭配 PostgreSQL 18 與模擬 GitHub OAuth。已驗證建組、邀請、登入後尚未入組的白板拒絕、確認入組、Agent 命名、白板開啟及管理員看見新成員與 Agent。兩套解碼器讀到的瀏覽器 QR 截圖網址，與組員開啟的網址一致。
+- 以正式 Agent Mail 同一映像獨立執行客戶端整合測試，11 項通過。其中一項確認伺服器拒絕使用另一個 Agent 的寄件憑證。S2 仍需驗證入口能依各人的授權限制註冊、傳送及開放授權。
 - 真人雙帳號的正式 OAuth、手機掃碼和原生 Agent Mail 跨人 IAM 仍待實測。
