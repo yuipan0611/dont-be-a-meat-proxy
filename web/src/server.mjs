@@ -3,13 +3,14 @@ import { readFile } from 'node:fs/promises';
 import { randomBytes, createHash } from 'node:crypto';
 const hash = s => createHash('sha256').update(s).digest('hex');
 const random = () => randomBytes(32).toString('base64url');
-const assets = { '/': ['index.html','text/html; charset=utf-8'], '/explorer.js': ['explorer.js','text/javascript; charset=utf-8'], '/app.js': ['app.js','text/javascript; charset=utf-8'], '/style.css': ['style.css','text/css; charset=utf-8'], '/tech.css': ['tech.css','text/css; charset=utf-8'], '/fonts/inter-latin.woff2': ['fonts/inter-latin.woff2','font/woff2'], '/fonts/geist-mono-latin.woff2': ['fonts/geist-mono-latin.woff2','font/woff2'], '/font-licenses.txt': ['fonts/LICENSES.txt','text/plain; charset=utf-8'], '/pages.js': ['pages.js','text/javascript; charset=utf-8'], '/board.js': ['../.generated/ui/board.js','text/javascript; charset=utf-8'], '/board.css': ['../.generated/ui/board.css','text/css; charset=utf-8'], '/board-licenses.txt': ['../.generated/ui/THIRD_PARTY_LICENSES.txt','text/plain; charset=utf-8'] };
-export function createApp({ data, map, origin, clientId, clientSecret, fetchImpl = fetch, demo = false, now = () => Date.now() }) {
+const assets = { '/': ['index.html','text/html; charset=utf-8'], '/app.js': ['../.generated/ui/app.js','text/javascript; charset=utf-8'], '/app.css': ['../.generated/ui/app.css','text/css; charset=utf-8'], '/fonts/inter-latin.woff2': ['fonts/inter-latin.woff2','font/woff2'], '/font-licenses.txt': ['fonts/LICENSES.txt','text/plain; charset=utf-8'], '/ui-licenses.txt': ['../.generated/ui/THIRD_PARTY_LICENSES.txt','text/plain; charset=utf-8'] };
+const noGit = { available:false, message:'這次建置沒有附上 Git 歷史。', branches:[], commits:[] };
+export function createApp({ data, map, git = noGit, origin, clientId, clientSecret, fetchImpl = fetch, demo = false, now = () => Date.now() }) {
   const sessions = new Map(), flows = new Map();
   const cookies = req => Object.fromEntries((req.headers.cookie ?? '').split(';').map(s => s.trim().split('=')));
   const cookie = (name, value, age) => `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${demo ? '' : '; Secure'}`;
   const redirectUri = `${origin}/auth/callback`;
-  function send(res, status, value) { if(res.authPage && status>=400){res.writeHead(status,{'Content-Type':'text/html; charset=utf-8'});res.end(`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>登入專案導覽</title><link rel="stylesheet" href="/style.css"><main><section class="login"><h1>暫時無法登入</h1><p>${value.error}</p><a class="button" href="/auth/login">重新登入</a></section></main></html>`);return;} res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8' }); res.end(JSON.stringify(value)); }
+  function send(res, status, value) { if(res.authPage && status>=400){res.writeHead(status,{'Content-Type':'text/html; charset=utf-8'});res.end(`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>暫時無法登入 · Hub</title><link rel="stylesheet" href="/app.css"><div class="login"><main class="login-main"><div class="login-center"><div class="login-form"><h1>暫時無法登入</h1><p class="lead">${value.error}</p><a class="btn btn-primary btn-lg" href="/auth/login">重新登入</a></div></div></main></div></html>`);return;} res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8' }); res.end(JSON.stringify(value)); }
   function redirect(res, url, setCookie) { res.writeHead(302, { Location: url, ...(setCookie ? { 'Set-Cookie':setCookie } : {}) }); res.end(); }
   function clean() { for (const cache of [sessions, flows]) for (const [k,v] of cache) if(v.expires <= now()) cache.delete(k); }
   return createServer(async (req, res) => {
@@ -64,6 +65,7 @@ export function createApp({ data, map, origin, clientId, clientSecret, fetchImpl
         const member=demo ? {display_name:'示範使用者',group_id:'group-a'} : s && await data.member(s.discordId);
         if (!member) return send(res,401,{error:'請先登入；若資格已撤銷請聯絡負責人'});
         if (u.pathname === '/api/me') return send(res,200,{name:member.display_name,demo});
+        if (u.pathname === '/api/git') return send(res,200,git);
         if (u.pathname === '/api/architecture') return send(res,200,{...map,symbols:Object.fromEntries(Object.entries(map.symbols??{}).map(([id,{code,...meta}])=>[id,meta]))});
         const codeMatch=u.pathname.match(/^\/api\/code\/(.+)$/);
         if(codeMatch){let id;try{id=decodeURIComponent(codeMatch[1]);}catch{return send(res,400,{error:'無效的函式識別'});}
