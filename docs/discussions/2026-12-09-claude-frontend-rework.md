@@ -16,3 +16,16 @@
 維護正式 Hub 的 API、資料庫和 IAM。負責 OAuth、黑貓 QR 入組、Agent 命名、Git 快照與權限，並在收到前端回報後用正式契約整合驗收。真人登入與授權由帳號持有人操作。
 
 返工討論保留在 `docs/discussions/`，有需要調整的功能規格用 `docs/specs/`，檔名使用小寫英文與連字號。
+
+## 目前已部署的白板契約
+
+| 呼叫 | 需要處理的資料與行為 |
+| --- | --- |
+| `GET <白板路徑>` | 取得 `boardId`、`revision`、`items`、`conflicts`、`git`、`viewerId`。有 Git 資料時也會有 `graphOrigin`。|
+| `GET <白板路徑>/git?offset=0&limit=200` | 每筆提交包含 `sha`、`parents`、`subject`、`author`、`authoredAt`、`url`。分頁跟 `nextOffset`，分支和標籤讀 `refs` 與 `tags`。|
+| `POST <白板路徑>/ops` | JSON 至少含 `opId`、`baseRevision` 和 `kind`。新便貼用 `upsert`，`item` 含 `id`、`type: "note"`、`x`、`y`、`text`。更新用最近收到的 `item.version` 作為 `expectedVersion`。HTTP 409 時採用伺服器回傳的目前狀態，讓使用者看見衝突。|
+| `POST <白板路徑>/ops` 新版設計 | `kind: "design-add"`、`item.type: "design"`、`item.design` 含 `image`、`date`、`reason`、`series`、`version`。有 `previousId` 時，伺服器建立下一版和版本連線。移動設計卡走一般 `upsert`，帶回原圖和 `expectedVersion`。|
+| `POST <白板路徑>/ops` 連線 | `kind: "upsert"` 與 `item.type: "arrow"`。端點用 `fromId`／`toId`，連到直接顯示在 Git 樹上的提交時用 `fromSha` 或 `toSha`。同一端只給 ID 或 SHA。方向欄位為 `fromSide`、`toSide`，值為 `top`、`right`、`bottom`、`left`。|
+| `GET <白板路徑>/events` | 原生 EventSource，事件 `data` 為更新後白板快照。正常斷線會重接，前端依較新的 `revision` 更新。|
+
+團隊頁沿用同源登入 cookie。401 表示需要登入，403 表示目前操作未獲授權，404 也可能表示登入者不是該小組成員。上述契約取自目前白板 API 與小組路由。 [白板 API](../../web/git-board/server.mjs) · [操作與快照](../../web/git-board/api/operations.mjs) · [小組路由](../../web/src/teams/routes.mjs)
