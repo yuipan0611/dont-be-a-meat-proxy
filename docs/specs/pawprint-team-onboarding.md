@@ -54,3 +54,10 @@ PAWPRINT_BROWSER=1 node --test web/test/integration/pawprint-teams.test.mjs
 - 本機 S2 身分入口以 PostgreSQL 18 和正式站同一 Agent Mail 映像驗收。兩位合成成員使用各自的裝置憑證完成 Agent 註冊、寄件、已讀與同串回覆。對別人的 Agent 註冊、寄件、讀取及自動授權會被拒絕。裝置端也不能替自己的 Agent 開關自動授權，正式開關需由本人獨立操作。入口尚未接入正式站。
 - 前端修正 `812df58628fd` 已上線。新小組的 Git 歷史只在管理員畫面提供匯入操作。瀏覽器驗收以真實 Git 倉庫匯出兩條分支、三筆提交，管理員匯入後，手機尺寸的組員白板即時顯示同一棵樹，Agent 也讀得到同一份 Git 資料。組員的匯入請求回覆 403。正式站兩個前端檔案的雜湊吻合，既有與自助小組白板的快照摘要在部署前後一致。
 - 真人雙帳號的正式 OAuth、手機掃碼和原生 Agent Mail 跨人 IAM 仍待實測。
+
+## 2026-12-09 登入與功能導覽正式版
+
+- 版本 `bff6e7a3ffac` 已部署。Caddy 將 `/tour` 及新版前端資源轉送至現有 Hub Web，沿用原登入服務與邀請路徑的日誌排除規則。[產品首頁](https://hub.nekonode.cloud/welcome) · [功能導覽](https://hub.nekonode.cloud/tour) · [我的小組](https://hub.nekonode.cloud/teams)
+- Chromium 實際開啟正式首頁並進入導覽，確認 V1–V3、示範核准與 GitHub 登入按鈕。320 和 390 像素寬下，登入按鈕都在首屏，Agent 文字保留在卡片內。正式路由拒絕無效邀請與未登入白板。GitHub OAuth 會導向 GitHub，帶回既有正式回呼網址。
+- PostgreSQL 18.7 的舊白板和自助小組白板摘要於部署前後一致。備份已用 `pg_restore --list` 核對，可用的上一版及 Caddy 原設定留在正式主機 `/var/lib/neighbor-hub/backups/pawprint-bff6e7a-tnc0wye7`。本次僅切換 Web 容器與 Caddy 的路由，資料庫容器持續運作。
+- 驗證當時，自助帳號、小組、成員、邀請與 Agent 均為 0 筆。兩位真人帳號的正式授權、實機掃碼及原生 Agent Mail 跨人 IAM 仍待驗收。
