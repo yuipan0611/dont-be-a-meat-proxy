@@ -37,3 +37,10 @@ npm --prefix web test
 npm --prefix web run build
 node --test web/test/integration/pawprint-teams.test.mjs
 ```
+
+## 2026-12-09 正式站
+
+- 正式版 `c9e412c3b363` 與資料庫連線授權修正 `1574e08` 已部署。驗證了公開首頁的互動交接、團隊入口、登入導向、白板匿名拒絕與無效邀請回應。[新版首頁](https://hub.nekonode.cloud/welcome) · [我的小組](https://hub.nekonode.cloud/teams)
+- PostgreSQL 18.7 專用角色可連線並執行獲授權的函數，直接讀取帳號表會被拒絕。部署前後原白板資料庫快照的 SHA-256 一致。驗證時自助小組與 Agent 筆數均為零。
+- Web 測試 96 項通過，前端建置通過。Apple Vision 和 ZXing 在 1024 px 與介面使用的 272 px 皆讀出測試黑貓 QR 的完整連結。
+- 真人雙帳號的正式 OAuth、手機掃碼和原生 Agent Mail 跨人 IAM 仍待實測。
