@@ -29,3 +29,7 @@
 | `GET <白板路徑>/events` | 原生 EventSource，事件 `data` 為更新後白板快照。正常斷線會重接，前端依較新的 `revision` 更新。|
 
 團隊頁沿用同源登入 cookie。401 表示需要登入，403 表示目前操作未獲授權，404 也可能表示登入者不是該小組成員。上述契約取自目前白板 API 與小組路由。 [白板 API](../../web/git-board/server.mjs) · [操作與快照](../../web/git-board/api/operations.mjs) · [小組路由](../../web/src/teams/routes.mjs)
+
+## 客戶端初步整合結果
+
+以 Claude 尚未提交的 `web/ui/board/hub.ts`（SHA-256 前綴 `ec2041dc274ae0e0`）直接呼叫真實白板處理程式，資料寫入獨立的 SQLite 測試檔。兩個合成身分讀到同一份 Git、便貼與指向提交的虛線。重送同一操作 ID 維持原修訂，過期的物件版本得到 HTTP 409 且保留已存文字。另一項測試經真正的 SSE 回應收到 V1→V2→V3 與兩條版本線。這輪涵蓋客戶端與服務協定，完整前端操作與正式雙帳號仍待測。
