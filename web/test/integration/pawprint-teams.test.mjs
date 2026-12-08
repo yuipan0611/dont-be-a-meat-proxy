@@ -11,6 +11,7 @@ import { createTeamStore } from '../../src/teams/store.mjs';
 
 const image = process.env.PAWPRINT_TEST_PG_IMAGE || 'postgres:17';
 const migration = new URL('../../../supabase/migrations/20261209000000_pawprint_teams.sql', import.meta.url);
+const connectMigration = new URL('../../../supabase/migrations/20261209000100_pawprint_database_connect.sql', import.meta.url);
 const origin = 'https://pawprint.example';
 const goodCredentials = [41, 42, 43];
 const fakeProvider = async (url, config) => {
@@ -50,10 +51,13 @@ async function fixture(t) {
   await admin.query(`create role hub_web nologin;
     create role legacy_web login password '${password}';
     grant hub_web to legacy_web;
+    revoke connect on database postgres from public;
+    grant connect on database postgres to legacy_web;
     create table public.legacy_private(value text);
     grant select on public.legacy_private to hub_web;
     insert into public.legacy_private values ('legacy stays scoped');`);
   await admin.query(await readFile(migration, 'utf8'));
+  await admin.query(await readFile(connectMigration, 'utf8'));
   await admin.query(`create role hub_pawprint_workbench login password '${password}';
     grant hub_pawprint_web to hub_pawprint_workbench;`);
   const poolFor = user => new pg.Pool({ host: '127.0.0.1', port, user, password, database: 'postgres' });

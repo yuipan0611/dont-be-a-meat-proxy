@@ -75,4 +75,4 @@ Git 歷史由持有 `git:sync` 權限的本機工具上傳。設定 `GIT_BOARD_O
 
 ## Pawprint 小組與 Git 白板
 
-[小組、邀請與 Agent](../docs/specs/pawprint-team-onboarding.md) 包含使用流程、資料邊界與驗收指令。正式啟用需套用 `20261209000000_pawprint_teams.sql`，以專用登入角色 `hub_pawprint_workbench` 接上 PostgreSQL，將密碼檔掛在 `PAWPRINT_TEAMS_DB_PASSWORD_FILE`，再開啟環境變數 `PAWPRINT_TEAMS=1`。
+[小組、邀請與 Agent](../docs/specs/pawprint-team-onboarding.md) 包含使用流程、資料邊界與驗收指令。正式啟用需依序套用 `20261209000000_pawprint_teams.sql` 與 `20261209000100_pawprint_database_connect.sql`，以專用登入角色 `hub_pawprint_workbench` 接上 PostgreSQL，將密碼檔掛在 `PAWPRINT_TEAMS_DB_PASSWORD_FILE`，再開啟環境變數 `PAWPRINT_TEAMS=1`。
