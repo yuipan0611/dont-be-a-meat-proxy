@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { createBankProxy } from './bank-proxy.mjs';
 import { createPgRegistry } from './registry-pg.mjs';
 import { createMapDraftGateway } from './map-draft.mjs';
+import { createMailIngress } from './mail-ingress.mjs';
 
 const env = process.env;
 const SECRETS = env.SECRETS_DIR ?? '/run/secrets';
@@ -27,31 +28,43 @@ const mode = process.argv[2] ?? 'serve';
 if (mode === 'budget-status') {
   throw new Error('F-11: read authenticated GET llm-gateway:8790/status for the shared request budget');
 }
-if (mode !== 'serve') {
-  console.error('usage: main.mjs serve');
+if (mode !== 'serve' && mode !== 'serve-mail-iam') {
+  console.error('usage: main.mjs serve|serve-mail-iam');
   process.exit(2);
 }
 
 const groupId = env.HUB_GROUP_ID;
 if (!/^[a-z][a-z0-9-]{1,62}$/.test(groupId ?? '')) throw new Error('HUB_GROUP_ID required');
-const registry = createPgRegistry({ groupId, host: env.HUB_DB_HOST ?? 'db', password: secret('hub_app_password') });
-const mapDraft = env.HUB_MAP_DRAFT_GATEWAY_URL ? createMapDraftGateway({
-  url: env.HUB_MAP_DRAFT_GATEWAY_URL, key: secret('map_draft_key'), model: env.HUB_LLM_MODEL,
-}) : undefined;
-const proxy = createBankProxy({
-  mapDraft,
-  groupId, registry, upstreamUrl: env.HINDSIGHT_URL ?? 'http://hindsight:8888', upstreamKey: secret('hindsight_api_key'), log,
+const mailIam = mode === 'serve-mail-iam';
+const registry = createPgRegistry({
+  groupId, host: env.HUB_DB_HOST ?? 'db',
+  port: Number(env.HUB_DB_PORT ?? 5432), database: env.HUB_DB_NAME ?? 'hub',
+  user: env.HUB_DB_USER ?? 'hub_app', password: secret('hub_app_password'),
 });
+const proxy = mailIam
+  ? createMailIngress({
+    groupId, registry, upstreamUrl: env.MAIL_IAM_UPSTREAM_URL, upstreamKey: secret('mail_iam_upstream_key'),
+  })
+  : createBankProxy({
+    mapDraft: env.HUB_MAP_DRAFT_GATEWAY_URL ? createMapDraftGateway({
+      url: env.HUB_MAP_DRAFT_GATEWAY_URL, key: secret('map_draft_key'), model: env.HUB_LLM_MODEL,
+    }) : undefined,
+    groupId, registry, upstreamUrl: env.HINDSIGHT_URL ?? 'http://hindsight:8888',
+    upstreamKey: secret('hindsight_api_key'), log,
+  });
 
 const health = (handler) => (req, res) => {
   if (req.url === '/healthz') { res.writeHead(200, { 'content-type': 'text/plain' }); return res.end('ok'); }
   return handler(req, res);
 };
 const servers = [
-  http.createServer(health(proxy)).listen(Number(env.BANK_PROXY_PORT ?? 8780), '0.0.0.0'),
+  http.createServer(health(proxy)).listen(
+    mailIam ? Number(env.MAIL_IAM_PORT ?? 8782) : Number(env.BANK_PROXY_PORT ?? 8780),
+    mailIam ? '127.0.0.1' : '0.0.0.0',
+  ),
 ];
-for (const s of servers) { s.requestTimeout = 0; s.headersTimeout = 30_000; } // MCP GET streams are long-lived
-log({ ev: 'started', llm: 'external-gateway' });
+for (const s of servers) { s.requestTimeout = mailIam ? 15_000 : 0; s.headersTimeout = 30_000; }
+log(mailIam ? { ev: 'started', service: 'mail-iam' } : { ev: 'started', llm: 'external-gateway' });
 
 const stop = () => {
   log({ ev: 'stopping' });

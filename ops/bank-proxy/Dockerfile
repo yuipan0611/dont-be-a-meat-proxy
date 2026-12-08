@@ -4,6 +4,8 @@ WORKDIR /app/ops/bank-proxy
 COPY ops/bank-proxy/package.json ops/bank-proxy/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY ops/bank-proxy/bank-proxy.mjs ops/bank-proxy/registry-pg.mjs ops/bank-proxy/main.mjs ops/bank-proxy/map-draft.mjs ./
+COPY ops/bank-proxy/mail-ingress.mjs ./
+COPY ops/lifecycle/protocol.mjs /app/ops/lifecycle/protocol.mjs
 COPY ops/llm-gateway/client.mjs /app/ops/llm-gateway/client.mjs
 COPY web/scripts/map-summary.mjs /app/web/scripts/map-summary.mjs
 USER node
