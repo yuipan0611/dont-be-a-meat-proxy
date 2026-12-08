@@ -17,9 +17,16 @@ async function fixture(t,{groupId='group-a',ownMap=map}={}){
  async function login(){const r=await get('/auth/login');const state=new URL(r.headers.get('location')).searchParams.get('state');const done=await get('/auth/callback?code=code&state='+state,{headers:{cookie:'hub_oauth='+state}});assert.equal(done.status,302);return {cookie:done.headers.get('set-cookie').match(/hub_session=[^;]+/)[0],state};}
  return {get,login,changeGroup(group){memberGroup=group;},revoke(){active=false;},expire(){clock=5*3600_000;},calls:()=>calls};
 }
-test('login is public, data is private, invalid OAuth state rejected',async t=>{const f=await fixture(t);assert.equal((await f.get('/')).headers.get('location'),'/login');assert.equal((await f.get('/api/overview')).status,401);assert.equal((await f.get('/auth/callback?code=x&state=wrong')).status,400);assert.equal(f.calls(),0);});
+test('login is public, data is private, invalid OAuth state rejected',async t=>{const f=await fixture(t);assert.equal((await f.get('/')).status,200);assert.equal((await f.get('/api/overview')).status,401);assert.equal((await f.get('/auth/callback?code=x&state=wrong')).status,400);assert.equal(f.calls(),0);});
 test('hosted privacy policy is publicly readable without granting access to project data', async t => {
  const f = await fixture(t);
+ const landing = await f.get('/');
+ assert.match(await landing.text(), /Don’t be a<br><em>meat proxy/);
+ assert.equal((await f.get('/welcome.css')).status, 200);
+ assert.equal((await f.get('/welcome.js')).status, 200);
+ const landingHead = await f.get('/', {method: 'HEAD'});
+ assert.equal(landingHead.status, 200);
+ assert.equal(await landingHead.text(), '');
  const home = await f.get('/login');
  const homeHtml = await home.text();
  assert.match(homeHtml, /<title>登入 · nekonode<\/title>/);
@@ -99,6 +106,30 @@ test('hosted board has one branded workspace header and preserves the login redi
  assert.match(board, /nekonode-round-face\.svg/);
  assert.match(board, /href="\/architecture" aria-current="page"/);
  assert.match(board, /href="\/for-agents"/);
+});
+
+test('Git board deep links survive OAuth and only permit same-origin framing', async t => {
+ const f = await fixture(t);
+ const path = '/git-boards/release-a';
+ const anonymous = await f.get(path);
+ const login = anonymous.headers.get('location');
+ assert.equal(login, '/login?returnTo=' + encodeURIComponent(path));
+ const loginHtml = await (await f.get(login)).text();
+ const oauth = loginHtml.match(/href="(\/auth\/login\/discord[^"]*)"/)[1];
+ const start = await f.get(oauth);
+ const state = new URL(start.headers.get('location')).searchParams.get('state');
+ const callback = await f.get('/auth/callback?code=code&state=' + state, {headers:{cookie:'hub_oauth=' + state}});
+ assert.equal(callback.headers.get('location'), path);
+ const cookie = callback.headers.get('set-cookie').match(/hub_session=[^;]+/)[0];
+ const page = await f.get(path, {headers:{cookie}});
+ assert.equal(page.status, 200);
+ assert.match(page.headers.get('content-security-policy'), /frame-ancestors 'self'/);
+ assert.match(await page.text(), /git-board-root/);
+ const workspace = await f.get('/architecture', {headers:{cookie}});
+ assert.match(await workspace.text(), /href="\/git-boards\/main"/);
+ f.changeGroup('group-b');
+ assert.equal((await f.get(path, {headers:{cookie}})).status, 302);
+ assert.doesNotMatch(await (await f.get('/login?returnTo=https://example.org/')).text(), /returnTo=/);
 });
 
 test('draft storage scope is stable for a member and distinct across groups', async t => {

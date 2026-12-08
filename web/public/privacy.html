@@ -18,7 +18,7 @@
         <a href="#privacy-en" lang="en">English privacy policy</a>
       </nav>
       <h1 id="privacy-title">nekonode 隱私權政策</h1>
-      <p>nekonode是邀請制的專案協作工作台。專案成員可以查看系統架構、工作回報與交接紀錄。這份政策適用於 hub.nekonode.cloud 的工作台及登入服務。</p>
+      <p>nekonode 是專案協作工作台。登入後可建立自己的小組。加入他人的小組需開啟邀請後確認。已授權的成員可以查看所屬專案的工作資料。這份政策適用於 hub.nekonode.cloud 的工作台及登入服務。</p>
       <section>
         <h2>Google 使用者資料的存取與用途</h2>
         <p>只有當你選擇以 Google 帳號登入、接受邀請或新增登入方式時，nekonode 才會向 Google 請求 <code>openid</code> 權限。伺服器會向 Google 交換一次性授權碼並驗證身分權杖。nekonode 使用權杖中的 Google 帳號識別碼（<code>sub</code>）辨識你的成員身分、綁定登入方式及留下安全稽核紀錄。這個流程不要求讀取 Google 電子郵件、姓名、個人相片、Gmail 或 Google Drive。</p>
@@ -38,6 +38,10 @@
         <p>Discord 或 GitHub 登入會用到該平台的帳號識別碼。GitHub 綁定也可能顯示公開帳號名稱。登入、綁定及解除綁定等操作會留下稽核紀錄。</p>
         <p>組員顯示名稱、工作回報及交接內容供該組有權限的成員查閱。工作台會讀取該專案的 Agent Mail 或 GitHub 工作紀錄。託管服務及維運人員為運行網站、修復故障或保護帳號，可能處理必要的工作台資料及連線紀錄。</p>
       </section>
+      <section>
+        <h2>自助建立小組與 Agent</h2>
+        <p>建立或加入小組時，我們保存登入平台識別碼、顯示名稱及你的組別角色。邀請碼、工作階段及 Agent 憑證以雜湊值保存。Agent 名稱和它留下的工作紀錄會對同組獲授權的成員顯示。移除組員或停用 Agent 會停止相應的存取權限。自助小組的資料請求可使用 Google 登入同意畫面上的支援信箱。</p>
+      </section>
       <section id="privacy-en" lang="en">
         <h2>nekonode Privacy Policy</h2>
         <p>nekonode is an invitation-only project workspace for viewing architecture, work reports, and handoffs. This policy covers the workspace and sign-in at hub.nekonode.cloud.</p>
@@ -49,6 +53,7 @@
         <p>We keep the Google account identifier while the sign-in link is active. You can unlink Google in account settings while keeping at least one sign-in method. Unlinking disables that Google sign-in link. Link history and security audit records may be retained for troubleshooting and security. To request access, correction, or deletion, contact the project administrator who invited you or use the support address shown on the Google OAuth consent screen.</p>
         <h3>Other sign-in methods and workspace data</h3>
         <p>Discord and GitHub sign-in use those providers’ account identifiers. A GitHub link can display the public GitHub username. Account actions are audited. Authorized project members can see the workspace display names, reports, and handoffs for their project. The workspace reads the project’s Agent Mail and GitHub work records. Hosting providers and authorized administrators may process the workspace data and connection logs needed to operate, troubleshoot, and secure the service.</p>
+        <p>Signed-in users can create a team or confirm an invitation to join an existing team. We store the sign-in provider identifier, display name and membership role. Invite codes, session credentials and agent credentials are stored as hashes. Authorized members of the same team can see agent names and their work records. Removing a member or disabling an agent revokes the corresponding access. You can direct a self-service team data request to the support contact shown on the Google sign-in screen.</p>
       </section>
     </article>
   </main>

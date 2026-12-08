@@ -62,3 +62,17 @@ hub map "../my-team-repo" --out "./hub-map-site" --serve
 沿用目前的環境檔和 Compose project，重建並重啟 web。更新實際組別的 Caddy `web.routes`，新增 `/for-agents`、`/for-agents.md`、`/for-agents.js`、`/llms.txt`、`/webmcp.js` 五條匹配路徑。保留該組既有的 web port、`skip_log` 規則及後方的 bearer 驗證。用 Caddy 服務使用者驗證完整配置後 reload。這次無資料庫 migration。 [現行部署步驟](../docs/ops/runbook-L10-oauth.md)
 
 部署後以實際帳號登入並開啟「架構白板」，確認只顯示一列 nekonode 導覽。匿名可讀公開接入指南，`/architecture` 仍導向 `/login`，`/api/me` 與 `/api/architecture` 仍要求登入。核對既有 MCP 路徑的 bearer 驗證。
+
+## Git 白板
+
+在工作台開啟「架構白板 → Git 白板」，或直接開啟 `/git-boards/main`。兩個入口讀寫同一張團隊白板。可將獨立網址收藏在 Orca 分頁，隊友由自己的 DBMP 帳號登入。白板原始碼由 open-heptabase 維護，更新時在該專案執行 `node bin/install-dbmp.mjs PATH_TO_DBMP_WEB`。
+
+Git 歷史由持有 `git:sync` 權限的本機工具上傳。設定 `GIT_BOARD_ORIGIN`、`GIT_BOARD_REPO_PATH` 與 `GIT_BOARD_TOKEN` 後執行 `node git-board/bin/git-board-sync.mjs`。上傳包含提交摘要、作者、父節點、分支和 Git 標籤。倉庫來源離線後，工作台仍從 PostgreSQL 讀取上次快照。每次最多匯入 10,000 筆提交和 10 MiB 資料，初始顯示 200 筆。草案和討論只存於白板。
+
+正式環境使用 DBMP 的 PostgreSQL 遷移與各組既有的資料庫登入身分。操作員可在可連線到 hub 資料庫的授權環境執行 `node scripts/grant-board-agent.mjs GROUP SPONSOR_MEMBER_UUID main AGENT_NAME read,write,reply NEW_TOKEN_FILE`，將新建的 0600 檔案交給指定代理。匯入工具可另配 `read,git:sync`。授權七日到期，停止贊助成員帳號或將該筆 `git_board.agent_grants.revoked_at` 設為 `now()` 即可撤銷；已連上的事件流最長 18 秒後重新認證。
+
+本機 `npm run demo` 僅監聽 loopback，將示範白板保存在使用者的 `.local/share/open-heptabase/demo.sqlite`。可用 `GIT_BOARD_DEMO_FILE` 指定另一個獨立資料檔。
+
+## Pawprint 小組與 Git 白板
+
+[小組、邀請與 Agent](../docs/specs/pawprint-team-onboarding.md) 包含使用流程、資料邊界與驗收指令。正式啟用需套用 `20261209000000_pawprint_teams.sql`，以專用登入角色 `hub_pawprint_workbench` 接上 PostgreSQL，將密碼檔掛在 `PAWPRINT_TEAMS_DB_PASSWORD_FILE`，再開啟環境變數 `PAWPRINT_TEAMS=1`。

@@ -43,8 +43,8 @@ const post = (body, source = origin) =>
 test('public login links to each configured provider, invitations and the privacy policy', async t => {
   const { request } = await fixture(t);
   const home = await request('/');
-  assert.equal(home.status, 302);
-  assert.equal(home.headers.get('location'), '/login');
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /href="\/login"/);
   const response = await request('/login');
   assert.equal(response.status, 200);
   const body = await response.text();

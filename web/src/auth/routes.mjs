@@ -2,6 +2,8 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PLATFORMS } from '../../../client/device-access.mjs';
 import { createProviders, PROVIDER_NAMES } from './providers.mjs';
 import { AccountError } from './store.mjs';
+import { validInviteCode } from '../teams/store.mjs';
+import { boardPath } from '../git-board-page.mjs';
 import {
   createdInvitePage, deviceIssuedPage, devicesPage, errorPage, escapeHtml, invitePage, invitesPage, loginLinks, page,
   settingsPage,
@@ -40,7 +42,7 @@ export async function readForm(req, maxBytes = 4096) {
   return new URLSearchParams(Buffer.concat(chunks).toString());
 }
 
-export function createAuth({ accounts, devices, groupId, origin, providerConfig, fetchImpl, now, demo, pm }) {
+export function createAuth({ accounts, devices, groupId, origin, providerConfig, fetchImpl, now, demo, pm, teams }) {
   const providers = createProviders({ config: providerConfig, origin, fetchImpl, now });
   const flows = new Map();
   const sessions = new Map();
@@ -48,6 +50,8 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
   const cookie = (name, value, age) => `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${demo ? '' : '; Secure'}`;
   const cookies = req => Object.fromEntries((req.headers.cookie ?? '').split(';').map(s => s.trim().split('=')));
   const sessionKey = req => digest(cookies(req).hub_session ?? '');
+  const teamToken = req => digest(cookies(req).pawprint_session ?? '');
+  const clearTeamCookie = () => cookie('pawprint_session', '', 0);
   const noMethod = () => new AccountError(405, '此操作需要正確的請求方法。');
   const noRoute = () => new AccountError(404, '找不到此頁面。');
   const ownerOnly = member => {
@@ -72,7 +76,7 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
     }
   }
   async function session(req) {
-    if (demo) return { display_name: '示範使用者', group_id: groupId };
+    if (demo) return { member_id: 'demo-member', display_name: '示範使用者', group_id: groupId };
     const key = sessionKey(req);
     const s = sessions.get(key);
     if (!s || s.expires <= now() || s.groupId !== groupId) return null;
@@ -113,18 +117,25 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
       (issuer !== null && !adapter.issuers.includes(issuer))) throw new AccountError(400, '登入已失效，請重新登入。');
     flows.delete(key);
     res.setHeader('Set-Cookie', cookie('hub_oauth', '', 0));
-    if (params.has('error')) return redirect(res, flow.linkSession ? '/auth/settings?changed=cancelled' : '/login?login=cancelled');
+    if (params.has('error') && flow.teamReturnTo) return redirect(res, flow.teamReturnTo + '?cancelled=1');
+    if (params.has('error')) return redirect(res, flow.linkSession ? '/auth/settings?changed=cancelled' :
+      '/login?login=cancelled' + (flow.returnTo ? '&returnTo=' + encodeURIComponent(flow.returnTo) : ''));
     if (!code) throw new AccountError(400, '登入已失效，請重新登入。');
 
     // Linking requires the exact browser session that initiated the operation.
     if (flow.linkSession && (sessionKey(req) !== flow.linkSession || !await session(req))) throw signIn();
-    if (!flow.linkSession && !sessions.has(sessionKey(req)) && sessions.size >= maxSessions) throw busy();
+    if (!flow.linkSession && !flow.teamReturnTo && !sessions.has(sessionKey(req)) && sessions.size >= maxSessions) throw busy();
     let identity;
     try {
       const token = await adapter.exchange({ code, verifier: flow.verifier });
       identity = await adapter.identity(token, flow);
     } catch {
       throw new AccountError(502, `${PROVIDER_NAMES[provider]} 身分無法確認，請稍後重試。`);
+    }
+    if (flow.teamReturnTo) {
+      const sid = random();
+      await teams.startSession(provider, identity, digest(sid), teamToken(req));
+      return redirect(res, flow.teamReturnTo, 302, [cookie('pawprint_session', sid, SESSION_AGE), cookie('hub_oauth', '', 0)]);
     }
     if (flow.linkSession) {
       const member = await requireMember(req);
@@ -141,7 +152,7 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
     sessions.delete(sessionKey(req));
     sessions.set(digest(sid), { memberId: member.member_id, groupId, provider, identityId: member.identity_id,
       expires: now() + SESSION_AGE * 1000 });
-    return redirect(res, '/', 302, [cookie('hub_session', sid, SESSION_AGE), cookie('hub_oauth', '', 0)]);
+    return redirect(res, flow.returnTo || '/', 302, [cookie('hub_session', sid, SESSION_AGE), cookie('hub_oauth', '', 0)]);
   }
 
   async function route(req, res, url) {
@@ -150,13 +161,21 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
     if (isPost && !path.startsWith('/invite/') && path !== '/auth/logout') {
       rate(await requireMember(req), 'account-write', 60);
     }
+    const teamLogin = /^\/auth\/team-login\/([a-z]+)$/.exec(path);
+    if (teamLogin) {
+      if (isPost) throw noMethod();
+      if (!teams) throw noRoute();
+      const code = url.searchParams.get('join');
+      if (code !== null && (!validInviteCode(code) || !await teams.inviteInfo(code))) throw invalidInvite();
+      return begin(res, teamLogin[1], { teamReturnTo: code ? '/j/' + code : '/teams' });
+    }
     const oauth = path.match(/^\/auth\/(login|callback|link|unlink)(?:\/([a-z]+))?$/);
     if (oauth) {
       const [, action, named] = oauth;
       const provider = named ?? 'discord';
       if (['login', 'callback'].includes(action)) {
         if (isPost) throw noMethod();
-        return action === 'login' ? begin(res, provider) : callback(req, res, provider, url.searchParams);
+        return action === 'login' ? begin(res, provider, { returnTo: boardPath(url.searchParams.get('returnTo')) }) : callback(req, res, provider, url.searchParams);
       }
       if (!isPost) throw noMethod();
       if (!named || !Object.hasOwn(PROVIDER_NAMES, provider)) throw noRoute();
@@ -243,7 +262,10 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
   }
 
   return {
-    loginLinks: loginLinks(providers), session, prune, rate,
+    teamToken, clearTeamCookie,
+    teamLoginLinks: code => [...providers.keys()].map(provider =>
+      `<a class="pw-button pw-primary" href="/auth/team-login/${provider}${code ? '?join=' + encodeURIComponent(code) : ''}">使用 ${PROVIDER_NAMES[provider]} 登入</a>`).join(''),
+    loginLinks: returnTo => loginLinks(providers, boardPath(returnTo)), session, prune, rate,
     async handle(req, res, url) {
       try { await route(req, res, url); }
       catch (error) {

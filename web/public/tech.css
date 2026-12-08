@@ -173,3 +173,36 @@ header:not(.pm-header),.board-shell header:not(.pm-header){background:#090e15;bo
  .board-shell .pm-nav{flex-wrap:nowrap;overflow:auto}
  .board-shell .pm-nav a{flex:none;padding:6px;font-size:12px}
 }
+
+/* Architecture uses the same paper surfaces while keeping the graph contrast. */
+:root {
+  color-scheme: light;
+  --tech-bg:#faf5ec; --tech-panel:#fffdf7; --tech-raised:#f3e8dc; --tech-border:#e4d7c9;
+  --tech-control:#a98c79; --tech-text:#29201c; --tech-muted:#67554a;
+  --tech-accent:#913c2a; --tech-blue:#56517e; --tech-focus:#913c2a; --amber:#815137;
+}
+body, .board-shell, .board-stage, .board-surface { background: var(--tech-bg); color: var(--tech-text); }
+.board-shell header:not(.pm-header), .main-tabs, .board-shell .main-tabs, .page-sidebar,
+.board-hint, .board-directory, .board-status, .board-inspector, .board-source,
+.board-source .source-reader-heading, .flow-player, .login, .tree-search {
+  background: var(--tech-panel); border-color: var(--tech-border); color: var(--tech-muted);
+}
+.board-shell .architecture-react-flow {
+  --xy-background-color:#f3e8dc; --xy-controls-button-background-color:#fffdf7;
+  --xy-controls-button-background-color-hover:#f2e0d4; --xy-controls-button-color:#3f2b24;
+  --xy-controls-button-border-color:#e4d7c9;
+}
+.board-shell .rf-board-mode, .board-shell .architecture-react-flow .react-flow__controls,
+.command-trigger, .inspector-close, .player-bar .step-navigation, .step-chip, .player-caption,
+kbd, .code-snapshot, .board-source .code-snapshot {
+  background: var(--tech-raised); color: var(--tech-text); border-color: var(--tech-border);
+}
+a:hover, .main-tabs button:hover, .tree-row:hover, .tree-row.current, .tree-row.canvas-linked,
+.tree-row.canvas-hovered, .board-inspector h2, .board-inspector .detail-field p,
+.source-reader-heading h2, .player-caption strong, .player-caption span, .step-chip.active {
+  color: var(--tech-text);
+}
+.tree-row:hover, .tree-row.current, .tree-row.canvas-linked, .tree-row.canvas-hovered,
+.code-line:hover, .board-shell .rf-board-mode button[aria-pressed=true] { background:#f0ded0; color:#672e22; }
+.button, .primary-action, .play-button { background:var(--tech-text); color:#fffdf7; border-color:var(--tech-text); }
+.button:hover, .primary-action:hover, .play-button:hover { background:#503528; color:#fffdf7; }

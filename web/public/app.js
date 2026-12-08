@@ -69,7 +69,19 @@ async function api(path,signal){
  if(!r.ok)throw new Error('目前無法讀取資料，請稍後重試。');
  return r.json();
 }
-function showTab(name){$('#architecture-controls').hidden=name!=='architecture';for(const id of ['overview','architecture','activity'])$('#'+id).hidden=id!==name;document.querySelectorAll('[data-tab]').forEach(b=>{if(b.dataset.tab===name)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});}
+function showTab(name) {
+ const frame = $('#git-board-frame');
+ $('#open-git-board').hidden = name !== 'git-board';
+ if (name === 'git-board' && !frame.hasAttribute('src')) frame.src = '/git-boards/main';
+ $('#architecture-controls').hidden = name !== 'architecture';
+ for (const id of ['overview', 'architecture', 'activity', 'git-board']) {
+  $('#' + id).hidden = id !== name;
+ }
+ for (const button of document.querySelectorAll('[data-tab]')) {
+  if (button.dataset.tab === name) button.setAttribute('aria-current', 'page');
+  else button.removeAttribute('aria-current');
+ }
+}
 function itemCard(item) {
  const card = button('', () => selectItem(item), 'card' + (selectedItem?.id === item.id ? ' selected' : ''));
  card.dataset.itemId = item.id;
@@ -103,7 +115,7 @@ try{
   map,api:sourceApi,draftOwner:me?.draftOwner,onItem:selectItem,onClear:()=>{selectedItem=null;},
   onOpenArchitecture:()=>showTab('architecture'),
  });
- showTab('architecture');
+ showTab(!standalone && new URLSearchParams(location.search).get('view') === 'git-board' ? 'git-board' : 'architecture');
  $('#workspace').hidden=false;
  $('#project-name').textContent=map.heading??map.project;
  $('#project-description').textContent=map.description;

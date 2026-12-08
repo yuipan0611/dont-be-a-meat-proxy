@@ -7,17 +7,27 @@ import { createAuth } from './auth/routes.mjs';
 import { createProjectRoutes, workspacePages } from './pm/routes.mjs';
 import { chatPage, loginPage, navigation } from './pm/pages.mjs';
 import { serveDrawio } from './drawio-static.mjs';
+import { createTeamRoutes } from './teams/routes.mjs';
+import { boardAsset, boardPage, boardPath } from './git-board-page.mjs';
 
-export function createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig = {}, fetchImpl = fetch, demo = false, now = Date.now, drawioDir = null }) {
+export function createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig = {}, fetchImpl = fetch, demo = false, now = Date.now, drawioDir = null, gitBoard = null, teams = null }) {
   if(!validGroup(groupId))throw Error('invalid bound group');
   const metadata=entries=>Object.fromEntries(Object.entries(entries??{}).map(([id,{code,...meta}])=>[id,meta]));
   const publicMap={...map,symbols:metadata(map.symbols),sources:metadata(map.sources)};
-  const auth = createAuth({ accounts, devices, groupId, origin, providerConfig, fetchImpl, now, demo, pm });
+  const auth = createAuth({ accounts, devices, groupId, origin, providerConfig, fetchImpl, now, demo, pm, teams });
   function send(res, status, value) {
     res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8' });
     res.end(JSON.stringify(value));
   }
+  const teamRoutes = teams ? createTeamRoutes({ teams, auth, origin }) : null;
   const workspace = pm ? createProjectRoutes({ pm, data, auth, groupId, origin, send }) : null;
+  async function welcome(res, head) {
+    const contents = head ? undefined : (await readFile(new URL('../public/welcome.html', import.meta.url), 'utf8'))
+      .replace('<!-- team-directory-link -->', teamRoutes ? '<a href="/teams">我的小組</a>' : '')
+      .replace('<!-- team-cta -->', teamRoutes ? '<a class="text-link" href="/teams">建立或加入小組</a>' : '');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    return res.end(contents);
+  }
   async function whiteboard(res, head = false) {
     const contents = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -41,6 +51,7 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
         return res.end(req.method === 'HEAD' ? undefined : policy);
       }
       const head = req.method === 'HEAD';
+      if ((req.method === 'GET' || head) && u.pathname === '/welcome') return await welcome(res, head);
       // 自架 draw.io：只給已登入的成員（demo 模式除外），避免本站被當成公開的 draw.io 主機。
       if (u.pathname === '/drawio' || u.pathname.startsWith('/drawio/')) {
         if (!demo) {
@@ -50,6 +61,20 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
         return await serveDrawio(req, res, u.pathname, drawioDir);
       }
       if (!['GET', 'POST', 'HEAD'].includes(req.method)) return send(res,405,{error:'不支援此操作'});
+      if (u.pathname.startsWith('/api/teams/')) {
+        if (!teamRoutes) return send(res, 503, { error: '團隊服務尚未啟用。' });
+        return await teamRoutes.board(req, res, u, send);
+      }
+      if (u.pathname === '/teams' || u.pathname.startsWith('/teams/') || u.pathname.startsWith('/j/')) {
+        if (!teamRoutes) return send(res, 503, { error: '團隊服務尚未啟用。' });
+        return await teamRoutes.page(req, res, u);
+      }
+      if (u.pathname.startsWith('/api/git-boards/')) {
+        if (!gitBoard) return send(res,503,{error:'白板服務尚未啟用'});
+        const member = await auth.session(req);
+        if (member && member.group_id !== groupId) return send(res,403,{error:'無法存取此白板'});
+        return await gitBoard(req, res, u, member);
+      }
       if (u.pathname.startsWith('/auth/') || u.pathname.startsWith('/invite/')) {
         return head ? send(res,405,{error:'不支援此操作'}) : await auth.handle(req, res, u);
       }
@@ -57,10 +82,20 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
       if (req.method === 'POST') return send(res,405,{error:'此介面唯讀'});
       // demo 模式沒有工作台後端：聊天頁改用瀏覽器內的假資料展示。
       if (demo && u.pathname === '/chat') return chatPage(res, { head, demo: true });
-      if (u.pathname === '/login') return loginPage(res, auth.loginLinks, { cancelled: u.searchParams.get('login') === 'cancelled', head });
+      if (u.pathname === '/login') return loginPage(res, auth.loginLinks(u.searchParams.get('returnTo')), { cancelled: u.searchParams.get('login') === 'cancelled', head });
+      if (boardPath(u.pathname)) {
+        const member = await auth.session(req);
+        if (!member || member.group_id !== groupId) {
+          res.writeHead(302, { Location: '/login?returnTo=' + encodeURIComponent(u.pathname) });
+          return res.end();
+        }
+        return boardPage(res, head);
+      }
+      if (u.pathname.startsWith('/git-board-assets/') && await boardAsset(res, u.pathname, head)) return;
       if (workspacePages.has(u.pathname) || u.pathname.startsWith('/items/')) {
         const member = await auth.session(req);
         if (!member) {
+          if (u.pathname === '/') return await welcome(res, head);
           res.writeHead(302, { Location: '/login' });
           return res.end();
         }

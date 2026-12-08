@@ -24,6 +24,7 @@
     "jose": "6.2.18",
     "lucide-react": "1.74.0",
     "pg": "8.23.1",
+    "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "simple-icons": "16.38.0",

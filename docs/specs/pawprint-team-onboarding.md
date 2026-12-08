@@ -1,0 +1,39 @@
+# Pawprint 小組、邀請與 Agent
+
+## 使用流程
+
+1. 從公開首頁進入「我的小組」，選擇已設定的 OAuth 登入方式。
+2. 登入者輸入小組名稱。建立小組、第一位管理員、空白白板在同一筆 PostgreSQL 交易建立。重送相同表單只會建立一次。
+3. 管理員產生邀請，頁面的黑貓 QR 與複製按鈕使用同一條完整 HTTPS 連結。邀請有效七天，可分享給多位組員，也可撤銷。
+4. 新組員掃碼看組名，登入後回到同一邀請，按「確認加入小組」。同一帳號重送只會保留一筆成員關係。加入後可以直接開白板，或替自己的 Agent 命名。
+5. Agent 名稱限 3 到 32 個英數字、連字號或底線，首字母必須是英文字母。名稱在組內不分大小寫，例 `CalicoQA`。成員可停用自己建立的 Agent，管理員可停用同組的 Agent。憑證只顯示一次，有效三十天。
+6. Agent 帶 `Authorization: Bearer` 使用該組的白板 API。工作紀錄沿用服務端驗證的 Agent 名稱。組員被移除時，其 Agent 存取同時失效。重新加入需要移除後建立的新邀請。
+
+## 資料與網路
+
+| 服務 | 用途與邊界 |
+| --- | --- |
+| Caddy 與 Hub Web | 現有 HTTPS 主機路由首頁、團隊目錄和白板。邀請及 OAuth 回呼路徑排除存取日誌。 |
+| PostgreSQL | `pawprint_team` 保存自助帳號、成員、邀請、Agent 與白板。應用使用專用登入角色呼叫明確授權的 SQL 函數。既有 `git_board` 與 Hub 群組帳號維持原作用域。 |
+| OAuth | 使用已有的 Google、GitHub、Discord 設定與原回呼。可用登入方式取決於部署設定。自助小組登入會建立專用工作階段。 |
+| Git | 原 Hub 白板沿用既有 PostgreSQL 快照。新組管理員可在白板的「Git 歷史」匯入本機 CLI 產生的快照。Git 遠端私有倉庫可在組內受控環境匯出，匯入前確認可分享的資料。 |
+| Agent Mail | 既有工作台沿原部署服務。自助小組目前透過白板 API 協作。若要開放跨人 Agent Mail，依 [S2 IAM 入口要求](../04-sad.md) 驗證群組隔離、註冊與傳送身分，才接上新組。 |
+
+本機匯出可以使用：
+
+```sh
+node web/git-board/bin/git-board-export.mjs /path/to/repository ./git-snapshot.json
+```
+
+## 驗收
+
+- 以真實 PostgreSQL 容器及模擬的 OAuth 回呼測試三個帳號。確認 OAuth 回來不自動入組、有效邀請可重送、非管理員無法發邀請、陌生組無法讀取或操作白板。
+- 驗證 Agent 名稱衝突、系統保留名稱、跨組憑證、署名、禁止同步 Git、私人便貼刪除、停用憑證，以及移除成員後舊邀請無法恢復存取。
+- 在瀏覽器移動 V2、驗證前後版本線及重新載入。也從便貼拖出參考線並重開確認。
+- 手機相機、正式 OAuth 的真人雙帳號回呼及原生 Agent Mail 是獨立的端到端驗收項目。
+
+```sh
+npm --prefix web test
+npm --prefix web run build
+node --test web/test/integration/pawprint-teams.test.mjs
+```

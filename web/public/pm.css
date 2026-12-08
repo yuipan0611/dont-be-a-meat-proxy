@@ -117,3 +117,26 @@
   .pm-sign-in { gap: 1rem; margin-top: 1rem; }
   .pm-panel { padding: 1rem; }
 }
+
+/* Shared warm workbench palette. Status colours keep their original meaning. */
+:root {
+  color-scheme: light;
+  --pm-bg: #faf5ec;
+  --pm-surface: #fffdf7;
+  --pm-text: #29201c;
+  --pm-muted: #67554a;
+  --pm-line: #dfd1c1;
+  --pm-accent: #903d2b;
+  --pm-ink: #fffdf7;
+}
+.pm-header { background: var(--pm-surface); }
+.pm a:hover, .pm-header a:hover { color: #703223; }
+.pm-nav a[aria-current="page"], .pm-tag, .pm-count { background: #f1dfd4; color: #713a2c; }
+.pm-project-intro { background: #f4e7d8; border-color: var(--pm-line); }
+.pm-project-intro p { color: var(--pm-muted); }
+.pm-pill.doing { background: #e8eaf5; color: #3c526e; }
+.pm-pill.blocked, .pm-warning { background: #fae5d6; color: #7b3c27; }
+.pm-pill.done, .pm-pill.confirmed { background: #e7ead7; color: #445035; }
+.pm-button, .pm-header .pm-button, .pm a.pm-button, .pm-oauth a { background: var(--pm-text); color: var(--pm-ink); }
+.pm-button.pm-secondary, .pm a.pm-secondary { background: var(--pm-surface); border-color: var(--pm-line); color: var(--pm-text); }
+.pm input:not([type=checkbox]):not([type=hidden]), .pm textarea, .pm select { background: var(--pm-surface); }

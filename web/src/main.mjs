@@ -1,3 +1,6 @@
+import { createTeamStore } from './teams/store.mjs';
+import { createGitBoard } from '../git-board/server.mjs';
+import { agentAuthenticator } from './git-board-agents.mjs';
 import { access, lstat, readFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -103,12 +106,27 @@ const devices = createDeviceAccess({
 });
 // 自架 draw.io 的靜態檔目錄（正式機以唯讀掛載）；沒有安裝時 /drawio/ 回 404，白板按鈕會提示尚未安裝。
 const drawioDir = process.env.HUB_DRAWIO_DIR || fileURLToPath(new URL('../.generated/drawio', import.meta.url));
-const server = createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig, drawioDir });
+const gitBoard = createGitBoard({ pool, groupId, origin, demo: false, authenticateAgent: agentAuthenticator(pool, groupId) });
+const pawprintPool = process.env.PAWPRINT_TEAMS === '1' ? new pg.Pool({
+  host: required('HUB_PG_HOST'), database: 'hub', user: 'hub_pawprint_workbench',
+  password: await secret('PAWPRINT_TEAMS_DB_PASSWORD_FILE'), max: 4, connectionTimeoutMillis: 5000, statement_timeout: 8000,
+}) : null;
+pawprintPool?.on('error', () => process.stderr.write('Pawprint database connection error\n'));
+if (pawprintPool) {
+  try {
+    await pawprintPool.query('select id from pawprint_team.session_account($1)', ['']);
+  } catch {
+    await Promise.all([pawprintPool.end(), pool.end()]);
+    throw new Error('Pawprint database unavailable. Check migration and dedicated database role.');
+  }
+}
+const teams = pawprintPool ? createTeamStore(pawprintPool) : null;
+const server = createApp({ gitBoard, teams, data, accounts, devices, map, pm, groupId, origin, providerConfig, drawioDir });
 const syncMail = () => pm.syncMail().catch(() => process.stderr.write('web Mail index temporarily unavailable\n'));
 const interval = setInterval(syncMail, 15_000);
 void syncMail();
 server.listen(8080, '0.0.0.0', () => console.log('project guide listening on 8080'));
 for (const signal of ['SIGTERM', 'SIGINT']) process.once(signal, () => {
   clearInterval(interval);
-  server.close(async () => { await pool.end(); process.exit(0); });
+  server.close(async () => { await Promise.all([pool.end(), pawprintPool?.end()]); process.exit(0); });
 });

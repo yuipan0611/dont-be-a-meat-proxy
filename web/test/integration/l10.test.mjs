@@ -9,6 +9,8 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
 import { createApp } from '../../src/server.mjs';
+import { agentAuthenticator } from '../../src/git-board-agents.mjs';
+import { createBoardStore } from '../../git-board/store.mjs';
 
 const container = 'l10-test-' + process.pid;
 const image = 'pgvector/pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782';
@@ -267,6 +269,25 @@ test('removed member and foreign group cannot use an existing session or the oth
       assert.throws(() => sql(`set role ${role}; select * from ${table}`), /permission denied/);
     }
   }
+});
+
+test('Git boards and agent credentials stay bound to the database login group', async t => {
+  const a = await fixture(t), b = await fixture(t, 'group-b');
+  const first = createBoardStore({pool:a.pool, groupId:'group-a'});
+  const second = createBoardStore({pool:b.pool, groupId:'group-b'});
+  await first.transact('main', state => ({...state, revision:1}));
+  assert.equal((await second.get('main')).revision, 0);
+  assert.equal((await b.pool.query("select 1 from git_board.boards where group_id='group-a'")).rowCount, 0);
+  const token = 'gb_' + randomBytes(32).toString('base64url');
+  const hash = createHash('sha256').update(token).digest('hex');
+  const id = pgCommand(`insert into git_board.agent_grants
+    (token_hash,group_id,sponsor_id,board_id,name,scopes,expires_at)
+    values ('${hash}','group-a','${owner}','main','Reviewer','{read,reply}',now()+interval '1 hour') returning id`, '-d', 'hub');
+  const lookup = agentAuthenticator(a.pool, 'group-a');
+  assert.deepEqual((await lookup(token)).scopes, ['read','reply']);
+  assert.equal(await agentAuthenticator(b.pool, 'group-b')(token), null);
+  pgCommand(`update git_board.agent_grants set revoked_at=now() where id='${id}'`, '-d', 'hub');
+  assert.equal(await lookup(token), null);
 });
 
 test('web device receipt, one-time token and scoped revoke use the shared spool and provider audit ID', async t => {

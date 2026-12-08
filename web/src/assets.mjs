@@ -10,6 +10,13 @@ export const agentGuideAssets=new Map([
 export const catCoats=['original','black','white','blue','orange-tabby','tuxedo','calico','tortoiseshell','colorpoint'];
 const catAssets=catCoats.flatMap(id=>[[`/brand/cats/${id}.png`,[`brand/cats/${id}.png`,'image/png']],[`/brand/cats/${id}-walk.png`,[`brand/cats/${id}-walk.png`,'image/png']]]);
 export const assets=new Map([
+ ['/welcome.css',['welcome.css',css]],
+ ['/welcome.js',['welcome.js',js]],
+ ['/pawprint-team.js',['pawprint-team.js',js]],
+ ['/pawprint-team.css',['pawprint-team.css',css]],
+ ['/brand/pawprint-cat.svg',['brand/pawprint-cat.svg','image/svg+xml']],
+ ['/git-board-host.js',['git-board-host.js',js]],
+ ['/git-board-host.css',['git-board-host.css',css]],
  ...catAssets,
  ['/chat.js',['chat.js',js]],
  ['/chat.css',['chat.css',css]],
