@@ -246,6 +246,9 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   const reviewHead = git('rev-parse', 'HEAD');
   git('switch', '-q', 'main');
   git('commit', '-q', '--allow-empty', '-m', '更新工作說明');
+  const mainHead = git('rev-parse', 'HEAD');
+  git('tag', '-a', 'fixture-v1', '-m', '邀請流程驗收');
+  git('update-ref', 'refs/remotes/origin/review', reviewHead);
   const snapshotPath = join(repository, 'git-snapshot.json');
   execFileSync(process.execPath, [gitExporter, repository, snapshotPath], { stdio: 'pipe' });
   const gitSnapshot = await readFile(snapshotPath, 'utf8');
@@ -337,6 +340,8 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   assert.equal(readGit.status, 200);
   const history = await readGit.json();
   assert.equal(history.total, 3);
+  assert.equal(history.head, mainHead);
+  assert.ok(history.tags.some(tag => tag.name === 'fixture-v1' && tag.annotated && tag.sha === mainHead));
   assert.ok(history.refs.some(ref => ref.name === 'refs/heads/review' && ref.sha === reviewHead));
   const deniedUpload = await member.evaluate(async ({ endpoint, snapshot }) => {
     const response = await fetch(endpoint + '/git/sync', {
@@ -353,6 +358,8 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
     assert.equal(new URL(page.url()).searchParams.get('layout'), 'canvas');
     await page.getByRole('heading', { name: '夥伴工作室' }).waitFor();
     await page.getByRole('button', { name: '搜尋白板', exact: true }).waitFor();
+    await page.getByRole('button', { name: /目前所在/ }).waitFor();
+    await page.getByTitle('標籤 fixture-v1').waitFor();
   }
   const importButton = owner.getByRole('button', { name: '匯入 Git 快照', exact: true });
   await importButton.waitFor();

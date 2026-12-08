@@ -72,6 +72,14 @@ export function fitRects(rects: Rect[], size: { w: number; h: number }, padding:
   };
 }
 
+/** Opening view on one rect at a readable zoom: fit when it fits, otherwise keep its top-left corner in view. */
+export function focusRect(r: Rect, size: { w: number; h: number }, padding: Inset, minZoom = 0.85): Viewport {
+  const fit = fitRects([r], size, padding);
+  if (fit.zoom >= minZoom) return fit;
+  const zoom = clampZoom(minZoom);
+  return { zoom, x: padding.left - r.x * zoom, y: padding.top - r.y * zoom };
+}
+
 /** The part of the world the screen currently shows. */
 export function visibleWorld(v: Viewport, size: { w: number; h: number }): Rect {
   const a = screenToWorld(v, { x: 0, y: 0 });

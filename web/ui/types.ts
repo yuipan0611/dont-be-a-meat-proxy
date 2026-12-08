@@ -85,6 +85,15 @@ export interface GitBranch {
   tip: string;
 }
 
+/** One ref as Git Graph shows it: a local branch, a remote-tracking branch, a tag or HEAD. */
+export interface GitRef {
+  kind: 'local' | 'remote' | 'tag' | 'head';
+  /** Short branch name the lane is keyed on ("dev" for both dev and origin/dev); tag name for tags. */
+  name: string;
+  remote?: string;
+  sha: string;
+}
+
 /** What the board draws from. Built from a GitBoardPage by toGitSnapshot (ui/git/contract.ts). */
 export interface GitSnapshot {
   available: boolean;
@@ -93,6 +102,9 @@ export interface GitSnapshot {
   defaultBranch?: string;
   branches: GitBranch[];
   commits: GitCommit[];
+  refs?: GitRef[];
+  /** Commit the checked-out HEAD points at, when the API says. */
+  head?: string;
   nextOffset?: number | null;
   total?: number;
 }
@@ -105,6 +117,7 @@ export interface GitBoardPage {
   commits: Array<{ sha: string; parents: string[]; subject: string; author: string; authoredAt: string; url?: string | null }>;
   refs: Array<{ name: string; sha: string }>;
   tags?: Array<{ name: string; sha: string; annotated?: boolean }>;
+  head?: string;
   nextOffset: number | null;
   total: number;
   remote?: unknown; // the Hub sends an https://github.com/owner/repo string or null

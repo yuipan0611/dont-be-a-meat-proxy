@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { boundsOf, fitRects, panBy, screenToWorld, visibleWorld, zoomAt, type Inset, type Point, type Rect, type Viewport } from './viewport.ts';
+import { boundsOf, fitRects, focusRect, panBy, screenToWorld, visibleWorld, zoomAt, type Inset, type Point, type Rect, type Viewport } from './viewport.ts';
 
 export interface CanvasApi {
   viewport: Viewport;
@@ -24,6 +24,7 @@ interface Props {
   onKeyDown?: (e: KeyboardEvent<HTMLDivElement>) => void;
   /** Room kept free for floating UI when fitting the view. */
   fitInset?: Inset;
+  startRect?: Rect;
   /** A camera saved earlier for this board; without one the view fits the content once. */
   initialViewport?: Viewport | null;
   onViewportChange?: (v: Viewport) => void;
@@ -31,7 +32,7 @@ interface Props {
 
 const MM_W = 160, MM_H = 104;
 
-export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', className = '', onBackgroundDown, onKeyDown, fitInset, initialViewport, onViewportChange }: Props) {
+export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', className = '', onBackgroundDown, onKeyDown, fitInset, startRect, initialViewport, onViewportChange }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState<Viewport>(() => initialViewport ?? { x: 48, y: 48, zoom: 1 });
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -55,9 +56,10 @@ export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', cla
   useEffect(() => {
     if (!fitted.current && size.w > 0 && rects.length > 0) {
       fitted.current = true;
-      setViewport(fitRects(rects, size, fitInset ?? 48));
+      const inset = fitInset ?? { top: 48, right: 48, bottom: 48, left: 48 };
+      setViewport(startRect ? focusRect(startRect, size, inset) : fitRects(rects, size, inset));
     }
-  }, [rects, size, fitInset]);
+  }, [rects, size, fitInset, startRect]);
 
   // Wheel needs a non-passive listener so the page does not scroll with the board.
   useEffect(() => {

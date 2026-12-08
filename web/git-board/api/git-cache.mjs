@@ -16,7 +16,7 @@ function str(s, max) {
 
 export function gitCache(data) {
   valid(data && Array.isArray(data.commits) && Array.isArray(data.refs) && Array.isArray(data.tags));
-  valid(Object.keys(data).every(key => ['commits','refs','tags','remote','total'].includes(key)));
+  valid(Object.keys(data).every(key => ['commits','refs','tags','remote','total','head'].includes(key)));
   if (data.commits.length > 10000 || data.total > 10000) fail(413, 'Maximum 10000 commits');
   valid(data.total === data.commits.length && data.refs.length <= 20000 && data.tags.length <= 20000);
   const remote = data.remote;
@@ -34,7 +34,10 @@ export function gitCache(data) {
     return { sha, parents: c.parents.map(oid), subject: str(c.subject, 65536), author: str(c.author, 2048),
       authoredAt: new Date(time).toISOString(), url: c.url };
   });
-  valid(new Set(commits.map(c => c.sha)).size === commits.length);
+  const commitIds = new Set(commits.map(c => c.sha));
+  valid(commitIds.size === commits.length);
+  const head = data.head == null ? null : oid(data.head);
+  valid(!head || commitIds.has(head));
   const refs = data.refs.map(r => {
     valid(r && typeof r.name === 'string' && r.name.startsWith('refs/') && !/[\s\x00-\x1f]/u.test(r.name));
     return { name: str(r.name, 1024), sha: oid(r.sha) };
@@ -43,7 +46,7 @@ export function gitCache(data) {
     valid(t && typeof t.annotated === 'boolean' && t.name && !/[\s\x00-\x1f]/u.test(t.name));
     return { name: str(t.name, 1024), sha: oid(t.sha), annotated: t.annotated };
   });
-  return { commits, refs, tags, remote, total: commits.length, lastSyncAt: new Date().toISOString() };
+  return { commits, refs, tags, remote, total: commits.length, lastSyncAt: new Date().toISOString(), ...(head ? { head } : {}) };
 }
 
 export async function localCache(repoPath) {
@@ -68,7 +71,7 @@ export async function localCache(repoPath) {
 }
 
 export function gitPage(cache, offset, limit, includeLinked) {
-  const { commits = [], refs = [], tags = [], remote = null, lastSyncAt = null, total = 0 } = cache ?? {};
+  const { commits = [], refs = [], tags = [], remote = null, lastSyncAt = null, total = 0, head } = cache ?? {};
   let end = offset + limit;
   if (offset === 0 && includeLinked) {
     const linked = new Set(includeLinked.filter(item => item.type === 'arrow')
@@ -78,6 +81,6 @@ export function gitPage(cache, offset, limit, includeLinked) {
       end = Math.max(end, Math.ceil((lastLinked + 1) / limit) * limit);
     }
   }
-  return { commits: commits.slice(offset, end), refs, tags, remote, lastSyncAt, total,
+  return { commits: commits.slice(offset, end), refs, tags, remote, lastSyncAt, total, ...(head ? { head } : {}),
     nextOffset: end < total ? end : null };
 }

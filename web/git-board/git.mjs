@@ -97,8 +97,9 @@ async function captureRoots(repoPath) {
   const refs = [];
   const tags = [];
   const roots = new Set();
-  const head = headBuffer.toString('ascii').trim();
-  if (OID.test(head)) roots.add(head);
+  const resolvedHead = headBuffer.toString('ascii').trim();
+  const head = OID.test(resolvedHead) ? resolvedHead : null;
+  if (head) roots.add(head);
   const refRows = refBuffer.toString('utf8').split('\n').filter(Boolean)
     .map((line) => line.split('\0'));
   const nestedTags = refRows.filter((row) => row[4] === 'tag');
@@ -126,7 +127,7 @@ async function captureRoots(repoPath) {
     if (objectType === 'commit' && OID.test(objectSha)) roots.add(objectSha);
   }
   const input = [...roots].sort().map((sha) => `${sha}\n`).join('');
-  return { input, refs, tags, remote };
+  return { input, refs, tags, remote, head };
 }
 
 async function readCommits(repoPath, input, remote, selection) {
@@ -158,7 +159,7 @@ export async function readGitHistory({ repoPath, offset = 0, limit = 200 } = {})
       || !Number.isInteger(limit) || limit < 1 || limit > 200) {
     throw new RangeError('Git page requires a nonnegative offset and a limit from 1 to 200');
   }
-  const { input, refs, tags, remote } = await captureRoots(repoPath);
+  const { input, refs, tags, remote, head } = await captureRoots(repoPath);
   const [count, commits] = await Promise.all([
     input ? git(repoPath, ['rev-list', '--count', '--stdin'], input) : '0',
     readCommits(repoPath, input, remote, ['--topo-order', `--skip=${offset}`, `--max-count=${limit}`]),
@@ -167,13 +168,14 @@ export async function readGitHistory({ repoPath, offset = 0, limit = 200 } = {})
   const next = offset + commits.length;
   return {
     commits, refs, tags, lastSyncAt: new Date().toISOString(), remote, total,
+    ...(head ? { head } : {}),
     nextOffset: commits.length && next < total ? next : null,
   };
 }
 
 export async function* readGitSnapshotPages(repoPath) {
   validateRepoPath(repoPath);
-  const { input, refs, tags, remote } = await captureRoots(repoPath);
+  const { input, refs, tags, remote, head } = await captureRoots(repoPath);
   const order = input
     ? await git(repoPath, ['rev-list', '--topo-order', '--max-count=10001', '--stdin'], input)
     : Buffer.alloc(0);
@@ -181,7 +183,7 @@ export async function* readGitSnapshotPages(repoPath) {
   const total = shas.length;
   if (total > 10_000) throw new Error('Git snapshot exceeds 10,000 commits');
   if (shas.some((sha) => !OID.test(sha))) throw new Error('Invalid Git commit ID');
-  yield { refs, tags, remote, total };
+  yield { refs, tags, remote, total, ...(head ? { head } : {}) };
   for (let offset = 0; offset < total; offset += 200) {
     const expected = shas.slice(offset, offset + 200);
     const page = await readCommits(repoPath, expected.join('\n') + '\n', remote, ['--no-walk=unsorted']);
