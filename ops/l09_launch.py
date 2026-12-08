@@ -267,21 +267,25 @@ def step2():
     guild, user = ENV['HUB_DISCORD_GUILD_ID'], ENV['L09_OWNER_DISCORD_ID']
     sql(f"""begin;
 insert into groups(id,display_name,project_key,mail_hostname,bank_id)
-values('group-a','A 組','/data/projects/group-a','hub.example.invalid','group-a')
+values('group-a','A 組','/data/projects/group-a','hub.nekonode.cloud','group-a')
 on conflict(id) do update set bank_id='group-a';
-insert into members(group_id,display_name,role) values('group-a','維護者','owner') on conflict do nothing;
+insert into members(group_id,display_name,role) values('group-a','YUI','owner') on conflict do nothing;
 insert into discord_links(member_id,guild_id,discord_user_id)
-select id,'{guild}','{user}' from members where group_id='group-a' and display_name='維護者' and status='active'
+select id,'{guild}','{user}' from members where group_id='group-a' and display_name='YUI' and status='active'
 on conflict do nothing; commit;""")
     require(sql(f"select count(*) from discord_links l join members m on m.id=l.member_id where m.group_id='group-a' and m.role='owner' and m.status='active' and l.status='active' and l.guild_id='{guild}' and l.discord_user_id='{user}';") == '1', 'owner/link mismatch')
     # Container-specific copies. Never overwrite a different previously provisioned secret.
     botuid = int(ENV['HUB_BOT_UID']); opsuid = int(ENV['HUB_OPS_UID']); opsgid = int(ENV['HUB_OPS_GID'])
     for name, uid in (('bot', botuid), ('web', botuid)):
         directory(PRIVATE / name, uid, uid)
-        for filename in ('hub-app.password', 'mail-a.env'):
-            # Original mail-a.env may belong to the pre-existing ops UID.
-            value = (PRIVATE / filename).read_text().strip()
-            put_secret(PRIVATE / name / filename, value, uid, uid)
+        # Original mail-a.env may belong to the pre-existing ops UID.
+        put_secret(PRIVATE / name / 'mail-a.env', (PRIVATE / 'mail-a.env').read_text().strip(), uid, uid)
+    put_secret(PRIVATE / 'bot/hub-app.password', (PRIVATE / 'hub-app.password').read_text().strip(), botuid, botuid)
+    web_password = PRIVATE / 'web/hub-web.password'
+    if not web_password.exists():
+        put_secret(web_password, secrets.token_hex(32), botuid, botuid)
+    secret_file(web_password, botuid, (0o400,))
+    pg('web-init', ENV['HUB_GROUP_ID'])
     for filename in ('discord.token',):
         put_secret(PRIVATE / 'bot' / filename, secret_file(PRIVATE / filename), botuid, botuid)
     put_secret(PRIVATE / 'web/discord-client.secret', secret_file(PRIVATE / 'discord-client.secret'), botuid, botuid)
@@ -314,7 +318,8 @@ on conflict do nothing; commit;""")
         if not path.exists():
             write(path, secrets.token_hex(32) + '\n', gateway_uid, gateway_uid)
         secret_file(path, gateway_uid)
-    put_secret(PRIVATE / 'bot/llm-gateway.key', secret_file(gateway_private / 'bot.key', gateway_uid), botuid, botuid)
+    for surface in ('bot', 'web'):
+        put_secret(PRIVATE / surface / 'llm-gateway.key', secret_file(gateway_private / 'bot.key', gateway_uid), botuid, botuid)
     if ENV.get('HUB_LLM_BACKEND') in ('gemini-api-free', 'gemini-api-paid'):
         put_secret(gateway_private / 'gemini-api.key', secret_file(PRIVATE / 'gemini-api.key'), gateway_uid, gateway_uid, 0o600)
     if ENV.get('HUB_LLM_BACKEND', 'groq-api') == 'groq-api':
@@ -345,18 +350,19 @@ r=urllib.request.Request('http://127.0.0.1:8888/v1/default/banks/group-a',data=b
 assert urllib.request.urlopen(r,timeout=60).status==200
 """
     mem('exec', '-T', 'hindsight', 'python', '-c', py)
+    # The existing register command provisions the shared Mail writer before either consumer starts.
+    run([ROOT / 'ops/bootstrap', '--state-dir', PRIVATE, '--url', 'http://127.0.0.1:8765/mcp/'], 'Mail writer registration')
+    for surface in ('bot', 'web'):
+        put_secret(PRIVATE / surface / 'hubbot.sender.json', secret_file(PRIVATE / 'hubbot.sender.json'),
+                   int(ENV['HUB_BOT_UID']), int(ENV['HUB_BOT_GID']))
+    p = PRIVATE / 'memorybridge.sender.json'
+    os.chown(p, int(ENV['HUB_OPS_UID']), int(ENV['HUB_OPS_GID']))
     hub('up', '-d', '--no-deps', 'web')
     run(['curl', '--fail', '--silent', '--retry', '15', '--retry-connrefused', '--retry-all-errors', '--retry-delay', '1',
          '--connect-timeout', '2', '--max-time', '5', '--retry-max-time', '30',
-         '--output', '/dev/null', 'http://127.0.0.1:8781/app.js'], 'UI app readiness')
+         '--output', '/dev/null', 'http://127.0.0.1:8781/explorer.js'], 'UI explorer readiness')
     hub('run', '--rm', '--no-deps', 'bot', 'check-config')
-    # Run bootstrap only on loopback, retaining prior Mac/Windows/clock sender identities.
-    run([ROOT / 'ops/bootstrap', '--state-dir', PRIVATE, '--url', 'http://127.0.0.1:8765/mcp/'], 'MemoryBridge registration')
-    p = PRIVATE / 'memorybridge.sender.json'
-    os.chown(p, int(ENV['HUB_OPS_UID']), int(ENV['HUB_OPS_GID']))
-    put_secret(PRIVATE / 'bot/hubbot.sender.json', secret_file(PRIVATE / 'hubbot.sender.json'),
-               int(ENV['HUB_BOT_UID']), int(ENV['HUB_BOT_GID']))
-    evidence('new_services', 'gateway liveness only (not LLM readiness); Hindsight healthy; bank created; bank-proxy healthy; app.js 200; bot config OK')
+    evidence('new_services', 'gateway liveness only (not LLM readiness); Hindsight healthy; bank created; bank-proxy healthy; explorer.js 200; bot config OK')
     unchanged(J['before'])
     office()
 
@@ -439,7 +445,7 @@ def step5():
     for tid in ('tok_mvpmac01', 'tok_mvpwindows01'):
         require(tid in allowed, 'MVP credential missing from DB export')
         require(request(ENV['HUB_PUBLIC_URL'] + '/health/readiness', allowed[tid]) == 200, 'MVP public readiness failed')
-    for path in ('/', '/app.js'):
+    for path in ('/', '/explorer.js'):
         require(request(ENV['HUB_PUBLIC_URL'] + path) == 200, 'public UI route failed')
     require(request(ENV['HUB_PUBLIC_URL'] + '/api/architecture') == 401, 'UI API must require session')
     require(request(ENV['HUB_PUBLIC_URL'] + '/memory/mcp/group-a/') == 401, 'memory must require bearer')
@@ -545,13 +551,13 @@ def main():
         for k in ('HUB_BOT_UID', 'HUB_BOT_GID', 'HUB_WEB_UID', 'HUB_WEB_GID'):
             ENV.setdefault(k, '10002')
         require(ENV['HUB_BOT_UID'] == ENV['HUB_BOT_GID'] == ENV['HUB_WEB_UID'] == ENV['HUB_WEB_GID'] == '10002', 'L09 container copies require uid/gid 10002')
-        ENV.setdefault('HUB_PUBLIC_URL', 'https://hub.example.invalid')
-        ENV.setdefault('L09_OFFICE_URL', 'https://office.example.invalid')
+        ENV.setdefault('HUB_PUBLIC_URL', 'https://hub.nekonode.cloud')
+        ENV.setdefault('L09_OFFICE_URL', 'https://office.nekonode.cloud')
         ENV.setdefault('HUB_LLM_BACKEND', 'groq-api')
         require(ENV['HUB_LLM_BACKEND'] in ('groq-api', 'disabled', 'gemini-cli', 'antigravity-cli', 'gemini-api-free', 'gemini-api-paid'), 'unknown LLM backend')
         ENV.update(HUB_GROUP_ID='group-a', HUB_PRIVATE_DIR=str(PRIVATE), HUB_TOKEN_SPOOL_DIR=str(SPOOL),
                    HUB_PG_PROJECT='neighbor-hub-db', HUB_MAIL_PORT='8765', HUB_BANKPROXY_PORT='8780', HUB_WEB_PORT='8781',
-                   HUB_WEB_GITHUB_TOKEN_FILE='', HUB_WEB_ORIGIN=ENV['HUB_PUBLIC_URL'])
+                   HUB_WEB_GITHUB_TOKEN_FILE='', HUB_WEB_ORIGIN=ENV['HUB_PUBLIC_URL'], HUB_WEB_SECRET_DIR=str(PRIVATE / 'web'))
         # Do not permit inherited env credentials to bypass the intended missing-GitHub gate.
         for k in ('GITHUB_TOKEN', 'GITHUB_PAT', 'HINDSIGHT_LLM_BASE_URL', 'HINDSIGHT_LLM_PROVIDER'):
             ENV.pop(k, None)

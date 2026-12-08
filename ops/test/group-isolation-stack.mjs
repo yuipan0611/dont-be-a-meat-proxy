@@ -1,5 +1,5 @@
 // TC-14: real Caddy -> per-group validator -> per-group pinned Linux Mail; real Hindsight + Postgres.
-// No paid LLM requests; all generated credentials, diagnostics and snapshots remain in .hub-local / private tmp.
+// No paid LLM requests; all generated credentials, diagnostics and snapshots remain in .local / private tmp.
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
 import {once} from 'node:events';
@@ -11,7 +11,7 @@ import {startStack,hindsightRest,root} from './memory-stack.mjs';
 import {deviceCredentials,openSession} from '../verify-h02.mjs';
 import {waitForHealth} from './readiness.mjs';
 import {mcpSession} from './mcp-http.mjs';
-const scratch=join(root,'.hub-local/l08');mkdirSync(scratch,{recursive:true,mode:0o700});
+const scratch=join(root,'.local/l08');mkdirSync(scratch,{recursive:true,mode:0o700});
 const dir=mkdtempSync(join(scratch,'tc14-'));
 const caddy=process.env.CADDY_BIN || join(root,'spikes/f01b/bin/caddy');
 const port=async()=>{const s=createServer();s.listen(0,'127.0.0.1');await once(s,'listening');const p=s.address().port;await new Promise(r=>s.close(r));return p;};
@@ -52,9 +52,9 @@ try {
  memory.pgc('up','-d','--wait','--wait-timeout','90','db');memory.pg('migrate');memory.pg('hindsight-init');
  for(const [i,g] of groups.entries()) {
   const member=`00000000-0000-4000-8000-0000000000${i?'b':'a'}1`;
-  memory.sql(`insert into groups(id,display_name,project_key,mail_hostname,bank_id) values ('${g.id}','test','/data/projects/${g.id}','${g.id}.hub-local','${g.id}');
+  memory.sql(`insert into groups(id,display_name,project_key,mail_hostname,bank_id) values ('${g.id}','test','/data/projects/${g.id}','${g.id}.local','${g.id}');
   insert into members(id,group_id,display_name,role) values ('${member}','${g.id}','test','owner');
-  insert into discord_links(member_id,guild_id,discord_user_id,last_interaction_id) values ('${member}','10000000\x3000000000${i+1}','20000000\x3000000000${i+1}','test-${i}');
+  insert into discord_links(member_id,guild_id,discord_user_id,last_interaction_id) values ('${member}','10000000000000000${i+1}','20000000000000000${i+1}','test-${i}');
   insert into devices(member_id,group_id,label,platform,token_id,token_prefix,token_hash,allowed_agents) values ('${member}','${g.id}','test','linux','tok_grptest0${i+1}','mph_test','${sha(g.credentials.mac.token)}','{RedStone}');`);
  }
  await build(['compose','-p',memory.memProject,'-f',join(root,'deploy/memory/compose.yaml'),'build','bank-proxy'],memory.env);

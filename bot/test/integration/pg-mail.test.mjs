@@ -14,7 +14,7 @@ import { createDecisionsManager } from '../../src/decisions.mjs';
 import { createBridge, createMailReader } from '../../src/bridge.mjs';
 import { createDelivery } from '../../src/deliver.mjs';
 import { storeContract } from '../helpers/store-contract.mjs';
-import { createFakeDiscord, OWNER_DISCORD, fakeButtonInteraction } from '../helpers/fakes.mjs';
+import { createFakeDiscord, YUI_DISCORD, fakeButtonInteraction } from '../helpers/fakes.mjs';
 import { createMailClient } from '../../../client/mail-client.mjs';
 import { startLocalMail, mailBinAvailable } from '../../../client/test/helpers/local-mail-server.mjs';
 
@@ -68,7 +68,7 @@ test('pg: connects as hub_app with role service_role; anon cannot read the new t
   const { pool, db } = await freshStore();
   const r = await pool.query('select session_user, current_user');
   assert.deepEqual(r.rows[0], { session_user: 'hub_app', current_user: 'service_role' });
-  assert.equal(execFileSync('docker', ['exec', name, 'psql', '-X', '-Atq', '-U', 'postgres', '-d', db, '-c', `select has_table_privilege('anon','discord_notifications','SELECT'), has_table_privilege('authenticated','assistant_budget','SELECT'), count(*) filter (where relrowsecurity) from pg_class where relnamespace='public'::regnamespace and relkind='r'`], { encoding: 'utf8' }).trim(), 'f|f|14');
+  assert.equal(execFileSync('docker', ['exec', name, 'psql', '-X', '-Atq', '-U', 'postgres', '-d', db, '-c', `select has_table_privilege('anon','discord_notifications','SELECT'), has_table_privilege('authenticated','assistant_budget','SELECT'), count(*) filter (where relrowsecurity) from pg_class where relnamespace='public'::regnamespace and relkind='r'`], { encoding: 'utf8' }).trim(), 'f|f|16');
 });
 
 test('pg: 20 concurrent reservations never exceed the cap (atomic E-QUOTA check)', { skip: skipPg }, async () => {
@@ -97,7 +97,7 @@ test('R-05 pg: Mail saved before DB failure replays one immutable action after r
     begin if new.status = 'confirmed' then raise exception 'synthetic DB finish failure'; end if; return new; end $$;
     create trigger test_finish_failure before update on decisions for each row execute function public.reject_decision_finish();`);
   const request = { draftMailId: 779, status: 'confirmed', memberId: '00000000-0000-4000-8000-0000000000a1',
-    discordUserId: OWNER_DISCORD, memberName: '維護者', now: '2026-11-20T01:00:00.000Z' };
+    discordUserId: YUI_DISCORD, memberName: 'YUI', now: '2026-11-20T01:00:00.000Z' };
   const saved = new Map(), bodies = [];
   const send = async a => { bodies.push(a); if (!saved.has(a.key)) saved.set(a.key, 880); return { messageId: saved.get(a.key) }; };
   await assert.rejects(store.deliverDecision(request, send), /synthetic DB finish failure/);
@@ -143,7 +143,7 @@ test('TC-18 end-to-end: real Mail + real Postgres → one DM; unknown recipient 
   await bridge.tick();
   await delivery.tick();
   assert.equal(discord.sent.length, 1);
-  assert.equal(discord.sent[0].userId, OWNER_DISCORD);
+  assert.equal(discord.sent[0].userId, YUI_DISCORD);
   assert.match(discord.sent[0].content, new RegExp(`Mail #${sent.messageId}`));
   assert.match(discord.sent[0].content, /TC18 Mac→Windows/);
   assert.ok(!discord.sent[0].content.includes('全文不應出現在通知'));
@@ -159,9 +159,9 @@ test('L08: service_role store isolates foreign members, notifications, cursors a
  const member='00000000-0000-4000-8000-0000000000b1';
  await pool.query(`insert into groups (id,display_name,project_key,mail_hostname,bank_id) values ('group-b','B','/data/projects/group-b','b.local','group-b');
  insert into members (id,group_id,display_name,role) values ('${member}','group-b','B','owner');
- insert into discord_links(member_id,guild_id,discord_user_id,last_interaction_id) values ('${member}','10000000\x30000000002','20000000\x30000000002','b');
+ insert into discord_links(member_id,guild_id,discord_user_id,last_interaction_id) values ('${member}','100000000000000002','200000000000000002','b');
  insert into devices(member_id,group_id,label,platform,token_id,token_prefix,token_hash,allowed_agents) values ('${member}','group-b','B','linux','tok_groupb001','mph_test',repeat('b',64),'{RedStone}');`);
- assert.equal(await a.findMemberByDiscord('10000000\x30000000002','20000000\x30000000002'),null);
+ assert.equal(await a.findMemberByDiscord('100000000000000002','200000000000000002'),null);
  await b.commitIngest({groupId:'group-b',agentName:'RedStone',cursor:99,rows:[{groupId:'group-b',memberId:member,mailId:9,recipientAgent:'RedStone',label:'x',sender:'x',subject:'private',summary:'private',mailCreatedAt:'2026-11-20T00:00:00Z',state:'pending'}]});
  assert.deepEqual(await a.listPending(member),[]);assert.deepEqual(await a.membersWithWork(),[]);
  assert.equal(await a.getCursor('RedStone'),null);
@@ -197,10 +197,10 @@ test('L08 + L05: decision queries and mutations stay in their bound group', {ski
  await a.commitIngest({groupId:'group-a',agentName:'RedStone',cursor:1,rows:[{groupId:'group-a',memberId:'00000000-0000-4000-8000-0000000000a1',mailId:1,recipientAgent:'RedStone',label:'決策',sender:'A',subject:'A',summary:'A',mailCreatedAt:'2026-11-20T00:00:00Z',state:'pending'}]});
  await b.updateDecisionStatus({...update,draftMailId:1,memberId:'00000000-0000-4000-8000-0000000000b1'});
  assert.equal((await a.recentItems('group-a',10))[0].decision_status,'草稿','foreign status must not join onto own mail ID');
- const decisions=createDecisionsManager({store:a,discord:createFakeDiscord(),mailClient:{sendDecision:async()=>({messageId:999})},clock:{nowMs:()=>Date.now()},defaultGuildId:'10000000\x30000000001'});
+ const decisions=createDecisionsManager({store:a,discord:createFakeDiscord(),mailClient:{sendDecision:async()=>({messageId:999})},clock:{nowMs:()=>Date.now()},defaultGuildId:'100000000000000001'});
  const foreignButton=fakeButtonInteraction('decision:confirm:201');await decisions.handleButton(foreignButton);
  assert.ok(foreignButton.log.some(x=>/找不到/.test(x.content)));assert.equal((await b.getDecisionByMailId(201)).status,'draft');
- const strangerButton=fakeButtonInteraction('decision:confirm:1',{userId:'20000000\x30000000099'});await decisions.handleButton(strangerButton);
+ const strangerButton=fakeButtonInteraction('decision:confirm:1',{userId:'200000000000000099'});await decisions.handleButton(strangerButton);
  assert.ok(strangerButton.log.some(x=>/沒有.*權限/.test(x.content)));
  const confirmButton=fakeButtonInteraction('decision:confirm:1');await decisions.handleButton(confirmButton);
  assert.equal((await a.getDecisionByMailId(1)).status,'confirmed');

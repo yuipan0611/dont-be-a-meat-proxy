@@ -38,7 +38,7 @@ create table public.groups (
   id            text primary key check (id ~ '^group-[a-z]$'),
   display_name  text not null,
   project_key   text not null unique,           -- 例 /data/projects/group-a（兩台裝置共用）
-  mail_hostname text not null,                  -- 例 hub.example.invalid
+  mail_hostname text not null,                  -- 例 hub.nekonode.cloud
   bank_id       text unique,                    -- Hindsight bank，L 起才填
   created_at    timestamptz not null default now(),
   updated_at    timestamptz not null default now()
@@ -46,7 +46,7 @@ create table public.groups (
 comment on table public.groups is '組別。SDS group：group_id、固定 project_key、Mail hostname、L 的 bank_id。';
 
 -- ---------------------------------------------------------------------------
--- members：人（S1 只有 維護者；S2 由成員名單核發）
+-- members：人（S1 只有 YUI；S2 由成員名單核發）
 -- ---------------------------------------------------------------------------
 create table public.members (
   id           uuid primary key default gen_random_uuid(),
@@ -65,13 +65,13 @@ create index members_group_id_idx on public.members (group_id);
 comment on table public.members is '組員。Discord 身分放 discord_links，不放這裡。';
 
 -- ---------------------------------------------------------------------------
--- devices：每裝置一把入口 token（維護者 已定）。只存 hash＋前綴，不存原值。
+-- devices：每裝置一把入口 token（YUI 已定）。只存 hash＋前綴，不存原值。
 -- ---------------------------------------------------------------------------
 create table public.devices (
   id                       uuid primary key default gen_random_uuid(),
   member_id                uuid not null references public.members (id) on delete restrict,
   group_id                 text not null references public.groups (id) on delete restrict,
-  label                    text not null,                       -- 顯示用：維護者 / Mac / Claude Code
+  label                    text not null,                       -- 顯示用：YUI / Mac / Claude Code
   platform                 text not null check (platform in ('macos', 'windows', 'linux')),
   token_id                 text not null unique check (token_id ~ '^tok_[a-z0-9]{8,32}$'),
   token_prefix             text not null check (char_length(token_prefix) between 4 and 16),

@@ -1,5 +1,5 @@
 # HubClock (H-05) — ALTERNATIVE: systemd running Node on the host.
-# Only if 維護者 later decides to install Node ≥ 22 on the VPS (H-02 currently says no; prefer
+# Only if YUI later decides to install Node ≥ 22 on the VPS (H-02 currently says no; prefer
 # compose.hubclock.yaml). Install:
 #   sudo useradd --system --home /var/lib/neighbor-hub/hubclock --shell /usr/sbin/nologin hubclock
 #   sudo chown hubclock: /var/lib/neighbor-hub/private/{mail-a.env,hubclock.sender.json}   # keep mode 600

@@ -6,7 +6,6 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, mkdirSync, chmodSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
 import { runHook } from '../hub-hook.mjs';
 import { createFakeHub } from './helpers/fake-hub.mjs';
 import { FakeClock } from './helpers/fakes.mjs';
@@ -21,7 +20,7 @@ const tempDirs = [];
 after(() => { for (const d of tempDirs) rmSync(d, { recursive: true, force: true }); });
 
 /** One machine: its project dir (with hub-client.json), its local data dir, and deps wired to the fake hub. */
-function machine(hub, { agent = 'RedStone', clock = new HookClock(Date.parse('2026-11-18T01:00:00Z')), alive = () => true, revision = () => 'rev-0' } = {}) {
+function machine(hub, { agent = 'RedStone', clock = new FakeClock(Date.parse('2026-11-18T01:00:00Z')), alive = () => true, revision = () => 'rev-0' } = {}) {
   const projectDir = mkdtempSync(join(tmpdir(), 'hubhook-proj-'));
   tempDirs.push(projectDir);
   writeFileSync(join(projectDir, 'hub-client.json'), JSON.stringify(CONFIG));
@@ -63,37 +62,13 @@ test('start: an unread handoff is shown verbatim with its ID before the first in
   assert.ok(c.includes('https://github.com/o/r/pull/1'));
 });
 
-// Hook polling mixes asynchronous filesystem work with virtual time. Advance
-// the clock once the hook is asleep so real I/O cannot age a poll.
-class HookClock extends FakeClock {
-  wakeAt;
-
-  async sleep(ms) {
-    this.wakeAt = this.now() + ms;
-    await super.sleep(ms);
-    this.wakeAt = undefined;
-  }
-}
-
-async function waitForHookSleep(clock, isDone = () => false) {
-  const deadline = performance.now() + 5_000;
-  while (clock.wakeAt === undefined && !isDone()) {
-    assert.ok(performance.now() < deadline, 'hook did not finish or reach its next sleep');
-    await delay(1);
-  }
-}
-
-async function drive(promise, clock) {
-  let settled = false;
-  const markSettled = () => { settled = true; };
-  void promise.then(markSettled, markSettled);
-  const deadline = clock.now() + 4 * 3600_000;
-  while (!settled && clock.now() <= deadline) {
-    await waitForHookSleep(clock, () => settled);
-    if (!settled) await clock.advance(clock.wakeAt - clock.now());
-  }
+/** Runs a long-lived mode (watch) on the FakeClock, advancing time until it settles. */
+async function drive(promise, clock, { stepMs = 500, maxMs = 4 * 3600_000 } = {}) {
+  let settled = false, value;
+  promise.then((v) => { settled = true; value = v; });
+  for (let t = 0; !settled && t <= maxMs; t += stepMs) await clock.advance(stepMs);
   assert.ok(settled, 'mode did not finish');
-  return promise;
+  return value;
 }
 
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
@@ -239,11 +214,11 @@ test('watch: a new message wakes Claude with a short notice (ID + summary + how 
   const win = machine(hub);
   await win.run('start');
   const p = win.run('watch');
-  await waitForHookSleep(win.clock);
+  await win.clock.advance(1000);
   const sent = await hub.send('BlueLake', handoff({ intent: 'question', kind: 'help' }));
   const r = await drive(p, win.clock);
   assert.equal(r.exitCode, 2);
-  assert.match(r.stderr, new RegExp(`Hub 新訊息 #${sent.messageId}（不是錯誤）`));
+  assert.match(r.stderr, new RegExp(`nekonode 新訊息 #${sent.messageId}（不是錯誤）`));
   assert.match(r.stderr, /help\/question/);
   assert.match(r.stderr, new RegExp(`hub-hook.mjs read ${sent.messageId}`));
   assert.ok(!r.stderr.includes('PR：https://github.com/o/r/pull/1'), 'full text stays in staging');
@@ -256,13 +231,10 @@ test('watch: polls every 15 s, so a message is seen within one poll interval', a
   await win.run('start');
   const t0 = win.clock.now();
   const p = win.run('watch');
-  await waitForHookSleep(win.clock);
-  await win.clock.advance(15_000);
-  await waitForHookSleep(win.clock);
-  await win.clock.advance(5_000);
+  await win.clock.advance(20_000);
   await hub.send('BlueLake', handoff());
   const sentAt = win.clock.now();
-  const r = await drive(p, win.clock);
+  const r = await drive(p, win.clock, { stepMs: 250 });
   assert.equal(r.exitCode, 2);
   const lag = win.clock.now() - sentAt;
   assert.ok(lag <= 15_000, `detected ${lag} ms after send`);
@@ -278,7 +250,7 @@ test('watch: a message already announced in this session does not wake it again'
   assert.equal(first.exitCode, 2);
   const second = await drive(win.run('watch', {}, { watchMaxMs: 60_000 }), win.clock);
   assert.match(second.stderr, /例行重新掛載/);
-  assert.doesNotMatch(second.stderr, /Hub 新訊息/);
+  assert.doesNotMatch(second.stderr, /nekonode 新訊息/);
 });
 
 test('watch: only one watcher per session — a second one exits 0 at once while the first is alive', async () => {
@@ -286,7 +258,7 @@ test('watch: only one watcher per session — a second one exits 0 at once while
   const win = machine(hub);
   await win.run('start');
   const first = win.run('watch');
-  await waitForHookSleep(win.clock);
+  await win.clock.advance(1000);
   const second = await win.run('watch', {}, { pid: 5555 });
   assert.equal(second.exitCode, 0);
   assert.equal(second.stderr, '');
@@ -300,7 +272,7 @@ test('watch: when its Claude process is gone it exits 0 without reading the Hub 
   const win = machine(hub, { alive: (pid) => (pid === 777 ? claudeAlive : true) });
   await win.run('start');
   const p = win.run('watch');
-  await waitForHookSleep(win.clock);
+  await win.clock.advance(1000);
   claudeAlive = false; // kill -9 of Claude; on POSIX the watcher would also be re-parented
   await hub.send('BlueLake', handoff());
   const callsBefore = hub.calls.length;
@@ -316,7 +288,7 @@ test('watch: re-parenting alone (ppid changed) also counts as orphaned', async (
   const win = machine(hub);
   await win.run('start');
   const p = win.run('watch');
-  await waitForHookSleep(win.clock);
+  await win.clock.advance(1000);
   win.proc.ppid = 1;
   assert.equal((await drive(p, win.clock)).exitCode, 0);
 });
@@ -326,7 +298,7 @@ test('watch: expires itself after 55 min with a re-arm notice — before the 360
   const win = machine(hub);
   await win.run('start');
   const t0 = win.clock.now();
-  const r = await drive(win.run('watch'), win.clock);
+  const r = await drive(win.run('watch'), win.clock, { stepMs: 5_000 });
   assert.equal(r.exitCode, 2);
   assert.match(r.stderr, /例行重新掛載/);
   const elapsed = win.clock.now() - t0;
@@ -365,7 +337,7 @@ test('watch: an unreachable Hub wakes Claude once after ~1 min and keeps retryin
   hub.up();
   await hub.send('BlueLake', handoff());
   const back = await drive(p, win.clock);
-  assert.match(back.stderr, /Hub 新訊息 #1/);
+  assert.match(back.stderr, /nekonode 新訊息 #1/);
 });
 
 // ---- checkpoint / send / stop (CLI-03, FR-08, AC-02.4, AC-04.x) ----
@@ -423,7 +395,7 @@ test('send: an unknown recipient or a secret is rejected locally and nothing is 
   await mac.run('start');
   const r1 = await mac.run('send', { to: ['win-claud'], subject: 'x', summary: 's', text: 't' });
   assert.match(r1.stderr, /^未寫入/);
-  const r2 = await mac.run('send', { to: ['RedStone'], subject: 'x', summary: 's', text: 'key sk-ab\x63defghijklmnopqrstuvwxyz123456' });
+  const r2 = await mac.run('send', { to: ['RedStone'], subject: 'x', summary: 's', text: 'key sk-abcdefghijklmnopqrstuvwxyz123456' });
   assert.match(r2.stderr, /^未寫入/);
   assert.equal(outbox(mac).length, 0);
   assert.equal(hub.messages.length, 0);
@@ -487,7 +459,7 @@ test('end: stops this session\'s watcher', async () => {
   const win = machine(hub);
   await win.run('start');
   const p = win.run('watch');
-  await waitForHookSleep(win.clock);
+  await win.clock.advance(1000);
   await win.run('end', { reason: 'other' }, { pid: 9999, kill: (pid) => killed.push(pid) });
   assert.deepEqual(killed, [4242]);
   win.proc.ppid = 1;
@@ -683,7 +655,7 @@ test('watch: a question wake line tells the agent a do-it question still needs t
   const win = machine(hub);
   await win.run('start');
   const p = win.run('watch');
-  await waitForHookSleep(win.clock);
+  await win.clock.advance(1000);
   await hub.send('BlueLake', handoff({ intent: 'question', kind: 'help' }));
   const r = await drive(p, win.clock);
   assert.equal(r.exitCode, 2);
@@ -742,7 +714,7 @@ test('L-00: a reply in a thread is labelled 回覆 (no kind/intent) in start, in
   const mac3 = machine(hub3, { agent: 'BlueLake' });
   await mac3.run('start');
   const p = mac3.run('watch');
-  await waitForHookSleep(mac3.clock);
+  await mac3.clock.advance(1000);
   await hub3.send('RedStone', handoff({ to: ['BlueLake'], kind: 'help', subject: 'Re: x', threadId: 'thread-of-some-root' }));
   const w = await drive(p, mac3.clock);
   assert.match(w.stderr, /｜回覆｜/);
@@ -763,7 +735,7 @@ test('L-00: a HubClock result shows as 「HubClock 通知：<事件>」 with the
   const mac2 = machine(hub2, { agent: 'BlueLake' });
   await mac2.run('start');
   const p = mac2.run('watch');
-  await waitForHookSleep(mac2.clock);
+  await mac2.clock.advance(1000);
   const q = await hub2.send('BlueLake', handoff({ to: ['RedStone'], kind: 'help', intent: 'question', subject: '問' }));
   await hubClockResult(hub2, q, { status: 'unanswered', kind: 'question' });
   const w = await drive(p, mac2.clock);
@@ -838,7 +810,7 @@ test('auto check: no grant for this sender → exit 3 at once (card); an approva
 });
 
 test('auto check: a grant covers the sender but HubClock has not decided yet → waits, then falls back to the card (fail-closed)', async () => {
-  const clock = new HookClock(Date.parse('2026-11-18T01:00:00Z'));
+  const clock = new FakeClock(Date.parse('2026-11-18T01:00:00Z'));
   const hub = createFakeHub({ clock });
   const win = machine(hub, { clock });
   await win.run('start');
@@ -847,18 +819,20 @@ test('auto check: a grant covers the sender but HubClock has not decided yet →
   const req = await hub.send('BlueLake', handoff({ kind: 'task', intent: 'action', subject: '跑測試' }));
   await win.run('read', {}, { args: [String(req.messageId)] });
   const p = win.run('auto', {}, { args: ['check', String(req.messageId)] });
-  await waitForHookSleep(clock);
-  await clock.advance(DEFAULTS.autoCheckPollMs);
-  await waitForHookSleep(clock);
-  await clock.advance(DEFAULTS.autoCheckPollMs);
-  await waitForHookSleep(clock);
+  let settled = false; p.then(() => { settled = true; });
+  const step = async (ms) => { for (let t = 0; t < ms; t += 250) { await clock.advance(250); await new Promise((r) => setImmediate(r)); } };
+  await step(10_000);
+  assert.equal(settled, false, 'waits for HubClock while a grant covers the sender');
   await clockResult(hub, ['BlueLake', 'RedStone'], req.threadId, { kind: 'action', status: 'auto_approved', root_mail_id: req.messageId, recipient_agent: 'RedStone', requester: 'BlueLake' });
-  const r = await drive(p, clock);
+  await step(20_000);
+  const r = await p;
   assert.equal(r.exitCode, 0);
 
   const req2 = await hub.send('BlueLake', handoff({ kind: 'task', intent: 'action', subject: '再跑一次' }));
   await win.run('read', {}, { args: [String(req2.messageId)] });
-  const r2 = await drive(win.run('auto', {}, { args: ['check', String(req2.messageId)] }), clock);
+  const p2 = win.run('auto', {}, { args: ['check', String(req2.messageId)] });
+  await step(40_000);
+  const r2 = await p2;
   assert.equal(r2.exitCode, 3);
   assert.match(r2.stdout, /HubClock 尚未核准/);
 });
@@ -1014,7 +988,7 @@ test('L-05 / SR-DEC-04: start displays drafts and confirmed decisions separately
       kind: 'decision_status',
       draft_mail_id: dec2.messageId,
       status: 'confirmed',
-      decided_by: '維護者',
+      decided_by: 'YUI',
       decided_at: '2026-11-20T03:00:00.000Z',
     }),
   });
@@ -1023,7 +997,71 @@ test('L-05 / SR-DEC-04: start displays drafts and confirmed decisions separately
   const c = ctx(await win.run('start'));
   assert.match(c, /專案決策（已確認與草稿分開列）：/);
   assert.match(c, /已確認決策（正式）：/);
-  assert.match(c, /#2.*決策：資料庫用 Postgres.*確認者：維護者/);
+  assert.match(c, /#2.*決策：資料庫用 Postgres.*確認者：YUI/);
   assert.match(c, /草稿決策（待確認）：/);
   assert.match(c, /#1.*決策：登入改用 OAuth.*狀態：草稿，待確認/);
+});
+
+import { createMailClient } from '../mail-client.mjs';
+import { fakeFetch, handshake, toolResult } from './helpers/fakes.mjs';
+test('checkpoint keeps malformed Mail evidence queued, then retries the same key without claiming agent pickup', async () => {
+  const hub = createFakeHub();
+  const m = machine(hub);
+  let valid = false;
+  const fetch = fakeFetch(rpc => handshake(rpc) ?? toolResult(rpc.id, valid
+    ? { message_id: 42, thread_id: rpc.params.arguments.thread_id, idempotent_replay: true }
+    : { status: 'queued', message_id: 42 }));
+  const real = createMailClient({ url: 'https://hub.test/mcp/', token: 'test-device-token',
+    senderToken: 'test-sender', projectKey: CONFIG.project_key, agentName: 'RedStone', fetch });
+  const createClient = () => ({ ...hub.client('RedStone'), sendItem: real.sendItem });
+  const first = await m.run('checkpoint', { summary: 's', text: 'handoff unchanged' }, { createClient });
+  assert.equal(first.exitCode, 1);
+  assert.match(first.stderr, /保存結果未確認/);
+  assert.equal(outbox(m).length, 1);
+  const pending = JSON.parse(readFileSync(join(m.dataDir, 'outbox', outbox(m)[0]), 'utf8'));
+  assert.equal(pending.delivery, 'unconfirmed');
+  valid = true;
+  const second = await m.run('stop', { stop_hook_active: true }, { createClient });
+  assert.equal(outbox(m).length, 0);
+  assert.doesNotMatch(JSON.stringify(second), /agent 已接手/);
+  const sends = fetch.calls.filter(c => c.rpc.method === 'tools/call');
+  assert.equal(sends.length, 2);
+  assert.deepEqual(sends[0].rpc.params, sends[1].rpc.params);
+  assert.equal(sends[0].headers.authorization, 'Bearer test-device-token');
+  assert.equal(sends[0].rpc.params.arguments.sender_token, 'test-sender');
+});
+
+test('presented retains an uncertain control and resends the identical record without inventing approval', async () => {
+  const hub = createFakeHub();
+  const root = await hub.send('BlueLake', handoff({ intent: 'question' }));
+  const m = machine(hub);
+  await m.run('read', {}, { args: [String(root.messageId)] });
+  let valid = false;
+  const fetch = fakeFetch(rpc => handshake(rpc) ?? toolResult(rpc.id, valid
+    ? {message_id:42,thread_id:rpc.params.arguments.thread_id,idempotent_replay:true}
+    : {status:'queued',message_id:42}));
+  const real = createMailClient({url:'https://hub.test/mcp/', token:'fixture-device',
+    senderToken:'test-sender',projectKey:CONFIG.project_key,agentName:'RedStone',fetch});
+  const createClient = () => ({...hub.client('RedStone'),sendControl:real.sendControl});
+  const first = await m.run('presented', {}, {args:[String(root.messageId)],createClient});
+  assert.equal(first.exitCode, 1);
+  assert.match(first.stderr, /保存結果未確認/);
+  assert.equal(outbox(m).length, 1);
+  const pending = JSON.parse(readFileSync(join(m.dataDir,'outbox',outbox(m)[0]),'utf8'));
+  assert.equal(pending.delivery, 'unconfirmed');
+  valid = true;
+  await m.run('stop', {stop_hook_active:true}, {createClient});
+  assert.equal(outbox(m).length, 0);
+  const sends = fetch.calls.filter(c => c.rpc.method === 'tools/call');
+  assert.equal(sends.length, 2);
+  assert.deepEqual(sends[0].rpc.params, sends[1].rpc.params);
+  const args = sends[0].rpc.params.arguments;
+  assert.equal(sends[0].headers.authorization, 'Bearer fixture-device');
+  assert.equal(args.sender_token, 'test-sender');
+  assert.equal(args.topic, 'control');
+  assert.deepEqual(args.to, ['JadeBluff']);
+  const body = JSON.parse(args.body_md);
+  assert.equal(body.event_type, 'presented');
+  assert.equal(body.root_mail_id, root.messageId);
+  assert.equal(body.choice, undefined);
 });

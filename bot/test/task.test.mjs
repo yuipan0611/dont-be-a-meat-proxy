@@ -15,11 +15,11 @@ import {
   fakeButtonInteraction,
   seed,
   GUILD,
-  OWNER_DISCORD,
+  YUI_DISCORD,
   STRANGER,
 } from './helpers/fakes.mjs';
 
-function setupTaskRig({ gitHubFail = null, defaultRepo = 'example-org/dont-be-a-meat-proxy', now = Date.now } = {}) {
+function setupTaskRig({ gitHubFail = null, defaultRepo = 'yuipan0611/dont-be-a-meat-proxy', now = Date.now } = {}) {
   const store = createMemoryStore(seed());
   const mail = createFakeMail();
   const github = createFakeGitHub({ failNext: gitHubFail, defaultRepo });
@@ -39,7 +39,7 @@ test('task confirmation rechecks the active member and Discord link in its origi
     await t.test(`revoked ${table}`, async () => {
       const rig = setupTaskRig();
       const id = await stage(rig);
-      const member = await rig.store.findMemberByDiscord(GUILD, OWNER_DISCORD);
+      const member = await rig.store.findMemberByDiscord(GUILD, YUI_DISCORD);
       const row = rig.store.db[table].find((r) => (r.member_id ?? r.id) === member.memberId);
       row.status = 'revoked';
       const click = fakeButtonInteraction(id);
@@ -99,10 +99,10 @@ test('loadGitHubToken: reads from private file or env var, handles missing file'
   const dir = join(tmpdir(), `gh-token-test-${Date.now()}`);
   await mkdir(dir, { recursive: true });
   const file = join(dir, 'token.txt');
-  await writeFile(file, '  ghp_m\x6fcktoken1234567890  \n');
+  await writeFile(file, '  ghp_mocktoken1234567890  \n');
 
   const tokenFromFile = await loadGitHubToken({ tokenFile: file });
-  assert.equal(tokenFromFile, 'ghp_m\x6fcktoken1234567890');
+  assert.equal(tokenFromFile, 'ghp_mocktoken1234567890');
 
   const tokenFromEnv = await loadGitHubToken({ tokenFile: null, envToken: 'ghp_envtoken999' });
   assert.equal(tokenFromEnv, 'ghp_envtoken999');
@@ -128,7 +128,7 @@ test('createGitHubClient: official REST API headers and success response (201)',
         return {
           number: 19,
           title: capturedRequest.body.title,
-          html_url: `https://github.com/example-org/dont-be-a-meat-proxy/issues/19`,
+          html_url: `https://github.com/yuipan0611/dont-be-a-meat-proxy/issues/19`,
         };
       },
     };
@@ -136,17 +136,17 @@ test('createGitHubClient: official REST API headers and success response (201)',
 
   const client = createGitHubClient({
     token: 'ghp_test_token',
-    defaultRepo: 'example-org/dont-be-a-meat-proxy',
+    defaultRepo: 'yuipan0611/dont-be-a-meat-proxy',
     fetch: mockFetch,
   });
 
   const issue = await client.createIssue({ title: 'TC19 測試任務', body: '詳細說明' });
   assert.equal(issue.number, 19);
-  assert.equal(issue.url, 'https://github.com/example-org/dont-be-a-meat-proxy/issues/19');
+  assert.equal(issue.url, 'https://github.com/yuipan0611/dont-be-a-meat-proxy/issues/19');
   assert.equal(issue.title, 'TC19 測試任務');
 
   // Verify headers and endpoint
-  assert.equal(capturedRequest.url, 'https://api.github.com/repos/example-org/dont-be-a-meat-proxy/issues');
+  assert.equal(capturedRequest.url, 'https://api.github.com/repos/yuipan0611/dont-be-a-meat-proxy/issues');
   assert.equal(capturedRequest.method, 'POST');
   assert.equal(capturedRequest.headers['Authorization'], 'Bearer ghp_test_token');
   assert.equal(capturedRequest.headers['Accept'], 'application/vnd.github+json');
@@ -217,7 +217,7 @@ test('TC-19: create task with title "TC19 測試任務" -> confirm -> GitHub iss
   assert.ok(edit, 'editReply must be called');
   assert.match(edit.content, /將建立任務：/);
   assert.match(edit.content, /TC19 測試任務/);
-  assert.match(edit.content, /example-org\/dont-be-a-meat-proxy/);
+  assert.match(edit.content, /yuipan0611\/dont-be-a-meat-proxy/);
 
   // Components: ActionRow with confirm and cancel buttons
   assert.equal(edit.components.length, 1);
@@ -232,7 +232,7 @@ test('TC-19: create task with title "TC19 測試任務" -> confirm -> GitHub iss
   assert.equal(rig.mail.messages.size, 0);
 
   // 2. User clicks confirm button
-  const confirmIx = fakeButtonInteraction(confirmBtn.custom_id, { userId: OWNER_DISCORD });
+  const confirmIx = fakeButtonInteraction(confirmBtn.custom_id, { userId: YUI_DISCORD });
   await rig.router.handle(confirmIx);
 
   // Button interaction acknowledged via deferUpdate
@@ -242,7 +242,7 @@ test('TC-19: create task with title "TC19 測試任務" -> confirm -> GitHub iss
   const updateLog = confirmIx.log.find((l) => l.type === 'edit' || l.type === 'update');
   assert.ok(updateLog, 'interaction must update message');
   assert.match(updateLog.content, /已建立任務 #1/);
-  assert.match(updateLog.content, /https:\/\/github.com\/example-org\/dont-be-a-meat-proxy\/issues\/1/);
+  assert.match(updateLog.content, /https:\/\/github.com\/yuipan0611\/dont-be-a-meat-proxy\/issues\/1/);
   assert.deepEqual(updateLog.components, [], 'buttons should be cleared');
 
   // 3. Verify GitHub issue created (Single Source of Truth)
@@ -250,7 +250,7 @@ test('TC-19: create task with title "TC19 測試任務" -> confirm -> GitHub iss
   const createdIssue = rig.github.issues[0];
   assert.equal(createdIssue.number, 1);
   assert.equal(createdIssue.title, 'TC19 測試任務');
-  assert.equal(createdIssue.url, 'https://github.com/example-org/dont-be-a-meat-proxy/issues/1');
+  assert.equal(createdIssue.url, 'https://github.com/yuipan0611/dont-be-a-meat-proxy/issues/1');
 
   // 4. Verify Hub (Agent Mail) item saved (SR-TASK-01, SR-TASK-02)
   assert.equal(rig.mail.messages.size, 1);
@@ -261,8 +261,8 @@ test('TC-19: create task with title "TC19 測試任務" -> confirm -> GitHub iss
   const envelope = JSON.parse(hubMsg.body_md);
   assert.equal(envelope.kind, 'task');
   assert.equal(envelope.intent, 'action');
-  assert.deepEqual(envelope.links, ['https://github.com/example-org/dont-be-a-meat-proxy/issues/1']);
-  assert.match(envelope.text, /https:\/\/github.com\/example-org\/dont-be-a-meat-proxy\/issues\/1/);
+  assert.deepEqual(envelope.links, ['https://github.com/yuipan0611/dont-be-a-meat-proxy/issues/1']);
+  assert.match(envelope.text, /https:\/\/github.com\/yuipan0611\/dont-be-a-meat-proxy\/issues\/1/);
 
   // 5. Verify audit log
   const audit = rig.store.db.audit.find((a) => a.action === 'discord.task.created');
@@ -301,7 +301,7 @@ test('TC-19 negative: GitHub token fails (401 Bad credentials) -> E-GITHUB with 
   const confirmBtn = edit.components[0].components.find((c) => c.custom_id.startsWith(TASK_CONFIRM_PREFIX));
 
   // 2. Click confirm
-  const confirmIx = fakeButtonInteraction(confirmBtn.custom_id, { userId: OWNER_DISCORD });
+  const confirmIx = fakeButtonInteraction(confirmBtn.custom_id, { userId: YUI_DISCORD });
   await rig.router.handle(confirmIx);
 
   // Message must report failure reason, must NOT report success
@@ -326,7 +326,7 @@ test('§4.5 #10: two-step confirmation cancellation -> click cancel -> cancelled
   const cancelBtn = edit.components[0].components.find((c) => c.custom_id.startsWith(TASK_CANCEL_PREFIX));
 
   // Click cancel
-  const cancelIx = fakeButtonInteraction(cancelBtn.custom_id, { userId: OWNER_DISCORD });
+  const cancelIx = fakeButtonInteraction(cancelBtn.custom_id, { userId: YUI_DISCORD });
   await rig.router.handle(cancelIx);
 
   const updateLog = cancelIx.log.find((l) => l.type === 'update' || l.type === 'edit');
@@ -342,7 +342,7 @@ test('§4.5 #10: two-step confirmation cancellation -> click cancel -> cancelled
 test('§4.5 #10: only initiator can confirm or cancel; stranger is rejected, task remains pending', async () => {
   const rig = setupTaskRig();
 
-  const ix = fakeInteraction('task', { title: '重要任務' }, { userId: OWNER_DISCORD });
+  const ix = fakeInteraction('task', { title: '重要任務' }, { userId: YUI_DISCORD });
   await rig.router.handle(ix);
 
   const edit = ix.log.find((x) => x.type === 'edit');
@@ -369,7 +369,7 @@ test('§4.5 #10: only initiator can confirm or cancel; stranger is rejected, tas
   assert.equal(rig.github.issues.length, 0);
 
   // 3. Real initiator now clicks confirm -> succeeds!
-  const realConfirm = fakeButtonInteraction(confirmBtn.custom_id, { userId: OWNER_DISCORD });
+  const realConfirm = fakeButtonInteraction(confirmBtn.custom_id, { userId: YUI_DISCORD });
   await rig.router.handle(realConfirm);
 
   const updateLog = realConfirm.log.find((l) => l.type === 'edit' || l.type === 'update');
@@ -386,12 +386,12 @@ test('double click protection: second click reports already handled / expired, n
   const confirmBtn = ix.log.find((x) => x.type === 'edit').components[0].components[0];
 
   // First click -> success
-  const click1 = fakeButtonInteraction(confirmBtn.custom_id, { userId: OWNER_DISCORD });
+  const click1 = fakeButtonInteraction(confirmBtn.custom_id, { userId: YUI_DISCORD });
   await rig.router.handle(click1);
   assert.equal(rig.github.issues.length, 1);
 
   // Second click with same actionId -> already handled
-  const click2 = fakeButtonInteraction(confirmBtn.custom_id, { userId: OWNER_DISCORD });
+  const click2 = fakeButtonInteraction(confirmBtn.custom_id, { userId: YUI_DISCORD });
   await rig.router.handle(click2);
   const update2 = click2.log.find((l) => l.type === 'followUp' && l.flags === EPHEMERAL);
   assert.match(update2.content, /已過期或不存在/);
@@ -429,7 +429,7 @@ test('custom options: repo, body, assignee are preserved and forwarded', async (
   assert.match(edit.content, /詳細步驟與驗收標準/);
 
   const confirmBtn = edit.components[0].components.find((c) => c.custom_id.startsWith(TASK_CONFIRM_PREFIX));
-  const confirmIx = fakeButtonInteraction(confirmBtn.custom_id, { userId: OWNER_DISCORD });
+  const confirmIx = fakeButtonInteraction(confirmBtn.custom_id, { userId: YUI_DISCORD });
   await rig.router.handle(confirmIx);
 
   // GitHub issue created in custom repo

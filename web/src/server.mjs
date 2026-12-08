@@ -1,78 +1,127 @@
+import { validGroup } from './group-map.mjs';
+import { assets,csp } from './assets.mjs';
 import { createServer } from 'node:http';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { randomBytes, createHash } from 'node:crypto';
-const hash = s => createHash('sha256').update(s).digest('hex');
-const random = () => randomBytes(32).toString('base64url');
-const assets = { '/': ['index.html','text/html; charset=utf-8'], '/app.js': ['../.generated/ui/app.js','text/javascript; charset=utf-8'], '/app.css': ['../.generated/ui/app.css','text/css; charset=utf-8'], '/fonts/inter-latin.woff2': ['fonts/inter-latin.woff2','font/woff2'], '/font-licenses.txt': ['fonts/LICENSES.txt','text/plain; charset=utf-8'], '/ui-licenses.txt': ['../.generated/ui/THIRD_PARTY_LICENSES.txt','text/plain; charset=utf-8'] };
-// MOCK for local preview only: the real Hub owns /api/git-boards. This serves a build-time snapshot in the same shape.
-const noGit = { commits:[], refs:[], tags:[], nextOffset:null, total:0, remote:null };
-const gitBoardPath = /^\/api(?:\/teams\/[\w.-]{1,80})?\/git-boards\/[\w.-]{1,80}\/git$/;
-export function createApp({ data, map, git = noGit, origin, clientId, clientSecret, fetchImpl = fetch, demo = false, now = () => Date.now() }) {
-  const sessions = new Map(), flows = new Map();
-  const cookies = req => Object.fromEntries((req.headers.cookie ?? '').split(';').map(s => s.trim().split('=')));
-  const cookie = (name, value, age) => `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${demo ? '' : '; Secure'}`;
-  const redirectUri = `${origin}/auth/callback`;
-  function send(res, status, value) { if(res.authPage && status>=400){res.writeHead(status,{'Content-Type':'text/html; charset=utf-8'});res.end(`<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>暫時無法登入 · Hub</title><link rel="stylesheet" href="/app.css"><div class="login"><main class="login-main"><div class="login-center"><div class="login-form"><h1>暫時無法登入</h1><p class="lead">${value.error}</p><a class="btn btn-primary btn-lg" href="/auth/login">重新登入</a></div></div></main></div></html>`);return;} res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8' }); res.end(JSON.stringify(value)); }
-  function redirect(res, url, setCookie) { res.writeHead(302, { Location: url, ...(setCookie ? { 'Set-Cookie':setCookie } : {}) }); res.end(); }
-  function clean() { for (const cache of [sessions, flows]) for (const [k,v] of cache) if(v.expires <= now()) cache.delete(k); }
-  return createServer(async (req, res) => {
+import { createAuth } from './auth/routes.mjs';
+import { createProjectRoutes, workspacePages } from './pm/routes.mjs';
+import { chatPage, loginPage, navigation } from './pm/pages.mjs';
+import { serveDrawio } from './drawio-static.mjs';
+import { createTeamRoutes } from './teams/routes.mjs';
+import { boardAsset, boardPage, boardPath } from './git-board-page.mjs';
+
+export function createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig = {}, fetchImpl = fetch, demo = false, now = Date.now, drawioDir = null, gitBoard = null, teams = null }) {
+  if(!validGroup(groupId))throw Error('invalid bound group');
+  const metadata=entries=>Object.fromEntries(Object.entries(entries??{}).map(([id,{code,...meta}])=>[id,meta]));
+  const publicMap={...map,symbols:metadata(map.symbols),sources:metadata(map.sources)};
+  const auth = createAuth({ accounts, devices, groupId, origin, providerConfig, fetchImpl, now, demo, pm, teams });
+  function send(res, status, value) {
+    res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8' });
+    res.end(JSON.stringify(value));
+  }
+  const teamRoutes = teams ? createTeamRoutes({ teams, auth, origin }) : null;
+  const workspace = pm ? createProjectRoutes({ pm, data, auth, groupId, origin, send }) : null;
+  async function welcome(res, head) {
+    const contents = head ? undefined : (await readFile(new URL('../public/welcome.html', import.meta.url), 'utf8'))
+      .replace('<!-- team-directory-link -->', teamRoutes ? '<a href="/teams">我的小組</a>' : '')
+      .replace('<!-- team-cta -->', teamRoutes ? '<a class="text-link" href="/teams">建立或加入小組</a>' : '');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    return res.end(contents);
+  }
+  async function whiteboard(res, head = false) {
+    const contents = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    const page = demo ? contents : contents.replace(
+      /<!-- preview-header -->[\s\S]*?<!-- \/preview-header -->/,
+      navigation('/architecture', {logout: true, forAgents: true}),
+    );
+    return res.end(head ? undefined : page);
+  }
+  return createServer({ requestTimeout: 15_000 }, async (req, res) => {
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
-    clean();
+    res.setHeader('Content-Security-Policy', csp);
+    auth.prune();
     try {
-      const u = new URL(req.url, origin), c = cookies(req);
-      res.authPage = u.pathname === '/auth/callback';
-      if (!['GET','POST'].includes(req.method)) return send(res,405,{error:'不支援此操作'});
-      if (req.method === 'POST') {
-        if (u.pathname !== '/auth/logout') return send(res,405,{error:'此介面唯讀'});
-        if (req.headers.origin !== origin) return send(res,403,{error:'來源無效'});
-        sessions.delete(hash(c.hub_session ?? ''));
-        res.setHeader('Set-Cookie',cookie('hub_session','',0));
-        return send(res,200,{ok:true});
+      const u = new URL(req.url, origin);
+      if ((req.method === 'GET' || req.method === 'HEAD') && u.pathname === '/privacy') {
+        const policy = await readFile(new URL('../public/privacy.html', import.meta.url));
+        res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+        return res.end(req.method === 'HEAD' ? undefined : policy);
       }
-      if (u.pathname === '/auth/login') {
-        if (demo) return redirect(res,'/');
-        if (flows.size >= 500) return send(res,429,{error:'請稍後再試'});
-        const state = random(); flows.set(hash(state),{expires:now()+300_000});
-        const url = new URL('https://discord.com/oauth2/authorize');
-        url.search = new URLSearchParams({client_id:clientId,redirect_uri:redirectUri,response_type:'code',scope:'identify',state});
-        return redirect(res,url.href,cookie('hub_oauth',state,300));
+      const head = req.method === 'HEAD';
+      if ((req.method === 'GET' || head) && u.pathname === '/welcome') return await welcome(res, head);
+      // 自架 draw.io：只給已登入的成員（demo 模式除外），避免本站被當成公開的 draw.io 主機。
+      if (u.pathname === '/drawio' || u.pathname.startsWith('/drawio/')) {
+        if (!demo) {
+          const member = await auth.session(req);
+          if (!member || member.group_id !== groupId) return send(res,401,{error:'請先登入；若資格已撤銷請聯絡負責人'});
+        }
+        return await serveDrawio(req, res, u.pathname, drawioDir);
       }
-      if (u.pathname === '/auth/callback') {
-        const state=u.searchParams.get('state'), flow=state && flows.get(hash(state));
-        if (u.searchParams.has('error')) return redirect(res,'/?login=cancelled',cookie('hub_oauth','',0));
-        if (!flow || c.hub_oauth !== state || !u.searchParams.get('code') || (u.searchParams.has('iss') && u.searchParams.get('iss') !== 'https://discord.com')) return send(res,400,{error:'登入已失效，請重新登入'});
-        flows.delete(hash(state));
-        const tokenRes = await fetchImpl('https://discord.com/api/oauth2/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:clientId,client_secret:clientSecret,grant_type:'authorization_code',code:u.searchParams.get('code'),redirect_uri:redirectUri}),signal:AbortSignal.timeout(8000)});
-        if (!tokenRes.ok) return send(res,502,{error:'Discord 登入暫時失敗'});
-        const token=await tokenRes.json();
-        const userRes=await fetchImpl('https://discord.com/api/v10/users/@me',{headers:{Authorization:`Bearer ${token.access_token}`},signal:AbortSignal.timeout(8000)});
-        if (!userRes.ok) return send(res,502,{error:'Discord 身分無法確認'});
-        const user=await userRes.json(), member=await data.member(user.id);
-        if (!member) return send(res,403,{error:'你還不是此專案的有效成員，請聯絡專案負責人'});
-        if (sessions.size >= 500) return send(res,429,{error:'請稍後再試'});
-        const sid=random(); sessions.set(hash(sid),{discordId:user.id,expires:now()+4*3600_000});
-        return redirect(res,'/',[cookie('hub_session',sid,4*3600),cookie('hub_oauth','',0)]);
+      if (!['GET', 'POST', 'HEAD'].includes(req.method)) return send(res,405,{error:'不支援此操作'});
+      if (u.pathname.startsWith('/api/teams/')) {
+        if (!teamRoutes) return send(res, 503, { error: '團隊服務尚未啟用。' });
+        return await teamRoutes.board(req, res, u, send);
       }
-      if (u.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
-      if (/^\/teams(\/|$)/.test(u.pathname) && req.method === 'GET') { res.setHeader('Content-Type','text/html; charset=utf-8'); return res.end(await readFile(new URL('../public/index.html',import.meta.url))); }
-      if (assets[u.pathname]) {
-        const [file,type]=assets[u.pathname];
+      if (u.pathname === '/teams' || u.pathname.startsWith('/teams/') || u.pathname.startsWith('/j/')) {
+        if (!teamRoutes) return send(res, 503, { error: '團隊服務尚未啟用。' });
+        return await teamRoutes.page(req, res, u);
+      }
+      if (u.pathname.startsWith('/api/git-boards/')) {
+        if (!gitBoard) return send(res,503,{error:'白板服務尚未啟用'});
+        const member = await auth.session(req);
+        if (member && member.group_id !== groupId) return send(res,403,{error:'無法存取此白板'});
+        return await gitBoard(req, res, u, member);
+      }
+      if (u.pathname.startsWith('/auth/') || u.pathname.startsWith('/invite/')) {
+        return head ? send(res,405,{error:'不支援此操作'}) : await auth.handle(req, res, u);
+      }
+      if (u.pathname.startsWith('/api/pm/') && workspace && !head) return await workspace.api(req, res, u);
+      if (req.method === 'POST') return send(res,405,{error:'此介面唯讀'});
+      // demo 模式沒有工作台後端：聊天頁改用瀏覽器內的假資料展示。
+      if (demo && u.pathname === '/chat') return chatPage(res, { head, demo: true });
+      if (u.pathname === '/login') return loginPage(res, auth.loginLinks(u.searchParams.get('returnTo')), { cancelled: u.searchParams.get('login') === 'cancelled', head });
+      if (boardPath(u.pathname)) {
+        const member = await auth.session(req);
+        if (!member || member.group_id !== groupId) {
+          res.writeHead(302, { Location: '/login?returnTo=' + encodeURIComponent(u.pathname) });
+          return res.end();
+        }
+        return boardPage(res, head);
+      }
+      if (u.pathname.startsWith('/git-board-assets/') && await boardAsset(res, u.pathname, head)) return;
+      if (workspacePages.has(u.pathname) || u.pathname.startsWith('/items/')) {
+        const member = await auth.session(req);
+        if (!member) {
+          if (u.pathname === '/') return await welcome(res, head);
+          res.writeHead(302, { Location: '/login' });
+          return res.end();
+        }
+        if (u.pathname === '/architecture' || (demo && u.pathname === '/')) return await whiteboard(res, head);
+        if (workspace) return await workspace.page(req, res, u, member);
+      }
+      if (assets.has(u.pathname)) {
+        const [file,type,built]=assets.get(u.pathname);
         res.setHeader('Content-Type',type);
-        return res.end(await readFile(new URL(`../public/${file}`,import.meta.url)));
+        if (head) return res.end();
+        const contents = await readFile(new URL(`../${built ? '.generated/ui' : 'public'}/${file}`, import.meta.url));
+        return res.end(contents);
       }
+      if (head) return send(res,405,{error:'不支援此操作'});
       if (u.pathname.startsWith('/api/')) {
-        const s=sessions.get(hash(c.hub_session ?? ''));
-        const member=demo ? {display_name:'示範使用者',group_id:'group-a'} : s && await data.member(s.discordId);
-        if (!member) return send(res,401,{error:'請先登入；若資格已撤銷請聯絡負責人'});
-        if (u.pathname === '/api/me') return send(res,200,{name:member.display_name,demo});
-        if (gitBoardPath.test(u.pathname)) { const offset=Math.max(0,Number.parseInt(u.searchParams.get('offset')??'0',10)||0), size=100, commits=git.commits.slice(offset,offset+size); res.setHeader('X-Hub-Mock','build-snapshot'); return send(res,200,{...git,commits,nextOffset:offset+size<git.commits.length?offset+size:null,total:git.commits.length}); }
-        if (u.pathname === '/api/architecture') return send(res,200,{...map,symbols:Object.fromEntries(Object.entries(map.symbols??{}).map(([id,{code,...meta}])=>[id,meta]))});
+        const member = await auth.session(req);
+        if (!member || member.group_id !== groupId) return send(res,401,{error:'請先登入；若資格已撤銷請聯絡負責人'});
+        if (u.pathname === '/api/me') {
+          const draftOwner = demo ? 'demo' : createHash('sha256')
+            .update(JSON.stringify([groupId,member.member_id])).digest('hex');
+          return send(res,200,{name:member.display_name,demo,draftOwner});
+        }
+        if (u.pathname === '/api/architecture') return send(res,200,publicMap);
         const codeMatch=u.pathname.match(/^\/api\/code\/(.+)$/);
         if(codeMatch){let id;try{id=decodeURIComponent(codeMatch[1]);}catch{return send(res,400,{error:'無效的函式識別'});}
-          const code=Object.hasOwn(map.symbols??{},id)?map.symbols[id]:null;return send(res,code?200:404,code?{...code,snapshot:map.codeSnapshot}:{error:'函式不在本組快照白名單中'});}
+          const code=Object.hasOwn(map.symbols??{},id)?map.symbols[id]:Object.hasOwn(map.sources??{},id)?map.sources[id]:null;return send(res,code?200:404,code?{...code,snapshot:map.codeSnapshot}:{error:'函式不在本組快照白名單中'});}
         const snapshot=await data.snapshot(member.group_id);
         if (u.pathname === '/api/overview') return send(res,200,snapshot);
         const match=u.pathname.match(/^\/api\/items\/(\d+)$/);

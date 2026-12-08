@@ -1,0 +1,71 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 746B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:22-alpine
+#2 DONE 0.9s
+
+#3 [ 1/13] FROM docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+#3 resolve docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a 0.0s done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 84.33kB 0.0s done
+#4 DONE 0.0s
+
+#5 [ 2/13] RUN apk add --no-cache python3
+#5 CACHED
+
+#6 [ 3/13] WORKDIR /app/web
+#6 CACHED
+
+#7 [ 4/13] COPY web/package.json web/package-lock.json ./
+#7 CACHED
+
+#8 [ 5/13] RUN npm ci --omit=dev --ignore-scripts
+#8 CACHED
+
+#9 [ 6/13] COPY web/ ./
+#9 DONE 0.0s
+
+#10 [ 7/13] COPY client/ /app/client/
+#10 DONE 0.0s
+
+#11 [ 8/13] COPY ops/ /app/ops/
+#11 DONE 0.0s
+
+#12 [ 9/13] COPY bot/ /app/bot/
+#12 DONE 0.0s
+
+#13 [10/13] COPY server/ /app/server/
+#13 DONE 0.0s
+
+#14 [11/13] COPY deploy/ /app/deploy/
+#14 DONE 0.0s
+
+#15 [12/13] COPY supabase/ /app/supabase/
+#15 DONE 0.0s
+
+#16 [13/13] RUN npm run build
+#16 0.186 
+#16 0.186 > build
+#16 0.186 > node scripts/build-architecture.mjs && node scripts/build-ui.mjs
+#16 0.186 
+#16 0.611 
+#16 0.611   .generated/ui/board.js   475.4kb
+#16 0.611   .generated/ui/board.css   21.1kb
+#16 0.611 
+#16 0.611 ⚡ Done in 39ms
+#16 DONE 0.6s
+
+#17 exporting to image
+#17 exporting layers 0.1s done
+#17 exporting manifest sha256:226123c825d05fdfaa79701ac63760ebb339aa7b9feeb8f9fe2dea05df9989d0 done
+#17 exporting config sha256:97ac2944e434ea5cb97d30deb11b87f3ccfee0395ba2da6db9e4cebab6fb00fc done
+#17 exporting attestation manifest sha256:de6a88837bb066cf664d3dff88fe4671d9fae396952a7258c954e5c97109646f done
+#17 exporting manifest list sha256:0540910ac4c025fe0fa360fe8382eb71016406793c9ad40c834ce634014a5415 done
+#17 naming to docker.io/library/hub-guide:tech-v5 done
+#17 unpacking to docker.io/library/hub-guide:tech-v5 0.1s done
+#17 DONE 0.2s

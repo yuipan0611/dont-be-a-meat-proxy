@@ -52,7 +52,7 @@ async function fakeHindsight({ sseList = false } = {}) {
 
 function memRegistry() {
   const rows = new Map([
-    [sha(ALICE), { tokenId: 'tok_alice0001', groupId: 'group-a', bankId: 'group-a', principal: '維護者 / Mac' }],
+    [sha(ALICE), { tokenId: 'tok_alice0001', groupId: 'group-a', bankId: 'group-a', principal: 'YUI / Mac' }],
     [sha(BOB), { tokenId: 'tok_bob00001', groupId: 'group-b', bankId: 'group-b', principal: 'Bob / Win' }],
   ]);
   let down = false;

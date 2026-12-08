@@ -22,7 +22,7 @@ import {
 
 | opts | 必填 | 說明 |
 |---|---|---|
-| `url` | ✔ | `https://hub.example.invalid/mcp/`（`HUB_MAIL_URL`） |
+| `url` | ✔ | `https://hub.nekonode.cloud/mcp/`（`HUB_MAIL_URL`） |
 | `token` | ✔ | 裝置入口 token（`HUB_TOKEN`），放在 `Authorization: Bearer`。**不是** sender registration token |
 | `projectKey` | ✔ | 伺服器 project key，例如 `/data/projects/group-a`（不是本機 repo 路徑） |
 | `agentName` | ✔ | 這台的 canonical agent，例如 `BlueLake`／`RedStone` |
@@ -42,7 +42,7 @@ import {
 | `sendControlWithRetry(msg, opts)` | 同上加 `attempts` | 同 `sendWithRetry` 的退避與同 key 規則 |
 | `fetchEvents({ after?, limit=100 })` | `{ events, nextCursor, hasMore, oldestAvailableCursor, tailCursor }` | 原生 `fetch_inbox_events`；不用 `position_now` |
 | `readMessage(messageId)` | `{ raw, message }` | `resources/read resource://message/<id>`；`raw` 是 Hub 回的原文字串，未改寫；**不會標已讀** |
-| `markRead(messageId)` | 原生回傳 | `mark_message_read`。只在 agent 真的取得原文後才呼叫 |
+| `markRead(messageId)` | 原生已讀回傳加上 `acknowledged`，收悉失敗時另附 `ackError` | 只在 agent 取得完整原文時呼叫。先 `mark_message_read`，再 `acknowledge_message` |
 | `callTool(name, args)` | 解析後的工具回傳 | 低階出口（bootstrap、`fetch_topic` 取最近 N=5 則交接等） |
 
 `item`（送出內容，對應 SDS `item-v1` envelope）：
@@ -111,16 +111,16 @@ node --test test/mail-client.test.mjs                 # 單元（FakeClock、注
 node --test test/mail-client.integration.test.mjs     # 對本機 mcp_agent_mail_rust 0.3.40
 ```
 
-整合測試會自己起一個暫時的 Mail 程序（隨機 port、暫存資料夾、隨機 upstream token，測完關掉並刪資料），設定照 SDS API-01 的 `mail-a` 環境變數。binary 取自 `MAIL_BIN`，預設 `<repo>/.hub-local/bin/mcp-agent-mail`（已在 `.gitignore`）。沒有 binary 時整合測試會標 skip，不算通過。
+整合測試會自己起一個暫時的 Mail 程序（隨機 port、暫存資料夾、隨機 upstream token，測完關掉並刪資料），設定照 SDS API-01 的 `mail-a` 環境變數。binary 取自 `MAIL_BIN`，預設 `<repo>/.local/bin/mcp-agent-mail`（已在 `.gitignore`）。沒有 binary 時整合測試會標 skip，不算通過。
 
 H-02 也可用 `MAIL_TEST_URL=http://127.0.0.1:<port>/mcp/` 與 `MAIL_TEST_ENV_FILE=<私密mail-a.env路徑>`，讓同一套斷言連到隔離容器。只接受 loopback HTTP；指定後不再因缺少 binary 而 skip。容器生命週期由呼叫端管理，helper 的 stop 不會停止它；`node ops/test/local-stack.mjs` 會建立並清理自己的容器、網路與 volume。不要把這組測試指向已在使用的正式 Mail，它會 bootstrap 測試身分與寫入合成訊息。
 
 取得 binary（F-01b 已建好的同一版本，SHA-256 `4c3804fe…5bead`）：
 
 ```sh
-mkdir -p .hub-local/bin
-cp "<codex-senior-swe worktree>/spikes/f01b/target/release/mcp-agent-mail" .hub-local/bin/
-shasum -a 256 .hub-local/bin/mcp-agent-mail   # 應為 4c3804feff45cd068e48fa57e1141f236849687e4e0e2e8394fc4b811735bead
+mkdir -p .local/bin
+cp "<codex-senior-swe worktree>/spikes/f01b/target/release/mcp-agent-mail" .local/bin/
+shasum -a 256 .local/bin/mcp-agent-mail   # 應為 4c3804feff45cd068e48fa57e1141f236849687e4e0e2e8394fc4b811735bead
 ```
 
 ## H-04：Claude Code Hook 接入
@@ -129,7 +129,7 @@ shasum -a 256 .hub-local/bin/mcp-agent-mail   # 應為 4c3804feff45cd068e48fa57e
 
 1. 用 [hub-client.json 範本](templates/hub-client.json) 建立根目錄的同名設定，保留正確的 `group_id`、伺服器 `project_key`、Mac／Windows agent 與 peers。把 `clock_agent` 換成 PM 提供的 **canonical 名稱**（來自 H-02 `hubclock.sender.json.agentName`）；不要填字面 `HubClock`，也不要把服務端 sender token 複製到客戶端。placeholder 未換時會警告並跳過控制事件。
 
-   已部署 memory bridge 時，也把 `memory_agent` 換成 `memorybridge.sender.json.agentName`。兩台電腦先更新同一版本的 `client/hub-hook.mjs`、`client/mail-client.mjs` 與 `ops/lifecycle/protocol.mjs`，再加設定。舊 H-04 client 會忽略 `memory_agent`，只改 JSON 不會自動 CC。升級時保留 `hub-client.json`、私密憑證與本機 outbox，先備份並核對檔案差異。檢查與回填步驟見 #89 索引診斷（原始紀錄未公開）。
+   已部署 memory bridge 時，也把 `memory_agent` 換成 `memorybridge.sender.json.agentName`。兩台電腦先更新同一版本的 `client/hub-hook.mjs`、`client/mail-client.mjs` 與 `ops/lifecycle/protocol.mjs`，再加設定。舊 H-04 client 會忽略 `memory_agent`，只改 JSON 不會自動 CC。升級時保留 `hub-client.json`、私密憑證與本機 outbox，先備份並核對檔案差異。檢查與回填步驟見 [#89 索引診斷](../docs/ops/evidence/L09-memory-bridge-89.md)。
 2. 把 [claude-settings.json 範本](templates/claude-settings.json) 的 hooks 與專案所需的那條 `permissions.allow` **合併**進 `.claude/settings.json`，保留既有 hooks／權限。只有原檔不存在時才整份複製。不要改全域權限模式。範本的 exec form `command: node`＋`args` 在兩邊共用，Windows 需要真的 `node.exe` 在 PATH 上；不經 PowerShell 展開。
 3. 在要啟動 Claude 的同一個終端機載入該裝置的私密檔。完整步驟見 [H-07 §4](../docs/onboarding-S1.md#4-第三步自動化-hook-設定claudesettingsjson)。入口 bearer `HUB_TOKEN` 和送信 registration `HUB_SENDER_TOKEN` 是兩把不同的 token。不要貼進設定檔、訊息、Git 或除錯輸出。
 4. 執行 `claude`。如果出現資料夾信任提示，先核對路徑與設定，**明確選中「Yes, I trust this folder」再 Enter**。既有測試曾停在預選「No, exit」；不能只按 Enter 或假定選項順序。未信任時 interactive Claude 會暫停所有 settings hooks，連全域 hooks 也會暫停。[官方說明](https://code.claude.com/docs/en/hooks#workspace-trust)
@@ -173,9 +173,9 @@ MAIL_BIN="$PWD/spikes/f01b/target/release/mcp-agent-mail" node --test client/tes
 
 本次分別 **36 pass／0 fail**、**5 pass／0 fail／0 skip**。整合測試使用真 Mail、Hook 子程序與合成訊息，涵蓋 TC-02、TC-04、TC-13、session.closed 與 question／answer 控制。TC-13 兩端都在一台 Mac，用同一單調時鐘量測 15 秒輪詢、讀原文、回執；**不代表真 Claude 已載入 hooks，也不代表實體 Windows 驗收**。完整輸出與信任診斷見 [H04-validation](../docs/ops/H04-validation.md)。
 
-### 維護者 的 Windows 驗證（尚未實測）
+### YUI 的 Windows 驗證（尚未實測）
 
-先完成上面的設定與信任確認。以下沿用 [F-09 §4](../docs/research/F-09-asyncrewake-spike.md#4-windows)，先隔離驗 asyncRewake，再驗實際 Hub。這些步驟會使用 Claude 額度，請由 維護者 在自己的 Windows 操作。
+先完成上面的設定與信任確認。以下沿用 [F-09 §4](../docs/research/F-09-asyncrewake-spike.md#4-windows)，先隔離驗 asyncRewake，再驗實際 Hub。這些步驟會使用 Claude 額度，請由 YUI 在自己的 Windows 操作。
 
 1. PowerShell 記 `claude --version`、`node --version`、`Get-Command node`。進 `spikes/h04a` 執行 `node --test test/watch.test.mjs`，預期 9 pass／0 fail。
 2. 視窗 A 進 `spikes/h04a/sandbox` 啟動 `claude`；external CLAUDE.md imports 選 No；核對資料夾後，信任提示明確選 Yes。請它 `Reply with exactly: ready`，等 ready 後不要按鍵。
@@ -190,7 +190,7 @@ Get-Content sandbox/state/events.log | Select-String '"ev":"(orphan|signal|skip)
 ```
 
 6. 回到實際專案根目錄，用本機裝置憑證啟動 Claude；確認 `/hooks` 與新的 `start`、`watch-arm`。Mac 留交接後關 session，Windows 新 session 第一輪應逐字列出、再次列新項目不重複（TC-02）；空收件匣明說無新項目，無法連線明說無法取得（TC-04）；正常 `/exit` 應送出 session.closed。再雙向各 5 次做真 Hub 問答（TC-13），記 message ID、送出／收到／回覆時間、是否閒置及是否有人按鍵；任何缺項就回報未驗。退出後用上面程序查詢將 pattern 換為 `*hub-hook.mjs*`，限核對本次專案程序。
-7. 把版本、分析表、ID 與失敗步驟交 PM；勿貼 token、整份私密狀態或含憑證的除錯 log。Windows／真 Claude 通過前保留「待 維護者 驗」狀態。
+7. 把版本、分析表、ID 與失敗步驟交 PM；勿貼 token、整份私密狀態或含憑證的除錯 log。Windows／真 Claude 通過前保留「待 YUI 驗」狀態。
 
 ## 已知限制
 

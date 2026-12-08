@@ -414,7 +414,7 @@ def import_mvp(cfg, db, *, prepare_only=False):
             tid = f'tok_mvp{key}01' if group_id == 'group-a' else 'tok_mvp' + sha256(group_id + ':' + key)[:16]
             atomic_write(cfg.token_dir / tid, device['token'] + '\n')
             row = db.import_device(token_id=tid, token_hash=sha256(device['token']),
-                                   label=f'維護者 / {key} (MVP)', platform='macos' if key == 'mac' else 'windows',
+                                   label=f'YUI / {key} (MVP)', platform='macos' if key == 'mac' else 'windows',
                                    agent=device.get('agent', ''))
             if not row or row['token_hash'] != sha256(device['token']):
                 (cfg.token_dir / tid).unlink(missing_ok=True)
@@ -469,7 +469,7 @@ def main(argv=None):
     p.add_argument('--upstream', default='127.0.0.1:8765')
     p.add_argument('--caddy-bin', default='/usr/bin/caddy')
     p.add_argument('--reload-cmd', default='systemctl reload caddy')  # system Caddy ExecReload = caddy reload --force
-    p.add_argument('--probe-url', default='https://hub.example.invalid/health/liveness')
+    p.add_argument('--probe-url', default='https://hub.nekonode.cloud/health/liveness')
     p.add_argument('--psql', default=shlex.quote(str(Path(__file__).resolve().parent / 'postgres')) + ' psql')
     args = p.parse_args(argv)
     if args.prepare_only and args.command != 'import-mvp':

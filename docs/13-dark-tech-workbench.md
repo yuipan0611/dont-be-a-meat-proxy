@@ -1,6 +1,6 @@
 # v5：保留巢狀白板版型的深色科技介面
 
-2026-11-18。依 維護者 原話「目前先以這樣的版型」「更科技風格」「盡量模仿他們的元素，做互動性」，保留 v4 左目錄／中無限白板／右說明、巢狀頁與麵包屑。已先 merge master 最新 `9c9a3a6`（包含 v4 merge `3a4f959`）。工作區 codex-senior-swe／example-org/ui-workbench；未 push、未改 master、未碰 spikes、未操作 VPS。
+2026-11-18。依 YUI 原話「目前先以這樣的版型」「更科技風格」「盡量模仿他們的元素，做互動性」，保留 v4 左目錄／中無限白板／右說明、巢狀頁與麵包屑。已先 merge master 最新 `9c9a3a6`（包含 v4 merge `3a4f959`）。工作區 codex-senior-swe／yuipan0611/ui-workbench；未 push、未改 master、未碰 spikes、未操作 VPS。
 
 ## 開啟與截圖
 
@@ -15,7 +15,7 @@
 | ⌘K | [命令面板](ui/tech-desktop-command.png) | [命令面板](ui/tech-mobile-command.png) |
 | 原碼頁 | [原始碼](ui/tech-desktop-code.png) | [原始碼](ui/tech-mobile-code.png) |
 
-三站並排比較圖（原始紀錄未公開） 由本機 HTML＋Playwright 排列研究截圖產生；可直接開啟的比較頁（原始紀錄未公開）。共 12 張 app 場景＋1 張比較圖；原 board-* 與 atlas-* 保留歷史。
+[三站並排比較圖](ui/tech-comparison.png) 由本機 HTML＋Playwright 排列研究截圖產生；[可直接開啟的比較頁](ui/tech-comparison.html)。共 12 張 app 場景＋1 張比較圖；原 board-* 與 atlas-* 保留歷史。
 
 ## 參考與設計技能
 
@@ -23,7 +23,7 @@
 
 Terax 提供近黑中性色、薄框、等寬資訊與光線動態的參考；InsForge 提供黑色格線、細分隔與實際 `#6ee7b7` 薄荷綠。沒有把原站 logo、文案或品牌圖片放進 app；原站品牌只出現在明確標示的研究截圖與比較圖中。主 app 的版型、Hub 識別、資料與文字保留。
 
-已讀取並依 `impeccable` 的 new-work／operate／animate／craft-floor 執行，方向以 維護者 明確指定的兩站與既有版型為準。亦讀 `svg-driven-ui`：其適用表將主流 React 一般元件及流式 RWD 排除，因此沿現有 React Flow 直接實作、瀏覽器驗證，未啟用不適用的 SVG 人工確認流程。實際 tokens 與來源／實作映射寫於 [design-tokens.md](ui/design-tokens.md)，DESIGN.md 從完成的 v5 更新。
+已讀取並依 `impeccable` 的 new-work／operate／animate／craft-floor 執行，方向以 YUI 明確指定的兩站與既有版型為準。亦讀 `svg-driven-ui`：其適用表將主流 React 一般元件及流式 RWD 排除，因此沿現有 React Flow 直接實作、瀏覽器驗證，未啟用不適用的 SVG 人工確認流程。實際 tokens 與來源／實作映射寫於 [design-tokens.md](ui/design-tokens.md)，DESIGN.md 從完成的 v5 更新。
 
 兩位 Codex 子 agent 平行做原站研究與白板互動，獨立 Codex 做視覺審查，另位文件 agent 整理實作設計系統；沒有 provider 替換或啟動失敗。
 
@@ -41,22 +41,22 @@ v4 的平移／滾輪縮放／框選／拖動／小地圖／巢狀頁保留，�
 
 ## 可讀性與驗證
 
-原始測試與瀏覽器證據（原始紀錄未公開）：
+[原始測試與瀏覽器證據](ui/evidence/tech-playwright.json)：
 
 | 驗證 | 結果 |
 | --- | --- |
-| web | 19/19 pass，0 fail／skip（原始紀錄未公開），含既有 OAuth／fixed group／來源白名單與頁面樹 |
-| client 全套 | 105 pass、13 既有環境依賴 skip、0 fail（原始紀錄未公開），本次 client 無修改 |
+| web | [19/19 pass，0 fail／skip](ui/evidence/tech-web-test.txt)，含既有 OAuth／fixed group／來源白名單與頁面樹 |
+| client 全套 | [105 pass、13 既有環境依賴 skip、0 fail](ui/evidence/tech-client-test.txt)，本次 client 無修改 |
 | Playwright | 桌面＋手機 12 場景；命令鍵盤跳頁／Escape、雙向高亮、hover glow、沿線光點、動態 reduced-motion、43 行 sendItem 原碼、自架字型、無整頁溢位；頁面錯誤／CSP 錯誤／寫入請求 0 |
-| 文字對比抽查 | 兩個 viewport 共 20 個 computed style／背景合成樣本，最低 **約 8.60:1**，均超過正常文字 AA 4.5:1；資料（原始紀錄未公開） |
+| 文字對比抽查 | 兩個 viewport 共 20 個 computed style／背景合成樣本，最低 **約 8.60:1**，均超過正常文字 AA 4.5:1；[資料](ui/evidence/tech-playwright.json) |
 | 有意義邊界計算 | control 3.23:1、card 3.28:1、group 3.59:1；可見焦點採高對比 blue。裝飾格線不作唯一狀態訊號 |
-| v4 操作回歸 | wheel／空白 pan／返回 viewport／多選、工作定位文字 opacity 見 補充結果（原始紀錄未公開） |
-| Docker | 最終 image 建置（原始紀錄未公開）；bundle／theme／font／授權 smoke 見 image 記錄（原始紀錄未公開），不是 full stack 負載測試 |
+| v4 操作回歸 | wheel／空白 pan／返回 viewport／多選、工作定位文字 opacity 見 [補充結果](ui/evidence/tech-regression.json) |
+| Docker | [最終 image 建置](ui/evidence/tech-docker-build.txt)；bundle／theme／font／授權 smoke 見 [image 記錄](ui/evidence/tech-image-smoke.json)，不是 full stack 負載測試 |
 | 獨立視覺審查 | [Resolved — ship](ui/tech-finish-review.md)，唯一 material fix 為播放／暫停圖示一致性，已修正與補拍 |
 
 對比是實際抽查及 token 計算，不宣稱通過所有 WCAG 條文的完整認證。焦點可見、狀態除顏色外有邊框／文字／圖示，動態效果有減量偏好。
 
-設計 detector 原始 187 項（原始紀錄未公開）：182 advisory 多為舊 v4 文件與新 palette 不符；5 warning 是 Inter／Geist Mono 過度使用兩項、字型文件兩項、stroke-width transition 一項。字型符合明確參考所以保留，文件已更新，stroke-width transition 已移除；未重跑 detector，也不宣稱警告機器清零。
+設計 detector 原始 [187 項](ui/evidence/tech-design-detector.json)：182 advisory 多為舊 v4 文件與新 palette 不符；5 warning 是 Inter／Geist Mono 過度使用兩項、字型文件兩項、stroke-width transition 一項。字型符合明確參考所以保留，文件已更新，stroke-width transition 已移除；未重跑 detector，也不宣稱警告機器清零。
 
 ## 邊界與提交
 
@@ -68,4 +68,4 @@ v4 的平移／滾輪縮放／框選／拖動／小地圖／巢狀頁保留，�
 - `f66076f`：工作定位保持文字可讀與動態 reduced-motion 取消頁面過場。
 - 後續 evidence commit：最終截圖、比較圖、驗證、更新後設計文件與本報告。
 
-待 PM 整合及 維護者 主觀風格確認；真 Discord、VPS/TLS、真 Mail/GitHub、完整 stack／實體裝置與新手實測仍依既有驗收執行。此次沒有宣稱正式部署完成。
+待 PM 整合及 YUI 主觀風格確認；真 Discord、VPS/TLS、真 Mail/GitHub、完整 stack／實體裝置與新手實測仍依既有驗收執行。此次沒有宣稱正式部署完成。

@@ -1,0 +1,249 @@
+{
+  "$schema": "safely-modify-codebase/v1",
+  "status": "ready",
+  "project": {
+    "name": "don't be a meat proxy",
+    "purpose": "Cross-device Agent Mail collaboration with operator tooling and a read-only, source-backed architecture guide for beginners.",
+    "repo_root": ".",
+    "last_reviewed": "2026-11-19"
+  },
+  "instructions": {
+    "files": [
+      "AGENTS.md",
+      "CLAUDE.md"
+    ],
+    "precedence_notes": [
+      "Current PM H-02 decision and docs/ops/vps-inventory.md override SDS Caddy-container topology; preserve office site."
+    ]
+  },
+  "stack": {
+    "languages": [
+      "JavaScript (Node >=22)",
+      "Python 3",
+      "Docker Compose YAML",
+      "Caddyfile"
+    ],
+    "frameworks": [
+      "Node built-in test runner",
+      "Python unittest"
+    ],
+    "package_managers": [
+      "npm scripts only; zero client runtime dependencies"
+    ]
+  },
+  "commands": {
+    "install": [],
+    "test": [
+      "npm test --prefix client",
+      "MAIL_BIN=\"$PWD/spikes/f01b/target/release/mcp-agent-mail\" npm run test:integration --prefix client",
+      "python3 -m unittest discover -s ops/test -v",
+      "node ops/test/local-stack.mjs",
+      "node --test ops/test/readiness.test.mjs",
+      "node --test ops/lifecycle/test/lifecycle.test.mjs",
+      "node --test client/test/hub-hook.test.mjs",
+      "MAIL_BIN=\"$PWD/spikes/f01b/target/release/mcp-agent-mail\" node --test client/test/hub-hook.integration.test.mjs",
+      "node --test ops/test/postgres.integration.test.mjs",
+      "node --test ops/llm-gateway/test/*.test.mjs ops/bank-proxy/test/*.test.mjs ops/eval/test/*.test.mjs",
+      "npm test --prefix bot",
+      "npm test --prefix web",
+      "npm run test:integration --prefix web",
+      "python3 -m unittest ops.test.test_l09_llm_gateway -v",
+      "bash ops/test/l09-dry-run.sh",
+      "node --test ops/acceptance/test/*.test.mjs",
+      "python3 ops/release/test/install_test.py -v",
+      "python3 ops/release/test/routes_test.py -v"
+    ],
+    "lint": [
+      "git diff --check"
+    ],
+    "typecheck": [],
+    "build": [
+      "npm run build --prefix web"
+    ],
+    "notes": "No root manifest, standalone lint, typecheck or build pipeline found; Compose is validated without dumping secrets using config --quiet."
+  },
+  "architecture": {
+    "entry_points": [
+      "client/mail-client.mjs#createMailClient",
+      "client/launch.mjs (P-7 installed CLI; verified release selected by state.json)",
+      "ops/release/build.mjs and ops/release/publish.sh (P-7 public client releases)",
+      "ops/init-secrets",
+      "ops/render-caddy",
+      "ops/revoke",
+      "ops/issue",
+      "ops/bootstrap",
+      "ops/verify-h02.mjs",
+      "deploy/compose.yaml",
+      "deploy/caddy/hub.caddy",
+      "ops/lifecycle/main.mjs (H-05; container override)",
+      "client/hub-hook.mjs (H-04; project settings and workspace trust required)",
+      "deploy/postgres/compose.yaml",
+      "ops/postgres",
+      "ops/llm-gateway/main.mjs (F-11, backend selection, shared request ledger)"
+    ],
+    "feature_roots": [
+      "client/",
+      "deploy/",
+      "ops/",
+      "web/",
+      "bot/",
+      "server/",
+      "supabase/"
+    ],
+    "shared_modules": [
+      "client/mail-client.mjs"
+    ],
+    "state_and_data": [
+      "Mail SQLite and Git archive in group-specific /data; token registry outside Git",
+      "Standalone neighbor-hub-db_pg_data; hub database with T15 Supabase SQL and private checksum ledger; pg_dump joins daily backup only when HUB_PG_BACKUP=1."
+    ],
+    "external_integrations": [
+      "MCP Agent Mail Rust",
+      "system Caddy reverse proxy",
+      "Docker Compose",
+      "Groq OpenAI-compatible API (default openai/gpt-oss-120b), only through F-11b shared gateway; explicit historical Gemini/Antigravity adapters remain"
+    ]
+  },
+  "conventions": {
+    "patterns": [
+      "Keep upstream Mail schema and native MCP tools; add only operator/client glue.",
+      "No runtime npm dependencies; client injects fetch and clock boundaries.",
+      "F-11: one shared gateway reserves backend invocation counts before execution; consumers use internal keys and cannot access provider keys; no auto-fallback."
+    ],
+    "naming": [],
+    "error_handling": [
+      "MailError reports not_saved versus unconfirmed; no success without observable evidence."
+    ],
+    "logging": [],
+    "tests": [
+      "client/test/mail-client.test.mjs (40 unit tests)",
+      "client/test/mail-client.integration.test.mjs (requires MAIL_BIN; skip is not proof)",
+      "ops/test/test_hub_ops.py tests the operator CLI and real Caddy syntax",
+      "ops/test/local-stack.mjs runs the pinned amd64 container, private Caddy and unchanged H-03 assertions"
+    ],
+    "notes": ""
+  },
+  "protected_areas": [
+    {
+      "path_or_symbol": "/etc/caddy/Caddyfile (VPS, operator only)",
+      "reason": "office.nekonode.cloud is an existing personal service",
+      "invariants": [
+        "Preserve existing office config; back up before adding import; validate and graceful reload only, never restart."
+      ]
+    },
+    {
+      "path_or_symbol": "client/mail-client.mjs",
+      "reason": "Shared H-03/H-04 send and inbox contract",
+      "invariants": [
+        "No unrelated client edits; keep sender registration tokens separate from device bearer tokens."
+      ]
+    },
+    {
+      "path_or_symbol": "deploy/compose.yaml",
+      "reason": "Backend liveness is intentionally public upstream",
+      "invariants": [
+        "Publish only to host 127.0.0.1; non-root UID; immutable image; no Docker socket."
+      ]
+    }
+  ],
+  "change_policy": {
+    "prefer_local_changes": true,
+    "require_consumer_search_for_shared_changes": true,
+    "forbid_unrelated_refactors": true,
+    "require_baseline_before_edit": true,
+    "preferred_max_files_per_step": 5
+  },
+  "verification": {
+    "minimum_after_change": [
+      "focused tests for changed behavior",
+      "consumer regression checks for shared changes",
+      "final diff and git status review"
+    ],
+    "manual_checks": [],
+    "notes": ""
+  },
+  "known_unknowns": [
+    "VPS Caddy version/exact office Caddyfile, real ACME staging/TLS, systemd reload and external backend denial await YUI; no SSH access.",
+    "H-04 interactive Claude trust/load and physical Windows asyncRewake acceptance await YUI; single-Mac subprocess integration is not proof.",
+    "P-7 native Windows ACL, PowerShell 5.1 and actual Discord-to-IDE onboarding need host acceptance; PowerShell 7 Linux covers script execution and ZIP only.",
+    "F-11b: real Groq account limits, Data Controls/ZDR, zh-TW quality, native bot tools and Hindsight extraction await PM live smoke; fake HTTP tests are not production acceptance."
+  ],
+  "evidence": [
+    {
+      "fact": "P-7 verifies versioned archives and per-file hashes in staging, then atomically switches state after a read-only readiness and inbox check. Caddy isolates the whitelisted public paths before private auth.",
+      "source": "client/hub-release.mjs; client/hub.mjs; deploy/caddy/client-downloads.routes; docs/ops/runbook-P7-client-release.md"
+    },
+    {
+      "fact": "system Caddy and existing office service; loopback-only Mail approved by PM",
+      "source": "docs/ops/vps-inventory.md#PM 判讀 → H-02 設計調整"
+    },
+    {
+      "fact": "40 client unit tests and real-Mail integration suite",
+      "source": "client/package.json"
+    },
+    {
+      "fact": "Whole-site auth, per-device revoke, volumes and non-root constraints",
+      "source": "docs/05-sds.md#API-01"
+    },
+    {
+      "fact": "PM accepted the exact official 0.3.40 image, dedicated bridge egress and logical HubClock to canonical-name mapping",
+      "source": "docs/ops/H02-implementation.md"
+    },
+    {
+      "fact": "H-02 harness polls actual health GETs with a deadline between restart and MCP acceptance steps; MCP assertions are not retried",
+      "source": "ops/test/readiness.mjs#waitForHealth"
+    },
+    {
+      "fact": "H-02 acceptance also starts the H-05 container and verifies a second instance stands by with exit 3; state owner must match the mode-600 credentials",
+      "source": "deploy/hubclock/compose.hubclock.yaml"
+    },
+    {
+      "fact": "H-04 36 unit and 5 native-Mail integration assertions pass; existing interactive fixture had trust prompt and no start event.",
+      "source": "docs/ops/H04-validation.md"
+    },
+    {
+      "fact": "L-01 adds isolated internal-only pgvector Postgres (512 MiB), transactional checksum migrations and opt-in pg_dump; existing Mail Compose and Caddy unchanged.",
+      "source": "docs/ops/runbook-L01-postgres.md"
+    },
+    {
+      "fact": "F-11b defaults to groq-api/120b with a gateway-only private key; native tools preserve roles/IDs, shared FIFO/request ledger and both protocol shims; no automatic fallback.",
+      "source": "ops/llm-gateway/main.mjs; deploy/memory/compose.yaml; deploy/bot/compose.bot.yaml"
+    },
+    {
+      "fact": "UI v3 scans tracked production source in seven roots, preserves OAuth/fixed-group validation and function whitelist; tutorial steps are explicitly separate from live caller direction.",
+      "source": "docs/11-architecture-atlas.md"
+    },
+    {
+      "fact": "For Agents serves fixed public onboarding assets; WebMCP exposes only session-checked architecture metadata and in-tab navigation, reusing the whiteboard page index.",
+      "source": "web/public/webmcp.js; web/public/app.js; web/src/server.mjs; deploy/web/caddy.routes"
+    },
+    {
+      "fact": "L09 accepts the namespaced Groq model, copies only the provider key into the gateway, and rehearses with synthetic Groq credentials; the gateway tmpfs is one quoted mount preserving nosuid/noexec/size; fixtures do not prove model readiness.",
+      "source": "ops/l09_launch.py; ops/test/test_l09_llm_gateway.py; ops/test/l09/setup.py; ops/test/l09/verify.py; deploy/memory/compose.yaml; ops/test/test_l09_compose.py"
+    },
+    {
+      "fact": "S1 acceptance tools require explicit --live for Docker/credential/MCP access; offline verify keeps missing evidence pending and TC-19 real GitHub positive pending.",
+      "source": "ops/acceptance/run.mjs; ops/acceptance/judge.mjs; ops/acceptance/README.md"
+    },
+    {
+      "fact": "P-3: TokenApplier persists cancellation markers/deadlines and reconciles failed issuance until 401; decision mail_action commits before IO and row-locked completion follows a stable Mail receipt.",
+      "source": "ops/token_applier.py; bot/src/store-pg.mjs#deliverDecision; supabase/migrations/20261123000000_decision_mail_delivery.sql"
+    },
+    {
+      "fact": "Postgres integration locks all ten migration filenames and their source SHA256 values across apply, skip, rollback, restart and restore; SQL receipts include exact T1..T10 IDs (including suffixes), and deliberately corrupted fixture files are always restored.",
+      "source": "ops/test/postgres.integration.test.mjs; deploy/postgres/migrate.sh; supabase/tests/rls_test.sql"
+    },
+    {
+      "fact": "The L09 fake VPS preserves the P-3 HubBot sender source as root-owned mode 0600; the launch driver creates the bot UID/GID 10002 mode 0400 copy and refuses incorrect source ownership.",
+      "source": "ops/test/l09/setup.py; ops/l09_launch.py#step3; deploy/bot/compose.bot.yaml"
+    },
+    {
+      "fact": "L-10 authenticates a member through the active member_logins view. Web uses one TCP login per group, limited column grants and RLS based on session_user. Bot and web share device SQL and a TokenApplier spool per group.",
+      "source": "supabase/migrations/20261124000000_l10_member_identities.sql; web/src/auth/store.mjs; client/device-store.mjs; deploy/web/compose.web.yaml"
+    },
+    {
+      "fact": "MemoryBridge auto-CC depends on the installed hub-hook code as well as memory_agent configuration; only handoff/decision/checkpoint use it, and old saved Mail without a CC needs operator-approved reindex by Mail ID.",
+      "source": "client/hub-hook.mjs#loadConfig; client/hub-hook.mjs#modeSend; client/README.md; docs/ops/L02b-memory-bridge.md"
+    }
+  ]
+}

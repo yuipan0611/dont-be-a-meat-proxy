@@ -46,7 +46,7 @@ test('L-02 Hindsight + bank-proxy on the L-01 cluster', { skip, timeout: 20 * 60
     s.pgc('up', '-d', '--wait', '--wait-timeout', '90', 'db');
     s.pg('migrate');
     s.pg('psql', ['-f', '/supabase/seed.sql']); // test-only fake devices (group-a: mac, win)
-    s.sql(`insert into public.groups (id, display_name, project_key, mail_hostname, bank_id) values ('group-b','B 組','/data/projects/group-b','hub.example.invalid','group-b');
+    s.sql(`insert into public.groups (id, display_name, project_key, mail_hostname, bank_id) values ('group-b','B 組','/data/projects/group-b','hub.nekonode.cloud','group-b');
       insert into public.members (id, group_id, display_name) values ('00000000-0000-4000-8000-0000000000b1','group-b','Bob');
       insert into public.devices (member_id, group_id, label, platform, token_id, token_prefix, token_hash, allowed_agents)
         values ('00000000-0000-4000-8000-0000000000b1','group-b','Bob / Win','windows','tok_fakegrpb01','mph_fgrb',

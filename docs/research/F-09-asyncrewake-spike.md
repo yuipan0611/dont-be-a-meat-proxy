@@ -1,9 +1,9 @@
 # F-09 spike 報告：Claude Code `asyncRewake` 能否叫醒閒置 session（H-04a）
 
-- **負責**：swe-Ben（Claude）｜**審查**：PM-Emily｜**決策**：維護者
+- **負責**：swe-Ben（Claude）｜**審查**：PM-Emily｜**決策**：YUI
 - **實測日期**：2026-11-17（Asia/Taipei）｜**對應**：票 H-04a、Brief A-4、SDS CLI-02、NFR-01
 - **環境**：macOS Darwin 27.2.0；**Claude Code 2.1.325**（`claude --version`）；Node v24.18.0；測試 session 的模型是 Opus 5.5、effort medium、權限模式為使用者預設的 auto mode（未更改）；在 Orca 的 Claude profile 下執行（`CLAUDE_CONFIG_DIR` 為 Orca profile，Orca 自己注入的 hook 也在，不影響結果）
-- **產出**：本文件＋`spikes/h04a/`（原始紀錄未公開）（最小設定、watcher、driver、原始數據 `results/`）
+- **產出**：本文件＋[`spikes/h04a/`](../../spikes/h04a/README.md)（最小設定、watcher、driver、原始數據 `results/`）
 
 ## 結論（先講）
 
@@ -18,7 +18,7 @@
 
 產品版的 watcher 每 15 秒輪詢一次 Hub（SDS CLI-02），上表要再加 0–15 秒，閒置情境仍遠低於 60 秒。
 
-**對 H-04 的影響**：不需要整體降級成「下一次對話時收到」。保留 `asyncRewake` 設計，但 A-4／NFR-01 的「≤60 秒」只能保證在**閒置**與**一般長度的回答／工具**；忙碌時的實際保證是「**目前這一步（一則回答或一個工具呼叫）結束後立刻收到**」。這個是否算 A-4 通過，屬產品決定，要 PM／維護者 定（見最後的「要 PM 決定」）。
+**對 H-04 的影響**：不需要整體降級成「下一次對話時收到」。保留 `asyncRewake` 設計，但 A-4／NFR-01 的「≤60 秒」只能保證在**閒置**與**一般長度的回答／工具**；忙碌時的實際保證是「**目前這一步（一則回答或一個工具呼叫）結束後立刻收到**」。這個是否算 A-4 通過，屬產品決定，要 PM／YUI 定（見最後的「要 PM 決定」）。
 
 ## 1. 官方文件怎麼說（查詢 2026-11-17）
 
@@ -40,7 +40,7 @@
 
 ### 測法
 
-- `spikes/h04a/driver.py` 在 pseudo-terminal 開一個**互動式** `claude`（cwd＝`spikes/h04a/sandbox`，只有這個資料夾的專案設定有 hook），先打 `Reply with exactly: ready` 讓 session 進入正常狀態，再依情境操作。driver 打字只是代替 維護者 操作測試 session；喚醒本身完全靠 hook，沒有注入鍵盤。
+- `spikes/h04a/driver.py` 在 pseudo-terminal 開一個**互動式** `claude`（cwd＝`spikes/h04a/sandbox`，只有這個資料夾的專案設定有 hook），先打 `Reply with exactly: ready` 讓 session 進入正常狀態，再依情境操作。driver 打字只是代替 YUI 操作測試 session；喚醒本身完全靠 hook，沒有注入鍵盤。
 - 假事件：`node trigger.mjs <id>` 在 `sandbox/state/inbox/` 放一個檔，並記下 t0。
 - watcher（`watch.mjs`，掛在 SessionStart 與 Stop、`asyncRewake: true`、`timeout: 3600`）每 200 ms 看一次 inbox。這裡刻意用很短的輪詢間隔，量的是 **Claude Code 這一側**的延遲；產品版 15 秒輪詢另外加上去。
 - watcher 的 stderr：`HUB-EVENT ids=<id> — spike test event. Reply with exactly one line: ACK <id>`。
@@ -127,14 +127,14 @@
 
 ## 4. Windows
 
-**本機無法實測（只有 Mac）→ 標「待 維護者 在 Windows 上驗」。** 文件判斷：
+**本機無法實測（只有 Mac）→ 標「待 YUI 在 Windows 上驗」。** 文件判斷：
 
 - **可行性**：hooks 文件沒有寫 `asyncRewake` 有平台限制。SDS 範本用 exec form（`"command": "node", "args": [...]`），文件明寫在 Windows 可用（`node.exe` 是真的執行檔），**不經過 shell，所以不需要 PowerShell 語法**，同一份 `settings.json` 兩邊共用。
 - 若要改用 shell form，Windows 上沒裝 Git Bash 時預設會用 PowerShell。寫法要用 `"shell": "powershell"`，`command` 用 `& node "$env:CLAUDE_PROJECT_DIR\..\watch.mjs"`（文件規定：路徑含變數的程式要加 `&`；環境變數寫成 `$env:`）。**建議不要用**，exec form 比較單純。
 - **孤兒偵測**：Windows 的程序不會被收養，`process.ppid` 不會改變，所以 watcher 另外檢查父 PID 是否還活著（`process.kill(pid, 0)`）。這段在 Mac 測過，**Windows 上未驗**。
 - **SIGTERM**：Windows 沒有 POSIX 訊號，Claude Code 結束 watcher 時 `signal` 那行 log 可能不會出現；留下的 lock 會被下一個 watcher 判定為「持有者已死」而接手（單元測試 `stale lock` 已覆蓋）。
 
-### 維護者 在 Windows 上照做的步驟（PowerShell，約 10 分鐘）
+### YUI 在 Windows 上照做的步驟（PowerShell，約 10 分鐘）
 
 先決：Windows 上已裝 Claude Code 與 Node（`node --version` 有輸出）。把本分支的 `spikes/h04a` 資料夾帶到 Windows（git pull 或複製）。
 
@@ -206,7 +206,7 @@ Get-Content sandbox\state\events.log | Select-String '"ev":"(orphan|signal|skip)
 | 回答中、工具中，且這一步 ≤約 55 秒 | **成立** | 這一步結束後約 1–3 秒 |
 | 單一回答或單一工具超過約 55 秒、等權限提示 | **不成立** | 降級為「目前這一步結束後收到」。這比 Brief 的「下一次對話時收到」好，因為不用等人再打字 |
 | watcher 因 hook 逾時或 SIGKILL 消失 | 不成立（已用自我到期＋孤兒防護把機率降低） | 降級為「下一次對話時收到」（下一次 Stop 會重掛；新 session 的 `start` 會列未讀） |
-| Windows | **待 維護者 驗**（§4） | 驗證前不能算 A-4 在 Windows 成立 |
+| Windows | **待 YUI 驗**（§4） | 驗證前不能算 A-4 在 Windows 成立 |
 
 ## 要 PM 決定（產品，不是工程細節）
 
@@ -215,7 +215,7 @@ Get-Content sandbox\state\events.log | Select-String '"ev":"(orphan|signal|skip)
 
 ## 未完成／待確認
 
-- Windows 實測：待 維護者 照 §4 執行。
+- Windows 實測：待 YUI 照 §4 執行。
 - 權限提示等待中的喚醒：未測。
 - 斷網、睡眠恢復（SDS CLI-02 列的情境）：未測，屬 H-04／H-08 接 Hub 後的範圍。
 - 真 Hub 的 15 秒輪詢與 round-trip（TC-13，n≥5）：H-04 範圍。

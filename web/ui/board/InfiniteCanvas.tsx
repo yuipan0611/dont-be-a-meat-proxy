@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { boundsOf, fitRects, focusRect, panBy, screenToWorld, visibleWorld, zoomAt, type Inset, type Point, type Rect, type Viewport } from './viewport.ts';
+import { boundsOf, fitRects, panBy, screenToWorld, visibleWorld, zoomAt, type Inset, type Point, type Rect, type Viewport } from './viewport.ts';
 
 export interface CanvasApi {
   viewport: Viewport;
@@ -9,6 +9,7 @@ export interface CanvasApi {
   toLocal: (p: Point) => Point;
   size: { w: number; h: number };
   center: () => Point;
+  focus: (point: Point) => void;
 }
 
 interface Props {
@@ -23,19 +24,22 @@ interface Props {
   onKeyDown?: (e: KeyboardEvent<HTMLDivElement>) => void;
   /** Room kept free for floating UI when fitting the view. */
   fitInset?: Inset;
-  /** Where the first view opens (for example the Git graph); "全部顯示" still fits everything. */
-  startRect?: Rect;
+  /** A camera saved earlier for this board; without one the view fits the content once. */
+  initialViewport?: Viewport | null;
+  onViewportChange?: (v: Viewport) => void;
 }
 
 const MM_W = 160, MM_H = 104;
 
-export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', className = '', onBackgroundDown, onKeyDown, fitInset, startRect }: Props) {
+export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', className = '', onBackgroundDown, onKeyDown, fitInset, initialViewport, onViewportChange }: Props) {
   const ref = useRef<HTMLDivElement>(null);
-  const [viewport, setViewport] = useState<Viewport>({ x: 48, y: 48, zoom: 1 });
+  const [viewport, setViewport] = useState<Viewport>(() => initialViewport ?? { x: 48, y: 48, zoom: 1 });
   const [size, setSize] = useState({ w: 0, h: 0 });
   const [panning, setPanning] = useState(false);
   const pan = useRef<{ id: number; x: number; y: number } | null>(null);
-  const fitted = useRef(false);
+  const fitted = useRef(Boolean(initialViewport));
+
+  useEffect(() => { onViewportChange?.(viewport); }, [viewport]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -51,16 +55,16 @@ export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', cla
   useEffect(() => {
     if (!fitted.current && size.w > 0 && rects.length > 0) {
       fitted.current = true;
-      const inset = fitInset ?? { top: 48, right: 48, bottom: 48, left: 48 };
-      setViewport(startRect ? focusRect(startRect, size, inset) : fitRects(rects, size, inset));
+      setViewport(fitRects(rects, size, fitInset ?? 48));
     }
-  }, [rects, size, fitInset, startRect]);
+  }, [rects, size, fitInset]);
 
   // Wheel needs a non-passive listener so the page does not scroll with the board.
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
+      if (e.target instanceof Element && e.target.closest('.board-details, textarea')) return;
       e.preventDefault();
       const box = el.getBoundingClientRect();
       if (e.ctrlKey || e.metaKey) {
@@ -73,6 +77,10 @@ export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', cla
     return () => el.removeEventListener('wheel', onWheel);
   }, []);
 
+  function focus(point: Point) {
+    setViewport((v) => ({ ...v, x: size.w / 2 - point.x * v.zoom, y: size.h / 2 - point.y * v.zoom }));
+  }
+
   const api: CanvasApi = {
     viewport,
     size,
@@ -82,6 +90,7 @@ export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', cla
     },
     toLocal: (p) => ({ x: p.x * viewport.zoom + viewport.x, y: p.y * viewport.zoom + viewport.y }),
     center: () => screenToWorld(viewport, { x: size.w / 2, y: size.h / 2 }),
+    focus,
   };
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {
@@ -127,7 +136,7 @@ export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', cla
     const box = e.currentTarget.getBoundingClientRect();
     const wx = (e.clientX - box.left - mmX(all.x)) / mm + all.x;
     const wy = (e.clientY - box.top - mmY(all.y)) / mm + all.y;
-    setViewport((v) => ({ ...v, x: size.w / 2 - wx * v.zoom, y: size.h / 2 - wy * v.zoom }));
+    focus({ x: wx, y: wy });
   }
 
   return (
@@ -135,6 +144,7 @@ export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', cla
       ref={ref}
       className={`canvas ${panning ? 'panning' : ''} ${className}`}
       data-bg={bg}
+      data-zoom={viewport.zoom.toFixed(3)}
       role="application"
       aria-label={`${label}。拖曳空白處或用方向鍵往任何方向移動，按加號或減號縮放，按 0 全部顯示。`}
       tabIndex={0}

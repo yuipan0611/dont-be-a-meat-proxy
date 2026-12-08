@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryStore } from './helpers/store-memory.mjs';
-import { createFakeMail, createFakeDiscord, FakeClock, seed, itemBody, OWNER_DISCORD, STRANGER, 維護者, GUILD, fakeButtonInteraction, createFakeLlm, llmText, llmTool } from './helpers/fakes.mjs';
+import { createFakeMail, createFakeDiscord, FakeClock, seed, itemBody, YUI_DISCORD, STRANGER, YUI, GUILD, fakeButtonInteraction, createFakeLlm, llmText, llmTool } from './helpers/fakes.mjs';
 import { createBridge, createMailReader } from '../src/bridge.mjs';
 import { createDelivery } from '../src/deliver.mjs';
 import { createDecisionsManager, SEVEN_DAYS_MS } from '../src/decisions.mjs';
@@ -105,7 +105,7 @@ test('SR-DEC-01 / TC-20: agent writes decision -> stored as draft in DB -> Disco
   await s.delivery.tick();
   assert.equal(s.discord.sent.length, 1);
   const sent = s.discord.sent[0];
-  assert.equal(sent.userId, OWNER_DISCORD);
+  assert.equal(sent.userId, YUI_DISCORD);
   assert.match(sent.content, /決策草稿/);
   assert.match(sent.content, /改用 Discord OAuth/);
   assert.ok(sent.components, 'components attached');
@@ -128,14 +128,14 @@ test('SR-DEC-02 / TC-20: non-owner / stranger clicks button -> ephemeral refusal
   });
   await s.bridge.tick();
 
-  // Stranger (non-維護者) clicks Confirm
+  // Stranger (non-YUI) clicks Confirm
   const ix = fakeButtonInteraction(`decision:confirm:${draftId}`, { userId: STRANGER });
   await s.router.handleButton(ix);
 
   const edit = ix.log.find((x) => x.type === 'edit');
   assert.ok(edit, 'replied to stranger');
   assert.match(edit.content, /沒有確認或駁回決策的權限/);
-  assert.match(edit.content, /只有 維護者 可以確認/);
+  assert.match(edit.content, /只有 YUI 可以確認/);
   assert.match(edit.content, /狀態保持不變/);
 
   // Status must remain draft
@@ -149,7 +149,7 @@ test('SR-DEC-02 / TC-20: non-owner / stranger clicks button -> ephemeral refusal
   assert.equal(audit.details.reason, 'not_owner');
 });
 
-test('SR-DEC-03 / TC-20: 維護者 clicks confirm -> status becomes confirmed, records confirmer, buttons single-use', async () => {
+test('SR-DEC-03 / TC-20: YUI clicks confirm -> status becomes confirmed, records confirmer, buttons single-use', async () => {
   const s = setup();
   await s.bridge.tick();
   const draftId = s.mail.deliver({
@@ -159,33 +159,33 @@ test('SR-DEC-03 / TC-20: 維護者 clicks confirm -> status becomes confirmed, r
   });
   await s.bridge.tick();
 
-  // 維護者 clicks Confirm
-  const ix = fakeButtonInteraction(`decision:confirm:${draftId}`, { userId: OWNER_DISCORD });
+  // YUI clicks Confirm
+  const ix = fakeButtonInteraction(`decision:confirm:${draftId}`, { userId: YUI_DISCORD });
   await s.router.handleButton(ix);
 
   const edit = ix.log.find((x) => x.type === 'edit');
   assert.match(edit.content, /已確認決策草稿/);
-  assert.match(edit.content, /確認者：維護者/);
+  assert.match(edit.content, /確認者：YUI/);
   assert.match(edit.content, /正式決策/);
 
   // State in store is confirmed
   const dec = await s.store.getDecisionByMailId(draftId);
   assert.equal(dec.status, 'confirmed');
-  assert.equal(dec.confirmed_by_name, '維護者');
+  assert.equal(dec.confirmed_by_name, 'YUI');
   assert.ok(dec.confirmed_at);
 
   // Check buttons disabled on original message
   assert.ok(ix.log.some((x) => x.type === 'message.edit' && Array.isArray(x.components) && x.components.length === 0));
 
-  // Second click by 維護者 -> single use check rejects
-  const ix2 = fakeButtonInteraction(`decision:confirm:${draftId}`, { userId: OWNER_DISCORD });
+  // Second click by YUI -> single use check rejects
+  const ix2 = fakeButtonInteraction(`decision:confirm:${draftId}`, { userId: YUI_DISCORD });
   await s.router.handleButton(ix2);
   const edit2 = ix2.log.find((x) => x.type === 'edit');
   assert.match(edit2.content, /按鈕只能使用一次/);
   assert.match(edit2.content, /已確認/);
 });
 
-test('SR-DEC-03: 維護者 clicks reject -> status becomes rejected, records rejecter, retained for audit', async () => {
+test('SR-DEC-03: YUI clicks reject -> status becomes rejected, records rejecter, retained for audit', async () => {
   const s = setup();
   await s.bridge.tick();
   const draftId = s.mail.deliver({
@@ -195,21 +195,21 @@ test('SR-DEC-03: 維護者 clicks reject -> status becomes rejected, records rej
   });
   await s.bridge.tick();
 
-  // 維護者 clicks Reject
-  const ix = fakeButtonInteraction(`decision:reject:${draftId}`, { userId: OWNER_DISCORD });
+  // YUI clicks Reject
+  const ix = fakeButtonInteraction(`decision:reject:${draftId}`, { userId: YUI_DISCORD });
   await s.router.handleButton(ix);
 
   const edit = ix.log.find((x) => x.type === 'edit');
   assert.match(edit.content, /已駁回決策草稿/);
-  assert.match(edit.content, /駁回者：維護者/);
+  assert.match(edit.content, /駁回者：YUI/);
   assert.match(edit.content, /不作為正式決策引用/);
 
   const dec = await s.store.getDecisionByMailId(draftId);
   assert.equal(dec.status, 'rejected');
-  assert.equal(dec.confirmed_by_name, '維護者');
+  assert.equal(dec.confirmed_by_name, 'YUI');
 
   // Single-use check: cannot confirm after rejection
-  const ix2 = fakeButtonInteraction(`decision:confirm:${draftId}`, { userId: OWNER_DISCORD });
+  const ix2 = fakeButtonInteraction(`decision:confirm:${draftId}`, { userId: YUI_DISCORD });
   await s.router.handleButton(ix2);
   const edit2 = ix2.log.find((x) => x.type === 'edit');
   assert.match(edit2.content, /按鈕只能使用一次/);
@@ -232,7 +232,7 @@ test('§4.5 #12: draft 7 days unconfirmed -> reminds once, not automatically del
   assert.equal(r1.reminded, 1);
   assert.equal(s.discord.sent.length, 1);
   const sent = s.discord.sent[0];
-  assert.equal(sent.userId, OWNER_DISCORD);
+  assert.equal(sent.userId, YUI_DISCORD);
   assert.match(sent.content, /決策草稿提醒/);
   assert.match(sent.content, /超過 7 天尚未轉為正式/);
   assert.match(sent.content, /不會自動刪除/);
@@ -257,7 +257,7 @@ test('按鈕過期可重新叫出: recall action or expired button re-issues fre
   });
 
   // 1. Programmatic / slash command recall
-  const recallRes = await s.decisions.recallButtons({ draftMailId: 99, actorDiscordId: OWNER_DISCORD });
+  const recallRes = await s.decisions.recallButtons({ draftMailId: 99, actorDiscordId: YUI_DISCORD });
   assert.equal(recallRes.ok, true);
   assert.match(recallRes.text, /已重新叫出/);
   assert.ok(recallRes.components[0].components.length === 2);
@@ -269,7 +269,7 @@ test('按鈕過期可重新叫出: recall action or expired button re-issues fre
 
   // 3. Expired button click re-issues buttons
   const pastTimestamp = s.clock.nowMs() - 1000;
-  const ixExpired = fakeButtonInteraction(`decision:confirm:99:${pastTimestamp}`, { userId: OWNER_DISCORD });
+  const ixExpired = fakeButtonInteraction(`decision:confirm:99:${pastTimestamp}`, { userId: YUI_DISCORD });
   await s.router.handleButton(ixExpired);
   const edit = ixExpired.log.find((x) => x.type === 'edit');
   assert.match(edit.content, /按鈕已過期.*已為您重新叫出/);
@@ -288,14 +288,14 @@ test('SR-DEC-04 / AC-08.3: /status and recent_items distinguish confirmed vs dra
     subject: '決策：正式一', summary: '已確認決策', text: '全文',
   });
   await s.store.updateDecisionStatus({
-    draftMailId: 2, status: 'confirmed', memberId: 維護者, discordUserId: OWNER_DISCORD,
-    memberName: '維護者', now: s.clock.iso(),
+    draftMailId: 2, status: 'confirmed', memberId: YUI, discordUserId: YUI_DISCORD,
+    memberName: 'YUI', now: s.clock.iso(),
   });
 
   // Seed notification rows for them
   s.store.db.notifs.push(
-    { id: 1, group_id: 'group-a', member_id: 維護者, mail_id: 1, recipient_agent: 'RedStone', label: '決策', sender: 'BlueLake', subject: '決策：草稿一', summary: '草稿決策', mail_created_at: '2026-11-20T01:00:00.000Z', state: 'sent', attempts: 1 },
-    { id: 2, group_id: 'group-a', member_id: 維護者, mail_id: 2, recipient_agent: 'BlueLake', label: '決策', sender: 'RedStone', subject: '決策：正式一', summary: '已確認決策', mail_created_at: '2026-11-20T01:30:00.000Z', state: 'sent', attempts: 1 },
+    { id: 1, group_id: 'group-a', member_id: YUI, mail_id: 1, recipient_agent: 'RedStone', label: '決策', sender: 'BlueLake', subject: '決策：草稿一', summary: '草稿決策', mail_created_at: '2026-11-20T01:00:00.000Z', state: 'sent', attempts: 1 },
+    { id: 2, group_id: 'group-a', member_id: YUI, mail_id: 2, recipient_agent: 'BlueLake', label: '決策', sender: 'RedStone', subject: '決策：正式一', summary: '已確認決策', mail_created_at: '2026-11-20T01:30:00.000Z', state: 'sent', attempts: 1 },
   );
 
   const [recent] = createReadOnlyTools({ store: s.store, mail: s.mail });

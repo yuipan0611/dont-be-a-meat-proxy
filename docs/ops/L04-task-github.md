@@ -114,7 +114,7 @@
 在 VPS 部署 Discord bot 時：
 1. 將 GitHub Personal Access Token（PAT，具備 repo / issues 寫入權限）寫入 secret 檔案：
    ```sh
-   echo "<TOKEN>" > /var/lib/neighbor-hub/private/bot/github.token
+   echo "ghp_xxxxxxxxxxxx" > /var/lib/neighbor-hub/private/bot/github.token
    chown $BOT_UID:$BOT_GID /var/lib/neighbor-hub/private/bot/github.token
    chmod 400 /var/lib/neighbor-hub/private/bot/github.token
    ```

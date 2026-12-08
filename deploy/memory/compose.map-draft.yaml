@@ -1,0 +1,21 @@
+# Optional P-11 overlay alongside compose.yaml and compose.groq.yaml.
+# Create two private copies of one dedicated key, readable by each container UID.
+services:
+  bank-proxy:
+    environment:
+      HUB_MAP_DRAFT_GATEWAY_URL: http://llm-gateway:8790
+      HUB_LLM_MODEL: ${HUB_LLM_MODEL:-hub-llm}
+    networks: [llm-net]
+    secrets:
+      - {source: bp_map_draft_key, target: map_draft_key}
+  llm-gateway:
+    environment:
+      HUB_MAP_DRAFT_ENABLED: "1"
+    secrets:
+      - {source: gw_map_draft_key, target: map_draft_key}
+
+secrets:
+  bp_map_draft_key:
+    file: ${HUB_MEMORY_PRIVATE_DIR:-/var/lib/neighbor-hub/private/memory}/bank-proxy/map-draft.key
+  gw_map_draft_key:
+    file: ${HUB_LLM_PRIVATE_DIR:-/var/lib/neighbor-hub/private/llm-gateway}/map-draft.key

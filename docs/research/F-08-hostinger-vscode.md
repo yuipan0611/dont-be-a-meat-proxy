@@ -1,28 +1,28 @@
 # F-08 可行性調研報告：Hostinger VPS 部署前置與 VS Code / 擴充之 MCP 設定
 
 - **報告責任**：agy-junior-swe-2（Antigravity）
-- **審查人**：PM-Emily（Claude）｜**決策人**：維護者
+- **審查人**：PM-Emily（Claude）｜**決策人**：YUI
 - **查詢與產出日期**：2026-11-16
 - **狀態**：完成（供 Gate G1 後續 S1 MVP 部署與架構設計開票使用）
 - **對應任務**：
   - Brief D-2（VPS 部署架構）、Brief A-2（跨工具 MCP 接入）
-  - G1 決策 #3（確認採用 維護者 既有之 Hostinger VPS：2 vCPU／8 GB RAM／100 GB NVMe）
+  - G1 決策 #3（確認採用 YUI 既有之 Hostinger VPS：2 vCPU／8 GB RAM／100 GB NVMe）
   - G1 決策 #9（確認支援 VS Code 之 Claude Code、Codex、Antigravity 擴充 MCP 設定）
-- **調研原則**：遵循專案開發流程 `feasibility` 要求，全面引用官方與權威文件，數據逐字查證，不使用猜測記憶；未確認事項如實標示「待確認」。所有金額單位標示為 USD（不使用貨幣符號）。
+- **調研原則**：遵循老師開發流程 `feasibility` 要求，全面引用官方與權威文件，數據逐字查證，不使用猜測記憶；未確認事項如實標示「待確認」。所有金額單位標示為 USD（不使用貨幣符號）。
 
 ---
 
 ## 執行摘要（Executive Summary）
 
 1. **Hostinger VPS 方案確認與 Docker 範本**：
-   維護者 既有的「2 vCPU／8 GB RAM／100 GB NVMe」完全吻合官方 **KVM 2** 方案規格。Hostinger 官方提供預載之「Ubuntu 22.04 with Docker」應用範本（內含 Docker CE 與 Docker Compose），且 hPanel 提供視覺化 **Docker Manager**，可直接拉取 Compose 服務，滿足 MVP 極速部署要求。
+   YUI 既有的「2 vCPU／8 GB RAM／100 GB NVMe」完全吻合官方 **KVM 2** 方案規格。Hostinger 官方提供預載之「Ubuntu 22.04 with Docker」應用範本（內含 Docker CE 與 Docker Compose），且 hPanel 提供視覺化 **Docker Manager**，可直接拉取 Compose 服務，滿足 MVP 極速部署要求。
 2. **網路安全與維運限制**：
    - **防火牆（Managed Firewall）**：hPanel 託管防火牆啟動後**預設阻擋所有連入流量（Default Deny）**；初始化時必須第一時間開放 **Port 22 (SSH)、80 (HTTP)、443 (HTTPS)**，其餘後端通訊埠均走本機內部反向代理，嚴禁對外暴露。
    - **快照與備份**：每週提供 1 次免費自動備份（最多保留 4 組）；**手動快照全機僅限保留 1 組，且建立 24 小時後自動過期刪除**，還原時會強制全盤覆蓋，不可作為長期資料存檔。
    - **流量限制**：KVM 2 配備 8 TB/月 對外流量，超額時**僅限速 10 Mbps，不停機且不收取超量費用**；對 7 人文字型 MCP 而言容量極其寬裕。
 3. **無網域之 Caddy HTTPS 憑證方案（sslip.io）之可行性與重大風險**：
    標準 ACME 協定（Let's Encrypt / ZeroSSL）**不支援為純 IP 位址簽發自動憑證**（Caddy 會降級為自簽憑證 `tls internal` 導致客戶端報錯）。透過 `IP.sslip.io` 可自動解析並申請 Let's Encrypt 憑證，但 **`sslip.io` 未列入 Public Suffix List (PSL)**，常因全球開發者共用而觸發每週申請上限（429 錯誤）。
-   - **處置建議**：優先確認 維護者 是否可向 Hostinger 免費領取 VPS 首年隨附網域，或採用個人自有網域／DuckDNS；若 MVP 需以 `sslip.io` 應急，Caddyfile 須配置 ZeroSSL 作為自動容錯 issuer。
+   - **處置建議**：優先確認 YUI 是否可向 Hostinger 免費領取 VPS 首年隨附網域，或採用個人自有網域／DuckDNS；若 MVP 需以 `sslip.io` 應急，Caddyfile 須配置 ZeroSSL 作為自動容錯 issuer。
 4. **VS Code 擴充 MCP 設定相容性矩陣**：
    - **Claude Code 擴充**：完全共用 CLI 設定檔（macOS: `~/.claude.json`；Windows: `%USERPROFILE%\.claude.json`），支援專案根目錄 `.mcp.json`。
    - **OpenAI Codex 擴充**：完全共用 CLI 設定檔（macOS: `~/.codex/config.toml`；Windows: `%USERPROFILE%\.codex\config.toml`），採 TOML 語法宣告 Streamable HTTP 端點與 Bearer Token。
@@ -35,7 +35,7 @@
 
 ### 1. 方案硬體規格與定位確認（KVM 2）
 
-依據 Hostinger 官方規格表，維護者 目前持有的規格與官方標準方案對照如下：
+依據 Hostinger 官方規格表，YUI 目前持有的規格與官方標準方案對照如下：
 
 | 項目 | Hostinger KVM 2 官方規格 | 本專案適用性評估 |
 |---|---|---|
@@ -44,7 +44,7 @@
 | **硬碟空間** | 100 GB NVMe SSD | 極度寬裕（系統與容器預估使用 < 10 GB） |
 | **每月流量** | 8 TB（1 Gbps 頻寬埠） | 文字通訊每月預估 < 5 GB，完全不構成瓶頸 |
 | **獨立 IP** | 1 個專屬 IPv4 與 /64 IPv6 | 必備（利於 Caddy 反向代理與 HTTP 驗證） |
-| **參考定價** | 續約價約 6.99–7.99 USD / 月 | 維護者 已持有，專案預算 0 USD |
+| **參考定價** | 續約價約 6.99–7.99 USD / 月 | YUI 已持有，專案預算 0 USD |
 
 - **官方參考網址**：[`https://www.hostinger.com/vps-hosting`](https://www.hostinger.com/vps-hosting)（查詢日期：2026-11-16）
 
@@ -152,7 +152,7 @@ Hostinger VPS 提供快照與備份兩套獨立機制，兩者限制差異顯著
 
 1. **免費網域提供政策**：
    - 僅當 VPS 方案以 **12 個月或以上** 週期訂閱時，Hostinger 會隨單贈送 **首年免費網域 1 個**（通常限定 `.cloud`、`.tech`、`.online`、`.site` 等後綴）。
-   - **待確認事項**：需由 維護者 確認既有 VPS 是否為年繳方案、且該免費網域配額是否尚未使用。若是月繳或已領用，則無免費網域可用。
+   - **待確認事項**：需由 YUI 確認既有 VPS 是否為年繳方案、且該免費網域配額是否尚未使用。若是月繳或已領用，則無免費網域可用。
 2. **反向 DNS（PTR Record / rDNS）**：
    - Hostinger hPanel 允許自訂 IPv4 與 IPv6 的 PTR 記錄（路徑：`VPS > Settings > IP address > Set PTR record`）。
    - **重大限制**：設定 PTR 記錄的前置條件，是**該目標網域名稱必須已經存在 A 記錄並指向此 VPS IP**。因此，反向 DNS 是「IP 反查網域」的校驗機制（主要用於防範垃圾郵件判定），**無法直接作為讓外部客戶端存取的免費公開網域名稱**。
@@ -203,7 +203,7 @@ Hostinger VPS 提供快照與備份兩套獨立機制，兩者限制差異顯著
 - **若 S1 MVP 採用方案 D（sslip.io）之 Caddyfile 必備容錯配置**：
   ```caddyfile
   {
-      email <EMAIL>
+      email your-email@example.com
   }
 
   123-45-67-89.sslip.io {
@@ -358,10 +358,10 @@ Hostinger VPS 提供快照與備份兩套獨立機制，兩者限制差異顯著
 
 | 工具與設定範圍 | 環境變數語法 | 典型 Windows 實體絕對路徑 | 跨平台設定注意事項 |
 |---|---|---|---|
-| **Claude Code 全域** | `%USERPROFILE%\.claude.json` | `<LOCAL_HOME>\.claude.json` | 須為 UTF-8 編碼，JSON 檔案名稱前有小數點 |
-| **Codex 全域** | `%USERPROFILE%\.codex\config.toml` | `<LOCAL_HOME>\.codex\config.toml` | `.codex` 資料夾若不存在需先建立 |
-| **Antigravity 全域** | `%USERPROFILE%\.gemini\config\mcp_config.json` | `<LOCAL_HOME>\.gemini\config\mcp_config.json` | Windows 下反斜線需留意避免 JSON 轉義錯誤 |
-| **VS Code 使用者全域** | `%APPDATA%\Code\User\mcp.json` | `<LOCAL_HOME>\AppData\Roaming\Code\User\mcp.json` | 適用全域安裝之 VS Code 核心 |
+| **Claude Code 全域** | `%USERPROFILE%\.claude.json` | `C:\Users\username\.claude.json` | 須為 UTF-8 編碼，JSON 檔案名稱前有小數點 |
+| **Codex 全域** | `%USERPROFILE%\.codex\config.toml` | `C:\Users\username\.codex\config.toml` | `.codex` 資料夾若不存在需先建立 |
+| **Antigravity 全域** | `%USERPROFILE%\.gemini\config\mcp_config.json` | `C:\Users\username\.gemini\config\mcp_config.json` | Windows 下反斜線需留意避免 JSON 轉義錯誤 |
+| **VS Code 使用者全域** | `%APPDATA%\Code\User\mcp.json` | `C:\Users\username\AppData\Roaming\Code\User\mcp.json` | 適用全域安裝之 VS Code 核心 |
 | **專案工作區設定** | `${workspaceFolder}\.vscode\mcp.json` | `D:\Projects\repo\.vscode\mcp.json` | 建議隨 Git 庫提供範本檔（如 `mcp.example.json`） |
 
 - **官方參考網址**：
@@ -391,7 +391,7 @@ flowchart TD
    - 於 hPanel Firewall 新增白名單：TCP 22、80、443。
    - 建立部署前手動快照（注意 24 小時時效）。
 2. **網域與 HTTPS 憑證開票確認**：
-   - 請 維護者 登入 hPanel 確認是否有免費網域配額。
+   - 請 YUI 登入 hPanel 確認是否有免費網域配額。
    - 若有：立即申請一組 `.cloud` 或 `.tech` 網域，將 A 記錄指向 VPS IP。
    - 若無：建立 DuckDNS 免費子網域（如 `meat-proxy-mail.duckdns.org`），避免 `sslip.io` 的 Rate Limit 踩坑風險。
 3. **Caddy 反向代理與安全標頭票**：
@@ -402,7 +402,7 @@ flowchart TD
 
 ---
 
-## 待確認事項彙整（Action Items for PM / 維護者）
+## 待確認事項彙整（Action Items for PM / YUI）
 
-1. **Hostinger 免費網域資格確認**：請 維護者 確認該 VPS 是否為年繳訂單、是否仍可自 hPanel 領取免費首年網域。
-2. **Antigravity 使用情境確認**：請 維護者 確認目前組員在 VS Code 環境使用的具體名稱（是獨立的「Antigravity IDE」軟體，或是原生 VS Code 的其他擴充），以決定專案倉庫中要提供的設定檔範本結構。
+1. **Hostinger 免費網域資格確認**：請 YUI 確認該 VPS 是否為年繳訂單、是否仍可自 hPanel 領取免費首年網域。
+2. **Antigravity 使用情境確認**：請 YUI 確認目前組員在 VS Code 環境使用的具體名稱（是獨立的「Antigravity IDE」軟體，或是原生 VS Code 的其他擴充），以決定專案倉庫中要提供的設定檔範本結構。

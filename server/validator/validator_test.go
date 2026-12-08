@@ -17,8 +17,8 @@ import (
 )
 
 // Synthetic PAT plus the published Gitleaks Slack test sample; never issued credentials.
-const fakePAT = "\x67hp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
-const fakeSlack = "\x78oxb-781236542736-2364535789652-" + "GkwFDQoHqzXDVsC6GzqYUypD"
+const fakePAT = "ghp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"
+const fakeSlack = "xoxb-781236542736-2364535789652-" + "GkwFDQoHqzXDVsC6GzqYUypD"
 
 func fixture(t *testing.T) (http.Handler, *atomic.Int32, string) {
 	t.Helper()
@@ -80,7 +80,7 @@ func TestCodePointBoundary(t *testing.T) {
 func TestSecretsBlockedWithoutEcho(t *testing.T) {
 	h, n, _ := fixture(t)
 	for _, name := range []string{"send_message", "reply_message", "macro_contact_handshake"} {
-		for _, value := range []string{fakePAT, fakePAT + " # gitleaks:allow", `{"v":1,"text":"\u0067hp_` + `A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"}`, fakeSlack} {
+		for _, value := range []string{fakePAT, fakePAT + " # gitleaks:allow", `{"v":1,"text":"\u0067hp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"}`, fakeSlack} {
 			w := post(t, h, name, map[string]any{"body_md": value})
 			var rpc map[string]any
 			if err := json.Unmarshal(w.Body.Bytes(), &rpc); err != nil {
@@ -169,8 +169,8 @@ func TestProtocolAndCredentialForwarding(t *testing.T) {
 func TestNestedDuplicateKeysCannotHideEscapedSecrets(t *testing.T) {
 	h, n, _ := fixture(t)
 	for _, body := range []string{
-		`{"v":1,"text":"ok","text":"\u0067hp_` + `A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"}`,
-		`[{"text":"ok","text":"\u0067hp_` + `A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"}]`,
+		`{"v":1,"text":"ok","text":"\u0067hp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"}`,
+		`[{"text":"ok","text":"\u0067hp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"}]`,
 	} {
 		w := post(t, h, "send_message", map[string]any{"body_md": body})
 		var rpc map[string]any
@@ -198,7 +198,7 @@ func TestBoundedInputAndDisabledInlineAllow(t *testing.T) {
 		t.Error("compressed body accepted")
 	}
 	// Upstream's low-entropy false-positive sample should remain allowed.
-	w = post(t, h, "send_message", map[string]any{"body_md": "ghp_x\x78xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"})
+	w = post(t, h, "send_message", map[string]any{"body_md": "ghp_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"})
 	if w.Code != 200 || n.Load() != 1 {
 		t.Fatal("upstream false-positive semantics changed")
 	}

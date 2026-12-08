@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # ops/backup — Daily backup for Hub mail-a data, Caddy snippet, tokens, and HubClock state.
 # Retention: 7-day rolling rotation.
-# Zero dependencies beyond standard unix tools and sqlite3.
+# Native Mail snapshots also require python3 for metadata verification.
 
 set -euo pipefail
 
@@ -15,6 +15,7 @@ HUB_BRIDGE_DIR="${HUB_BRIDGE_STATE_DIR:-/var/lib/neighbor-hub/memory-bridge}"
 BACKUP_DIR="${BACKUP_DIR:-/var/lib/neighbor-hub/backups}"
 RETENTION_DAYS="${RETENTION_DAYS:-7}"
 QUIET=0
+HUB_MAIL_BACKUP_MODE="${HUB_MAIL_BACKUP_MODE:-sqlite}"
 # Opt in only after L-01 is deployed; old MVP backup remains unchanged by default.
 HUB_PG_BACKUP="${HUB_PG_BACKUP:-0}"
 # L-02: opt in after the memory stack is deployed. Dumps database hindsight + the LLM budget ledger.
@@ -40,6 +41,8 @@ Options:
 
 Environment variables:
   HUB_DATA_DIR, HUB_STATE_DIR, CADDY_SNIPPET, CADDY_PRIVATE_DIR, HUB_CLOCK_DIR, BACKUP_DIR, RETENTION_DAYS
+  HUB_MAIL_BACKUP_MODE=native uses a verified Agent Mail .bak (at most 2 hours old).
+  The default sqlite mode uses the online backup API for standard SQLite.
   HUB_PG_BACKUP=1 includes a consistent pg_dump of hub (fails closed if unavailable).
   HUB_PG_PROJECT, HUB_PRIVATE_DIR configure ops/postgres.
   HUB_HINDSIGHT_BACKUP=1 adds a pg_dump of hindsight and L-02 / F-11 LLM ledgers.
@@ -81,16 +84,11 @@ sha256_file() {
   fi
 }
 
-# Verify sqlite3
-if ! command -v sqlite3 >/dev/null 2>&1; then
-  echo "ERROR: sqlite3 CLI is required for consistent database backup." >&2
-  exit 1
-fi
-
 TIMESTAMP="$(date -u +'%Y%m%d-%H%M%SZ')"
 BACKUP_ID="hub-backup-${TIMESTAMP}"
 STAGING_DIR="$(mktemp -d -t "hub-backup-staging-XXXXXX")"
-trap 'rm -rf "$STAGING_DIR"' EXIT
+PACKAGE_DIR=""
+trap 'rm -rf "$STAGING_DIR"; if [[ -n "$PACKAGE_DIR" ]]; then rm -rf "$PACKAGE_DIR"; fi' EXIT
 
 log "Starting backup $BACKUP_ID..."
 log "Source data: $HUB_DATA_DIR"
@@ -108,27 +106,96 @@ DB_BACKUP="$STAGING_DIR/mail-data/mail.sqlite3"
 DB_HASH=""
 DB_INTEGRITY="skipped"
 MSG_COUNT="0"
+MAIL_STATUS="skipped"
+MAIL_SOURCE="none"
+SNAPSHOT_CREATED_US="null"
 
-if [[ -f "$DB_FILE" ]]; then
-  log "Creating consistent SQLite snapshot of mail.sqlite3..."
-  # Use SQLite's online backup API via .backup command (safe with active WAL)
-  sqlite3 "$DB_FILE" ".backup '$DB_BACKUP'"
-  
-  # Verify integrity of the backup file
-  DB_INTEGRITY="$(sqlite3 "$DB_BACKUP" "PRAGMA integrity_check;")"
+native_snapshot_timestamp() {
+  python3 - "$DB_FILE.bak.meta.json" "$DB_BACKUP" "$DB_HASH" <<'PY'
+import json
+from pathlib import Path
+import sys
+import time
+
+metadata, snapshot, snapshot_hash = sys.argv[1:]
+try:
+    with open(metadata, encoding="utf-8") as f:
+        m = json.load(f)
+    snapshot_size = Path(snapshot).stat().st_size
+except (OSError, ValueError):
+    sys.exit("ERROR: Cannot read Agent Mail snapshot or its verification metadata.")
+
+if (not isinstance(m, dict) or type(m.get("schema")) is not int or m["schema"] != 1
+        or m.get("integrity_verified") is not True
+        or m.get("integrity_kind") != "integrity_check"):
+    sys.exit("ERROR: Agent Mail snapshot lacks supported verification metadata.")
+if m.get("snapshot_sha256") != snapshot_hash or m.get("snapshot_size_bytes") != snapshot_size:
+    sys.exit("ERROR: Agent Mail snapshot hash mismatch or size mismatch.")
+
+created = m.get("created_us")
+if type(created) is not int or created <= 0:
+    sys.exit("ERROR: Invalid Agent Mail snapshot timestamp.")
+age_us = time.time_ns() // 1000 - created
+if age_us < 0 or age_us > 7200 * 1_000_000:
+    sys.exit("ERROR: Agent Mail snapshot is stale or has a future timestamp.")
+print(created)
+PY
+}
+
+backup_mail() {
+  local messages_table
+  case "$HUB_MAIL_BACKUP_MODE" in
+    native)
+      MAIL_SOURCE="native"
+      log "Copying Agent Mail's verified snapshot..."
+      if [[ ! -f "$DB_FILE.bak" || -L "$DB_FILE.bak" ||
+            ! -f "$DB_FILE.bak.meta.json" || -L "$DB_FILE.bak.meta.json" ]]; then
+        echo 'ERROR: Agent Mail snapshot or verification metadata is missing.' >&2
+        return 1
+      fi
+      cp "$DB_FILE.bak" "$DB_BACKUP" || return 1
+      DB_HASH="$(sha256_file "$DB_BACKUP")" || return 1
+      SNAPSHOT_CREATED_US="$(native_snapshot_timestamp)" || return 1
+      ;;
+    sqlite)
+      MAIL_SOURCE="sqlite"
+      if [[ ! -f "$DB_FILE" ]]; then
+        log "WARNING: Database file $DB_FILE does not exist. Backing up archive/state only."
+        return 0
+      fi
+      log "Creating consistent SQLite snapshot of mail.sqlite3..."
+      sqlite3 -batch -bail -readonly "$DB_FILE" ".backup '$DB_BACKUP'" || return 1
+      DB_HASH="$(sha256_file "$DB_BACKUP")" || return 1
+      ;;
+    *)
+      echo 'ERROR: HUB_MAIL_BACKUP_MODE must be sqlite or native.' >&2
+      return 1
+      ;;
+  esac
+
+  DB_INTEGRITY="$(sqlite3 -batch -bail -readonly "$DB_BACKUP" 'PRAGMA integrity_check;')" || return 1
   if [[ "$DB_INTEGRITY" != "ok" ]]; then
     echo "ERROR: SQLite integrity check failed on backup copy: $DB_INTEGRITY" >&2
-    exit 1
+    return 1
   fi
-  DB_HASH="$(sha256_file "$DB_BACKUP")"
-  
-  # Try to read message count if messages table exists
-  if sqlite3 "$DB_BACKUP" "SELECT 1 FROM sqlite_master WHERE type='table' AND name='messages';" | grep -q 1; then
-    MSG_COUNT="$(sqlite3 "$DB_BACKUP" "SELECT COUNT(*) FROM messages;")"
+  messages_table="$(sqlite3 -batch -bail -readonly "$DB_BACKUP" "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='messages';")" || return 1
+  if [[ "$messages_table" == 1 ]]; then
+    MSG_COUNT="$(sqlite3 -batch -bail -readonly "$DB_BACKUP" 'SELECT COUNT(*) FROM messages;')" || return 1
+  elif [[ "$MAIL_SOURCE" == "native" ]]; then
+    echo 'ERROR: Agent Mail snapshot messages table is missing.' >&2
+    return 1
   fi
+  MAIL_STATUS="ok"
   log "SQLite backup verified ok (hash: $DB_HASH, messages: $MSG_COUNT)"
-else
-  log "WARNING: Database file $DB_FILE does not exist. Backing up archive/state only."
+}
+
+if ! backup_mail; then
+  rm -f "$DB_BACKUP" "${DB_BACKUP}-wal" "${DB_BACKUP}-shm" "${DB_BACKUP}-journal"
+  DB_HASH=""
+  DB_INTEGRITY="failed"
+  SNAPSHOT_CREATED_US="null"
+  MAIL_STATUS="failed"
+  echo 'ERROR: Mail database backup failed; continuing with other sections.' >&2
 fi
 
 # 2. Archive tree (git repository and attachments)
@@ -230,19 +297,33 @@ if [[ -d "$HUB_BRIDGE_DIR" ]]; then
 fi
 
 # 6. Consistent logical snapshot of hub; never copy live PGDATA.
+backup_pg_dump() {
+  local database="$1" dump="$STAGING_DIR/postgres/$1.dump"
+  mkdir -p "$STAGING_DIR/postgres" || return 1
+  "$SCRIPT_DIR/postgres" dump "$database" > "$dump" || return 1
+  "$SCRIPT_DIR/postgres" verify-dump < "$dump" > /dev/null || return 1
+  chmod 600 "$dump" || return 1
+  sha256_file "$dump"
+}
+
 HAS_POSTGRES="false"
 POSTGRES_HASH=""
-if [[ "$HUB_PG_BACKUP" == "1" ]]; then
-  mkdir -p "$STAGING_DIR/postgres"
-  log "Creating consistent pg_dump of hub..."
-  "$SCRIPT_DIR/postgres" dump > "$STAGING_DIR/postgres/hub.dump"
-  "$SCRIPT_DIR/postgres" verify-dump < "$STAGING_DIR/postgres/hub.dump" > /dev/null
-  chmod 600 "$STAGING_DIR/postgres/hub.dump"
-  POSTGRES_HASH="$(sha256_file "$STAGING_DIR/postgres/hub.dump")"
-  HAS_POSTGRES="true"
-elif [[ "$HUB_PG_BACKUP" != "0" ]]; then
-  echo 'ERROR: HUB_PG_BACKUP must be 0 or 1.' >&2
-  exit 1
+POSTGRES_STATUS="skipped"
+if [[ "$HUB_PG_BACKUP" != "0" ]]; then
+  if [[ "$HUB_PG_BACKUP" != "1" ]]; then
+    echo 'ERROR: HUB_PG_BACKUP must be 0 or 1.' >&2
+    POSTGRES_STATUS="failed"
+  else
+    log "Creating consistent pg_dump of hub..."
+    if POSTGRES_HASH="$(backup_pg_dump hub)"; then
+      HAS_POSTGRES="true"
+      POSTGRES_STATUS="ok"
+    else
+      rm -f "$STAGING_DIR/postgres/hub.dump"
+      echo 'ERROR: PostgreSQL backup failed; continuing with Hindsight.' >&2
+      POSTGRES_STATUS="failed"
+    fi
+  fi
 fi
 
 # 6b. L-02 memory: Hindsight database (search index; Mail stays the record) and the daily LLM ledger.
@@ -250,38 +331,58 @@ HAS_HINDSIGHT="false"
 HINDSIGHT_HASH=""
 LEDGER_HASH=""
 REQUEST_LEDGER_HASH=""
-if [[ "$HUB_HINDSIGHT_BACKUP" == "1" ]]; then
-  mkdir -p "$STAGING_DIR/postgres" "$STAGING_DIR/bank-proxy"
+HINDSIGHT_STATUS="skipped"
+backup_hindsight() {
   log "Creating consistent pg_dump of hindsight..."
-  "$SCRIPT_DIR/postgres" dump hindsight > "$STAGING_DIR/postgres/hindsight.dump"
-  "$SCRIPT_DIR/postgres" verify-dump < "$STAGING_DIR/postgres/hindsight.dump" > /dev/null
-  chmod 600 "$STAGING_DIR/postgres/hindsight.dump"
-  HINDSIGHT_HASH="$(sha256_file "$STAGING_DIR/postgres/hindsight.dump")"
+  HINDSIGHT_HASH="$(backup_pg_dump hindsight)" || return 1
+  HAS_HINDSIGHT="true"
   if [[ -f "$HUB_BANKPROXY_STATE_DIR/llm-ledger.json" ]]; then
-    cp "$HUB_BANKPROXY_STATE_DIR/llm-ledger.json" "$STAGING_DIR/bank-proxy/llm-ledger.json"
-    chmod 600 "$STAGING_DIR/bank-proxy/llm-ledger.json"
-    LEDGER_HASH="$(sha256_file "$STAGING_DIR/bank-proxy/llm-ledger.json")"
+    mkdir -p "$STAGING_DIR/bank-proxy" || return 1
+    cp "$HUB_BANKPROXY_STATE_DIR/llm-ledger.json" "$STAGING_DIR/bank-proxy/llm-ledger.json" || return 1
+    chmod 600 "$STAGING_DIR/bank-proxy/llm-ledger.json" || return 1
+    LEDGER_HASH="$(sha256_file "$STAGING_DIR/bank-proxy/llm-ledger.json")" || return 1
   fi
   if [[ -f "$HUB_LLM_STATE_DIR/gemini-requests.json" ]]; then
-    mkdir -p "$STAGING_DIR/llm-gateway"
-    cp "$HUB_LLM_STATE_DIR/gemini-requests.json" "$STAGING_DIR/llm-gateway/gemini-requests.json"
-    chmod 600 "$STAGING_DIR/llm-gateway/gemini-requests.json"
-    REQUEST_LEDGER_HASH="$(sha256_file "$STAGING_DIR/llm-gateway/gemini-requests.json")"
+    mkdir -p "$STAGING_DIR/llm-gateway" || return 1
+    cp "$HUB_LLM_STATE_DIR/gemini-requests.json" "$STAGING_DIR/llm-gateway/gemini-requests.json" || return 1
+    chmod 600 "$STAGING_DIR/llm-gateway/gemini-requests.json" || return 1
+    REQUEST_LEDGER_HASH="$(sha256_file "$STAGING_DIR/llm-gateway/gemini-requests.json")" || return 1
   fi
-  HAS_HINDSIGHT="true"
-elif [[ "$HUB_HINDSIGHT_BACKUP" != "0" ]]; then
-  echo 'ERROR: HUB_HINDSIGHT_BACKUP must be 0 or 1.' >&2
-  exit 1
+}
+
+if [[ "$HUB_HINDSIGHT_BACKUP" != "0" ]]; then
+  if [[ "$HUB_HINDSIGHT_BACKUP" != "1" ]]; then
+    echo 'ERROR: HUB_HINDSIGHT_BACKUP must be 0 or 1.' >&2
+    HINDSIGHT_STATUS="failed"
+  elif backup_hindsight; then
+    HINDSIGHT_STATUS="ok"
+  else
+    [[ "$HAS_HINDSIGHT" == "true" ]] || rm -f "$STAGING_DIR/postgres/hindsight.dump"
+    [[ -n "$LEDGER_HASH" ]] || rm -f "$STAGING_DIR/bank-proxy/llm-ledger.json"
+    [[ -n "$REQUEST_LEDGER_HASH" ]] || rm -f "$STAGING_DIR/llm-gateway/gemini-requests.json"
+    echo 'ERROR: Hindsight dump or ledger backup failed; retaining verified files.' >&2
+    HINDSIGHT_STATUS="failed"
+  fi
 fi
+
+BACKUP_STATUS="complete"
+if [[ "$MAIL_STATUS" == failed || "$POSTGRES_STATUS" == failed || "$HINDSIGHT_STATUS" == failed ]]; then
+  BACKUP_STATUS="partial"
+fi
+log "Section results: Mail=$MAIL_STATUS PostgreSQL=$POSTGRES_STATUS Hindsight=$HINDSIGHT_STATUS"
 
 # 7. Generate manifest.json
 MANIFEST="$STAGING_DIR/manifest.json"
 cat <<EOF > "$MANIFEST"
 {
   "backup_id": "$BACKUP_ID",
+  "status": "$BACKUP_STATUS",
   "created_at_utc": "$(date -u +'%Y-%m-%dT%H:%M:%SZ')",
   "version": 1,
   "database": {
+    "status": "$MAIL_STATUS",
+    "source": "$MAIL_SOURCE",
+    "snapshot_created_us": $SNAPSHOT_CREATED_US,
     "file": "mail-data/mail.sqlite3",
     "sha256": "$DB_HASH",
     "integrity_check": "$DB_INTEGRITY",
@@ -305,12 +406,14 @@ cat <<EOF > "$MANIFEST"
     "processed_count": $HUBCLOCK_PROCESSED_COUNT
   },
   "postgres": {
+    "status": "$POSTGRES_STATUS",
     "present": $HAS_POSTGRES,
     "database": "hub",
     "file": "postgres/hub.dump",
     "sha256": "$POSTGRES_HASH"
   },
   "hindsight": {
+    "status": "$HINDSIGHT_STATUS",
     "present": $HAS_HINDSIGHT,
     "database": "hindsight",
     "file": "postgres/hindsight.dump",
@@ -324,25 +427,43 @@ cat <<EOF > "$MANIFEST"
 }
 EOF
 
-# 7. Package tarball
+# 8. Package before publishing under the final name.
 ARCHIVE_FILE="$BACKUP_DIR/${BACKUP_ID}.tar.gz"
-CHECKSUM_FILE="$BACKUP_DIR/${BACKUP_ID}.tar.gz.sha256"
+if [[ "$BACKUP_STATUS" == "partial" ]]; then
+  ARCHIVE_FILE="$ARCHIVE_FILE.partial"
+fi
+CHECKSUM_FILE="$ARCHIVE_FILE.sha256"
+PACKAGE_DIR="$(mktemp -d "$BACKUP_DIR/${BACKUP_ID}.staging.XXXXXX")"
+PACKAGE_ARCHIVE="$PACKAGE_DIR/$(basename "$ARCHIVE_FILE")"
 
 log "Creating archive $ARCHIVE_FILE..."
-# Restrict umask so backup archive has mode 0600
 (
   umask 077
-  tar -czf "$ARCHIVE_FILE" -C "$STAGING_DIR" .
+  tar -czf "$PACKAGE_ARCHIVE" -C "$STAGING_DIR" .
+  chmod 600 "$PACKAGE_ARCHIVE"
+  ARCHIVE_HASH="$(sha256_file "$PACKAGE_ARCHIVE")"
+  printf '%s  %s\n' "$ARCHIVE_HASH" "$(basename "$ARCHIVE_FILE")" > "$PACKAGE_ARCHIVE.sha256"
 )
-chmod 600 "$ARCHIVE_FILE"
+read -r ARCHIVE_HASH _ < "$PACKAGE_ARCHIVE.sha256"
+ln "$PACKAGE_ARCHIVE.sha256" "$CHECKSUM_FILE"
+if ! ln "$PACKAGE_ARCHIVE" "$ARCHIVE_FILE"; then
+  rm -f "$CHECKSUM_FILE"
+  exit 1
+fi
 
-ARCHIVE_HASH="$(sha256_file "$ARCHIVE_FILE")"
-echo "$ARCHIVE_HASH  $(basename "$ARCHIVE_FILE")" > "$CHECKSUM_FILE"
-chmod 600 "$CHECKSUM_FILE"
+if [[ "$BACKUP_STATUS" == "complete" ]]; then
+  log "Backup created successfully: $ARCHIVE_FILE (SHA256: $ARCHIVE_HASH)"
+else
+  echo "ERROR: Partial backup saved: $ARCHIVE_FILE (Mail=$MAIL_STATUS PostgreSQL=$POSTGRES_STATUS Hindsight=$HINDSIGHT_STATUS)." >&2
+fi
 
-log "Backup created successfully: $ARCHIVE_FILE (SHA256: $ARCHIVE_HASH)"
-
-# 8. Retention: 7-day rolling rotation
+# 9. A partial run must never prune complete archives.
+RETENTION_PATTERN='hub-backup-*.tar.gz.partial'
+ROTATION_FILTER=(-name "$RETENTION_PATTERN")
+if [[ "$BACKUP_STATUS" == "complete" ]]; then
+  RETENTION_PATTERN='hub-backup-*.tar.gz'
+  ROTATION_FILTER+=(-o -name "$RETENTION_PATTERN")
+fi
 log "Enforcing $RETENTION_DAYS-day backup retention policy..."
 REMOVED_COUNT=0
 # Delete archives older than retention days
@@ -354,19 +475,21 @@ if command -v find >/dev/null 2>&1; then
       rm -f "$old_file" "${old_file}.sha256"
       REMOVED_COUNT=$((REMOVED_COUNT + 1))
     fi
-  done < <(find "$BACKUP_DIR" -maxdepth 1 -name "hub-backup-*.tar.gz" -type f -mtime "+${RETENTION_DAYS}" 2>/dev/null || true)
+  done < <(find "$BACKUP_DIR" -maxdepth 1 -type f \( "${ROTATION_FILTER[@]}" \) -mtime "+${RETENTION_DAYS}" 2>/dev/null || true)
 fi
 
-RETAINED_COUNT="$(find "$BACKUP_DIR" -maxdepth 1 -name "hub-backup-*.tar.gz" -type f | wc -l | tr -d ' ')"
-log "Backup complete. Retained: $RETAINED_COUNT backups. Rotated out: $REMOVED_COUNT old backups."
+RETAINED_COUNT="$(find "$BACKUP_DIR" -maxdepth 1 -name "$RETENTION_PATTERN" -type f | wc -l | tr -d ' ')"
+log "Backup status: $BACKUP_STATUS. Retained: $RETAINED_COUNT backups. Rotated out: $REMOVED_COUNT old backups."
 
 # Print receipt
 cat <<EOF
 === Hub Backup Receipt ===
 Backup ID:    $BACKUP_ID
+Status:       $BACKUP_STATUS (Mail=$MAIL_STATUS PostgreSQL=$POSTGRES_STATUS Hindsight=$HINDSIGHT_STATUS)
 Archive:      $ARCHIVE_FILE
 Checksum:     $ARCHIVE_HASH
 DB SHA256:    $DB_HASH
 DB Integrity: $DB_INTEGRITY
 Retained:     $RETAINED_COUNT (Rolling $RETENTION_DAYS days)
 EOF
+[[ "$BACKUP_STATUS" == "complete" ]]

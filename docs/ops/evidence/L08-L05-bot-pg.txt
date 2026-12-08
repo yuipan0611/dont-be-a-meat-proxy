@@ -1,0 +1,21 @@
+✔ pg: membership: active link + active member only (1533.30925ms)
+✔ pg: device lifecycle: issue → request revocation (owner only, once) → revoked (77.531125ms)
+✔ pg: watched agents come from active devices of linked members (64.253333ms)
+✔ pg: ingest is idempotent per (member, mail) and the cursor only moves forward (69.029542ms)
+✔ pg: pending → sent only once; hold/backlog/digest; recent items newest-first and distinct (97.492667ms)
+✔ pg: budget: reserve within cap, refuse beyond, settle, notify once (71.919375ms)
+✔ pg: decision lifecycle: record draft → update status (once) → reminders & list (73.905958ms)
+✔ pg: connects as hub_app with role service_role; anon cannot read the new tables (128.768125ms)
+✔ pg: 20 concurrent reservations never exceed the cap (atomic E-QUOTA check) (78.85025ms)
+✔ pg: DB enforces summary ≤200 and that a revoked token cannot come back (75.612625ms)
+✔ TC-18 end-to-end: real Mail + real Postgres → one DM; unknown recipient → nothing (3555.471833ms)
+✔ L08: service_role store isolates foreign members, notifications, cursors and budget (107.368083ms)
+✔ L08 + L05: decision queries and mutations stay in their bound group (92.5935ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8707.144625

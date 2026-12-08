@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# ops/pull-weekly-backup.sh — Weekly pull script running on 維護者's Mac.
+# ops/pull-weekly-backup.sh — Weekly pull script running on YUI's Mac.
 # Pulls the latest Hub backup from VPS via SSH and encrypts it locally with age or gpg.
 # Architecture: PULL model (Mac pulls from VPS; VPS never has Mac SSH keys or encryption private keys).
 
 set -euo pipefail
 
 # Default configuration
-VPS_HOST="${VPS_HOST:vps.example.invalid}"
+VPS_HOST="${VPS_HOST:-srv2079497.hstgr.cloud}"
 VPS_USER="${VPS_USER:-root}"
 VPS_PORT="${VPS_PORT:-22}"
 REMOTE_BACKUP_DIR="${REMOTE_BACKUP_DIR:-/var/lib/neighbor-hub/backups}"
@@ -25,7 +25,7 @@ usage() {
 Usage: $0 [options]
 
 Options:
-  --host <hostname/ip>     VPS hostname or IP (default: vps.example.invalid)
+  --host <hostname/ip>     VPS hostname or IP (default: srv2079497.hstgr.cloud)
   --user <user>            SSH user (default: root)
   --port <port>            SSH port (default: 22)
   --remote-dir <path>      Remote backup directory on VPS (default: /var/backups/neighbor-hub)

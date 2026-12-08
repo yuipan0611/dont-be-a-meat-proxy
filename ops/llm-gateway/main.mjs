@@ -15,8 +15,9 @@ const secret = (name) => {
   if (!value) throw new Error(`empty internal key: ${name}`);
   return value;
 };
-const keys = { [secret('hindsight_key')]: 'hindsight', [secret('bot_key')]: 'bot', [secret('eval_key')]: 'eval' };
-if (Object.keys(keys).length !== 3) throw new Error('use distinct gateway client keys');
+const roles = ['hindsight', 'bot', 'eval', ...(env.HUB_MAP_DRAFT_ENABLED === '1' ? ['map_draft'] : [])];
+const keys = Object.fromEntries(roles.map(role => [secret(role + '_key'), role]));
+if (Object.keys(keys).length !== roles.length) throw new Error('use distinct gateway client keys');
 const file = env.LEDGER_FILE ?? '/state/gemini-requests.json';
 mkdirSync(dirname(file), { recursive: true });
 // No second writer and no unsafe stale-lock guessing. Operator removes stale lock ONLY after stop.

@@ -11,6 +11,21 @@ case "${1:-}" in
     shift
     "${PG_COMPOSE[@]}" exec -T db psql -X -U postgres -d hub -v ON_ERROR_STOP=1 "$@"
     ;;
+  web-init)
+    if [[ $# -ne 2 || ! "$2" =~ ^[a-z][a-z0-9-]{1,62}$ ]]; then
+      echo 'Usage: ops/postgres web-init <group-id>' >&2
+      exit 2
+    fi
+    WEB_SECRET_DIR="${HUB_WEB_SECRET_DIR:-${HUB_PRIVATE_DIR:-/var/lib/neighbor-hub/private}/web}"
+    L10_WEB_DB_PASSWORD="$(cat "$WEB_SECRET_DIR/hub-web.password")"
+    if [[ ! "$L10_WEB_DB_PASSWORD" =~ ^[0-9a-f]{64}$ ]]; then
+      echo 'ERROR: hub-web.password must contain exactly 64 lowercase hex characters' >&2
+      exit 1
+    fi
+    export L10_WEB_DB_PASSWORD
+    "${PG_COMPOSE[@]}" exec -T -e L10_WEB_DB_PASSWORD db psql -X -U postgres -d hub -qAt \
+      -v ON_ERROR_STOP=1 -v group_id="$2" --single-transaction -f /opt/hub-postgres/web-role.sql
+    ;;
   hindsight-init)
     # L-02: create database hindsight + login hindsight_app. Password file is read here by the root
     # operator and passed by NAME (-e VAR), so it never appears in argv or docker inspect.
@@ -25,5 +40,5 @@ case "${1:-}" in
   verify-dump)
     "${PG_COMPOSE[@]}" exec -T db pg_restore --list
     ;;
-  *) echo 'Usage: ops/postgres migrate | hindsight-init | psql [psql options] | dump [hub|hindsight] | verify-dump' >&2; exit 2 ;;
+  *) echo 'Usage: ops/postgres migrate | web-init <group-id> | hindsight-init | psql [psql options] | dump [hub|hindsight] | verify-dump' >&2; exit 2 ;;
 esac

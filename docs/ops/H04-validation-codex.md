@@ -1,6 +1,6 @@
 # H-04 收尾驗證與 interactive 信任診斷
 
-2026-11-17，Codex；承接 Ben 分支 `example-org/swe-Ben` 的 `e0ed89f`，合併點 `9cba67e`。這次完成 Hook 單元／真 Mail 子程序整合重跑，補 client README 及 H-07 操作步驟；未執行真 Claude 模型對話、Windows、正式 VPS 或 SSH 操作。
+2026-11-17，Codex；承接 Ben 分支 `yuipan0611/swe-Ben` 的 `e0ed89f`，合併點 `9cba67e`。這次完成 Hook 單元／真 Mail 子程序整合重跑，補 client README 及 H-07 操作步驟；未執行真 Claude 模型對話、Windows、正式 VPS 或 SSH 操作。
 
 ## 本機測試
 
@@ -13,8 +13,8 @@ node --test client/test/hub-hook.test.mjs
 MAIL_BIN="$PWD/spikes/f01b/target/release/mcp-agent-mail" node --test client/test/hub-hook.integration.test.mjs
 ```
 
-- 單元：exit 0；tests 36、pass 36、fail 0、skipped 0，約 0.88 秒。完整輸出（原始紀錄未公開）
-- 整合：runner 完整收尾；tests 5、pass 5、fail 0、skipped 0，約 312.89 秒。完整輸出（原始紀錄未公開）
+- 單元：exit 0；tests 36、pass 36、fail 0、skipped 0，約 0.88 秒。[完整輸出](evidence/H04-hook-unit.txt)
+- 整合：runner 完整收尾；tests 5、pass 5、fail 0、skipped 0，約 312.89 秒。[完整輸出](evidence/H04-hook-integration.txt)
 - 整合逐項：TC-02 模擬 Mac 留交接／新 Windows session 逐字收到且不重複；session.closed 到 generated-name HubClock 並符合 H-05 shape；question CC 與 answer control 同串；TC-04 空匣／不可達區分；TC-13 雙向各 5 次。
 
 TC-13 使用一台 Mac 上兩個 Hook 子程序，真 Mail 與固定 15 秒輪詢，隨機發送相位，採同一個 `performance.now()` 單調時鐘量測。下列秒數為 send → 對端 watcher 通知 → 讀原文 → 回執的 round trip，沒有模型生成或實際 Windows；不是正式 WAN 或真 Claude 被動喚醒數據。測試本身有 900 秒上限。
@@ -49,10 +49,10 @@ TC-13 使用一台 Mac 上兩個 Hook 子程序，真 Mail 與固定 15 秒輪�
 4. 用 `/hooks` 核對三個事件與路徑，再查本次新 `start`、`watch-arm` 與 `syncError: null`。舊事件、PID、MCP Connected 或 outbox-sent 都不能替代。
 5. Windows 依 F-09 §4 做 idle 三次、回答中、45 秒前景工具、正常退出、強制結束後孤兒清理，再做真 Hub 的 TC-02／04／13、session.closed；記版本、ID、時間與是否有人按鍵。
 
-完整可複製指令：[H-07 §4](../onboarding-S1.md#4-第三步自動化-hook-設定claudesettingsjson)、[client README Windows 步驟](../../client/README.md#yui-的-windows-驗證尚未實測)。未執行的 Windows 指令與真 Claude 對話明列待 維護者 操作。
+完整可複製指令：[H-07 §4](../onboarding-S1.md#4-第三步自動化-hook-設定claudesettingsjson)、[client README Windows 步驟](../../client/README.md#yui-的-windows-驗證尚未實測)。未執行的 Windows 指令與真 Claude 對話明列待 YUI 操作。
 
 ## 未解決事項與驗收邊界
 
 - **真 Claude／實體 Windows 尚未驗**；本輪未啟動 Claude 模型對話或消耗額度，也沒有取得新的 workspace trust 核准。不能宣稱 S1、TC-13 真機或全情境 ≤60 秒已通過。
-- `spikes/h04/e2e.py` 是實驗 driver，不作本次驗收入口：其 constructor 等待 start 逾時後仍印出 `session up`；`hub-up.mjs` 仍嘗試把範本 clock placeholder 當註冊名稱，未把 generated canonical name 傳入 setup。這兩處未在本輪改動；若要重用此 driver，須先修正並另驗。維護者 使用上述手動接入／Windows 步驟，不照舊 driver 的「up」字樣報成功。
-- Hook 核心程式承接 Ben 未改；控制事件已用真 Mail 整合驗證。此次只補接入文件、證據與專案安全地圖。正式系統的 TLS、裝置撤銷與 office 保持原狀仍由 H-02 維護者 流程驗。
+- `spikes/h04/e2e.py` 是實驗 driver，不作本次驗收入口：其 constructor 等待 start 逾時後仍印出 `session up`；`hub-up.mjs` 仍嘗試把範本 clock placeholder 當註冊名稱，未把 generated canonical name 傳入 setup。這兩處未在本輪改動；若要重用此 driver，須先修正並另驗。YUI 使用上述手動接入／Windows 步驟，不照舊 driver 的「up」字樣報成功。
+- Hook 核心程式承接 Ben 未改；控制事件已用真 Mail 整合驗證。此次只補接入文件、證據與專案安全地圖。正式系統的 TLS、裝置撤銷與 office 保持原狀仍由 H-02 YUI 流程驗。

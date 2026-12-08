@@ -2,7 +2,7 @@
 
 VPS 上的計時程式。依據：`docs/05-sds.md` API-06、`docs/03-srs.md` §2.3／時限一覽、`docs/07-tickets-mvp.md` H-05。
 
-| 維護者 已定規則 | HubClock 做的事 |
+| YUI 已定規則 | HubClock 做的事 |
 |---|---|
 | question 24 小時沒回答 | 標「未回答」(`unanswered`)，同串寄給**發問者**；原問題不刪、不代答 |
 | action 在 `presented` 後 30 分鐘沒確認 | 標「已逾時」(`expired`)＝拒絕，同串寄給**寄件者與收件者**；離線期間沒有 presented 就不計時（TC-12） |
@@ -102,4 +102,4 @@ node --test client/test/mail-client.test.mjs                    # 含 cc／sendC
 
 - Mail 的 idempotency 去重窗是 24 h。outbox 一筆若超過 24 h 還沒寄成功（例：Mail 掛了一整天），重送前要人工查原串，否則可能多一封；目前只記 `attempts`／`lastError`，沒有自動查核。
 - S1 組內互信：`presented`／`choice` 的寄件者就是收件 agent 本人（Mail 外層 `from`），HubClock 不證明背後是哪個人（SAD GAP-13，S2 前另做）。
-- `docs/03-srs.md` SR-MSG-09／SR-ERR-03 仍寫「問答時限待確認」，與 維護者 已定的 24 h 不一致，待 PM 更新文件。
+- `docs/03-srs.md` SR-MSG-09／SR-ERR-03 仍寫「問答時限待確認」，與 YUI 已定的 24 h 不一致，待 PM 更新文件。

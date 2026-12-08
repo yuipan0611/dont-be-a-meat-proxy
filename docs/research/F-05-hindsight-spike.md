@@ -1,8 +1,8 @@
 # F-05｜Hindsight 自架實測（feasibility spike）
 
-- 執行：swe-Ben（Claude）｜日期：2026-11-16｜任務：<ORCA_ID>
+- 執行：swe-Ben（Claude）｜日期：2026-11-16｜任務：task_28c1ad570126
 - 對象：Hindsight（https://github.com/vectorize-io/hindsight，MIT），commit `5318be8`（2026-11-14），PyPI `hindsight-api==1.2.1`
-- 方法：指導者 `skills/feasibility/SKILL.md`。先讀文件，再在本機做隔離、可逆的原型。
+- 方法：老師 `skills/feasibility/SKILL.md`。先讀文件，再在本機做隔離、可逆的原型。
 - 環境：MacBook Air（Apple Silicon arm64，24 GB RAM），pip 版、內嵌 Postgres（pg0）、本機 Ollama `qwen2.5:7b`。**全程沒有使用任何付費 key、沒有啟動 Docker、沒有連線 VPS。**
 - 所有測試檔都在 scratchpad：`/private/tmp/claude-501/-Users-panh-c-orca-workspaces-don-t-be-a-meat-proxy-swe-Ben/1c03185c-d7af-4573-b11d-16c70d5dae77/scratchpad/hs/`（`scripts/mcp_test.py`、`scripts/bank_proxy.py`、`api.log`、`ollama.log`）。這個資料夾會被清掉；要保留證據，PM 需要另外複製。
 
@@ -133,14 +133,14 @@
 
 ## 7. 待確認
 
-1. Docker 版的容器 RSS 和解壓後的映像大小（要啟動 Docker Desktop，需要 PM 和 維護者 同意）。
+1. Docker 版的容器 RSS 和解壓後的映像大小（要啟動 Docker Desktop，需要 PM 和 YUI 同意）。
 2. Linux VPS 上的 RAM：macOS 的數值只能當估計。
 3. Claude Code、Codex、Cursor、Antigravity 實際用專案層級設定連線（只測了 JSON-RPC）。
 4. 換成正式雲端模型後，萃取還會不會漏事實或轉成簡體；`retain_mission` 的效果。
 5. `HINDSIGHT_API_MCP_AUTH_TOKEN` 和 tenant extension 的關係。
 6. reflect 的 LLM 用量（專案助理回答「現在做到哪」可能會用到）。
 
-## 8. 需要 維護者／PM 決定的事（沒有代為決定）
+## 8. 需要 YUI／PM 決定的事（沒有代為決定）
 
 - 正式環境要接受「retain 改寫內容」，還是規定交接一律存原文（例如 document 或 Agent Mail），Hindsight 只負責搜尋？
 - VPS 規格要不要從 US$5／1 GB 上調。§5 的估計顯示 1 GB 不夠。

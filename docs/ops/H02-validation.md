@@ -1,6 +1,6 @@
 # H-02 本機驗證與交付紀錄
 
-日期：2026-11-17，Asia/Taipei。執行者：codex-senior-swe。分支：`example-org/codex-senior-swe`。VPS 沒有登入權限；以下只有本機合成測試，沒有改動真實 office 或 hub。
+日期：2026-11-17，Asia/Taipei。執行者：codex-senior-swe。分支：`yuipan0611/codex-senior-swe`。VPS 沒有登入權限；以下只有本機合成測試，沒有改動真實 office 或 hub。
 
 程式 commit：`b42e7ef90265924fa9ef50aedf7a93b0fc9c27db`；其後的文件 commit 補齊本紀錄與 runbook。整合時需同時保留程式與文件兩個 commit，不能只取文件。
 
@@ -9,7 +9,7 @@
 - `deploy/compose.yaml`：只啟 `mail-a`，固定官方 amd64 digest、512 MiB、non-root、cap_drop ALL、no-new-privileges、read-only rootfs、專用 bridge 與 127.0.0.1 發布、持久 volume、healthcheck、log 輪替。
 - `deploy/caddy/hub.caddy`：獨立 hub site，保留 HTTP-01，匯入 VPS 本地 600 的 auth snippet；不提交秘密，不新增 Caddy 容器。
 - `ops/init-secrets`、`ops/render-caddy`、`ops/revoke`、`ops/issue`、`ops/bootstrap`：Python 標準庫 CLI，原子寫檔、單 writer lock、validate/reload/probe 後才成功；撤銷失敗保留 pending。issue 僅允許明確 revoke 後發新值，舊值持續拒絕。
-- `ops/verify-h02.mjs`：維護者 在 Mac 可跑的 TC-01、05、10、11 與真 MCP／cursor 驗證，憑證只讀取本機私密檔。
+- `ops/verify-h02.mjs`：YUI 在 Mac 可跑的 TC-01、05、10、11 與真 MCP／cursor 驗證，憑證只讀取本機私密檔。
 - [部署／回滾手冊](runbook-H02-deploy.md)：以原 Caddy 版本和 office 設定為前置，備份、import、validate、graceful reload、實機驗收及回滾。
 
 H-03 的 `client/mail-client.mjs` 與整合測試斷言未改，只在既有 helper 新增外接 loopback 容器的環境變數。這讓相同斷言直接跑在正式選用的 image，不用替身替代 Mail。
@@ -18,18 +18,18 @@ H-03 的 `client/mail-client.mjs` 與整合測試斷言未改，只在既有 hel
 
 | 命令 | 實際輸出摘要／exit | 證據範圍 |
 |---|---|---|
-| `git merge master` | 起初 vps-inventory add/add 衝突；核對 stage 3 包含原模板與完整 PM／維護者 新紀錄，保留該完整版本後提交 merge `53a6dce` | 沒有覆蓋 PM 實測資料；master 未改 |
+| `git merge master` | 起初 vps-inventory add/add 衝突；核對 stage 3 包含原模板與完整 PM／YUI 新紀錄，保留該完整版本後提交 merge `53a6dce` | 沒有覆蓋 PM 實測資料；master 未改 |
 | `npm test --prefix client` | exit 0；tests 40、pass 40、fail 0、skipped 0 | H-03 單元基線與回歸 |
 | `MAIL_BIN="$PWD/spikes/f01b/target/release/mcp-agent-mail" npm run test:integration --prefix client` | exit 0；tests 8、pass 8、fail 0、skipped 0 | 舊 F-01b Mac binary 基線；不是 Linux image 證據 |
 | `python3 -m unittest discover -s ops/test -v` | exit 0；Ran 7 tests、OK | CLI 私密檔／權限、重跑保留、設定注入拒絕、all-revoked deny、失敗 pending 與 snippet 復原、active 裝置禁止直接 issue |
 | `docker buildx imagetools inspect ghcr.io/dicklesworthstone/mcp_agent_mail_rust:0.3.40` | index `sha256:031d1d0e6764495f8db12f981704ade32d56fe9c12678efca1d533cde67fd3a5`，其中 amd64 manifest 為本次固定 digest | 不把可移動 tag 當部署鎖定 |
-| `HUB_PRIVATE_DIR="$PWD/.hub-local/h02/private" HUB_MAIL_PORT=18765 docker compose -p neighbor-h02-test -f deploy/compose.yaml config --quiet` | exit 0、無輸出；私密 env 已先由 init 產生 | Compose 靜態格式與參數，沒有把 config 全文或 token 印出 |
-| `node ops/test/local-stack.mjs` | exit 0；完整成功輸出見 H02-local-stack.txt（原始紀錄未公開） | 固定 Linux image、實際 Caddy、實際 MCP 與下表 |
+| `HUB_PRIVATE_DIR="$PWD/.local/h02/private" HUB_MAIL_PORT=18765 docker compose -p neighbor-h02-test -f deploy/compose.yaml config --quiet` | exit 0、無輸出；私密 env 已先由 init 產生 | Compose 靜態格式與參數，沒有把 config 全文或 token 印出 |
+| `node ops/test/local-stack.mjs` | exit 0；完整成功輸出見 [H02-local-stack.txt](evidence/H02-local-stack.txt) | 固定 Linux image、實際 Caddy、實際 MCP 與下表 |
 | `node --check ops/verify-h02.mjs`、`node --check ops/test/local-stack.mjs` | exit 0、無輸出 | Node 語法 |
-| `python3 <LOCAL_HOME>/.codex/skills/safely-modify-codebase/scripts/manage_config.py validate --repo . --strict` | exit 0、VALID；1 個 known unknown，為 VPS 專屬實測仍待 operator | Repo 邊界與保護項已記錄，不假裝未知已消失 |
+| `python3 /Users/panh.c/.codex/skills/safely-modify-codebase/scripts/manage_config.py validate --repo . --strict` | exit 0、VALID；1 個 known unknown，為 VPS 專屬實測仍待 operator | Repo 邊界與保護項已記錄，不假裝未知已消失 |
 | `git diff --check` | exit 0、無輸出 | whitespace 檢查；新檔加入暫存區後另跑 cached check |
 
-文件額外檢查：以 Python 擷取 runbook 的 `sh` code fences 並逐一送 `bash -n`，實際回 `PASS: 22 H-02 runbook shell blocks parse with bash -n`；檢查 runbook／本報告相對連結，回 `PASS: 6 local links resolve in H-02 runbook/report`。另將 `.hub-local/h02` 中 registry／sender 檔的 token 欄位讀入記憶體比對交付檔，不印值，實際回 `PASS: no values from 29 generated fixture credentials in staged files or H-02 delivery docs`。
+文件額外檢查：以 Python 擷取 runbook 的 `sh` code fences 並逐一送 `bash -n`，實際回 `PASS: 22 H-02 runbook shell blocks parse with bash -n`；檢查 runbook／本報告相對連結，回 `PASS: 6 local links resolve in H-02 runbook/report`。另將 `.local/h02` 中 registry／sender 檔的 token 欄位讀入記憶體比對交付檔，不印值，實際回 `PASS: no values from 29 generated fixture credentials in staged files or H-02 delivery docs`。
 
 未指定 MAIL_BIN 的初始整合測試曾有 8 skipped，沒有列作成功；指定 binary 後取得上表真實基線。TDD 首輪在 CLI 尚不存在時測試紅燈，加入 init 後綠燈；Caddy snippet 驗證與明確 issue 限制也分別先看到缺少命令的失敗，再補實作，沒有先捏造通過紀錄。
 
@@ -67,7 +67,7 @@ H-03 的 `client/mail-client.mjs` 與整合測試斷言未改，只在既有 hel
 5. Python 3 負責 VPS operator glue，Node ≥22 只供 Mac 驗收與既有 client。VPS 不需要新裝 Node 或其他 Python 套件。
 6. `ops/issue` 只補 SDS 已列的明確 revoke→issue 流程，讓 TC-10 完成後能給 Windows 新 token；禁止輪替 active 或 revocation_pending 裝置，沒有 token 原值重看介面。
 
-## 維護者 還需要執行
+## YUI 還需要執行
 
 1. 依 runbook 第一節回報實機 `caddy version`、原 Caddyfile、User／ExecReload，確認 office 原狀與 import 層級。
 2. 複製審過的程式，產生 VPS 本地秘密，啟動 pinned Mail，確認 host loopback health 與 Mac 對公網 8765 無法直連。
@@ -83,7 +83,7 @@ Compose healthy 後，harness 會透過實際 Caddy 路徑輪詢 Mail health 200
 
 `node --test ops/test/readiness.test.mjs`：3 pass／0 fail／0 skip，涵蓋斷線／503 後恢復、總逾時與無秘密的階段診斷、200 headers 但 body 卡住仍須在期限內失敗。`python3 -m unittest discover -s ops/test -v`：7 tests OK；runbook 22 段 shell 範例均通過 `bash -n`。
 
-連續執行 `node ops/test/local-stack.mjs` 三次，全部 exit 0，各輪 H-03 都是 8 pass／0 skip，TC-05／TC-10／明確 issue 及清理都通過。原始輸出：第 1 輪（原始紀錄未公開）、第 2 輪（原始紀錄未公開）、第 3 輪（原始紀錄未公開）。這是本機回歸結果，不是對原本間歇失敗根因或 VPS readiness 的完整證明。
+連續執行 `node ops/test/local-stack.mjs` 三次，全部 exit 0，各輪 H-03 都是 8 pass／0 skip，TC-05／TC-10／明確 issue 及清理都通過。原始輸出：[第 1 輪](evidence/H02-readiness-run-1.txt)、[第 2 輪](evidence/H02-readiness-run-2.txt)、[第 3 輪](evidence/H02-readiness-run-3.txt)。這是本機回歸結果，不是對原本間歇失敗根因或 VPS readiness 的完整證明。
 
 ## 追加整合 HubClock（H-05 合併後的最終版本）
 
@@ -91,10 +91,10 @@ Compose healthy 後，harness 會透過實際 Caddy 路徑輪詢 Mail health 200
 
 HubClock 用 H-05 既有程式與 image，不改計時核心。harness 建立自己擁有的 700 狀態目錄，容器 UID/GID 配合 600 憑證 owner；確認 rootfs 唯讀、cap_drop ALL、128 MiB、沒有公開 port。啟動最多等 30 秒取得真正 `ev=tick`，單次讀 log 最多 2 秒；fatal／crash／tick_failed 直接失敗。第二實例以 `run --rm --no-deps … once` 必須回 `ev=standby`／exit 3，且主 lock owner 不變、服務仍 running。
 
-最終版再連續執行 `node ops/test/local-stack.mjs` **三次，全部 exit 0**，每輪均有 restart readiness、TC-05、同 session TC-10、明確 issue、H-03 **8 pass／0 skip**，以及 HubClock 主實例 tick／第二實例 standby 證據：第 1 輪（原始紀錄未公開）、第 2 輪（原始紀錄未公開）、第 3 輪（原始紀錄未公開）。每個 project 的 container、volume、network 另以其精確 Compose project label 查詢，均為空；沒有停止其他 project 的資源。
+最終版再連續執行 `node ops/test/local-stack.mjs` **三次，全部 exit 0**，每輪均有 restart readiness、TC-05、同 session TC-10、明確 issue、H-03 **8 pass／0 skip**，以及 HubClock 主實例 tick／第二實例 standby 證據：[第 1 輪](evidence/H02-hubclock-run-1.txt)、[第 2 輪](evidence/H02-hubclock-run-2.txt)、[第 3 輪](evidence/H02-hubclock-run-3.txt)。每個 project 的 container、volume、network 另以其精確 Compose project label 查詢，均為空；沒有停止其他 project 的資源。
 
 補充檢查：`node --test ops/test/readiness.test.mjs` 3 pass；`python3 -m unittest discover -s ops/test -v` 7 tests OK；`node --test ops/lifecycle/test/lifecycle.test.mjs` 21 pass／0 skip；H-05 合併後 `npm test --prefix client` 45 pass／0 skip。Runbook 增加 HubClock 部署與回滾停服務後，**25 個 shell 區塊**均通過 `bash -n`。
 
-Runbook 的 VPS 流程選擇 UID/GID 10001 執行 HubClock：只將供它讀取的 `mail-a.env`、`hubclock.sender.json` 設 owner 10001、維持 600，狀態目錄 `/var/lib/neighbor-hub/hubclock` 設 10001／700，H-02 root CLI 仍可管理。這些是給 維護者 的指令，尚未在 VPS 執行；本機使用 fixture 的實際 owner UID/GID 驗相同契約。
+Runbook 的 VPS 流程選擇 UID/GID 10001 執行 HubClock：只將供它讀取的 `mail-a.env`、`hubclock.sender.json` 設 owner 10001、維持 600，狀態目錄 `/var/lib/neighbor-hub/hubclock` 設 10001／700，H-02 root CLI 仍可管理。這些是給 YUI 的指令，尚未在 VPS 執行；本機使用 fixture 的實際 owner UID/GID 驗相同契約。
 
-交接 H-06：目前備份預設路徑仍是 `/var/lib/neighbor-hub/lifecycle`，需依本次部署明確使用 `--clock-dir /var/lib/neighbor-hub/hubclock`，並停 HubClock 做一致性備份。此票提供正確部署路徑及提醒，未改 H-06 備份／還原程式或全域排程；VPS 部署、真 office／TLS 驗收仍待 維護者。
+交接 H-06：目前備份預設路徑仍是 `/var/lib/neighbor-hub/lifecycle`，需依本次部署明確使用 `--clock-dir /var/lib/neighbor-hub/hubclock`，並停 HubClock 做一致性備份。此票提供正確部署路徑及提醒，未改 H-06 備份／還原程式或全域排程；VPS 部署、真 office／TLS 驗收仍待 YUI。

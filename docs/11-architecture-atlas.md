@@ -1,6 +1,6 @@
 # 第三版：給程式新手的系統圖譜
 
-2026-11-17，依 維護者 直接要求完成本機實作。工作區 codex-senior-swe／分支 example-org/ui-workbench；先 fast-forward master 至 `101363c`。沒有 push、操作 master／其他工作區、登入 VPS 或修改 spikes。第二版被判定太簡陋，這版以真實全庫模型填滿每一層。
+2026-11-17，依 YUI 直接要求完成本機實作。工作區 codex-senior-swe／分支 yuipan0611/ui-workbench；先 fast-forward master 至 `101363c`。沒有 push、操作 master／其他工作區、登入 VPS 或修改 spikes。第二版被判定太簡陋，這版以真實全庫模型填滿每一層。
 
 ## 可直接檢視的成果
 
@@ -46,13 +46,13 @@
 
 | 驗證 | 結果 | 原始輸出 |
 | --- | --- | --- |
-| `npm test --prefix web` | **16/16 pass，0 fail、0 skip**；含來源範圍／對照、7 根目錄、無懸空參照、OAuth／撤銷／固定 group、來源白名單與穿越拒絕 | web（原始紀錄未公開） |
-| `node --test client/test/*.test.mjs` | **105 pass、13 既有環境依賴 skip、0 fail**；client 本次無修改 | client（原始紀錄未公開） |
-| Playwright Chromium | 桌面＋手機五層；三條播放／暫停、動畫、點邊、雙擊下鑽、搜尋 JS／Python／Go、hash 重載、縮放／重設、reduced-motion；頁面錯誤 0、水平溢位 0 | 結果 JSON（原始紀錄未公開）、CLI scenario（原始紀錄未公開） |
+| `npm test --prefix web` | **16/16 pass，0 fail、0 skip**；含來源範圍／對照、7 根目錄、無懸空參照、OAuth／撤銷／固定 group、來源白名單與穿越拒絕 | [web](ui/evidence/atlas-v3-web-test.txt) |
+| `node --test client/test/*.test.mjs` | **105 pass、13 既有環境依賴 skip、0 fail**；client 本次無修改 | [client](ui/evidence/atlas-v3-client-test.txt) |
+| Playwright Chromium | 桌面＋手機五層；三條播放／暫停、動畫、點邊、雙擊下鑽、搜尋 JS／Python／Go、hash 重載、縮放／重設、reduced-motion；頁面錯誤 0、水平溢位 0 | [結果 JSON](ui/evidence/atlas-v3-playwright.json)、[CLI scenario](ui/evidence/atlas-v3-browser-scenario.js) |
 | source API 實讀 | sendItem 43 行、PsqlDb.export 3 行、validator.ServeHTTP 148 行、createPgStore 320 行 | 同上 |
-| Docker `hub-guide:atlas-v3` | 建置成功；image 內 filesystem fallback 產生 13 服務／92 模組／541 符號，Python／Go 來源存在 | build（原始紀錄未公開） |
+| Docker `hub-guide:atlas-v3` | 建置成功；image 內 filesystem fallback 產生 13 服務／92 模組／541 符號，Python／Go 來源存在 | [build](ui/evidence/atlas-v3-docker-build.txt) |
 | image 離線解析 smoke | `--network none --memory 128m` 成功讀取模型；僅為快照解析檢查，不是完整服務負載測試 | 本報告 |
-| 設計 detector／獨立 review | detector `[]`；兩輪截圖後 **ship**，6 項 material fixes 全 resolved | detector（原始紀錄未公開）、[review](ui/atlas-v3-finish-review.md) |
+| 設計 detector／獨立 review | detector `[]`；兩輪截圖後 **ship**，6 項 material fixes 全 resolved | [detector](ui/evidence/atlas-v3-design-detector.json)、[review](ui/atlas-v3-finish-review.md) |
 
 重播瀏覽器 scenario：先啟動本機 8083，再使用 Playwright CLI `open`，把 scenario 檔內容作 `run-code` 的單一參數；結束時回傳 JSON。它不會操作真實登入或正式服務。
 
@@ -64,8 +64,8 @@ Dockerfile 新增 Python 3 及七個來源根目錄，image 建置時重新產�
 2. `bdd155f`：五層 UI、真實目錄、流程播放、來源閱讀器、手機與 Docker 來源建置。
 3. 後續 evidence commit：本報告、13 張截圖、可審查 metadata 模型、測試輸出及設計文件。
 
-剩餘驗收：PM 整合分支、維護者 真 Discord callback／有效組員與撤銷、VPS/TLS、真 Mail/GitHub 資料、完整 8 GB stack／128 MiB web 負載，以及三位新手能否指出流程方向、各零件責任與來源位置。本次沒有登入 VPS，來源快照與本機測試不計為這些項目已通過。
+剩餘驗收：PM 整合分支、YUI 真 Discord callback／有效組員與撤銷、VPS/TLS、真 Mail/GitHub 資料、完整 8 GB stack／128 MiB web 負載，以及三位新手能否指出流程方向、各零件責任與來源位置。本次沒有登入 VPS，來源快照與本機測試不計為這些項目已通過。
 
 ## 第四版接續（2026-11-18）
 
-維護者 要求改為 Notion 形式的無限白板＋巢狀頁面＋左側目錄樹。現行介面以 [第四版交付](12-infinite-architecture-board.md) 為準；本文件與 atlas-* 截圖保留為第三版歷史證據。第四版實際導入 React Flow，不再只是參考其互動模式。
+YUI 要求改為 Notion 形式的無限白板＋巢狀頁面＋左側目錄樹。現行介面以 [第四版交付](12-infinite-architecture-board.md) 為準；本文件與 atlas-* 截圖保留為第三版歷史證據。第四版實際導入 React Flow，不再只是參考其互動模式。

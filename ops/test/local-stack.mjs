@@ -11,7 +11,7 @@ import { deviceCredentials, unauthorized, mcpChecks, persistence, openSession } 
 import { waitForHealth } from './readiness.mjs';
 
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
-const workspace = join(root, '.hub-local/h02');
+const workspace = join(root, '.local/h02');
 await mkdir(workspace, { recursive: true, mode: 0o700 });
 const dir = await mkdtemp(join(workspace, 'stack-'));
 const state = join(dir, 'private');

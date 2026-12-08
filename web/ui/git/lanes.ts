@@ -36,23 +36,11 @@ export interface Arm {
   /** Runs to the bottom of the list because history continues past the loaded commits. */
   open: boolean;
   join: { lane: number; row: number } | null;
-  /** False for history that only a merge brought in: it has no branch name, so it gets no paw. */
-  named: boolean;
-  /** Row of the newest merge that took this branch in; the arm bends into it there instead of ending in a paw. */
-  mergedRow: number | null;
-}
-
-/** A merge: the merged-in parent's arm bends over to the merge commit. */
-export interface Merge {
-  from: string;
-  to: string;
-  branch: string;
 }
 
 export interface GitLayout {
   commits: LaidCommit[];
   arms: Arm[];
-  merges: Merge[];
   lanes: number;
 }
 
@@ -75,7 +63,7 @@ export function layoutGit(commits: GitCommit[], branches: GitBranch[], defaultBr
   for (const b of branches) refs.set(b.tip, [...(refs.get(b.tip) ?? []), b.name]);
 
   const own = new Map<string, { rows: number[]; forkHash: string | null; open: boolean }>();
-  const walk = (b: GitBranch) => {
+  for (const b of ordered) {
     const rows: number[] = [];
     let hash: string | undefined = b.tip;
     let forkHash: string | null = null;
@@ -91,22 +79,7 @@ export function layoutGit(commits: GitCommit[], branches: GitBranch[], defaultBr
       if (!hash) break;
     }
     own.set(b.name, { rows, forkHash, open });
-  };
-  ordered.forEach(walk);
-  // History only reachable through a merge's other parents gets an unnamed arm of its own.
-  const named = new Set(ordered.map((b) => b.name));
-  for (const c of commits) {
-    for (const p of c.parents.slice(1)) {
-      if (!byHash.has(p) || owner.has(p)) continue;
-      const anon = { name: `~${p.slice(0, 7)}`, tip: p };
-      ordered.push(anon);
-      walk(anon);
-    }
   }
-  const merges: Merge[] = [];
-  for (const c of commits) for (const p of c.parents.slice(1)) if (byHash.has(p)) merges.push({ from: p, to: c.hash, branch: owner.get(p)! });
-  const mergedAt = new Map<string, number>();
-  for (const m of merges) mergedAt.set(m.branch, Math.min(mergedAt.get(m.branch) ?? Infinity, rowOf.get(m.to)!));
 
   // Greedy lane reuse, top to bottom: a lane is free again once the arm in it (and its join) has ended.
   // The default branch always takes lane 0.
@@ -114,20 +87,19 @@ export function layoutGit(commits: GitCommit[], branches: GitBranch[], defaultBr
     const tipRow = Math.min(...o.rows);
     const lastRow = Math.max(...o.rows);
     const reach = o.forkHash ? rowOf.get(o.forkHash)! : o.open ? commits.length : lastRow;
-    return { b, i, o, tipRow, lastRow, reach, top: Math.min(tipRow, mergedAt.get(b.name) ?? Infinity) };
+    return { b, i, o, tipRow, lastRow, reach };
   });
   const laneEnds: number[] = [];
   const laneOf = new Map<string, number>();
   const arms: Arm[] = [];
-  const byTop = [...spans].sort((x, y) => (x.i === 0 ? -1 : y.i === 0 ? 1 : x.top - y.top));
+  const byTop = [...spans].sort((x, y) => (x.i === 0 ? -1 : y.i === 0 ? 1 : x.tipRow - y.tipRow));
   for (const s of byTop) {
-    // Leave one empty row between arms sharing a lane, so two arms never read as one long arm.
-    let lane = laneEnds.findIndex((end) => end < s.top - 1);
+    let lane = laneEnds.findIndex((end) => end < s.tipRow);
     if (lane === -1) { lane = laneEnds.length; laneEnds.push(s.reach); } else laneEnds[lane] = s.reach;
     laneOf.set(s.b.name, lane);
   }
   for (const s of spans) {
-    arms.push({ branch: s.b.name, lane: laneOf.get(s.b.name)!, coat: COATS[s.i % COATS.length], tipRow: s.tipRow, endRow: s.o.forkHash ? s.lastRow : s.reach, open: s.o.open, join: null, named: named.has(s.b.name), mergedRow: mergedAt.get(s.b.name) ?? null });
+    arms.push({ branch: s.b.name, lane: laneOf.get(s.b.name)!, coat: COATS[s.i % COATS.length], tipRow: s.tipRow, endRow: s.o.forkHash ? s.lastRow : s.reach, open: s.o.open, join: null });
   }
   for (const arm of arms) {
     const fork = own.get(arm.branch)!.forkHash;
@@ -141,5 +113,5 @@ export function layoutGit(commits: GitCommit[], branches: GitBranch[], defaultBr
     const branch = owner.get(c.hash) ?? null;
     return { ...c, row, branch, lane: branch !== null ? laneOf.get(branch) ?? 0 : 0, refs: refs.get(c.hash) ?? [] };
   });
-  return { commits: laid, arms, merges, lanes: Math.max(1, laneEnds.length) };
+  return { commits: laid, arms, lanes: Math.max(1, laneEnds.length) };
 }

@@ -1,5 +1,5 @@
 // L-07 acceptance: real Caddy -> real validator -> pinned Agent Mail Linux image.
-// All credentials and intentionally rejected synthetic samples stay in .hub-local scratch.
+// All credentials and intentionally rejected synthetic samples stay in .local scratch.
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
@@ -14,8 +14,8 @@ import { waitForHealth } from './readiness.mjs';
 import { createMailClient } from '../../client/mail-client.mjs';
 
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
-await mkdir(join(root, '.hub-local/l07'), { recursive: true, mode: 0o700 });
-const dir = await mkdtemp(join(root, '.hub-local/l07/stack-'));
+await mkdir(join(root, '.local/l07'), { recursive: true, mode: 0o700 });
+const dir = await mkdtemp(join(root, '.local/l07/stack-'));
 const privateDir = join(dir, 'private');
 const policyDir = join(privateDir, 'validator');
 await mkdir(policyDir, { recursive: true, mode: 0o700 });
@@ -55,7 +55,7 @@ const compose = (...args) => run('docker',[...validatorArgs,...args]);
 const sha = value => createHash('sha256').update(value).digest('hex');
 const projectKey = '/data/projects/group-a';
 const fakePAT = 'ghp_' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8';
-const fakeSlack = '\x78oxb-781236542736-2364535789652-' + 'GkwFDQoHqzXDVsC6GzqYUypD';
+const fakeSlack = 'xoxb-781236542736-2364535789652-' + 'GkwFDQoHqzXDVsC6GzqYUypD';
 let caddyProc, created = false, credentials, container;
 let phase = 'setup';
 const parse = r => JSON.parse(r.text);
@@ -146,7 +146,7 @@ try {
  const script=`import pathlib,sqlite3,sys\nroot=pathlib.Path(sys.argv[1]);c=sqlite3.connect(root/'mail.sqlite3')\nneedles=[${JSON.stringify(fakePAT)},${JSON.stringify(fakeSlack)},'L07_REJECT_LONG_']\nfor row in c.iterdump():\n assert not any(n in row for n in needles), 'rejected input in SQLite'\nfor p in (root/'archive').rglob('*'):\n if p.is_file():\n  b=p.read_bytes(); assert not any(n.encode() in b for n in needles), 'rejected input in archive'\nprint('PASS SQLite and archive contain no rejected sample')`;
  const check=spawnSync('python3',['-c',script,copied],{env,encoding:'utf8'});
  assert.equal(check.status,0,'persistence inspection failed; no contents printed');console.log(check.stdout.trim());
- phase='allowlist';await savePolicy([{rule_id:'github-pat',sha256:sha(fakePAT),reason:'維護者 synthetic local acceptance'}]);
+ phase='allowlist';await savePolicy([{rule_id:'github-pat',sha256:sha(fakePAT),reason:'YUI synthetic local acceptance'}]);
  const allowedResponse=await rawSend(mac,fakePAT);
  await writeFile(join(dir,'allowlist-response.json'),allowedResponse.text,{mode:0o600});
  const allowed=toolPayload(allowedResponse);

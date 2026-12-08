@@ -1,7 +1,7 @@
 # F-07 可行性調研報告：專案助理與 Hindsight 的 LLM 選擇（feasibility，修訂版 v4）
 
 - **報告負責**：agy-junior-swe-1（Antigravity）
-- **審查人**：PM-Emily（Claude）｜**決策人**：維護者
+- **審查人**：PM-Emily（Claude）｜**決策人**：YUI
 - **修訂日期**：2026-11-16
 - **狀態**：完成（依據 PM 最新審查指令：全面移除已淘汰之舊模型，改用 2026-11-16 官方未棄用現行模型重算；移除無來源星等改為待實測；以 Groq 為準補全 gpt-oss 規格；點數抵扣標註待確認且不用 0 元計算）
 - **上游依據**：
@@ -22,7 +22,7 @@
    - **現行可用、穩定且未棄用的平價輕量模型為 `Gemini 3.1 Flash-Lite`（付費 0.25 USD / 1M input、1.50 USD / 1M output）**，次世代為 `Gemini 3.5 Flash-Lite`（0.30／2.50 USD）。
    - **重大隱私風險**：Google AI Studio 官方條款明訂，**免費層（Unpaid Tier）資料會被人工審查員閱讀並用於訓練 Google 產品**，專案交接與私有程式碼**嚴禁使用免費層**；付費層（Pay-as-you-go）則明確保證不拿資料訓練。
    - **點數抵扣狀態（待確認）**：消費者訂閱 Google AI Pro 贈送之「Google Developer Program 點數」是否能直接無條件折抵 AI Studio API 帳單，尚無官方頁面直接背書，**故標為待確認，費用一律以官方付費層實付現金費率計算，不預設為 0 元**。
-2. **Groq 上 gpt-oss 的關鍵查證（維護者 資源確認）**：
+2. **Groq 上 gpt-oss 的關鍵查證（YUI 資源確認）**：
    - **官方定價與配額（PM 已核實）**：`https://console.groq.com/docs/models` 載明：`gpt-oss-120b` 輸入 0.15／輸出 0.60 USD；`gpt-oss-20b` 輸入 0.075／輸出 0.30 USD。標準速率為 **1K RPM、250K TPM**。
    - **免費層限制無法承載**：Groq 免費層僅約 8,000 TPM 與 100k TPD（每日 Token）。Hindsight 官方載明一次 retain 需約 64k 上下文會直接觸發 429 報錯；Discord 機器人 7 人每日需求（~315k tokens）亦是每日上限 3 倍。**若採用 Groq，必須開通綁卡 Developer Plan（Pay-as-you-go）**。
    - **隱私條款安全**：Groq 服務條款明確承諾**不使用客戶資料訓練模型**，預設日誌暫存至多 30 天，可自主啟用 Zero Data Retention（ZDR）達成零日誌。
@@ -156,7 +156,7 @@ Groq 官方端點格式：
 
 ### 6. 繁中品質與候選模型能力評估
 
-依據專案開發流程與審查標準，**未經嚴謹端到端量測之模型不給予主觀星等評分，一律標註為「待實測」**：
+依據老師開發流程與審查標準，**未經嚴謹端到端量測之模型不給予主觀星等評分，一律標註為「待實測」**：
 
 | 候選模型 | 參數量級與部署 | 繁中品質與口吻 | 結構化事實保留率 | 簡體漂移風險 | 實測依據與說明 |
 |---|---|---|---|---|---|
@@ -259,22 +259,22 @@ Groq 官方端點格式：
 |---|---|---|---|---|---|---|---|
 | **方案 B：純 Anthropic 方案（強烈推薦）** | **Claude Haiku 5.5** | **Claude Haiku 5.5** | **0.70 USD** | **0.21 USD** | **0.91 USD** | **約 NT 30** | **綜合最優解**：月費最低（不到 1 美元）、繁中最佳、單一 API 最易維護。 |
 | **方案 A：混合方案（Claude 助理 ＋ Gemini 記憶）** | **Claude Haiku 5.5** | **Gemini 3.1 Flash-Lite** | 0.70 USD | 0.65 USD | **1.35 USD** | **約 NT 44** | 專案助理享受最優繁中，記憶走 Google 官方深度支援。 |
-| **方案 D：Groq gpt-oss 混合方案** | **Claude Haiku 5.5** | **gpt-oss-120b (Groq)** | 0.70 USD | 0.82 USD | **1.52 USD** | **約 NT 49** | 專案助理維持最佳體驗，後端記憶走 維護者 既有 Groq。 |
+| **方案 D：Groq gpt-oss 混合方案** | **Claude Haiku 5.5** | **gpt-oss-120b (Groq)** | 0.70 USD | 0.82 USD | **1.52 USD** | **約 NT 49** | 專案助理維持最佳體驗，後端記憶走 YUI 既有 Groq。 |
 | **方案 C：純 Google 體系方案** | **Gemini 3.1 Flash-Lite** | **Gemini 3.1 Flash-Lite** | 2.30 USD | 0.65 USD | **2.95 USD** | **約 NT 96** | 全走 Google AI Studio 付費層（因 3.1 定價較高，總費略高於 Claude）。 |
-| **方案 E：純 Groq gpt-oss 方案** | **gpt-oss-120b (Groq)** | **gpt-oss-120b (Groq)** | 2.52 USD | 0.82 USD | **3.34 USD** | **約 NT 108** | 全走 維護者 既有 Groq 帳戶（需開通綁卡 Developer Plan）。 |
+| **方案 E：純 Groq gpt-oss 方案** | **gpt-oss-120b (Groq)** | **gpt-oss-120b (Groq)** | 2.52 USD | 0.82 USD | **3.34 USD** | **約 NT 108** | 全走 YUI 既有 Groq 帳戶（需開通綁卡 Developer Plan）。 |
 
 ---
 
 ## 四、待確認事項與後續交接
 
-### 1. 待確認事項（待 維護者 決策或提供）
+### 1. 待確認事項（待 YUI 決策或提供）
 
 1. **GroqCloud 帳戶綁卡開通狀態**：
-   - 維護者 之 Groq 帳戶是否已綁定信用卡開通 **Developer Plan（Pay-as-you-go）**？若為免費層，受 8,000 TPM 與 100k TPD 限制，無法承載 Hindsight 與 Discord Bot。
+   - YUI 之 Groq 帳戶是否已綁定信用卡開通 **Developer Plan（Pay-as-you-go）**？若為免費層，受 8,000 TPM 與 100k TPD 限制，無法承載 Hindsight 與 Discord Bot。
 2. **Google Developer Program 點數折抵真實性**：
    - 經官方文檔查證，點數能否直接無條件折抵 Google AI Studio API 帳單尚無明確條款背書，目前列為待確認；因此暫不將其作為主力零成本依據。
 3. **D-4 LLM 最終選型決策（2026-11-18 前定案）**：
-   - 請 維護者 在 G2/G3 前定案選擇【方案 B 純 Anthropic】（約 0.91 USD/月，推薦）、【方案 A 混合】（約 1.35 USD/月）或【方案 D Groq 混合】（約 1.52 USD/月）。
+   - 請 YUI 在 G2/G3 前定案選擇【方案 B 純 Anthropic】（約 0.91 USD/月，推薦）、【方案 A 混合】（約 1.35 USD/月）或【方案 D Groq 混合】（約 1.52 USD/月）。
 
 ### 2. 官方文檔與程式碼引用索引
 

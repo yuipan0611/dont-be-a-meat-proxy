@@ -7,7 +7,7 @@ client/test
 
 **/node_modules
 **/__pycache__
-.hub-local
+.local
 deploy/private
 **/.env
 **/.env.*

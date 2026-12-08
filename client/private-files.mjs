@@ -7,7 +7,7 @@ const uid = process.getuid?.(); // Windows uses the ACL inherited from the user 
 
 function restrict(path, stat, mode) {
   if (stat.uid !== uid || (stat.isFile() && stat.nlink !== 1)) {
-    throw new Error(`Unsafe ownership or link count in Hub client data: ${path}`);
+    throw new Error(`Unsafe ownership or link count in nekonode client data: ${path}`);
   }
   if ((stat.mode & 0o7777) !== mode) chmodSync(path, mode);
 }
@@ -16,7 +16,7 @@ export function ensurePrivateDirectory(path) {
   mkdirSync(path, { recursive: true, mode: PRIVATE_DIR_MODE });
   if (uid === undefined) return;
   const stat = lstatSync(path);
-  if (!stat.isDirectory()) throw new Error(`Expected a Hub client data directory: ${path}`);
+  if (!stat.isDirectory()) throw new Error(`Expected a nekonode client data directory: ${path}`);
   restrict(path, stat, PRIVATE_DIR_MODE);
 }
 
@@ -25,7 +25,7 @@ export function openPrivateFile(path, flags) {
   if (uid === undefined) return fd;
   try {
     const stat = fstatSync(fd);
-    if (!stat.isFile() || stat.uid !== uid || stat.nlink !== 1) throw new Error(`Unsafe Hub client data file: ${path}`);
+    if (!stat.isFile() || stat.uid !== uid || stat.nlink !== 1) throw new Error(`Unsafe nekonode client data file: ${path}`);
     if ((stat.mode & 0o7777) !== PRIVATE_FILE_MODE) fchmodSync(fd, PRIVATE_FILE_MODE);
     return fd;
   } catch (e) {
@@ -44,7 +44,7 @@ export function repairPrivateTree(dir) {
       const stat = lstatSync(path);
       if (stat.isDirectory()) repairPrivateTree(path);
       else if (stat.isFile()) restrict(path, stat, PRIVATE_FILE_MODE);
-      else throw new Error(`Unexpected entry in Hub client data: ${path}`);
+      else throw new Error(`Unexpected entry in nekonode client data: ${path}`);
     } catch (e) {
       // Another hook may concurrently replace a journal entry or remove a lock.
       if (e.code !== 'ENOENT') throw e;

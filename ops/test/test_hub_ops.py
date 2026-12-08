@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class OperatorTests(unittest.TestCase):
     def setUp(self):
-        work = ROOT / '.hub-local' / 'h02'
+        work = ROOT / '.local' / 'h02'
         work.mkdir(parents=True, exist_ok=True)
         self.tmp = tempfile.TemporaryDirectory(dir=work)
         self.dir = Path(self.tmp.name)

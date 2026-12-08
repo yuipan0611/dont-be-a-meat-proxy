@@ -1,8 +1,8 @@
 # F-01b｜Rust Agent Mail＋現成部署工具實測
 
 - 日期／網路查詢日期：2026-11-16（Asia/Taipei）；作者：codex-senior-swe。
-- 狀態：研究與實測完成，待 PM／維護者 G1 審查；不代表產品採用或部署核准。
-- 輸入：確認版 Brief、DAG、PM `F-04-oss-landscape.md` 草稿與 維護者「能參考的就抄，不要自己設計」原則；方法仍用指導者 feasibility。
+- 狀態：研究與實測完成，待 PM／YUI G1 審查；不代表產品採用或部署核准。
+- 輸入：確認版 Brief、DAG、PM `F-04-oss-landscape.md` 草稿與 YUI「能參考的就抄，不要自己設計」原則；方法仍用老師 feasibility。
 - 範圍：只在自己的 worktree 做本機建置與測試；沒有購買／連線 VPS、改主目錄／其他 worktree、全域安裝或改 AI 設定、commit／push；F-01 保留原始證據。
 
 ## 版本、取得與建置
@@ -23,7 +23,7 @@
 
 來源：[Rust 固定 SHA](https://github.com/Dicklesworthstone/mcp_agent_mail_rust/tree/a58b6d77cd16fa4e235359ae91f1b28779780d05)、[Cargo／portable feature](https://github.com/Dicklesworthstone/mcp_agent_mail_rust/blob/a58b6d77cd16fa4e235359ae91f1b28779780d05/crates/mcp-agent-mail/Cargo.toml)、[Caddy release](https://github.com/caddyserver/caddy/releases/tag/v2.11.9)。
 
-授權仍是 Rust repo `LicenseRef-MIT-Rider`／LICENSE 的 OpenAI／Anthropic rider；F-01 的條款原文核對並未因換語言消失。本次只記錄條款事實，採用方式適用性由 PM／維護者 確認，沒有給法律判斷。[Rust LICENSE](https://github.com/Dicklesworthstone/mcp_agent_mail_rust/blob/a58b6d77cd16fa4e235359ae91f1b28779780d05/LICENSE)
+授權仍是 Rust repo `LicenseRef-MIT-Rider`／LICENSE 的 OpenAI／Anthropic rider；F-01 的條款原文核對並未因換語言消失。本次只記錄條款事實，採用方式適用性由 PM／YUI 確認，沒有給法律判斷。[Rust LICENSE](https://github.com/Dicklesworthstone/mcp_agent_mail_rust/blob/a58b6d77cd16fa4e235359ae91f1b28779780d05/LICENSE)
 
 實際準備命令（工作目錄＝本 worktree）：
 
@@ -70,7 +70,7 @@ Caddy 使用官方 header matcher、handle／reverse_proxy／respond；撤銷就
 
 **通訊核心不必為本次三個缺口重寫：Rust 原始碼建置／執行通過、Caddy 能逐人撤銷並擋住現有 session 的下一個請求、OS 沙箱能阻止本次跨組檔案讀取。** F-04 的「一組一實例」應明確指獨立檔案系統／volume 的容器或等效 OS 隔離；只有 port、資料目錄不同而 OS 帳號相同，實測仍能跨組讀檔。
 
-這更新 F-01 在 Python 單實例條件下的自寫建議：針對 AI 通訊層，建議 G1 改評估現成 Rust＋部署配置；不是整個 Brief 已交付。Linux Docker、實際遠端 TLS、Discord 撤銷入口、IDE 自動喚醒與人的執行確認仍待驗，不能因此宣稱 S1～S3 已完成。D-1、D-2 仍由 維護者 決定。
+這更新 F-01 在 Python 單實例條件下的自寫建議：針對 AI 通訊層，建議 G1 改評估現成 Rust＋部署配置；不是整個 Brief 已交付。Linux Docker、實際遠端 TLS、Discord 撤銷入口、IDE 自動喚醒與人的執行確認仍待驗，不能因此宣稱 S1～S3 已完成。D-1、D-2 仍由 YUI 決定。
 
 ### E1｜本機 build／HTTP MCP：通過
 
@@ -207,7 +207,7 @@ A 的同一附件操作回 MCP `isError=true`、`INVALID_ARGUMENT`，原因為 B
 
 本輪最高 sampled A RSS 約 **369.09 MiB**，B 約 **250.59 MiB**；10 秒 idle 未見明顯回落。資料量小仍出現數百 MiB RSS，不能只拿約 100 MiB 的冷啟動數字推算五組。原因／長期是否持續成長未在本任務定位，沒有宣稱 memory leak，也沒有做 cache／pool 調參。bare／含附件 probe 的 sandbox 原始 RSS 也完整保留，最高 A 分別約 393.39／364.53 MiB。
 
-共用 source-built binary **102294016 bytes（97.56 MiB）**，Caddy **49025954 bytes（46.75 MiB）**；在同機可共用一份 executable，不能把這兩個 file size 當 RSS，也不要把各組 RSS 相加時再重複加 executable file size。測試資料不是實際團隊語料，Git／SQLite／WAL／索引／背景歸檔都有固定成本；不能用這約百則資料直接線性推算一個開發週期磁碟需求。
+共用 source-built binary **102294016 bytes（97.56 MiB）**，Caddy **49025954 bytes（46.75 MiB）**；在同機可共用一份 executable，不能把這兩個 file size 當 RSS，也不要把各組 RSS 相加時再重複加 executable file size。測試資料不是實際課堂語料，Git／SQLite／WAL／索引／背景歸檔都有固定成本；不能用這約百則資料直接線性推算一學期磁碟需求。
 
 **1 GB VPS 估算（尚未實機驗證）**：若先按 **1024 MiB** RAM 算，估計保留 OS 256 MiB、Caddy 64 MiB、維運／波動 128 MiB，剩 576 MiB；把觀察到的單實例較高 RSS 向上取為 **384 MiB／組**，`floor(576 / 384) = 1 組`。上述預留與取整都是規劃假設，不是量測；若供應商 1 GB 是 1000 MB，可用 RAM 更少。
 

@@ -1,5 +1,5 @@
 // Starts a throwaway local mcp_agent_mail_rust server (F-01b launch method) for integration tests.
-// Binary: $MAIL_BIN, else <repo>/.hub-local/bin/mcp-agent-mail (gitignored). Data lives in a temp dir
+// Binary: $MAIL_BIN, else <repo>/.local/bin/mcp-agent-mail (gitignored). Data lives in a temp dir
 // that is deleted on stop(). Env mirrors SDS API-01 mail-a settings.
 
 import { spawn } from 'node:child_process';
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { randomBytes } from 'node:crypto';
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-export const MAIL_BIN = process.env.MAIL_BIN || join(repoRoot, '.hub-local', 'bin', 'mcp-agent-mail');
+export const MAIL_BIN = process.env.MAIL_BIN || join(repoRoot, '.local', 'bin', 'mcp-agent-mail');
 
 export async function mailBinAvailable() {
   if (process.env.MAIL_TEST_URL) return true;

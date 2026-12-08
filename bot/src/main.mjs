@@ -35,6 +35,7 @@ export async function loadConfig() {
     gatewayKeyFile: env('LLM_GATEWAY_KEY_FILE'),
     gatewayUrl: env('LLM_GATEWAY_URL', 'http://llm-gateway:8790'),
     model: env('LLM_MODEL', MODEL),
+    decisionPolicy: env('DECISION_POLICY', 's1'),
     pg: { host: env('HUB_PG_HOST', 'db'), port: Number(env('HUB_PG_PORT', '5432')), database: env('HUB_PG_DATABASE', 'hub'), user: env('HUB_PG_USER', 'hub_app'), passwordFile: env('HUB_PG_PASSWORD_FILE') },
     mail: { url: env('MAIL_URL', 'http://mail-a:8765/mcp/'), tokenFile: env('MAIL_TOKEN_FILE'), projectKey: env('MAIL_PROJECT_KEY', '/data/projects/group-a'), agentName: env('MAIL_AGENT_NAME', 'HubBot') },
     decisionWriter: { url: env('MAIL_WRITER_URL', 'http://validator:8766/mcp/'), senderFile: env('MAIL_WRITER_SENDER_FILE', '/run/bot/hubbot.sender.json') },
@@ -45,7 +46,7 @@ export async function loadConfig() {
     github: {
       tokenFile: process.env.GITHUB_TOKEN_FILE || null,
       token: process.env.GITHUB_TOKEN || process.env.GITHUB_PAT || null,
-      defaultRepo: process.env.GITHUB_DEFAULT_REPO || 'example-org/dont-be-a-meat-proxy',
+      defaultRepo: process.env.GITHUB_DEFAULT_REPO || 'yuipan0611/dont-be-a-meat-proxy',
     },
   };
 }
@@ -60,15 +61,15 @@ export function mailToken(text) {
 async function build(cfg) {
   if (!/^[a-z][a-z0-9-]{1,62}$/.test(cfg.groupId) || cfg.mail.projectKey !== '/data/projects/' + cfg.groupId) throw new Error('Group / Mail project mismatch');
   const pool = await createPool(cfg.pg);
-  const store = createPgStore({ pool, groupId: cfg.groupId });
+  const store = createPgStore({ pool, groupId: cfg.groupId, decisionPolicy: cfg.decisionPolicy });
   const mailClient = createMailClient({ url: cfg.mail.url, token: mailToken(await readFile(cfg.mail.tokenFile, 'utf8')), projectKey: cfg.mail.projectKey, agentName: cfg.mail.agentName });
   const mail = createMailReader({ client: mailClient, projectKey: cfg.mail.projectKey });
   const clock = { nowMs: () => Date.now() };
-  return { pool, store, mailClient, mail, clock };
+  return { pool, store, mail, clock };
 }
 
 async function run(cfg, { once = false } = {}) {
-  const { pool, store, mailClient, mail, clock } = await build(cfg);
+  const { pool, store, mail, clock } = await build(cfg);
   const discordToken = await secret('DISCORD_TOKEN_FILE');
   const client = createDiscordClient({ presence: cfg.presence });
   const dm = createDmSender(client);
@@ -82,7 +83,7 @@ async function run(cfg, { once = false } = {}) {
     },
     onAuthRequired: async ({ groupId }) => {
       for (const id of await store.ownerDiscordIds(groupId)) {
-        await dm.sendDm(id, 'VPS LLM 後端認證失效；請 維護者 依 F-11 操作手冊重新登入或檢查 API key，完成後再查詢。').catch(() => {});
+        await dm.sendDm(id, 'VPS LLM 後端認證失效；請 YUI 依 F-11 操作手冊重新登入或檢查 API key，完成後再查詢。').catch(() => {});
       }
     },
   });
@@ -90,7 +91,7 @@ async function run(cfg, { once = false } = {}) {
   const connect = createConnect({ store, applier: createSpoolApplier({ dir: cfg.spoolDir, groupId: cfg.groupId }), hubUrl: cfg.hubUrl, log });
   const writer = await createDecisionMailWriter({ ...cfg.decisionWriter, projectKey: cfg.mail.projectKey,
     token: mailToken(await readFile(cfg.mail.tokenFile, 'utf8')) });
-  const decisions = createDecisionsManager({ store, discord: dm, mailClient: writer, clock, defaultGuildId: cfg.guildId, log });
+  const decisions = createDecisionsManager({ store, discord: dm, mailClient: writer, clock, defaultGuildId: cfg.guildId, policy: cfg.decisionPolicy, log });
   const github = createGitHubClient({
     token: cfg.github?.token,
     tokenFile: cfg.github?.tokenFile,
@@ -99,7 +100,7 @@ async function run(cfg, { once = false } = {}) {
   const taskService = createTaskService({
     store,
     github,
-    mailClient,
+    mailClient: writer,
     defaultRepo: cfg.github?.defaultRepo,
     log,
   });

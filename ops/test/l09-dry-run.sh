@@ -18,7 +18,7 @@ trap cleanup EXIT
 # Build the unchanged real validator from this checkout on the outer Docker builder. Nested Go
 # dependency downloads failed in the initial DinD rehearsal; importing this artifact is not a validator fixture.
 docker build -q --platform "$PLATFORM" -t neighbor-l09-validator:dry-built server/validator >/dev/null
-docker build -q --platform "$PLATFORM" -t neighbor-l09-bank-proxy:dry-built ops/bank-proxy >/dev/null
+docker build -q --platform "$PLATFORM" -t neighbor-l09-bank-proxy:dry-built -f ops/bank-proxy/Dockerfile . >/dev/null
 docker build -q --platform "$PLATFORM" -t neighbor-l09-web:dry-built -f web/Dockerfile . >/dev/null
 docker build -q -t neighbor-l09-vps:test ops/test/l09 >/dev/null
 docker run -d --privileged --name "$VPS" -e DOCKER_TLS_CERTDIR= -e TEST_PLATFORM="$PLATFORM" neighbor-l09-vps:test >/dev/null
@@ -28,7 +28,7 @@ for _ in $(seq 1 40); do
 done
 docker exec "$VPS" docker info >/dev/null 2>&1
 # Archive excludes all working secrets, generated caches and Git history.
-tar --exclude=.git --exclude=.hub-local --exclude=spikes --exclude=node_modules --exclude=__pycache__ --exclude=.generated -czf - . |
+tar --exclude=.git --exclude=.local --exclude=spikes --exclude=node_modules --exclude=__pycache__ --exclude=.generated -czf - . |
   docker exec -i "$VPS" sh -c 'mkdir -p /opt/neighbor-hub; tar -xzf - -C /opt/neighbor-hub'
 # Preseed cached pinned layers without granting the nested daemon the host socket.
 for image in \

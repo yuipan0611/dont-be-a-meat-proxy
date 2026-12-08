@@ -6,7 +6,7 @@
 
 | 實際指令／檢查 | 輸出摘要 | 能證明的範圍 |
 |---|---|---|
-| `git stash push -u -m pre-G23-drafts -- AGENTS.md CLAUDE.md docs` | exit 0，`Saved working directory and index state On example-org/codex-senior-swe: pre-G23-drafts` | 舊草稿已保留在 stash；本票不取回或刪 stash |
+| `git stash push -u -m pre-G23-drafts -- AGENTS.md CLAUDE.md docs` | exit 0，`Saved working directory and index state On yuipan0611/codex-senior-swe: pre-G23-drafts` | 舊草稿已保留在 stash；本票不取回或刪 stash |
 | `git merge --ff-only master` | exit 0，`Updating 0ac25b6..d0a8d63`，`Fast-forward` | 自己的分支快轉到核准文件基底，未修改 master |
 | `git log --oneline -1`，開工時 | `d0a8d63 docs: G1–G3 checkpoint (brief, PRD, SRS, SAD/SDS v0.3, test plan, MVP tickets)` | 符合指定 checkpoint |
 | 下方 shell 語法檢查，建立文件前 | exit 1，`FileNotFoundError: … docs/ops/runbook-H01-vps-prep.md` | 紅燈：交付物尚不存在，沒有 shell 範例可檢查 |
@@ -15,7 +15,7 @@
 | 下方相對連結檢查 | 見下方實際結果 | 三份文件的本地相對連結均有目標檔 |
 | `git diff --cached --check`，加入暫存區後 | exit 0，無輸出 | 新增文件沒有 Git whitespace error；不證明主機設定正確 |
 
-採用指導者 `skills/tdd/SKILL.md` 的先紅後綠檢查交付物，並依 `skills/implement/SKILL.md` 對文件／設定做相稱驗證。沒有產品程式可跑單元測試，也沒有用替身冒充 VPS 操作。
+採用老師 `skills/tdd/SKILL.md` 的先紅後綠檢查交付物，並依 `skills/implement/SKILL.md` 對文件／設定做相稱驗證。沒有產品程式可跑單元測試，也沒有用替身冒充 VPS 操作。
 
 ## 可重跑的文件檢查
 
@@ -36,7 +36,7 @@ print(f'PASS: {len(blocks)} shell blocks parse with bash -n')
 PY
 ```
 
-盤點區塊限定為讀取命令；檢查範圍以 §2 標題切出，避免把後續由 維護者 執行的 UFW 新增步驟算進盤點。
+盤點區塊限定為讀取命令；檢查範圍以 §2 標題切出，避免把後續由 YUI 執行的 UFW 新增步驟算進盤點。
 
 ```sh
 python3 - <<'PY'
@@ -103,8 +103,8 @@ PASS: 10 relative links resolve in 3 delivery documents
 查詢時間：`2026-11-16T17:07:41Z` 附近，即台灣 2026-11-17 01:07。位置：這台 Mac 的預設 resolver；不是 Hostinger 帳戶 API 或權威 DNS 查詢。
 
 ```sh
-dig +short hub.example.invalid
-dig hub.example.invalid A +noall +comments +answer
+dig +short hub.nekonode.cloud
+dig hub.nekonode.cloud A +noall +comments +answer
 ```
 
 實際第一個命令 exit 0，輸出空白；第二個命令 exit 0，包含以下結果：
@@ -121,7 +121,7 @@ DNS 查詢命令能執行成功，不等於記錄已存在；此次沒有得到�
 - 工具發現：本 worker 的 `ALL_TOOLS` 以 `/hostinger/i` 比對 name 與 description，結果為 `[]`；沒有可呼叫的 Hostinger 官方 MCP 工具，也沒有發出帳戶 API 請求，因此沒有 API 原始錯誤或寫入回應可附。
 - 已用 orchestration escalation 回報 PM；PM 回覆改由協調端官方 MCP 處理 DNS A 與防火牆，此 worker 完成 runbook 與空白模板，保留手動備援步驟。
 - 本 worker 的遠端寫入操作為零；沒有查帳戶憑證、另用 HTTP API、SSH、安裝 MCP 或更動全域設定。
-- 未執行：VPS 內 OS／Docker／port／資源／UFW 盤點、SSH 公鑰新連線驗證、Hostinger 帳戶狀態與快照查詢、DNS 與防火牆寫入、HTTP 可達測試、Caddy／Mail 部署。前兩類由 維護者 執行，帳戶查詢與寫入由 PM 接手，部署另開 H-02。
-- `docs/ops/vps-inventory.md` 仍為空白模板，PM 應填入去秘密的 MCP 查詢／寫入收據、再次讀取驗證與實際 dig 輸出；維護者 補 VPS 命令結果。
+- 未執行：VPS 內 OS／Docker／port／資源／UFW 盤點、SSH 公鑰新連線驗證、Hostinger 帳戶狀態與快照查詢、DNS 與防火牆寫入、HTTP 可達測試、Caddy／Mail 部署。前兩類由 YUI 執行，帳戶查詢與寫入由 PM 接手，部署另開 H-02。
+- `docs/ops/vps-inventory.md` 仍為空白模板，PM 應填入去秘密的 MCP 查詢／寫入收據、再次讀取驗證與實際 dig 輸出；YUI 補 VPS 命令結果。
 
-交付的是可供操作的文件；H-01 的實際 DNS／盤點驗收仍待 PM／維護者 收齊證據。
+交付的是可供操作的文件；H-01 的實際 DNS／盤點驗收仍待 PM／YUI 收齊證據。

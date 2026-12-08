@@ -1,0 +1,38 @@
+STEP isolated credentials + compose config
+STEP pinned linux/amd64 mail-a startup
+IMAGE version=0.3.40 revision=7d94ecf55dfa6a1ca157ee5ad7cf4dbfb1dd5b4d
+PASS runtime guardrails: UID 10001, 512 MiB cap, cap_drop ALL, read-only rootfs, host binding 127.0.0.1
+PASS host -> loopback backend health 200 on dedicated bridge network
+PASS production hub.caddy TLS/HTTP-01 syntax validated
+PASS TC-01: 20 unauthorized requests returned 401 (9 paths GET, MCP POST)
+BOOTSTRAPPED role mac: BlueLake; registration saved privately
+BOOTSTRAPPED role windows: RedStone; registration saved privately
+BOOTSTRAPPED role HubClock: TurquoiseBay; registration saved privately
+RETAINED registration for role mac: BlueLake
+RETAINED registration for role windows: RedStone
+RETAINED registration for role hubclock: TurquoiseBay
+PASS MCP initialize + send/read + durable cursor; TC-11 E-RCPT and unchanged delivery tail
+TC-05 checkpoint saved: message ID 1, sha256 ecb1d159ca8e33cceb9ef33d44febc77d540d7b0c30384690bc485fd392fd2ac
+PASS authorized memory path returns 503 in MVP
+STEP H-03 existing integration assertions against this container
+✔ TC-03: 1,500-char Traditional Chinese handoff is retrieved byte-for-byte via staging (123.420209ms)
+✔ TC-03: emoji, code block and CRLF survive verbatim, and the raw Hub text is staged unmodified (29.854042ms)
+✔ sync does not mark messages read (mark_read=false semantics) (41.355833ms)
+✔ sync resumes from the committed cursor and only stages new deliveries (38.458667ms)
+✔ same idempotency key resend returns the original ID without a second message (19.738166ms)
+✔ same key with a changed payload is rejected and the original stands (15.571792ms)
+✔ TC-11: unknown recipient is rejected as E-RCPT and nothing is saved (37.984208ms)
+✔ wrong bearer token maps to E-AUTH (2.932167ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 385.080916
+PASS TC-05: original message ID and sha256 unchanged after operator restart
+PASS TC-10 SAME Windows MCP session -> 401; Mac 200; Mail start time unchanged; office 200/content unchanged
+PASS explicit revoke -> issue: replacement Windows credential works; old session remains 401; office 200
+PASS H-02 local acceptance (HTTP fixture; production DNS/TLS/systemd remain operator checks)
+CLEANED isolated container/network/volume: neighbor-h02-1794851247441

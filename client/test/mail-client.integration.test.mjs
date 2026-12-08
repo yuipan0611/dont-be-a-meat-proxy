@@ -15,7 +15,7 @@ const PROJECT = '/data/projects/group-a';
 const skip = !(await mailBinAvailable()) && 'mcp-agent-mail binary not found (set MAIL_BIN)';
 const sha256 = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 
-let hub, mac, win, tmp;
+let hub, mac, win, tmp, macSenderToken;
 
 async function bootstrap(name) {
   // Operator bootstrap (H-02 does this on the VPS): register + open contact policy.
@@ -23,6 +23,7 @@ async function bootstrap(name) {
   await op.callTool('ensure_project', { human_key: PROJECT });
   const reg = await op.callTool('register_agent', { project_key: PROJECT, name, program: 'h03-it', model: 'none' });
   await op.callTool('set_contact_policy', { project_key: PROJECT, agent_name: name, policy: 'open' });
+  if (name === 'BlueLake') macSenderToken = reg.registration_token;
   return createMailClient({ url: hub.url, token: hub.token, projectKey: PROJECT, agentName: name, senderToken: reg.registration_token });
 }
 
@@ -145,4 +146,53 @@ test('TC-11: unknown recipient is rejected as E-RCPT and nothing is saved', { sk
 test('wrong bearer token maps to E-AUTH', { skip }, async () => {
   const bad = createMailClient({ url: hub.url, token: 'wrong-token', projectKey: PROJECT, agentName: 'BlueLake', senderToken: 'x' });
   await assert.rejects(bad.sendItem(item('nope')), (e) => e.code === 'E-AUTH' && e.delivery === 'not_saved');
+});
+
+test('the Mail server rejects a sender credential issued to a different Agent', { skip }, async () => {
+  const client = createMailClient({
+    url: hub.url, token: hub.token, projectKey: PROJECT, agentName: win.agentName, senderToken: macSenderToken,
+  });
+  await assert.rejects(client.sendItem(item('sender identity check', { to: [mac.agentName] })), error =>
+    error instanceof MailError && error.delivery === 'not_saved' && /sender_token/i.test(error.message));
+});
+
+test('presented control round trip preserves payload and same-key replay without creating approval', { skip }, async () => {
+  const root = await mac.sendItem(item('control receipt integration root'));
+  const key = randomUUID();
+  const control = { v: 1, event_type: 'presented', root_mail_id: root.messageId,
+    recipient_session: 'win-control-it', agent: 'RedStone' };
+  const request = { to: ['BlueLake'], subject: 'presented control integration',
+    threadId: root.threadId, control, idempotencyKey: key };
+  const first = await win.sendControl(request);
+  const replay = await win.sendControl(request);
+  assert.equal(first.status, 'saved');
+  assert.ok(Number.isSafeInteger(first.messageId) && first.messageId > 0);
+  assert.equal(first.threadId, root.threadId);
+  assert.equal(replay.messageId, first.messageId);
+  assert.equal(replay.replay, true);
+  const {message} = await mac.readMessage(first.messageId);
+  assert.equal(message.topic, 'control');
+  assert.equal(message.from, 'RedStone');
+  assert.deepEqual(message.to, ['BlueLake']);
+  assert.deepEqual(JSON.parse(message.body_md), control);
+  assert.equal(JSON.parse(message.body_md).choice, undefined);
+});
+
+test('a storage receipt and a subsequent work report carry separate evidence', { skip }, async () => {
+  const request = await mac.sendItem(item('Please run the check.'));
+  assert.equal(request.status, 'saved');
+  const original = (await win.readMessage(request.messageId)).message;
+  assert.equal(JSON.parse(original.body_md).work_context, undefined);
+
+  const report = await win.sendItem(item('I finished the check.', {
+    to: [mac.agentName],
+    threadId: request.threadId,
+    sourceSession: 'recipient-session-it',
+    workContext: { stage: 'completed' },
+  }));
+  const reply = (await mac.readMessage(report.messageId)).message;
+  assert.notEqual(reply.id, original.id);
+  assert.equal(reply.from, original.to[0]);
+  assert.equal(reply.thread_id, original.thread_id);
+  assert.equal(JSON.parse(reply.body_md).work_context.stage, 'completed');
 });

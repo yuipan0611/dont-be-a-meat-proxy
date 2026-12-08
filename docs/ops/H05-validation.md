@@ -105,9 +105,9 @@ H-05 對 `mail-client.mjs` 的改動：`sendItem` 現在會送 `cc`（README 原
 
 | 項目 | 找誰 |
 |---|---|
-| VPS 實機部署與 `docker stats` | H-02／維護者 |
+| VPS 實機部署與 `docker stats` | H-02／YUI |
 | H-04 送 presented／choice／answer，並 cc HubClock 實際名稱（`hub-client.json` 的 `clock_agent` 目前寫 `hub-clock`） | Ben／PM |
 | H-02 的 compose 是否直接收 `HTTP_ALLOWED_HOSTS`、狀態目錄建立步驟寫進 runbook | Codex／PM |
 | H-06 備份加 `/var/lib/neighbor-hub/hubclock` | agy-1／PM |
-| SRS SR-MSG-09／SR-ERR-03 仍寫問答時限「待確認」，與 維護者 定的 24 h 不一致 | PM |
+| SRS SR-MSG-09／SR-ERR-03 仍寫問答時限「待確認」，與 YUI 定的 24 h 不一致 | PM |
 | outbox 超過 Mail 24 h 去重窗仍未送出時，重送前沒有自動查核 | 上線批次 |

@@ -43,7 +43,7 @@ export async function startStack({ keep = false, llm = 'ollama', groupId = 'grou
   writeFileSync(join(mem, 'hindsight/hindsight-api.key'), s.tenant, { mode: 0o644 });
   writeFileSync(join(mem, 'hindsight/llm-gateway.key'), s.gateway, { mode: 0o644 });
   writeFileSync(join(mem, 'bank-proxy/hub-app.password'), s.hubApp, { mode: 0o644 });
-  writeFileSync(join(mem, 'bank-proxy/anthropic.key'), 'sk-lo\x63al-test-not-a-real-key', { mode: 0o644 });
+  writeFileSync(join(mem, 'bank-proxy/anthropic.key'), 'sk-local-test-not-a-real-key', { mode: 0o644 });
   writeFileSync(join(mem, 'bank-proxy/hindsight-api.key'), s.tenant, { mode: 0o644 });
   writeFileSync(join(mem, 'bank-proxy/llm-gateway.key'), s.gateway, { mode: 0o644 });
   const gatewayPrivate = join(dir, 'gateway-private');

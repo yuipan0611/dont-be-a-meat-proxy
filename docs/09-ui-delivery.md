@@ -40,4 +40,4 @@
 
 ## 2026-11-17 第三版補充
 
-維護者 判定前兩版畫面太簡陋，已依明確新需求重做。現行交付、測試與桌面手機五層截圖請以 [docs/11-architecture-atlas.md](11-architecture-atlas.md) 為準；原 OAuth／固定 group／唯讀 API 的隔離邊界沿用。
+YUI 判定前兩版畫面太簡陋，已依明確新需求重做。現行交付、測試與桌面手機五層截圖請以 [docs/11-architecture-atlas.md](11-architecture-atlas.md) 為準；原 OAuth／固定 group／唯讀 API 的隔離邊界沿用。

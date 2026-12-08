@@ -48,13 +48,13 @@ cd .. && HUB_PG_PLATFORM=linux/arm64 node --test ops/test/postgres.integration.t
 
 **沒驗的**：真 Discord（沒有 bot token）、真 Haiku 5.5 呼叫與 EVAL-02、VPS 上的容器網路與 systemd 實際觸發。TokenApplier host 端見 §4b（L-03b）。
 
-## 3. Discord application（維護者 建立；**不要**把 token 貼到聊天）
+## 3. Discord application（YUI 建立；**不要**把 token 貼到聊天）
 
 1. Discord Developer Portal → New Application → Bot。複製 **Application ID**、**Bot Token**。
 2. **Intents**：預設全部關。只有要用「成員離線時改送彙總」才開 **Presence Intent** 與 **Server Members Intent**（privileged），並設 `HUB_BOT_PRESENCE_DIGEST=1`。不開時，「離線」只指 bot／Discord 停機造成的積壓（仍會彙總）。**不需要** Message Content Intent。
 3. **OAuth2 scopes**：`bot`、`applications.commands`。**Bot permissions**：View Channels、Send Messages、Read Message History（= `68608`，只用來在頻道裡被 @ 時回「請用 /status」）。DM 不需要額外權限。
    邀請網址：`https://discord.com/oauth2/authorize?client_id=<APPLICATION_ID>&scope=bot+applications.commands&permissions=68608`
-4. 維護者 要和 bot 在同一個 guild，且 Discord 隱私設定允許該 guild 成員私訊（否則 DM 會失敗，記 `failed`）。
+4. YUI 要和 bot 在同一個 guild，且 Discord 隱私設定允許該 guild 成員私訊（否則 DM 會失敗，記 `failed`）。
 5. Anthropic API key：建一把專用 key（可在 Console 另設 workspace 花費上限當第二層保護）。
 
 ## 4. TokenApplier 協定（bot ↔ host helper）
@@ -87,7 +87,7 @@ root 執行的 oneshot，由 systemd path unit（requests 目錄非空就觸發�
 
 ## 5. 部署（PM／operator，在 VPS root shell）
 
-前提：L-01 已部署；H-02 的 `deploy/compose.yaml` 與 HubClock override 正常；維護者 已依 §3 給出 Application ID、guild ID，並把 token／key 放進私密檔（下面第 2 步）。
+前提：L-01 已部署；H-02 的 `deploy/compose.yaml` 與 HubClock override 正常；YUI 已依 §3 給出 Application ID、guild ID，並把 token／key 放進私密檔（下面第 2 步）。
 
 ```bash
 cd /opt/neighbor-hub            # 部署本票核准的 commit
@@ -98,20 +98,20 @@ cd /opt/neighbor-hub            # 部署本票核准的 commit
 # 2) bot 專用秘密（root 建、chown 給 bot uid、0400；不要 echo 內容）
 BOT_UID=10002; BOT_GID=10002
 install -d -m 700 -o $BOT_UID -g $BOT_GID /var/lib/neighbor-hub/private/bot /var/lib/neighbor-hub/token-spool
-#   discord.token、anthropic.key：由 維護者 以編輯器直接寫入（不經聊天、不進 shell history）
+#   discord.token、anthropic.key：由 YUI 以編輯器直接寫入（不經聊天、不進 shell history）
 install -m 400 -o $BOT_UID -g $BOT_GID /var/lib/neighbor-hub/private/hub-app.password /var/lib/neighbor-hub/private/bot/hub-app.password
 install -m 400 -o $BOT_UID -g $BOT_GID /var/lib/neighbor-hub/private/mail-a.env       /var/lib/neighbor-hub/private/bot/mail-a.env
 chown $BOT_UID:$BOT_GID /var/lib/neighbor-hub/private/bot/discord.token /var/lib/neighbor-hub/private/bot/anthropic.key
 chmod 400 /var/lib/neighbor-hub/private/bot/discord.token /var/lib/neighbor-hub/private/bot/anthropic.key
 
-# 3) 正式成員資料（S1 只有 維護者；不要跑 seed.sql）。ID 用字串。
-/opt/neighbor-hub/ops/postgres psql -v guild="'<GUILD_ID>'" -v duser="'<OWNER_DISCORD_USER_ID>'" <<'SQL'
-insert into groups (id, display_name, project_key, mail_hostname) values ('group-a','A 組','/data/projects/group-a','hub.example.invalid') on conflict do nothing;
-insert into members (group_id, display_name, role) values ('group-a','維護者','owner') on conflict do nothing;
+# 3) 正式成員資料（S1 只有 YUI；不要跑 seed.sql）。ID 用字串。
+/opt/neighbor-hub/ops/postgres psql -v guild="'<GUILD_ID>'" -v duser="'<YUI_DISCORD_USER_ID>'" <<'SQL'
+insert into groups (id, display_name, project_key, mail_hostname) values ('group-a','A 組','/data/projects/group-a','hub.nekonode.cloud') on conflict do nothing;
+insert into members (group_id, display_name, role) values ('group-a','YUI','owner') on conflict do nothing;
 insert into discord_links (member_id, guild_id, discord_user_id)
-  select id, :guild, :duser from members where group_id='group-a' and display_name='維護者';
+  select id, :guild, :duser from members where group_id='group-a' and display_name='YUI';
 SQL
-#    通知要知道「哪個 agent 屬於 維護者」：在 維護者 的裝置列上設 allowed_agents（例 {BlueLake}、{RedStone}）。
+#    通知要知道「哪個 agent 屬於 YUI」：在 YUI 的裝置列上設 allowed_agents（例 {BlueLake}、{RedStone}）。
 #    MVP 的 Mac／Windows token 由第 5 步 `ops/token-applier import-mvp` 以 hash 匯入（allowed_agents 取 tokens.json 的 agent）；
 #    /connect 發的新裝置列要另外 update allowed_agents（agent 名稱 register 後才知道）。
 #    私密原值放 private/tokens-db/，隨既有每日備份（private 目錄）一起備份。
@@ -128,7 +128,7 @@ $DC up -d bot
 # 5) host TokenApplier（L-03b）
 install -m 644 ops/templates/hub-token-applier.service ops/templates/hub-token-applier.path ops/templates/hub-token-applier.timer /etc/systemd/system/
 systemctl daemon-reload
-/opt/neighbor-hub/ops/token-applier import-mvp   # 把 MVP Mac／Windows token 以 hash 匯入 DB（需 §3 的 維護者 owner 列），套一次：validate→reload→probe
+/opt/neighbor-hub/ops/token-applier import-mvp   # 把 MVP Mac／Windows token 以 hash 匯入 DB（需 §3 的 YUI owner 列），套一次：validate→reload→probe
 #   預期：Imported under DB authority: tok_mvpmac01, tok_mvpwindows01；Mac／Windows 原設定仍可用
 #   之後依 tokens.json 的 agent 設 allowed_agents（import 已帶入 BlueLake／RedStone），bridge 會開始監看
 systemctl enable --now hub-token-applier.path hub-token-applier.timer
@@ -141,7 +141,7 @@ $DC logs --tail 20 bot                          # 一行 ready，之後每 15 �
 
 ## 6. 驗收（手機 Discord，證據放 `docs/evidence/S1/TC-16..18/`，不放 token）
 
-- **TC-16**：維護者 `/connect platform:Windows` → 只有自己看到、有一行設定與保存／刪除告知。測試小帳號 `/connect` → 「你不是這個專案的成員」。`/revoke <token_id>` → 「已撤銷…實測 401」；再 `/connect` 拿到新的；舊的 curl 仍 401；另一台裝置照常 200。每一步在 `journalctl -u hub-token-applier` 有一行 applied，`audit_log` 有 `device.config.applied`／`device.revoke.applied`。office.example.invalid 前後都 200。故障演練（可選）：暫時讓 validate 失敗（例如在測試 VPS 改壞 Caddyfile 再改回），`/connect` 應回「發放失敗」、Caddy 沒有 reload、舊設定照常。
+- **TC-16**：YUI `/connect platform:Windows` → 只有自己看到、有一行設定與保存／刪除告知。測試小帳號 `/connect` → 「你不是這個專案的成員」。`/revoke <token_id>` → 「已撤銷…實測 401」；再 `/connect` 拿到新的；舊的 curl 仍 401；另一台裝置照常 200。每一步在 `journalctl -u hub-token-applier` 有一行 applied，`audit_log` 有 `device.config.applied`／`device.revoke.applied`。office.nekonode.cloud 前後都 200。故障演練（可選）：暫時讓 validate 失敗（例如在測試 VPS 改壞 Caddyfile 再改回），`/connect` 應回「發放失敗」、Caddy 沒有 reload、舊設定照常。
 - **TC-17**：先有兩筆交接 → `/status 現在做到哪` → 回覆有「依據：#ID（時間）」、只有自己看得到；問記憶沒有的事 → 「記憶中沒有這項資訊」；`BOT_DAILY_CAP_USD=0` 重啟 bot 再問 → 「今日查詢額度已用完」且 Anthropic 用量沒增加；兩台電腦關機再問一次。
 - **TC-18**：Mac 交接給 Windows → 15 秒內 DM（類型、寄件者、摘要、Mail #ID）；送給不存在的收件者 → 沒有 DM。
 
@@ -154,8 +154,8 @@ $DC logs --tail 20 bot                          # 一行 ready，之後每 15 �
 | 項目 | 狀態 | 誰 |
 |---|---|---|
 | TokenApplier host helper | **L-03b 已實作**（§4b）：本機假 Caddy／假 spool＋真 Postgres＋真 Caddy 2.11.9 validate 通過；VPS systemd 觸發與真 reload 未驗 | PM 部署（§5-5） |
-| 真 Discord bot token／Application／guild ID | 等 維護者 依 §3 建立 | 維護者 |
-| 是否開 Presence＋Server Members（privileged）以做「成員離線→彙總」 | 預設不開；不開時只對 bot／Discord 停機積壓做彙總 | 維護者／PM |
+| 真 Discord bot token／Application／guild ID | 等 YUI 依 §3 建立 | YUI |
+| 是否開 Presence＋Server Members（privileged）以做「成員離線→彙總」 | 預設不開；不開時只對 bot／Discord 停機積壓做彙總 | YUI／PM |
 | Hindsight recall 唯讀工具 | L-02 完成後加到 `createReadOnlyTools`（同樣 `readOnly:true`） | Tom（L-02 後） |
 | 決策「已確認」狀態 | L-05 前一律標草稿 | L-05 |
 | EVAL-02、真 Haiku 5.5 回答品質 | 未跑（沒有 key、跑會花錢） | 上線驗收 |

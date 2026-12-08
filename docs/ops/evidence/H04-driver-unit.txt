@@ -1,0 +1,7 @@
+test_missing_start_times_out_without_claiming_session_is_up (test_e2e.DriverTests.test_missing_start_times_out_without_claiming_session_is_up) ... ok
+test_setup_wires_real_clock_and_project_mcp_without_inline_secrets (test_e2e.DriverTests.test_setup_wires_real_clock_and_project_mcp_without_inline_secrets) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.040s
+
+OK

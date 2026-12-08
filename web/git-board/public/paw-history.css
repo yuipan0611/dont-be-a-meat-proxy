@@ -1,0 +1,127 @@
+.git-stage {
+  position: relative;
+}
+.git-segment { position: absolute; height: 2.5px; border-radius: 2px; transform-origin: left center;
+  background: var(--git-line,var(--border-strong)); pointer-events: none; opacity: 0.77; }
+.git-segment.merge { opacity: 0.68; }
+.git-segment.git-ref-lead {
+  height: 1px; opacity: 0.5; background: repeating-linear-gradient(90deg, var(--git-line) 0 3px, transparent 3px 6px);
+}
+.git-segment.dim { opacity: 0.43; }
+.git-segment.trace { height: 3.5px; z-index: 1; background: var(--trace-line); opacity: 1; }
+.git-coats { position: absolute; inset: 0; pointer-events: none; }
+.git-arm {
+  position: absolute; transform: translateX(-50%);
+  border-inline: 1px solid color-mix(in srgb, var(--outline) 80%, var(--text));
+  background-color: var(--fur);
+  background-image: repeating-linear-gradient(113deg, #503e3119 0 1px, transparent 1px 2.5px);
+  box-shadow: inset 1px 0 #fff4, inset -2px 0 #493f2b20;
+}
+.git-arm[data-coat="ginger"], .git-arm[data-coat="tabby"] {
+  background-image: repeating-linear-gradient(113deg, #503e3120 0 1px, transparent 1px 2.5px),
+    radial-gradient(ellipse 116% 10px at -12% 18%, var(--marking) 63%, transparent 69%),
+    radial-gradient(ellipse 110% 9px at 118% 69%, var(--marking) 62%, transparent 69%);
+  background-size: auto, 100% 51px, 100% 73px;
+  background-position: 0 0, 0 var(--arm-offset), 0 var(--arm-offset);
+}
+.git-arm[data-coat="calico"], .git-arm[data-coat="tuxedo"] {
+  background-image: repeating-linear-gradient(113deg, #503e311e 0 1px, transparent 1px 2.5px),
+    radial-gradient(ellipse 132% 27px at 106% 33%, var(--marking) 65%, transparent 69%);
+  background-size: auto, 100% 103px;
+  background-position: 0 0, 0 var(--arm-offset);
+}
+.git-arm[data-coat="calico"] {
+  background-image: repeating-linear-gradient(113deg, #503e311e 0 1px, transparent 1px 2.5px),
+    radial-gradient(ellipse 132% 27px at 106% 33%, var(--marking) 65%, transparent 69%),
+    radial-gradient(ellipse 120% 24px at -12% 76%, #6b6466 65%, transparent 70%);
+  background-size: auto, 100% 103px, 100% 103px;
+  background-position: 0 0, 0 var(--arm-offset), 0 var(--arm-offset);
+}
+.git-arm.dim { opacity: 0.58; }
+.git-arm.trace { box-shadow: inset 0 0 0 1px var(--trace-line), inset 1px 0 #fff4, inset -2px 0 #493f2b20; }
+.git-fork {
+  position: absolute; background: color-mix(in srgb, var(--outline) 80%, var(--text));
+}
+.git-fork.git-fork-left { transform: scaleX(-1); }
+.git-fork .git-fork-fill { inset: 0; transform: none; border: 0; box-shadow: none; }
+.git-fork.dim { opacity: 0.58; }
+.git-fork.trace { background: var(--trace-line); }
+.git-row {
+  position: absolute; z-index: 2; left: 0; width: 100%; border: 0; background: transparent;
+  height: 33px; border-radius: 4px; transform: translateY(-50%); cursor: pointer;
+  padding: 0 12px 0 var(--graph-width); display: flex; gap: 8px; align-items: center;
+  text-align: left;
+}
+.git-row:hover { background: color-mix(in srgb,var(--surface-2) 67%,transparent); }
+.git-row:focus-visible { outline-offset: -2px !important; }
+.git-row[aria-pressed="true"] { background: var(--accent-soft); }
+.git-row.on-path .git-dot { border-color: var(--trace-line); border-width: 2.5px; }
+.git-commit-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.git-row:not(.git-branch) code { color: var(--muted); font-size: 10px; white-space: nowrap; }
+.git-dot, .git-paw { position: absolute; left: var(--lane-x); top: 50%; transform: translate(-50%,-50%); }
+.git-dot { width: 10px; height: 10px; border: 1.5px solid var(--ref); border-radius: 50%;
+  background: var(--surface); }
+.git-dot.cut { border-style: dashed; }
+.git-dot.head { background: var(--accent); border-color: var(--surface); box-shadow: 0 0 0 1px var(--accent); }
+.git-paw {
+  width: 34px; height: 34px;
+  --paw-shape: path("M 7 32 C 7 27 6 25 3 21 C -1 14 2 8 7 7 C 7 2 13 0 17 4 C 21 0 27 2 27 7 C 32 8 35 14 31 21 C 28 25 27 27 27 32 Z");
+}
+.git-paw.git-paw-side { transform: translate(-50%,-50%) scale(.8); }
+.git-paw-shape, .git-paw-shape::before {
+  position: absolute; inset: 0; clip-path: var(--paw-shape);
+}
+.git-paw-shape { background: color-mix(in srgb, var(--outline) 80%, var(--text)); }
+.git-paw-shape::before {
+  content: ''; transform: scale(.91, .92); transform-origin: center bottom;
+  background: repeating-linear-gradient(113deg, #503e311a 0 1px, transparent 1px 2.5px), var(--fur);
+}
+.git-paw[data-coat="tuxedo"] .git-paw-shape::before {
+  background: repeating-linear-gradient(113deg, #503e311a 0 1px, transparent 1px 2.5px),
+    radial-gradient(ellipse 90% 68% at 50% 3%, var(--marking) 55%, transparent 61%), var(--fur);
+}
+.git-paw::after { content: ''; position: absolute; width: 13px; height: 9px; top: 16px; left: 11px;
+  background: var(--pad); border: 1px solid #633d444a; border-radius: 55% 47% 46% 53%; }
+.git-paw i { width: 5px; height: 6px; background: var(--pad); position: absolute; border-radius: 55%;
+  top: 11px; left: 6px; transform: rotate(-23deg); }
+.git-paw i:nth-of-type(2) { left: 12px; top: 7px; transform: rotate(-8deg); }
+.git-paw i:nth-of-type(3) { left: 18px; top: 7px; transform: rotate(10deg); }
+.git-paw i:nth-of-type(4) { left: 24px; top: 11px; transform: rotate(25deg); }
+.git-branch .git-commit-text { flex: 0 1 auto; font-weight: 650; color: var(--text); font-size: 12px;
+  background: var(--surface); border: 1px solid var(--border-strong); border-left: 3px solid var(--git-line);
+  border-radius: 4px; padding: 2px 7px; }
+.git-branch[aria-pressed="true"] .git-commit-text { border-color: var(--accent); }
+.git-branch[aria-pressed="true"] .git-paw { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 48%; }
+.git-current { font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+.gb-git-tree {
+  position: absolute;
+  pointer-events: none;
+  --text: var(--ink);
+  --surface: #fffdf9;
+  --surface-2: #f4ebe3;
+  --border-strong: var(--line);
+  --ref: #685a52;
+  --accent-soft: #b34c3433;
+}
+.gb-git-tree .git-dot,
+.gb-git-tree .git-paw,
+.gb-git-tree .git-commit-text { pointer-events: auto; }
+.gb-stage[data-mode="hand"] .gb-git-tree * { pointer-events: none; }
+.gb .git-row {
+  padding: 0 12px 0 var(--graph-width);
+  background: transparent;
+  border: 0;
+  color: var(--ink);
+}
+.gb .git-row:hover { background: transparent; }
+.gb .git-row:focus-visible { outline-offset: -1px; }
+.gb .git-row:not(.git-branch) .git-commit-text { color: var(--muted); font-size: 12px; }
+.gb .git-row:not(.git-branch) code { display: none; }
+.gb .git-row[aria-pressed="true"] .git-dot {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@media (prefers-color-scheme: dark) {
+  .gb-git-tree { --surface: #302a28; --surface-2: #3e322d; --ref: #ded0c5; }
+}

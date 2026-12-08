@@ -7,7 +7,6 @@ from pathlib import Path
 import re
 import secrets
 import shlex
-import shutil
 import stat
 import subprocess
 import sys
@@ -82,7 +81,7 @@ class FakeDb:
 
 class TokenApplierTests(unittest.TestCase):
     def setUp(self):
-        work = ROOT / '.hub-local' / 'l03b'
+        work = ROOT / '.local' / 'l03b'
         work.mkdir(parents=True, exist_ok=True)
         self.tmp = tempfile.TemporaryDirectory(dir=work)
         d = Path(self.tmp.name)
@@ -103,7 +102,7 @@ class TokenApplierTests(unittest.TestCase):
                                 'windows': {'token': self.win, 'status': 'active', 'agent': 'RedStone'}}}
         hub_ops.atomic_write(d / 'state' / 'tokens.json', json.dumps(registry))
         self.output = d / 'caddy-private' / 'auth.caddy'
-        self.office = 'office.example.invalid {\n respond "office" 200\n}\n'
+        self.office = 'office.nekonode.cloud {\n respond "office" 200\n}\n'
         self.caddyfile = d / 'Caddyfile'
         self.caddyfile.write_text(self.office + 'import ' + str(self.output) + '\n')
         self.db = FakeDb()
@@ -218,9 +217,7 @@ class TokenApplierTests(unittest.TestCase):
         self.assertEqual(self.db.device('tok_networkprobe1')['status'], 'revoked')
 
     def test_real_caddy_late_timeout_denies_token_without_a_new_request(self):
-        if (os.environ.get('HUB_TEST_NO_DOCKER') == '1'
-                or not shutil.which('docker')
-                or subprocess.run(['docker', 'info'], capture_output=True).returncode):
+        if subprocess.run(['docker', 'info'], capture_output=True).returncode:
             self.skipTest('Docker unavailable; live Caddy reconciliation not exercised')
         name = 'p3-reconcile-' + str(os.getpid())
         config = self.d / 'live.Caddyfile'
@@ -511,9 +508,7 @@ class TokenApplierTests(unittest.TestCase):
 
     def test_real_caddy_validate_accepts_snippet_next_to_office_and_rejects_without_reload(self):
         """Caddy 2.11.9 (pinned digest, Docker). Skips without Docker; never fakes a pass."""
-        if (os.environ.get('HUB_TEST_NO_DOCKER') == '1'
-                or not shutil.which('docker')
-                or subprocess.run(['docker', 'info'], capture_output=True).returncode):
+        if subprocess.run(['docker', 'info'], capture_output=True).returncode:
             self.skipTest('docker not available; real Caddy validation not run')
         image = 'caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b'
         wrapper = self.d / 'real-caddy'

@@ -1,7 +1,7 @@
 # F-02 調研報告：GitHub MCP、自訂遠端 MCP 與 Discord Bot 可行性分析
 
 - **責任人**：agy-junior-swe-1（Antigravity）
-- **審查人**：PM-Emily（Claude）｜**決策人**：維護者
+- **審查人**：PM-Emily（Claude）｜**決策人**：YUI
 - **日期**：2026-11-16｜**查詢基準日**：2026-11-16
 - **狀態**：完成（供 Gate G1 決策使用）
 - **關聯任務**：Brief 假設 A-2、目標 G-04、G-05、決策 D-1
@@ -10,7 +10,7 @@
 
 ## 執行摘要（Executive Summary）
 
-本調研針對團隊專題「don't be a meat proxy」的核心假設 A-2（「Claude Code、Codex、Cursor、Antigravity、VS Code 都能用一段設定接上遠端 MCP」）、任務看板 GitHub MCP 以及人機入口 Discord Bot 進行官方文件查證與本機環境驗證。
+本調研針對期末專題「don't be a meat proxy」的核心假設 A-2（「Claude Code、Codex、Cursor、Antigravity、VS Code 都能用一段設定接上遠端 MCP」）、任務看板 GitHub MCP 以及人機入口 Discord Bot 進行官方文件查證與本機環境驗證。
 
 ### 核心結論：
 1. **GitHub 官方遠端 MCP Server**：官方提供託管端點 `https://api.githubcopilot.com/mcp/`，免費用戶可讀寫 Issues；Projects v2 具備讀寫工具（`projects_list`, `projects_get`, `projects_write`），但預設未開啟，需顯式指定 `projects` 工具集或專屬端點路徑。
@@ -61,7 +61,7 @@ GitHub 官方維護開源 MCP 伺服器 `github/github-mcp-server`，並提供�
   ```
 - **設定指令（PAT）**：
   ```bash
-  export GITHUB_PAT="<TOKEN>"
+  export GITHUB_PAT="ghp_xxxxxxxxxxxx"
   codex mcp add github --url https://api.githubcopilot.com/mcp/ --bearer-token-env-var GITHUB_PAT
   ```
 - **設定檔位置**：`~/.codex/config.toml`：
@@ -157,7 +157,7 @@ GitHub 官方維護開源 MCP 伺服器 `github/github-mcp-server`，並提供�
 - **啟用方法**：
   - 本機 Docker / stdio：啟動時加上參數 `--toolsets default,projects`。
   - 遠端託管服務：必須使用專屬端點路徑 `https://api.githubcopilot.com/mcp/x/projects` 或在 Header 傳入工具集指定參數。
-- **免費限制**：GitHub Projects v2 對個人免費帳號**無數量限制**；對免費版 Organization 則限制最多 5 個通用 Projects。專案建議直接建立於負責人（維護者）個人帳號下或使用一般 Public/Private Repo 連動。
+- **免費限制**：GitHub Projects v2 對個人免費帳號**無數量限制**；對免費版 Organization 則限制最多 5 個通用 Projects。專案建議直接建立於負責人（YUI）個人帳號下或使用一般 Public/Private Repo 連動。
 
 ---
 
@@ -279,7 +279,7 @@ GitHub 官方維護開源 MCP 伺服器 `github/github-mcp-server`，並提供�
 
 1. **設定檔路徑差異**：
    - macOS/Linux：`~/.claude.json`, `~/.codex/config.toml`, `~/.gemini/config/mcp_config.json`, `~/.cursor/mcp.json`。
-   - Windows：全域路徑位於 `%USERPROFILE%`（例如 `<LOCAL_HOME>\.claude.json`、`<LOCAL_HOME>\.codex\config.toml`、`<LOCAL_HOME>\.gemini\config\mcp_config.json`）。
+   - Windows：全域路徑位於 `%USERPROFILE%`（例如 `C:\Users\username\.claude.json`、`C:\Users\username\.codex\config.toml`、`C:\Users\username\.gemini\config\mcp_config.json`）。
 2. **命令列引號跳脫（PowerShell vs CMD）**：
    - 在 PowerShell 中傳遞含有空白與引號的 Header：
      ```powershell
@@ -292,7 +292,7 @@ GitHub 官方維護開源 MCP 伺服器 `github/github-mcp-server`，並提供�
      ```powershell
      [Environment]::SetEnvironmentVariable("AGENT_MAIL_TOKEN", "xxx", "User")
      ```
-4. **JSON 路徑跳脫**：若設定檔內包含 Windows 本機路徑，反斜線必須跳脫為 `\\`（例如 `<LOCAL_HOME>
+4. **JSON 路徑跳脫**：若設定檔內包含 Windows 本機路徑，反斜線必須跳脫為 `\\`（例如 `C:\\Users\\user`）。
 
 ---
 
@@ -327,7 +327,7 @@ Discord 作為人的入口（查進度、建任務、發送個人連線設定）
     - 組員在 Discord 執行 `/issue create title:"修正登入驗證" desc:"..."`。
     - Bot 調用 GitHub API 建立 Issue，並在 Issue 內容開頭自動標註：
       ```markdown
-      > 建立自 Discord 使用者：@維護者 (Discord ID: <DISCORD_ID>)
+      > 建立自 Discord 使用者：@YUI (Discord ID: 175928847299117056)
       ```
     - *優點*：組員零設定，手機按兩下立即建 Issue，稽核軌跡完整。
 
@@ -342,7 +342,7 @@ Discord 作為人的入口（查進度、建任務、發送個人連線設定）
 ### 5. 用 Discord User ID 作為身分：是否需要 OAuth2？
 - **結論**：**完全不需要 Discord OAuth2！**
 - **理由**：
-  1. 當組員在 Discord 伺服器內觸發 Slash Command 時，Discord 發送給 Bot 的 Interaction Payload 中已經包含了 `interaction.user.id`（64 位元 Snowflake ID，例如 `<USER_ID>`）及 `interaction.user.username`。
+  1. 當組員在 Discord 伺服器內觸發 Slash Command 時，Discord 發送給 Bot 的 Interaction Payload 中已經包含了 `interaction.user.id`（64 位元 Snowflake ID，例如 `175928847299117056`）及 `interaction.user.username`。
   2. 這些資料在 Gateway 或 HTTP Webhook 模式下均經由 Discord 官方憑證/Ed25519 數位簽章保護，**不可能被偽造或竄改**。
   3. Hub 伺服器只需要維護一張對照表：
      `Discord User ID (Snowflake)`  `Member ID`  `Hub Access Token`
@@ -451,7 +451,7 @@ sequenceDiagram
     - Cursor 的 `agent mcp add` 目前僅支援 stdio 本地程式，不支援遠端 URL。
     - VS Code 官方 CLI `code` 沒有 MCP 註冊指令，依賴 UI 或 `.vscode/mcp.json`。
 
-### 3. 給 PM-Emily 與 維護者 的 PRD / Brief 修正建議
+### 3. 給 PM-Emily 與 YUI 的 PRD / Brief 修正建議
 建議將 Brief A-2 與 PRD 的敘述微調為：
 > **修正後 A-2**：「Claude Code、Codex、Antigravity 支援透過**一行 CLI 指令**直接接入遠端 MCP；Cursor 與 VS Code 支援透過**專案內共用設定檔（`.cursor/mcp.json`、`.vscode/mcp.json`）搭配個人 Token** 接入遠端 MCP。五種工具均能在 5 分鐘內完成接入。」
 

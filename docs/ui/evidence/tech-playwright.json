@@ -1,0 +1,295 @@
+{
+  "screenshots": [
+    "docs/ui/tech-desktop-overview.png",
+    "docs/ui/tech-desktop-enter.png",
+    "docs/ui/tech-desktop-tree.png",
+    "docs/ui/tech-desktop-command.png",
+    "docs/ui/tech-desktop-code.png",
+    "docs/ui/tech-desktop-flow.png",
+    "docs/ui/tech-mobile-overview.png",
+    "docs/ui/tech-mobile-enter.png",
+    "docs/ui/tech-mobile-tree.png",
+    "docs/ui/tech-mobile-command.png",
+    "docs/ui/tech-mobile-code.png",
+    "docs/ui/tech-mobile-flow.png"
+  ],
+  "checks": [
+    "desktop no page overflow",
+    "card hover glow, related edges, canvas/tree bidirectional highlight",
+    "desktop command keyboard search and page jump",
+    "Ctrl K and Escape close focus",
+    "desktop live signal pulse and reduced motion",
+    "mobile no page overflow",
+    "mobile command keyboard search and page jump",
+    "mobile live signal pulse and reduced motion"
+  ],
+  "contrast": [
+    {
+      "device": "desktop",
+      "selector": ".board-page-heading h1",
+      "foreground": "rgb(237, 244, 248)",
+      "background": [
+        11,
+        17,
+        25
+      ],
+      "ratio": 17.04786095650183,
+      "font": "Inter, -apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "device": "desktop",
+      "selector": ".board-page-heading p",
+      "foreground": "rgb(164, 179, 195)",
+      "background": [
+        11,
+        17,
+        25
+      ],
+      "ratio": 8.854346330678885,
+      "font": "Inter, -apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "device": "desktop",
+      "selector": ".tree-page",
+      "foreground": "rgb(188, 248, 223)",
+      "background": [
+        21,
+        44,
+        40
+      ],
+      "ratio": 12.391614567661781,
+      "font": "Inter, -apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "device": "desktop",
+      "selector": ".board-inspector .detail-lead",
+      "foreground": "rgb(180, 196, 212)",
+      "background": [
+        14,
+        21,
+        31
+      ],
+      "ratio": 10.288097437211777,
+      "font": "Inter, -apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "device": "desktop",
+      "selector": ".rf-page-card h3",
+      "foreground": "rgb(237, 244, 248)",
+      "background": [
+        14,
+        20,
+        29
+      ],
+      "ratio": 16.62739306494429,
+      "font": "Inter, -apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "device": "desktop",
+      "selector": ".rf-page-card p",
+      "foreground": "rgb(164, 179, 195)",
+      "background": [
+        14,
+        20,
+        29
+      ],
+      "ratio": 8.635963018996554,
+      "font": "Inter, -apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "device": "desktop",
+      "selector": ".rf-open-page",
+      "foreground": "rgb(110, 231, 183)",
+      "background": [
+        14,
+        20,
+        29
+      ],
+      "ratio": 12.122683573717401,
+      "font": "\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    {
+      "device": "desktop",
+      "selector": ".board-hint",
+      "foreground": "rgb(176, 192, 206)",
+      "background": [
+        13,
+        20,
+        30
+      ],
+      "ratio": 9.9085587537971,
+      "font": "\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    {
+      "device": "desktop",
+      "selector": ".sidebar-footer",
+      "foreground": "rgb(162, 178, 194)",
+      "background": [
+        11,
+        17,
+        26
+      ],
+      "ratio": 8.729128486892805,
+      "font": "\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    {
+      "device": "desktop",
+      "selector": ".board-status",
+      "foreground": "rgb(157, 177, 197)",
+      "background": [
+        10,
+        17,
+        26
+      ],
+      "ratio": 8.599913671239673,
+      "font": "\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    {
+      "device": "mobile",
+      "selector": ".board-page-heading h1",
+      "foreground": "rgb(237, 244, 248)",
+      "background": [
+        11,
+        17,
+        25
+      ],
+      "ratio": 17.04786095650183,
+      "font": "Inter, -apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "device": "mobile",
+      "selector": ".board-page-heading p",
+      "foreground": "rgb(176, 194, 210)",
+      "background": [
+        11,
+        17,
+        25
+      ],
+      "ratio": 10.368894900965014,
+      "font": "Inter, -apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "device": "mobile",
+      "selector": ".tree-page",
+      "foreground": "rgb(188, 248, 223)",
+      "background": [
+        21,
+        44,
+        40
+      ],
+      "ratio": 12.391614567661781,
+      "font": "Inter, -apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "device": "mobile",
+      "selector": ".board-inspector .detail-lead",
+      "foreground": "rgb(180, 196, 212)",
+      "background": [
+        14,
+        21,
+        31
+      ],
+      "ratio": 10.288097437211777,
+      "font": "Inter, -apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "device": "mobile",
+      "selector": ".rf-page-card h3",
+      "foreground": "rgb(237, 244, 248)",
+      "background": [
+        14,
+        20,
+        29
+      ],
+      "ratio": 16.62739306494429,
+      "font": "Inter, -apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "device": "mobile",
+      "selector": ".rf-page-card p",
+      "foreground": "rgb(164, 179, 195)",
+      "background": [
+        14,
+        20,
+        29
+      ],
+      "ratio": 8.635963018996554,
+      "font": "Inter, -apple-system, \"system-ui\", \"Noto Sans TC\", sans-serif"
+    },
+    {
+      "device": "mobile",
+      "selector": ".rf-open-page",
+      "foreground": "rgb(110, 231, 183)",
+      "background": [
+        14,
+        20,
+        29
+      ],
+      "ratio": 12.122683573717401,
+      "font": "\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    {
+      "device": "mobile",
+      "selector": ".board-hint",
+      "foreground": "rgb(176, 192, 206)",
+      "background": [
+        13,
+        20,
+        30
+      ],
+      "ratio": 9.9085587537971,
+      "font": "\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    {
+      "device": "mobile",
+      "selector": ".sidebar-footer",
+      "foreground": "rgb(162, 178, 194)",
+      "background": [
+        11,
+        17,
+        26
+      ],
+      "ratio": 8.729128486892805,
+      "font": "\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    },
+    {
+      "device": "mobile",
+      "selector": ".board-status",
+      "foreground": "rgb(157, 177, 197)",
+      "background": [
+        10,
+        17,
+        26
+      ],
+      "ratio": 8.599913671239673,
+      "font": "\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    }
+  ],
+  "fonts": [
+    {
+      "inter": true,
+      "mono": true,
+      "code": "\"Geist Mono\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+    }
+  ],
+  "errors": [],
+  "csp": [],
+  "writes": [],
+  "uiCommits": [
+    "ddeed54",
+    "6d9c25c",
+    "f66076f"
+  ],
+  "viewports": {
+    "desktop": [
+      1600,
+      1000
+    ],
+    "mobile": [
+      390,
+      844
+    ]
+  },
+  "minimumSampleTextContrast": 8.599913671239673,
+  "scope": "Computed sample text contrast and interaction checks, not full-site WCAG certification"
+}

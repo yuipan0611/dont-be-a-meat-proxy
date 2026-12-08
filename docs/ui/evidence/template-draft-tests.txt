@@ -1,0 +1,51 @@
+P-11 local validation. The gateway was faked and no requests went to Groq.
+
+Red — node --test --test-name-pattern="init writes|existing map|large projects" web/test/map-init.test.mjs
+3 failed before implementation. P-10 rejected --offline and treated init as an extra positional argument.
+
+Green — npm test --prefix web
+✔ init writes a validated annotated draft, infers connections and previews it
+✔ existing map and draft are preserved, and each preview uses its generated draft
+✔ sample env extracts assignment names even when values are invalid UTF-8
+✔ large projects send only bounded, allowlisted facts; invalid LLM output falls back
+✔ member route forwards only the bounded draft task to the shared gateway
+✔ confirmed gateway copy lands in the annotated YAML while preserving evidence
+ℹ tests 33
+ℹ suites 0
+ℹ pass 33
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1371.157166
+
+Regression — node --test client/test/*.test.mjs ops/bank-proxy/test/*.test.mjs ops/llm-gateway/test/*.test.mjs
+ℹ tests 198
+ℹ suites 0
+ℹ pass 185
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 13
+ℹ todo 0
+ℹ duration_ms 4440.346291
+13 pre-existing integration cases skipped because the mcp-agent-mail executable was unavailable.
+
+Release — python3 -m unittest discover -s ops/release/test -p '*test.py'
+..Valid configuration
+.
+----------------------------------------------------------------------
+Ran 3 tests
+
+OK
+The release includes all three draft modules, and the installed launcher exposes map init help.
+
+Compose — base + Groq + map-draft overlay rendered with docker compose config.
+Bank proxy is on hub-db-net, memory-net and llm-net. The backend model is openai/gpt-oss-120b, with the existing default cap of 500 requests.
+docker build -q -f ops/bank-proxy/Dockerfile . completed successfully.
+
+Browser — Orca embedded browser, 1600×1000, Fit View, offline drafts.
+The 8 screenshots and their DOM checks are listed in template-draft-browser.json.
+next: 0 → 1 rendered connections, 2 draft flows.
+python: 0 → 7 rendered connections, 3 draft flows.
+go: 0 → 1 rendered connections, 2 draft flows.
+hub: 5 → 10 rendered connections, 3 draft flows.

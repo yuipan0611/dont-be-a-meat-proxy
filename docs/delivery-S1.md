@@ -1,13 +1,13 @@
 # 上線驗收紀錄（L-09，S1，目標 2026-11-30）
 
-- 負責：維護者＋PM｜依據：`docs/06-test-plan.md` TC-14～21、EVAL-01；`docs/07b-tickets-launch-draft.md`
+- 負責：YUI＋PM｜依據：`docs/06-test-plan.md` TC-14～21、EVAL-01；`docs/07b-tickets-launch-draft.md`
 - 狀態：**進行中**（2026-11-17）：程式 L-00～L-08 全在 master；VPS 已上 L-00、L-01、L-06；其餘待金鑰到位後一次部署
 - 規則：每項附實際輸出；沒過寫原因與處理。
 
 | 項目 | 內容 | 狀態 | 證據 |
 |---|---|---|---|
 | TC-14 | 跨組隔離（上線前必過） | 🟡 本機 ✅，VPS 待部署 | 本機 grp-test／grp-test2：96 次跨組 401、附件 marker 無外洩、Hindsight／DB／決策隔離（`docs/ops/evidence/L08-L05-tc14-local.txt`） |
-| TC-15 | auto mode | ✅ 正式 Hub＋真 Windows | 拒絕案例（Mac）：無對象 #73→#75、300 分鐘 #74→#76，皆 auto_rejected、無生效 grant。維護者 在 Windows 親手 `auto on --for BlueLake --minutes 3` → #79 auto_on；生效中 Mac 送 action #80 → #81 auto_approved → Windows 未跳卡直接建 tc15.txt → #83 auto_executed succeeded；到期 #84 auto_ended；到期後 #85 → Windows 跳確認卡（presented），無人回應 30 分鐘 → #87 expired「視同拒絕，未執行」。2026-11-17 08:29～09:02Z |
+| TC-15 | auto mode | ✅ 正式 Hub＋真 Windows | 拒絕案例（Mac）：無對象 #73→#75、300 分鐘 #74→#76，皆 auto_rejected、無生效 grant。YUI 在 Windows 親手 `auto on --for BlueLake --minutes 3` → #79 auto_on；生效中 Mac 送 action #80 → #81 auto_approved → Windows 未跳卡直接建 tc15.txt → #83 auto_executed succeeded；到期 #84 auto_ended；到期後 #85 → Windows 跳確認卡（presented），無人回應 30 分鐘 → #87 expired「視同拒絕，未執行」。2026-11-17 08:29～09:02Z |
 | TC-16 | Discord `/connect`／撤銷 | ⏳ 真 Discord＋VPS 待驗 | 本機既有 bot/PG tests；按 L09 清單取 ephemeral、非成員拒絕、applied/audit、舊 token 401/另一台 200 |
 | TC-17 | `/status` 唯讀引用／上限 | ✅ 引用＋拒答通過（正式 VPS）：10:23 台北查無資料拒答「記憶中沒有這項資訊」；Mac client 更新後 #90 經 MemoryBridge 02:40:56Z indexed，再問「最近有什麼交接？」回 #90（10:40 台北，標「同步記憶庫」）與 #89（10:25 台北，標「未同步記憶庫」），#ID＋台北時間正確、ephemeral。待補：0 額度不呼叫 LLM、兩台關機仍可查 | 問兩筆交接核對 #ID/台北時間；不存在資訊拒答；0 額度不呼叫 LLM；兩台關機仍可查 |
 | TC-18 | 通知／離線彙總 | ⏳ 真 Discord 待驗 | Mac→Windows 已保存訊息 15 秒內 DM；不存在收件者／未保存不通知；離線/DM 失敗一次彙總 |
@@ -18,7 +18,7 @@
 
 ## L09 部署與正式驗收接線
 
-唯一部署順序：[runbook-L09-launch-deploy](ops/runbook-L09-launch-deploy.md)，入口 `ops/deploy-l09.sh --step 1..7`。本機假 VPS 收據：L09-launch-dry-run（原始紀錄未公開）；它使用明示 systemd／Discord／Hindsight fixtures，**不能**勾選下列正式環境驗收。正常部署只 reload Caddy 一次；後續 `/connect`／`/revoke` 的 reload 另計憑證管理。步驟 4 只有 Mail 移除 raw host port、HubClock 改走 validator 各需重建一次，保留 state；其餘段落兩者與 DB 的 IDs/StartedAt 必須不變。
+唯一部署順序：[runbook-L09-launch-deploy](ops/runbook-L09-launch-deploy.md)，入口 `ops/deploy-l09.sh --step 1..7`。本機假 VPS 收據：[L09-launch-dry-run](ops/evidence/L09-launch-dry-run.txt)；它使用明示 systemd／Discord／Hindsight fixtures，**不能**勾選下列正式環境驗收。正常部署只 reload Caddy 一次；後續 `/connect`／`/revoke` 的 reload 另計憑證管理。步驟 4 只有 Mail 移除 raw host port、HubClock 改走 validator 各需重建一次，保留 state；其餘段落兩者與 DB 的 IDs/StartedAt 必須不變。
 
 | Gate／TC | PM 在正式環境必須附的證據 | 狀態 |
 |---|---|---|
@@ -40,7 +40,7 @@
 
 歷史記錄（保留當時決策，不代表現行後端）：
 
-> 最新上線 gate（master `101363c`／SRS §4.6）：維護者 改要求 VPS Gemini 訂閱後端，F-11 查證/接線中；L09 原 Anthropic 整合路徑的七段 Docker 演練已通過，但正式 LLM consumers 上線須等 F-11，TC-17／21 不得以此收據勾選 Gemini 通過。
+> 最新上線 gate（master `101363c`／SRS §4.6）：YUI 改要求 VPS Gemini 訂閱後端，F-11 查證/接線中；L09 原 Anthropic 整合路徑的七段 Docker 演練已通過，但正式 LLM consumers 上線須等 F-11，TC-17／21 不得以此收據勾選 Gemini 通過。
 >
 > 本次更新前 TC-17 狀態為「真 Anthropic 待驗」，TC-21 gate 狀態為「真 Anthropic／VPS 未驗」；上述歷史狀態沒有被認定為已通過。
-| UI | 架構白板（深色科技風，第五版） | ✅ 維護者 主觀驗收合格（本機預覽）；VPS 部署與 3 人新手測試待做 | `docs/13-dark-tech-workbench.md`、`docs/ui/tech-*.png` |
+| UI | 架構白板（深色科技風，第五版） | ✅ YUI 主觀驗收合格（本機預覽）；VPS 部署與 3 人新手測試待做 | `docs/13-dark-tech-workbench.md`、`docs/ui/tech-*.png` |

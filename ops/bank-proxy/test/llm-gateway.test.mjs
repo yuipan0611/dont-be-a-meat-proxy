@@ -35,7 +35,7 @@ async function setup({ capMicros = 500_000 } = {}) {
   const clock = { now: () => Date.parse('2026-11-20T03:00:00Z') };
   const ledger = createLedger({ file: join(dir, 'ledger.json'), capMicros, clock });
   const up = await fakeAnthropic();
-  const gw = createLlmGateway({ ledger, upstreamUrl: up.url, upstreamKey: 'sk-re\x61l-upstream', clientKeys: { 'internal-hindsight-key': 'hindsight' } });
+  const gw = createLlmGateway({ ledger, upstreamUrl: up.url, upstreamKey: 'sk-real-upstream', clientKeys: { 'internal-hindsight-key': 'hindsight' } });
   const g = await listen(gw);
   const call = (body, { key = 'internal-hindsight-key', path = '/v1/messages', headers = {} } = {}) => fetch(`${g.url}${path}`, {
     method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', ...headers },
@@ -55,7 +55,7 @@ test('forwards to Anthropic with the real key (never the internal one) and settl
   assert.equal((await r.json()).content[0].text, '好');
   const [got] = s.up.seen;
   assert.equal(got.url, '/v1/messages');
-  assert.equal(got.headers['x-api-key'], 'sk-re\x61l-upstream');
+  assert.equal(got.headers['x-api-key'], 'sk-real-upstream');
   assert.equal(got.headers['anthropic-version'], '2023-06-01');
   assert.equal(got.headers.authorization, undefined);
   assert.deepEqual(JSON.parse(got.body), MSG);
@@ -66,7 +66,7 @@ test('forwards to Anthropic with the real key (never the internal one) and settl
 test('unknown or missing client key → 401, nothing forwarded', async (t) => {
   const s = await setup();
   t.after(s.cleanup);
-  assert.equal((await s.call(MSG, { key: 'sk-re\x61l-upstream' })).status, 401);
+  assert.equal((await s.call(MSG, { key: 'sk-real-upstream' })).status, 401);
   assert.equal((await s.call(MSG, { key: '' })).status, 401);
   assert.equal(s.up.seen.length, 0);
 });

@@ -18,9 +18,9 @@ class GatewayLaunchTest(unittest.TestCase):
             (private / 'hubclock.sender.json').touch()
             model_map = private / 'architecture.json'
             model_map.write_text('{}')
-            config = ('HUB_DISCORD_GUILD_ID=12345678\x39012345678\n'
-                      'HUB_DISCORD_APPLICATION_ID=12345678\x39012345679\n'
-                      'L09_OWNER_DISCORD_ID=12345678\x39012345680\n'
+            config = ('HUB_DISCORD_GUILD_ID=123456789012345678\n'
+                      'HUB_DISCORD_APPLICATION_ID=123456789012345679\n'
+                      'L09_OWNER_DISCORD_ID=123456789012345680\n'
                       f'HUB_WEB_MAP_FILE={model_map}\n'
                       'HUB_LLM_BACKEND=groq-api\n'
                       'HUB_LLM_UPSTREAM_MODEL=openai/gpt-oss-120b\n')
@@ -50,9 +50,9 @@ class GatewayLaunchTest(unittest.TestCase):
             map_file = root / 'map.json'
             map_file.write_text('{}')
             config = '\n'.join([
-                'HUB_DISCORD_GUILD_ID=11111111\x3111111111',
-                'HUB_DISCORD_APPLICATION_ID=22222222\x3222222222',
-                'L09_OWNER_DISCORD_ID=33333333\x3333333333',
+                'HUB_DISCORD_GUILD_ID=11111111111111111',
+                'HUB_DISCORD_APPLICATION_ID=22222222222222222',
+                'L09_OWNER_DISCORD_ID=33333333333333333',
                 f'HUB_WEB_MAP_FILE={map_file}',
                 'HUB_LLM_BACKEND=groq-api',
                 'HUB_LLM_UPSTREAM_MODEL=openai/gpt-oss-120b',
@@ -102,7 +102,11 @@ class GatewayLaunchTest(unittest.TestCase):
             self.assertIn('hindsight', up[1].args)
             # No model endpoint is probed by this stage; readiness remains a separate acceptance.
             self.assertFalse(any('/v1/messages' in str(c) or '/chat/completions' in str(c) for c in mem.call_args_list))
-            self.assertEqual(copy.call_args.args, (launch.PRIVATE / 'bot/hubbot.sender.json', 'synthetic-identity', 10002, 10002))
+            self.assertEqual(
+                [call.args for call in copy.call_args_list],
+                [(launch.PRIVATE / surface / 'hubbot.sender.json', 'synthetic-identity', 10002, 10002)
+                 for surface in ('bot', 'web')],
+            )
 
 
 if __name__ == '__main__':

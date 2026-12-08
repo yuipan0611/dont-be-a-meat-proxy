@@ -1,14 +1,14 @@
 # F-03 可行性調研報告：VPS 選擇與專案助理 LLM 費用評估（修訂版 v2）
 
 - **報告負責**：agy-junior-swe-2（Antigravity）
-- **審查人**：PM-Emily（Claude）｜**決策人**：維護者
+- **審查人**：PM-Emily（Claude）｜**決策人**：YUI
 - **修訂日期**：2026-11-16
 - **狀態**：完成（依據最新實測數據 F-05 Hindsight 峰值 RSS ~1.5 GB、F-01b Agent Mail ~250–370 MiB、Caddy ~46 MiB，新增 2 GB / 4 GB 升級評估與官方報價）
 - **依據與背景**：
-  - Brief（`docs/01-brief.md`）：限制個人預算（原預估 VPS 約 US$5/月；S1/S2 LLM 費用由 維護者 付費並設每日上限）、維護者 一人維運。
+  - Brief（`docs/01-brief.md`）：限制學生預算（原預估 VPS 約 US$5/月；S1/S2 LLM 費用由 YUI 付費並設每日上限）、YUI 一人維運。
   - 實測新證據：依主目錄實測報告（`docs/research/F-05-hindsight-spike.md` 與 `docs/research/F-01b-agent-mail-rust.md`），本機載入 embedding/reranker 模型之 Hindsight 峰值 RSS 達 **1,527 MB**、Agent Mail 每組最高取樣達 **369 MiB**、Caddy 約 **46 MiB**。原 1 GB 方案已證實**不足以負載完整系統**。
   - 對應待決事項：**D-2（VPS 供應商、機房地區與記憶體規格）**、假設 **A-3（專案助理費用在預算上限內足夠 S1、S2 使用）**。
-  - 調研方法：依據專案流程 `feasibility` 與 PM 審查標準，全面採用官方頁面與官方 REST API 之一手數據，逐字引用，不使用過期記憶。
+  - 調研方法：依據老師流程 `feasibility` 與 PM 審查標準，全面採用官方頁面與官方 REST API 之一手數據，逐字引用，不使用過期記憶。
 
 ---
 
@@ -320,7 +320,7 @@ $$\textbf{快取後單次問答總成本} = 0.000035 + 0.000050 + 0.000250 = \ma
      - S1/S2 一組峰值約 2.27 GiB，4 GB 方案佔比 57%，穩定不當機；S3 五組峰值約 3.89 GiB，在 4 GB 下搭配輕量化架構即可穩定運作。
 2. **預算確認**：
    - VPS 升至 4 GB 後，S2 總持有成本從原估計約 6 USD 上調至約 **20.70 USD / 月（約新台幣 670 元）**。
-   - 請 維護者 於 G1 Gate 確認此預算調整是否在自費可接受範圍內；若需嚴格壓回 10 USD 預算，則需在 T7（SAD）將 Hindsight 改用外部 Embedding API，以換取退回 2 GB 方案（Vultr 10.00 USD / 月）。
+   - 請 YUI 於 G1 Gate 確認此預算調整是否在自費可接受範圍內；若需嚴格壓回 10 USD 預算，則需在 T7（SAD）將 Hindsight 改用外部 Embedding API，以換取退回 2 GB 方案（Vultr 10.00 USD / 月）。
 3. **專案助理 LLM 決策**：
    - 確認採用 **`Claude Haiku 5.5`**，啟用 **Prompt Caching**。
    - 每日上限維持 **0.50 USD / 天** 作為安全防暴衝熔斷機制。

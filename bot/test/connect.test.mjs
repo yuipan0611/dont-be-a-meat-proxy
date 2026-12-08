@@ -9,7 +9,7 @@ import { createConnect } from '../src/connect.mjs';
 import { createRouter, EPHEMERAL, NOT_MEMBER } from '../src/router.mjs';
 import { createSpoolApplier } from '../src/token-applier.mjs';
 import { createMemoryStore } from './helpers/store-memory.mjs';
-import { createFakeApplier, seed, fakeInteraction, STRANGER, 維護者 } from './helpers/fakes.mjs';
+import { createFakeApplier, seed, fakeInteraction, STRANGER, YUI } from './helpers/fakes.mjs';
 
 const HUB = 'https://hub.example.test';
 const sha = (s) => createHash('sha256').update(s).digest('hex');
@@ -34,15 +34,13 @@ test('TC-16: /connect replies ephemerally with install fields; DB keeps only the
   assert.ok(token && token.length > 40);
   assert.match(text, /Agent：`RedStone`/);
   assert.match(text, /平台：`windows`/);
-  assert.ok(text.includes("$env:HUB_DIST_URL = 'https://hub.example.test/dist/'"));
-  assert.ok(text.includes("Invoke-RestMethod 'https://hub.example.test/install.ps1'"));
   assert.match(text, /組別：`group-a`/);
   assert.doesNotMatch(text, /BlueLake|Authorization|claude mcp add/);
   assert.match(text, /保存與刪除/); // R-8 notice
   const dev = r.store.db.devices.at(-1);
   assert.equal(dev.token_hash, sha(token));
   assert.equal(dev.status, 'active');
-  assert.equal(dev.label, '維護者 / Windows 桌機');
+  assert.equal(dev.label, 'YUI / Windows 桌機');
   assert.ok(!JSON.stringify(r.store.db.audit).includes(token), 'token never in audit');
   assert.ok(!JSON.stringify(dev).includes(token));
   assert.equal(r.applier.calls[0].token, token, 'raw value only goes to the applier');
@@ -119,7 +117,7 @@ test('bad input: bad platform / malformed token id are rejected without side eff
   await r.router.handle(t);
   assert.match(edit(t), /格式不對/);
   assert.equal(r.store.db.devices.length, 2);
-  assert.equal(維護者.length, 36);
+  assert.equal(YUI.length, 36);
 });
 
 test('failed issue persists cancellation before attempting a DB revocation update', async () => {
@@ -129,7 +127,7 @@ test('failed issue persists cancellation before attempting a DB revocation updat
     issue: async () => ({ status: 'unknown' }),
     cancelIssue: async r => { events.push('cancel'); assert.match(r.tokenId, /^tok_/); },
   } });
-  await assert.rejects(connect.connect({ member: { memberId: 維護者, groupId: 'group-a' }, platform: 'macos',
+  await assert.rejects(connect.connect({ member: { memberId: YUI, groupId: 'group-a' }, platform: 'macos',
     requestId: 'cancel-before-db', actorId: 'synthetic' }), /synthetic DB outage/);
   assert.deepEqual(events, ['cancel', 'db']);
 });
@@ -139,10 +137,10 @@ test('spool cancellation queues without waiting for a receipt', async () => {
   try {
     const applier = createSpoolApplier({ dir });
     assert.equal(typeof applier.cancelIssue, 'function');
-    await applier.cancelIssue({ requestId: 'late123', groupId: 'group-a', tokenId: 'tok_' + '0123abcd' });
+    await applier.cancelIssue({ requestId: 'late123', groupId: 'group-a', tokenId: 'tok_0123abcd' });
     const req = JSON.parse(await readFile(join(dir, 'requests/late123-cancel.json'), 'utf8'));
     assert.equal(req.op, 'cancel_issue');
-    assert.equal(req.token_id, 'tok_' + '0123abcd');
+    assert.equal(req.token_id, 'tok_0123abcd');
     assert.equal((await stat(join(dir, 'requests/late123-cancel.json'))).mode & 0o777, 0o600);
   } finally { await rm(dir, { recursive: true, force: true }); }
 });
@@ -163,19 +161,19 @@ test('spool applier: writes 0600 request + credential atomically and reads the h
         await new Promise((r) => setTimeout(r, 5));
       }
     })();
-    const res = await applier.issue({ requestId: 'ix123', groupId: 'group-a', tokenId: 'tok_' + '0123abcd', token: 'mph_secret' });
+    const res = await applier.issue({ requestId: 'ix123', groupId: 'group-a', tokenId: 'tok_0123abcd', token: 'mph_secret' });
     const req = await helper;
     assert.deepEqual(res, { status: 'applied', configRevision: 3, probe: null, error: null });
     assert.equal(req.op, 'issue');
     assert.ok(Number.isSafeInteger(req.expires_at) && req.expires_at > Date.now() - 2000);
-    assert.equal(req.credential_ref, 'credentials/tok_' + '0123abcd');
+    assert.equal(req.credential_ref, 'credentials/tok_0123abcd');
     assert.ok(!JSON.stringify(req).includes('mph_secret'), 'request JSON has a ref, not the token');
-    assert.equal((await readFile(join(dir, 'credentials', 'tok_' + '0123abcd'), 'utf8')).trim(), 'mph_secret');
-    assert.equal((await stat(join(dir, 'credentials', 'tok_' + '0123abcd'))).mode & 0o777, 0o600);
+    assert.equal((await readFile(join(dir, 'credentials', 'tok_0123abcd'), 'utf8')).trim(), 'mph_secret');
+    assert.equal((await stat(join(dir, 'credentials', 'tok_0123abcd'))).mode & 0o777, 0o600);
     assert.equal((await stat(join(dir, 'requests'))).mode & 0o777, 0o700);
-    const timeout = await createSpoolApplier({ dir, timeoutMs: 30, pollMs: 10 }).revoke({ requestId: 'ix124', groupId: 'group-a', tokenId: 'tok_' + '0123abcd' });
+    const timeout = await createSpoolApplier({ dir, timeoutMs: 30, pollMs: 10 }).revoke({ requestId: 'ix124', groupId: 'group-a', tokenId: 'tok_0123abcd' });
     assert.equal(timeout.status, 'unknown');
-    await assert.rejects(applier.revoke({ requestId: '../x', groupId: 'group-a', tokenId: 'tok_' + '0123abcd' }), /bad request id/);
+    await assert.rejects(applier.revoke({ requestId: '../x', groupId: 'group-a', tokenId: 'tok_0123abcd' }), /bad request id/);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

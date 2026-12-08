@@ -85,15 +85,6 @@ export interface GitBranch {
   tip: string;
 }
 
-/** One ref as Git Graph shows it: a local branch, a remote-tracking branch, a tag or HEAD. */
-export interface GitRef {
-  kind: 'local' | 'remote' | 'tag' | 'head';
-  /** Short branch name the lane is keyed on ("dev" for both dev and origin/dev); tag name for tags. */
-  name: string;
-  remote?: string;
-  sha: string;
-}
-
 /** What the board draws from. Built from a GitBoardPage by toGitSnapshot (ui/git/contract.ts). */
 export interface GitSnapshot {
   available: boolean;
@@ -102,23 +93,20 @@ export interface GitSnapshot {
   defaultBranch?: string;
   branches: GitBranch[];
   commits: GitCommit[];
-  refs?: GitRef[];
-  /** Commit the checked-out HEAD points at, when the API says. */
-  head?: string;
   nextOffset?: number | null;
   total?: number;
 }
 
 /**
- * Wire contract of the Hub Git board API, as given by Yui on 2026-12-09:
- *   GET /api/git-boards/:boardId/git            (personal)
- *   GET <team prefix>/api/git-boards/:boardId/git (team; see gitBoardUrl)
+ * GET <board base>/git?offset=&limit=&includeLinked=1 — gitPage() in the Hub's git-board/api/git-cache.mjs.
+ * Board base: /api/git-boards/:boardId (personal) or /api/teams/:teamId/git-boards/main (team).
  */
 export interface GitBoardPage {
   commits: Array<{ sha: string; parents: string[]; subject: string; author: string; authoredAt: string; url?: string | null }>;
   refs: Array<{ name: string; sha: string }>;
-  tags?: Array<{ name: string; sha: string }>; // GUESS: same shape as refs
+  tags?: Array<{ name: string; sha: string; annotated?: boolean }>;
   nextOffset: number | null;
   total: number;
-  remote?: unknown; // GUESS: shown only when it is a string or has a string `url`/`name`
+  remote?: unknown; // the Hub sends an https://github.com/owner/repo string or null
+  lastSyncAt?: string | null;
 }

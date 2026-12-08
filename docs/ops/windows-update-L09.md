@@ -1,6 +1,6 @@
 # Windows 客戶端更新（L-09）
 
-適用於 維護者 桌面的 `hub-win`（A 組、Windows agent `RedStone`）。PM 提供的下載檔是 `hub-win-L09-update.zip`，包含完整的 `client/`、`ops/lifecycle/` 和 `SHA256SUMS.txt`。下載包沒有憑證。沿用原本的 `.hub-local/`、`.mcp.json`、`.claude/settings.json` 和啟動腳本。
+適用於 YUI 桌面的 `hub-win`（A 組、Windows agent `RedStone`）。PM 提供的下載檔是 `hub-win-L09-update.zip`，包含完整的 `client/`、`ops/lifecycle/` 和 `SHA256SUMS.txt`。下載包沒有憑證。沿用原本的 `.local/`、`.mcp.json`、`.claude/settings.json` 和啟動腳本。
 
 比對基準是 PM 最初交付的 `hub-win.zip`。其中 `client/` 和 `ops/lifecycle/` 的 7 個檔案逐一核對，與當初的 master `9e14fbb` 一致。本包使用 L-09 上線後的 master `03eb622` 的客戶端檔案，另帶入 P-6 的 SessionStart 提醒（`c6cd3c4`）。Windows 中途換過版也照同一套步驟更新。 [MVP 交付紀錄](../delivery-MVP.md) · [S1 驗收紀錄](../delivery-S1.md)
 
@@ -76,7 +76,7 @@
   "v": 1,
   "group_id": "group-a",
   "project_key": "/data/projects/group-a",
-  "hub_mail_url": "https://hub.example.invalid/mcp/",
+  "hub_mail_url": "https://hub.nekonode.cloud/mcp/",
   "agents": { "darwin": "BlueLake", "win32": "RedStone" },
   "peers": ["BlueLake", "RedStone"],
   "clock_agent": "SandyThrush",

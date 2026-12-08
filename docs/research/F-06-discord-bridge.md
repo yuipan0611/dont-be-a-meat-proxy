@@ -1,6 +1,6 @@
 # F-06 Discord 橋接調研：能抄就抄
 
-- 作者：swe-Tom（Claude）｜審查者：PM-Emily → 維護者（G1）｜日期：2026-11-16｜狀態：**草稿**
+- 作者：swe-Tom（Claude）｜審查者：PM-Emily → YUI（G1）｜日期：2026-11-16｜狀態：**草稿**
 - 觸發：F-04 結論「唯一要寫的膠水是 Discord bot」（`/connect` 發設定、通知、查進度、建 GitHub issue、決策確認按鈕）。本文找現成專案可抄的部分。
 - 方法：**只讀文件，沒有執行任何專案。** 用 `gh api`（GitHub REST）取 repo 資料，用 `gh api .../readme` 與 `contents/` 讀 README 與 docs，另做網路搜尋。所有查詢日期都是 **2026-11-16**。星數、最近 commit 是當天預設分支的數字。
 - 對照的需求：`docs/02-prd.md` 的 US-08～US-12（PRD 狀態仍是草稿）。
@@ -144,7 +144,7 @@
 | 決策確認 | 按鈕（規則照 OC-4、OC-5） | 寫回 Hub、bot 重啟後還原按鈕 |
 | `/connect` | ephemeral 回覆 | 發 token、撤銷 token，並和代理層串接 |
 
-> 是否把五個功能放在**同一個 bot 程序**、要用 TS（js-llmcord）還是 Python（llmcord／Vercade）屬於技術選擇，留給 SAD（T7）。這兩項不需要 維護者 做產品決策。
+> 是否把五個功能放在**同一個 bot 程序**、要用 TS（js-llmcord）還是 Python（llmcord／Vercade）屬於技術選擇，留給 SAD（T7）。這兩項不需要 YUI 做產品決策。
 
 ## 5. 未解決／待確認
 
@@ -156,8 +156,8 @@
 | V6-4 | Effect-TS `/issueify` 的實際流程 | 官方文件頁回 410，只看過搜尋摘要 | 讀 `Issueifier.ts` |
 | V6-5 | mcp_agent_mail_rust 的實際授權條款（GitHub 顯示 NOASSERTION） | 沒讀 LICENSE 檔 | F-01 |
 | V6-6 | OpenClaw 能否當作 MCP client 連我們的 Hub | 沒讀到相關文件 | 有需要才查 |
-| P-1 | 查進度要在**公開頻道**回答，還是 ephemeral／DM | 牽涉組員能看到什麼，屬於產品決策；S1 只有 維護者，影響小 | 維護者，S2 前（本次不阻塞，不 ask） |
-| P-2 | auto mode 與動手確認的逾時要不要沿用 OMB 的 15 分鐘或 OC 的 30 分鐘 | 對應 PRD Q-01、Q-02 | 維護者，G1 |
+| P-1 | 查進度要在**公開頻道**回答，還是 ephemeral／DM | 牽涉組員能看到什麼，屬於產品決策；S1 只有 YUI，影響小 | YUI，S2 前（本次不阻塞，不 ask） |
+| P-2 | auto mode 與動手確認的逾時要不要沿用 OMB 的 15 分鐘或 OC 的 30 分鐘 | 對應 PRD Q-01、Q-02 | YUI，G1 |
 
 ## 來源（全部查詢於 2026-11-16）
 

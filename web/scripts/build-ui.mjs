@@ -3,13 +3,22 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve,dirname} from 'node:path';
 const web=resolve(dirname(fileURLToPath(import.meta.url)),'..');
-await mkdir(resolve(web,'.generated/ui'),{recursive:true});
-const result=await build({metafile:true,entryPoints:[resolve(web,'ui/main.tsx')],outdir:resolve(web,'.generated/ui'),entryNames:'app',bundle:true,minify:true,format:'esm',target:['es2022'],jsx:'automatic',legalComments:'inline',loader:{'.woff2':'file'},external:['/fonts/*'],define:{'process.env.NODE_ENV':'"production"'},logLevel:'info'});
-const packageNames=[...new Set(Object.keys(result.metafile.inputs).map(path=>path.match(/(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/]+)/)?.[1]).filter(Boolean))].sort();
+export async function buildUI(outdir=resolve(web,'.generated/ui'),logLevel='info'){
+ await mkdir(outdir,{recursive:true});
+const shared={metafile:true,outdir,bundle:true,minify:true,format:'esm',target:['es2022'],legalComments:'inline',define:{'process.env.NODE_ENV':'"production"'},logLevel};
+const results=await Promise.all([
+ build({...shared,entryPoints:{board:resolve(web,'public/board.jsx')}}),
+ build({...shared,entryPoints:{'pawprint-team-board':resolve(web,'ui/team-board.tsx')},jsx:'automatic',external:['/fonts/*']}),
+]);
+const inputs=results.flatMap(result=>Object.keys(result.metafile.inputs));
+const packageNames=[...new Set(inputs.map(path=>path.match(/(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/]+)/)?.[1]).filter(Boolean))].sort();
 const licenses=await Promise.all(packageNames.map(async name=>{
  const dir=resolve(web,'node_modules',name),pkg=JSON.parse(await readFile(resolve(dir,'package.json'),'utf8'));
  let content;for(const path of ['LICENSE','LICENSE.txt','LICENSE.md']){try{content=await readFile(resolve(dir,path),'utf8');break;}catch{}}
+ if(!content&&name==='react-compiler-runtime')content=await readFile(resolve(web,'node_modules/react/LICENSE'),'utf8');
  if(!content)throw Error(`License not found: ${name}`);
  return `${name} ${pkg.version}\n${content}`;
 }));
-await writeFile(resolve(web,'.generated/ui/THIRD_PARTY_LICENSES.txt'),licenses.join('\n\n--------------------\n\n'));
+await writeFile(resolve(outdir,'THIRD_PARTY_LICENSES.txt'),licenses.join('\n\n--------------------\n\n'));
+}
+if(process.argv[1]===fileURLToPath(import.meta.url))await buildUI();

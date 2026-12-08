@@ -1,18 +1,18 @@
 // Test doubles: Mail (per-agent inbox events), Discord (DM sink), Clock, LLM, TokenApplier, interaction.
 
-export const GUILD = '10000000\x30000000001';
-export const OWNER_DISCORD = '20000000\x30000000001';
-export const STRANGER = '20000000\x30000000099';
-export const 維護者 = '00000000-0000-4000-8000-0000000000a1';
+export const GUILD = '100000000000000001';
+export const YUI_DISCORD = '200000000000000001';
+export const STRANGER = '200000000000000099';
+export const YUI = '00000000-0000-4000-8000-0000000000a1';
 
 export function seed() {
   return {
     groups: [{ id: 'group-a' }],
-    members: [{ id: 維護者, group_id: 'group-a', display_name: '維護者', role: 'owner' }],
-    links: [{ member_id: 維護者, guild_id: GUILD, discord_user_id: OWNER_DISCORD }],
+    members: [{ id: YUI, group_id: 'group-a', display_name: 'YUI', role: 'owner' }],
+    links: [{ member_id: YUI, guild_id: GUILD, discord_user_id: YUI_DISCORD }],
     devices: [
-      { member_id: 維護者, group_id: 'group-a', platform: 'macos', token_id: 'tok_fakemac01', token_hash: 'a'.repeat(64), allowed_agents: ['BlueLake'] },
-      { member_id: 維護者, group_id: 'group-a', platform: 'windows', token_id: 'tok_fakewin01', token_hash: 'b'.repeat(64), allowed_agents: ['RedStone'] },
+      { member_id: YUI, group_id: 'group-a', platform: 'macos', token_id: 'tok_fakemac01', token_hash: 'a'.repeat(64), allowed_agents: ['BlueLake'] },
+      { member_id: YUI, group_id: 'group-a', platform: 'windows', token_id: 'tok_fakewin01', token_hash: 'b'.repeat(64), allowed_agents: ['RedStone'] },
     ],
   };
 }
@@ -167,7 +167,7 @@ export function createFakeApplier({ issue = 'applied', revoke = 'applied', probe
   };
 }
 
-export function createFakeGitHub({ issues = [], failNext = null, defaultRepo = 'example-org/dont-be-a-meat-proxy' } = {}) {
+export function createFakeGitHub({ issues = [], failNext = null, defaultRepo = 'yuipan0611/dont-be-a-meat-proxy' } = {}) {
   const calls = [];
   const issueList = [...issues];
   let nextFail = failNext;
@@ -205,7 +205,7 @@ export function createFakeGitHub({ issues = [], failNext = null, defaultRepo = '
 }
 
 let ixSeq = 1000;
-export function fakeInteraction(commandName, opts = {}, { userId = OWNER_DISCORD, guildId = GUILD } = {}) {
+export function fakeInteraction(commandName, opts = {}, { userId = YUI_DISCORD, guildId = GUILD } = {}) {
   const log = [];
   return {
     log,
@@ -226,7 +226,7 @@ export function fakeInteraction(commandName, opts = {}, { userId = OWNER_DISCORD
   };
 }
 
-export function fakeButtonInteraction(customId, { userId = OWNER_DISCORD, guildId = GUILD, message = {} } = {}) {
+export function fakeButtonInteraction(customId, { userId = YUI_DISCORD, guildId = GUILD, message = {} } = {}) {
   const log = [];
   return {
     log,
