@@ -60,4 +60,6 @@ PAWPRINT_BROWSER=1 node --test web/test/integration/pawprint-teams.test.mjs
 - 版本 `bff6e7a3ffac` 已部署。Caddy 將 `/tour` 及新版前端資源轉送至現有 Hub Web，沿用原登入服務與邀請路徑的日誌排除規則。[產品首頁](https://hub.nekonode.cloud/welcome) · [功能導覽](https://hub.nekonode.cloud/tour) · [我的小組](https://hub.nekonode.cloud/teams)
 - Chromium 實際開啟正式首頁並進入導覽，確認 V1–V3、示範核准與 GitHub 登入按鈕。320 和 390 像素寬下，登入按鈕都在首屏，Agent 文字保留在卡片內。正式路由拒絕無效邀請與未登入白板。GitHub OAuth 會導向 GitHub，帶回既有正式回呼網址。
 - PostgreSQL 18.7 的舊白板和自助小組白板摘要於部署前後一致。備份已用 `pg_restore --list` 核對，可用的上一版及 Caddy 原設定留在正式主機 `/var/lib/neighbor-hub/backups/pawprint-bff6e7a-tnc0wye7`。本次僅切換 Web 容器與 Caddy 的路由，資料庫容器持續運作。
+- 正式 HTTPS 回傳的 `pawprint-team-board.js` 和 `pawprint-team-board.css` 的 SHA-256 與上線容器內檔案一致。
+- 用 `bff6e7a3ffac` 的 IAM 程式碼、與正式站相同的 PostgreSQL 18.7 及 Native Agent Mail 映像，在獨立容器重跑 `ops/bank-proxy/test/mail-ingress.integration.mjs`。兩位合成成員可各自註冊、寄件、標已讀與同串回覆。不同人的 Agent 註冊、冒名寄件、私訊讀取與自動授權都被拒絕。這次測試使用獨立的裝置與資料庫，正式 Mail 路由沿用原本設定。
 - 驗證當時，自助帳號、小組、成員、邀請與 Agent 均為 0 筆。兩位真人帳號的正式授權、實機掃碼及原生 Agent Mail 跨人 IAM 仍待驗收。
