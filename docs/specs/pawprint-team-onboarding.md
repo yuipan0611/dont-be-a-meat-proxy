@@ -79,3 +79,8 @@ PAWPRINT_BROWSER=1 node --test web/test/integration/pawprint-teams.test.mjs
 - 匿名裝置、另一組的裝置及替另一位成員註冊 Agent 都被拒絕。驗證完畢後已停止測試容器。
 
 正式 HTTPS 的 `/mcp/` 仍由原有的裝置授權處理，未授權請求回 401。這次驗證的 IAM 入口以裝置登錄資料辨識成員和其 Agent，再接到組內的 Native Mail。自助小組的 Agent 憑證來自小組頁，用於該組的白板 API。正式雙帳號驗收仍需兩位成員各自的帳號、裝置和授權。
+
+## 第三輪黑貓邀請 QR 複驗
+
+- 以 PostgreSQL 18.7、兩個合成帳號和 Chromium 重跑建組、邀請、回到原邀請確認加入、Agent 命名及 Git 匯入。實際邀請頁的 271 像素 QR 截圖，ZXing 與 Apple Vision 均解回與邀請欄位完全相同的字串。
+- 使用正式網域與 22 字邀請碼格式生成 12 個合成值。192、256 和 272 像素的圖像各 12 張都成功解碼。實體手機相機與正式授權回呼仍待兩位組員操作。
