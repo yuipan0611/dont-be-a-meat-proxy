@@ -146,7 +146,8 @@ export async function scanArchitecture(root){
   ['gateway','https://hub.example.invalid','HTTPS','deploy/caddy/hub.caddy','hub.example.invalid','對外 TLS 網域；實際可用狀態需部署驗證。'],
   ['gateway','/mcp/','POST','ops/hub_ops.py','def render(','裝置通行證通過後轉送 validator，並非直接公開 Mail。'],
   ['gateway','/memory/mcp/{bank}/','POST','ops/hub_ops.py','def memory_block(','移除 /memory 前綴，交給 bank-proxy 再核對裝置與 bank。'],
-  ['web','/auth/login → /auth/callback','GET','web/src/server.mjs',"u.pathname === '/auth/login'",'Discord OAuth；登入後仍會重新核對固定組別的成員。'],
+  ['web','/auth/{google|discord}/login → callback','GET','web/src/server.mjs',"const start = u.pathname.match(",'Google（主要）與 Discord OAuth；同一人可連結多種登入。Agent Mail 工作回報仍只給固定組別的 Discord 成員。'],
+  ['web','/api/teams, /api/invites','GET/POST','web/src/teams.mjs','export function createTeamsApi(','自助建組、邀請連結、加入、組長管理；建組不會開 Agent Mail。'],
   ['web','/api/architecture','GET','web/src/server.mjs',"u.pathname === '/api/architecture'",'已登入成員的架構模型；原碼由另一個白名單端點提供。'],
   ['web','/api/code/{symbolId}','GET','web/src/server.mjs','const codeMatch=','已登入且符號位於建置白名單時才能讀取原碼。'],
  ]){const evidence=source(path,anchor);entrypoints.push({serviceId,route,method,description,...evidence,sources:[evidence],extraction:'human-reviewed source anchor'});}

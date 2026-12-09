@@ -18,6 +18,12 @@ services:
       DISCORD_APPLICATION_ID: ${HUB_DISCORD_APPLICATION_ID:?set HUB_DISCORD_APPLICATION_ID}
       DISCORD_CLIENT_SECRET_FILE: /run/web/discord-client.secret
       GITHUB_TOKEN_FILE: ${HUB_WEB_GITHUB_TOKEN_FILE:-}
+      # Google sign-in (main login). Leave GOOGLE_CLIENT_ID empty to offer Discord only.
+      # Authorized redirect URI in Google Cloud: ${HUB_WEB_ORIGIN}/auth/google/callback
+      GOOGLE_CLIENT_ID: ${HUB_GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET_FILE: /run/web/google-client.secret
+      # Verified Google emails that may manage every team (Yui). Comma-separated.
+      WEB_ADMIN_EMAILS: ${HUB_WEB_ADMIN_EMAILS:-}
     volumes:
       - ${HUB_WEB_SECRET_DIR:-/var/lib/neighbor-hub/private/web}:/run/web:ro
       - ${HUB_WEB_MAP_FILE:?set absolute HUB_WEB_MAP_FILE}:/app/web/architecture.json:ro

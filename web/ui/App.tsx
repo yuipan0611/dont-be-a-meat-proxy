@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { api, UnauthorizedError } from './api.ts';
+import { api, ApiError, UnauthorizedError } from './api.ts';
 import type { Architecture, GitSnapshot, Me, Overview } from './types.ts';
 import { Logo } from './Logo.tsx';
 import { LoginPage } from './LoginPage.tsx';
@@ -49,7 +49,7 @@ export function App() {
         setStatus({ kind: 'ready', me });
         if (where.kind !== 'board') return;
         void refresh();
-        api.gitBoard(route).then((page) => setGit(toGitSnapshot(page)), (e) => { setGit({ available: false, message: '提交紀錄暫時讀不到。', branches: [], commits: [] }); handle(e); });
+        api.gitBoard(route).then((page) => setGit(toGitSnapshot(page)), (e) => { setGit({ available: false, message: e instanceof ApiError ? e.message : '提交紀錄暫時讀不到。', branches: [], commits: [] }); if (e instanceof UnauthorizedError) handle(e); });
       },
       (e) => setStatus(e instanceof UnauthorizedError ? { kind: 'login' } : { kind: 'failed', message: e instanceof Error ? e.message : '無法連線' }),
     );

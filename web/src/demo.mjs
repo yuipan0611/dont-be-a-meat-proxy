@@ -1,5 +1,6 @@
 import { demoSnapshot } from './demo-data.mjs';
-import { createMockTeams } from './mock-teams.mjs';
+import { createMemoryStore, createTeamsApi, seedDemoTeams } from './teams.mjs';
+import { createMemoryAccounts } from './accounts.mjs';
 import {readFile} from 'node:fs/promises';
 import {createApp} from './server.mjs';
 const map=JSON.parse(await readFile(new URL('../.generated/architecture.json',import.meta.url),'utf8'));
@@ -7,4 +8,5 @@ const port=Number(process.env.DEMO_PORT??8080);
 if(!Number.isInteger(port)||port<1024||port>65535)throw Error('invalid DEMO_PORT');
 const timestamp=new Date().toISOString();
 const git=await readFile(new URL('../.generated/git.json',import.meta.url),'utf8').then(JSON.parse,()=>undefined);
-createApp({map,git,teams:createMockTeams({origin:`http://127.0.0.1:${port}`}),demo:true,origin:`http://127.0.0.1:${port}`,data:{async snapshot(){return demoSnapshot(map,timestamp);}}}).listen(port,'127.0.0.1',()=>console.log(`DEMO ONLY http://127.0.0.1:${port}`));
+const teamStore=createMemoryStore();await seedDemoTeams(teamStore,{id:'00000000-0000-4000-8000-000000000000',name:'示範使用者'});
+createApp({map,git,accounts:createMemoryAccounts(),teamStore,teams:createTeamsApi({store:teamStore,origin:`http://127.0.0.1:${port}`}),demo:true,origin:`http://127.0.0.1:${port}`,data:{async snapshot(){return demoSnapshot(map,timestamp);}}}).listen(port,'127.0.0.1',()=>console.log(`DEMO ONLY http://127.0.0.1:${port}`));

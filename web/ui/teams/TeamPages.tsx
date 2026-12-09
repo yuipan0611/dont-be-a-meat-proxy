@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 're
 import { api, ApiError, UnauthorizedError } from '../api.ts';
 import { Logo } from '../Logo.tsx';
 import { parseInvite } from '../invite.ts';
-import type { InvitePreview, Me, TeamDetail, TeamInvite, TeamSummary } from '../types.ts';
+import type { InvitePreview, Me, Provider, TeamDetail, TeamInvite, TeamMember, TeamSummary } from '../types.ts';
 import { renderInviteQrSvg } from './inviteQr.ts';
 import { PENDING_INVITE } from './routes.ts';
 import { go, here } from '../nav.ts';
@@ -10,6 +10,8 @@ import { go, here } from '../nav.ts';
 const teamHref = (id: string) => `/teams/${encodeURIComponent(id)}`;
 const day = (iso: string) => new Date(iso).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' });
 const message = (e: unknown) => (e instanceof Error ? e.message : '目前無法完成，請稍後再試。');
+const PROVIDER_LABEL: Record<Provider, string> = { google: 'Google', discord: 'Discord', github: 'GitHub' };
+const isLead = (role: TeamSummary['role']) => role === 'owner' || role === 'admin';
 
 /** Light shell for pages outside a board: logo, where you are, who you are. */
 export function PageShell({ me, crumb, children }: { me: Me; crumb: string; children: ReactNode }) {
@@ -24,7 +26,7 @@ export function PageShell({ me, crumb, children }: { me: Me; crumb: string; chil
         {!me.demo && <button className="btn btn-sm" onClick={async () => { await api.logout(); location.reload(); }}>登出</button>}
       </header>
       <main className="page-narrow" id="main">
-        {me.demo && <p className="notice">本機預覽：小組和邀請是假資料（mock），重開預覽就會重置。</p>}
+        {me.demo && <p className="notice">本機預覽：小組和邀請是示範資料，重開預覽就會重置。</p>}
         {children}
       </main>
     </div>
@@ -40,10 +42,12 @@ export function TeamsPage({ me, onAuth }: { me: Me; onAuth: () => void }) {
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState('');
   const [codeError, setCodeError] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  const linked = new URLSearchParams(here().search).get('linked') as Provider | null;
 
   useEffect(() => {
-    api.teams().then((r) => setTeams(r.teams), (e) => { if (e instanceof UnauthorizedError) onAuth(); else { setTeams([]); setError(message(e)); } });
-  }, [onAuth]);
+    api.teams(all).then((r) => setTeams(r.teams), (e) => { if (e instanceof UnauthorizedError) onAuth(); else { setTeams([]); setError(message(e)); } });
+  }, [onAuth, all]);
 
   async function create(e: FormEvent) {
     e.preventDefault();
@@ -65,8 +69,10 @@ export function TeamsPage({ me, onAuth }: { me: Me; onAuth: () => void }) {
     <PageShell me={me} crumb="你的小組">
       <div className="page-title">
         <h1>你的小組</h1>
+        {me.admin && <label className="admin-toggle"><input type="checkbox" checked={all} onChange={(e) => setAll(e.target.checked)} /> 看所有小組（管理員）</label>}
         {!creating && <button className="btn btn-primary" onClick={() => setCreating(true)}>開一個小組</button>}
       </div>
+      {linked && PROVIDER_LABEL[linked] && <p className="notice" role="status">已把 {PROVIDER_LABEL[linked]} 連到你的帳號。</p>}
       {error && <p className="notice notice-error" role="alert">{error}</p>}
       {creating && (
         <form className="sheet create-team" onSubmit={create}>
@@ -100,11 +106,11 @@ export function TeamsPage({ me, onAuth }: { me: Me; onAuth: () => void }) {
               <div className="team-card-top">
                 <span className="avatar" aria-hidden="true">{[...t.name][0]}</span>
                 <strong>{t.name}</strong>
-                <span className={`tag ${t.role === 'owner' ? 'tag-decision' : 'tag-unreported'}`}>{t.role === 'owner' ? '組長' : '組員'}</span>
+                <span className={`tag ${t.role === 'member' ? 'tag-unreported' : 'tag-decision'}`}>{t.role === 'owner' ? '組長' : t.role === 'admin' ? '管理員' : '組員'}</span>
               </div>
-              <span className="muted">{t.memberCount} 位組員</span>
+              <span className="muted">{t.memberCount} 位組員{t.repo ? ` · ${t.repo}` : ' · 還沒連 GitHub 專案'}</span>
               <div className="row-actions">
-                {t.role === 'owner' && <a className="btn" href={`${teamHref(t.id)}/invite`}>邀請組員</a>}
+                <a className="btn" href={`${teamHref(t.id)}/invite`}>{isLead(t.role) ? '邀請與設定' : '組員'}</a>
                 <a className="btn btn-primary" href={teamHref(t.id)}>打開白板</a>
               </div>
             </article>
@@ -119,10 +125,11 @@ export function TeamsPage({ me, onAuth }: { me: Me; onAuth: () => void }) {
       )}
       <form className="sheet join-inline" onSubmit={join}>
         <label htmlFor="join-code"><strong>有邀請碼？</strong></label>
-        <input id="join-code" className="input" value={code} onChange={(e) => { setCode(e.target.value); setCodeError(null); }} placeholder="貼上邀請連結或代碼，例如 PAW-7K2Q" autoComplete="off" />
+        <input id="join-code" className="input" value={code} onChange={(e) => { setCode(e.target.value); setCodeError(null); }} placeholder="貼上邀請連結或代碼，例如 PAWS-7K2Q" autoComplete="off" />
         <button type="submit" className="btn">前往加入</button>
         {codeError && <p className="hint" role="alert" style={{ flexBasis: '100%', color: '#8e3327' }}>{codeError}</p>}
       </form>
+      {!me.demo && <LinkedAccounts me={me} />}
     </PageShell>
   );
 }
@@ -149,13 +156,14 @@ export function InvitePage({ me, teamId, onAuth }: { me: Me; teamId: string; onA
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [version, setVersion] = useState(0);
   const fresh = new URLSearchParams(here().search).get('new') === '1';
   const chatting = new URLSearchParams(here().search).get('start') === 'chatting';
 
   useEffect(() => {
     const fail = (e: unknown) => { if (e instanceof UnauthorizedError) onAuth(); else setError(message(e)); };
-    api.team(teamId).then((d) => { setDetail(d); if (d.team.role === 'owner') api.invite(teamId).then(setInvite, fail); }, fail);
-  }, [teamId, onAuth]);
+    api.team(teamId).then((d) => { setDetail(d); if (isLead(d.team.role)) api.invite(teamId).then(setInvite, fail); }, fail);
+  }, [teamId, onAuth, version]);
 
   async function copy() {
     if (!invite) return;
@@ -169,11 +177,12 @@ export function InvitePage({ me, teamId, onAuth }: { me: Me; teamId: string; onA
     <PageShell me={me} crumb={detail ? `${detail.team.name} / 邀請組員` : '邀請組員'}>
       {fresh && <p className="notice" role="status">小組開好了！把下面的連結傳給組員就能加入。{chatting && '接上 Discord、GitHub、Drive 的步驟還沒做好，之後會出現在這裡。'}</p>}
       <div className="page-title">
-        <h1>邀請組員</h1>
+        <h1>{detail && !isLead(detail.team.role) ? '小組' : '邀請與設定'}</h1>
         <a className="btn" href={teamHref(teamId)}>打開白板</a>
       </div>
       {error && <p className="notice notice-error" role="alert">{error}</p>}
-      {detail && detail.team.role !== 'owner' && <p className="notice">只有組長能邀請組員。需要新成員時，請跟組長要連結。</p>}
+      {detail && !isLead(detail.team.role) && <p className="notice">只有組長能邀請組員。需要新成員時，請跟組長要連結。</p>}
+      {detail?.team.admin && <p className="notice">你不在這個小組裡，是用管理員身分在看。</p>}
       {invite && detail && (
         <div className="invite-layout">
           <section className="sheet invite-main">
@@ -195,14 +204,11 @@ export function InvitePage({ me, teamId, onAuth }: { me: Me; teamId: string; onA
                 <button className="btn btn-sm btn-ghost" onClick={() => setConfirmReset(true)}>重設連結</button>
               )}
             </div>
-            <h3>目前組員（{detail.members.length}）</h3>
-            <ul className="members">
-              {detail.members.map((m) => <li key={m.name}><span className="avatar" aria-hidden="true">{[...m.name][0]}</span>{m.name}{m.role === 'owner' && <span className="tag tag-decision">組長</span>}</li>)}
-            </ul>
           </section>
           <section className="sheet invite-qr"><InviteQr url={invite.url} teamName={detail.team.name} /></section>
         </div>
       )}
+      {detail && <TeamSettings detail={detail} onChanged={() => setVersion((v) => v + 1)} onError={setError} onLeft={() => go('/teams')} />}
     </PageShell>
   );
 }
@@ -246,5 +252,88 @@ export function JoinPage({ me, code, onAuth }: { me: Me; code: string; onAuth: (
         ))}
       </div>
     </PageShell>
+  );
+}
+
+/** Repo link and member list. Leads (and the admin) can link the repo, hand over the lead role and remove members; anyone can leave. */
+function TeamSettings({ detail, onChanged, onError, onLeft }: { detail: TeamDetail; onChanged: () => void; onError: (m: string) => void; onLeft: () => void }) {
+  const { team, members } = detail;
+  const lead = isLead(team.role);
+  const [repo, setRepo] = useState(team.repo ?? '');
+  const [saved, setSaved] = useState(false);
+  const [asking, setAsking] = useState<{ kind: 'remove' | 'owner' | 'leave'; member: TeamMember } | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setRepo(team.repo ?? ''), [team.repo]);
+
+  async function saveRepo(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    try { await api.setRepo(team.id, repo); setSaved(true); setTimeout(() => setSaved(false), 2000); onChanged(); } catch (err) { onError(message(err)); }
+    setBusy(false);
+  }
+  async function confirm() {
+    if (!asking) return;
+    setBusy(true);
+    try {
+      if (asking.kind === 'owner') await api.makeOwner(team.id, asking.member.id);
+      else await api.removeMember(team.id, asking.member.id);
+      if (asking.kind === 'leave') return onLeft();
+      setAsking(null);
+      onChanged();
+    } catch (err) { onError(message(err)); }
+    setBusy(false);
+  }
+  const question = asking && (asking.kind === 'owner' ? `把組長交給 ${asking.member.name}？交出去之後你就是一般組員。` : asking.kind === 'leave' ? '確定要離開這個小組？之後要重新拿邀請連結才能回來。' : `把 ${asking.member.name} 移出小組？他之後要重新拿邀請連結才能回來。`);
+
+  return (
+    <section className="sheet team-settings">
+      <h2>小組設定</h2>
+      <h3>GitHub 專案</h3>
+      {lead ? (
+        <form className="link-box" onSubmit={saveRepo}>
+          <input className="input mono" value={repo} onChange={(e) => setRepo(e.target.value)} placeholder="https://github.com/owner/name" aria-label="GitHub 專案" />
+          <button className="btn" disabled={busy || repo.trim() === (team.repo ?? '')}>{saved ? '已儲存' : '儲存'}</button>
+        </form>
+      ) : (
+        <p className="muted">{team.repo ?? '組長還沒連上 GitHub 專案。'}</p>
+      )}
+      <p className="hint">白板左邊的 Git 樹會讀這個專案。公開專案直接貼網址就好。</p>
+      <h3>目前組員（{members.length}）</h3>
+      <ul className="members">
+        {members.map((m) => (
+          <li key={m.id}>
+            <span className="avatar" aria-hidden="true">{[...m.name][0]}</span>
+            <span>{m.name}{m.me && <span className="muted">（你）</span>}</span>
+            {m.role === 'owner' && <span className="tag tag-decision">組長</span>}
+            <span className="spacer" />
+            {lead && m.role !== 'owner' && <button className="btn btn-sm btn-ghost" onClick={() => setAsking({ kind: 'owner', member: m })}>交給他當組長</button>}
+            {lead && m.role !== 'owner' && !m.me && <button className="btn btn-sm btn-ghost" onClick={() => setAsking({ kind: 'remove', member: m })}>移除</button>}
+            {m.me && m.role !== 'owner' && <button className="btn btn-sm btn-ghost" onClick={() => setAsking({ kind: 'leave', member: m })}>離開小組</button>}
+          </li>
+        ))}
+      </ul>
+      {asking && (
+        <div className="reset" role="alertdialog" aria-label="確認">
+          <span>{question}</span>
+          <button className="btn btn-sm" onClick={() => setAsking(null)}>先不要</button>
+          <button className={`btn btn-sm ${asking.kind === 'owner' ? 'btn-primary' : 'btn-danger'}`} disabled={busy} onClick={confirm}>確定</button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Which sign-ins belong to this person, with a link to add Discord (for yui貓 notifications) or Google. */
+function LinkedAccounts({ me }: { me: Me }) {
+  const have = new Set(me.providers ?? []);
+  const offer = (me.loginProviders ?? []).filter((p) => !have.has(p));
+  return (
+    <section className="sheet linked">
+      <strong>你的登入方式</strong>
+      <span className="muted">{[...have].map((p) => PROVIDER_LABEL[p]).join('、') || '—'}</span>
+      <span className="spacer" />
+      {offer.map((p) => <a key={p} className="btn btn-sm" href={`/auth/${p}/login?link=1`}>連結 {PROVIDER_LABEL[p]}</a>)}
+      {offer.includes('discord') && <p className="hint" style={{ flexBasis: '100%' }}>連上 Discord 後，yui貓 才能通知你，也才看得到 Agent Mail 的工作回報。</p>}
+    </section>
   );
 }

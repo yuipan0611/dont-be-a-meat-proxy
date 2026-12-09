@@ -134,7 +134,7 @@ export function toGitSnapshot(page: GitBoardPage, previous?: GitSnapshot): GitSn
   return {
     available: true,
     repo: remoteLabel(page.remote) ?? previous?.repo,
-    defaultBranch: names.includes('main') ? 'main' : names.includes('master') ? 'master' : undefined,
+    defaultBranch: page.defaultBranch && names.includes(page.defaultBranch) ? page.defaultBranch : names.includes('main') ? 'main' : names.includes('master') ? 'master' : previous?.defaultBranch,
     branches,
     commits,
     refs,

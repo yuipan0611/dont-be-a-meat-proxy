@@ -35,7 +35,11 @@ export function LoginPage({ cancelled, error, inviteCode }: { cancelled: boolean
             {inviteCode && <p className="notice" role="status">你收到一個小組邀請。先登入，接著會問你要不要加入。</p>}
             {cancelled && <p className="notice" role="status">你已取消登入，準備好後可以再試一次。</p>}
             {error && <p className="notice notice-error" role="alert">{error}</p>}
-            <a className="btn btn-primary btn-lg" href="/auth/login">
+            <a className="btn btn-primary btn-lg" href="/auth/google/login">
+              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3Z" /><path fill="currentColor" opacity=".8" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22Z" /><path fill="currentColor" opacity=".6" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14Z" /><path fill="currentColor" opacity=".9" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6Z" /></svg>
+              使用 Google 帳號繼續
+            </a>
+            <a className="btn btn-lg" href="/auth/discord/login">
               <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.3 5.3A16.6 16.6 0 0 0 15.2 4l-.5 1a15.4 15.4 0 0 0-5.4 0l-.5-1a16.6 16.6 0 0 0-4.1 1.3C2.1 9.2 1.4 13 1.7 16.8a16.7 16.7 0 0 0 5 2.5l1.1-1.7a10.8 10.8 0 0 1-1.7-.8l.4-.3a11.9 11.9 0 0 0 11 0l.4.3-1.7.8 1.1 1.7a16.6 16.6 0 0 0 5-2.5c.4-4.4-.7-8.2-3-11.5ZM8.7 14.5c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Zm6.6 0c-1 0-1.8-.9-1.8-2s.8-2 1.8-2 1.8.9 1.8 2-.8 2-1.8 2Z" /></svg>
               使用 Discord 帳號繼續
             </a>
@@ -43,13 +47,13 @@ export function LoginPage({ cancelled, error, inviteCode }: { cancelled: boolean
             <form className="field" onSubmit={joinTeam}>
               <label htmlFor="invite">邀請連結或邀請碼</label>
               <div style={{ display: 'flex', gap: 8 }}>
-                <input id="invite" className="input" style={{ flex: 1 }} value={invite} onChange={(e) => setInvite(e.target.value)} placeholder="例如 PAW-7K2Q" autoComplete="off" />
+                <input id="invite" className="input" style={{ flex: 1 }} value={invite} onChange={(e) => setInvite(e.target.value)} placeholder="例如 PAWS-7K2Q" autoComplete="off" />
                 <button type="submit" className="btn btn-lg">加入團隊</button>
               </div>
               {inviteMessage ? <p className="hint" role="status">{inviteMessage}</p> : <p className="hint">組長會給你一個連結或 QR code。</p>}
             </form>
             <p className="hint" style={{ paddingTop: 16, borderTop: '1px solid #f0efed' }}>
-              登入後可以在 Discord 用 yui貓 收通知。只有專案的有效成員能看到工作紀錄。
+              任何人都能登入、開自己的小組。之後可以在小組頁把 Discord 連到同一個帳號，用 yui貓 收通知。
             </p>
           </div>
         </div>
