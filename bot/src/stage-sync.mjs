@@ -25,7 +25,7 @@ const TOPICS = ['handoff', 'task', 'help', 'decision'];
 
 /** Newest stage report per Issue number from raw Mail topic messages. */
 export function latestStageByIssue(messages, repo) {
-  const issueRe = new RegExp(`^https://github\\.com/${repo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/issues/(\\d+)(?:[/?#].*)?$`);
+  const issueRe = new RegExp(`^https://github\\.com/${repo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/issues/(\\d+)(?:[/?#].*)?$`, 'i'); // GitHub owner/repo names are case-insensitive
   const latest = new Map();
   for (const m of messages) {
     let env;

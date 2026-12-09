@@ -72,3 +72,8 @@ test('an older report left in a quieter topic never rolls the label back', async
   await sync.tick(); round = 1; await sync.tick();
   assert.deepEqual(calls, ['stage/completed']);
 });
+
+test('owner/repo match ignores case, as GitHub does', () => {
+  const latest = latestStageByIssue([msg(1, 'https://github.com/Owner/Repo/issues/7', 'handoff')], REPO);
+  assert.deepEqual([...latest], [[7, { mailId: 1, stage: 'handoff' }]]);
+});
