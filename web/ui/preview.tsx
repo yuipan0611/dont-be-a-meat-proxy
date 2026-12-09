@@ -8,12 +8,15 @@ import { LoginPage } from './LoginPage.tsx';
 import { setNav } from './nav.ts';
 import sampleGit from '../preview/sample-git.json';
 import { demoSnapshot } from '../src/demo-data.mjs';
-import { createMockTeams } from '../src/mock-teams.mjs';
+import { createMemoryStore, createTeamsApi, seedDemoTeams } from '../src/teams.mjs';
 import './styles.css';
 import './preview.css';
 
 const ORIGIN = 'https://hub.example';
-const teams = createMockTeams({ origin: ORIGIN });
+const ME = { id: '00000000-0000-4000-8000-000000000000', name: '示範使用者', isAdmin: false };
+const teamStore = createMemoryStore();
+const ready = seedDemoTeams(teamStore, ME);
+const teams = createTeamsApi({ store: teamStore, origin: ORIGIN });
 const realFetch = window.fetch.bind(window);
 let architecture: unknown = null;
 const json = (status: number, value: unknown) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } });
@@ -22,7 +25,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, ORIGIN);
   const method = (init?.method ?? 'GET').toUpperCase();
   const path = url.pathname;
-  if (path === '/api/me') return json(200, { id: 'demo', name: '示範使用者', demo: true });
+  if (path === '/api/me') return json(200, { id: ME.id, name: ME.name, demo: true, admin: false, providers: ['google'], loginProviders: ['google', 'discord'] });
   if (path === '/api/overview') return json(200, demoSnapshot({ repo: 'example/welfare-nav' }));
   if (path === '/api/architecture') {
     architecture ??= await realFetch('architecture.json').then((r) => r.json(), () => ({ nodes: [], edges: [] }));
@@ -34,8 +37,9 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     return json(200, { ...sampleGit, commits, nextOffset: offset + 100 < sampleGit.commits.length ? offset + 100 : null, total: sampleGit.commits.length });
   }
   if (/^\/api\/(teams|invites)(\/|$)/.test(path)) {
-    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : null;
-    const [status, value] = teams(method, path, body, '示範使用者') as [number, unknown];
+    await ready;
+    const body = typeof init?.body === 'string' ? JSON.parse(init.body) : { all: url.searchParams.get('all') === '1' };
+    const [status, value] = (await teams(method, path, body, ME)) as [number, unknown];
     return json(status, value);
   }
   if (path === '/auth/logout') return json(200, { ok: true });
@@ -45,7 +49,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
 // Views <-> app paths. Extra detail (which team, the ?new flag) stays in memory.
 type View = 'board' | 'teams' | 'invite' | 'join' | 'login';
 const VIEWS: Array<[View, string]> = [['board', '團隊白板'], ['teams', '你的小組'], ['invite', '邀請組員'], ['join', '加入小組'], ['login', '登入頁']];
-const state = { teamId: 'team-1', code: 'PAW-7K2Q', search: '' };
+const state = { teamId: 'team-demo01', code: 'PAWS-7K2Q', search: '' };
 const viewOf = (h: string): View => (VIEWS.some(([v]) => `#${v}` === h) ? (h.slice(1) as View) : 'board');
 function pathOf(view: View) {
   if (view === 'teams') return '/teams';
@@ -91,7 +95,7 @@ function Preview() {
         <span className="pv-tabs">
           {VIEWS.map(([v, label]) => (
             <a key={v} href={`#${v}`} aria-current={v === view ? 'page' : undefined}
-              onClick={(e) => { e.preventDefault(); state.search = ''; if (v === 'board' || v === 'invite') state.teamId = 'team-1'; if (v === 'join') state.code = 'PAW-7K2Q'; if (v === 'login') location.hash = 'login'; else open(pathOf(v)); }}>{label}</a>
+              onClick={(e) => { e.preventDefault(); state.search = ''; if (v === 'board' || v === 'invite') state.teamId = 'team-demo01'; if (v === 'join') state.code = 'PAWS-7K2Q'; if (v === 'login') location.hash = 'login'; else open(pathOf(v)); }}>{label}</a>
           ))}
         </span>
       </nav>
