@@ -84,3 +84,10 @@ PAWPRINT_BROWSER=1 node --test web/test/integration/pawprint-teams.test.mjs
 
 - 以 PostgreSQL 18.7、兩個合成帳號和 Chromium 重跑建組、邀請、回到原邀請確認加入、Agent 命名及 Git 匯入。實際邀請頁的 271 像素 QR 截圖，ZXing 與 Apple Vision 均解回與邀請欄位完全相同的字串。
 - 使用正式網域與 22 字邀請碼格式生成 12 個合成值。192、256 和 272 像素的圖像各 12 張都成功解碼。實體手機相機與正式授權回呼仍待兩位組員操作。
+
+## 2026-12-09 第四輪新組員正式版
+
+- 正式 Web 版本為 `5bbaebcd1909`，整合 Claude 的 `7447c15c3015`。分享頁、登入前與確認加入畫面、Agent 命名及連接頁已更新。授權、資料庫遷移及既有撤銷操作沿用原實作。
+- 在 320、390、1440 像素檢查了五個組員畫面。黑貓 QR 以同一 SVG 等比呈現，窄螢幕的實際 QR 和桌面版均由 ZXing 與 Apple Vision 解回正確邀請網址。Agent 網址和憑證可各自完整複製；剪貼簿受限時會選取全文，無 JavaScript 時仍可手動選取。憑證只在建立後的回應中顯示，測試也核對了讀取範例只使用變數名稱。
+- 候選映像在 VPS 隔離 PostgreSQL 使用兩個合成帳號完成建組、發邀請、確認加入與 Agent 讀取白板。正式站的兩個新資產已比對容器檔案；正式兩位真人的授權與手機掃碼仍待操作。
+- 原白板和自助小組白板的資料摘要於部署前後一致。既有容器與 Caddy 回復資料在 `/var/lib/neighbor-hub/backups/pawprint-5bbaebc-6npvnk6j`，PostgreSQL 18.7 服務沿用原容器。
