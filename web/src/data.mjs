@@ -22,8 +22,10 @@ function projectBlocker(b) {
 export function issueStage(issue) {
   if (issue.state === 'closed') return issue.state_reason === 'not_planned' ? 'canceled' : 'completed';
   const names = (Array.isArray(issue.labels) ? issue.labels : []).map(l => typeof l === 'string' ? l : l?.name).filter(n => typeof n === 'string');
-  const found = names.map(n => n.match(/^stage\/(in-progress|blocked|failed|handoff)$/)?.[1]).filter(Boolean);
-  return found.length === 1 ? found[0].replace('-', '_') : 'open';
+  const found = names.map(n => n.match(/^stage\/(in-progress|blocked|failed|handoff|completed)$/)?.[1]).filter(Boolean);
+  if (found.length !== 1) return 'open';
+  // An AI report of "completed" on an open Issue is not acceptance; a person still closes it.
+  return found[0] === 'completed' ? 'reported_done' : found[0].replace('-', '_');
 }
 export function projectItem(m, map) {
   let e = {};
@@ -54,7 +56,7 @@ export function createData({ pool, map, mailConfig, githubToken, fetchImpl = fet
     } catch { return new Map(); }
   }
   async function refresh() {
-    const source = { mail: { ok: true }, github: { ok: true } };
+    const source = { mail: { ok: true }, github: { ok: true }, decisions: { ok: true } };
     let items = cached?.items ?? [];
     let issues = cached?.issues ?? [];
     try {
@@ -82,7 +84,13 @@ export function createData({ pool, map, mailConfig, githubToken, fetchImpl = fet
       issues = rows.filter(i => !i.pull_request).map(i => ({ number: i.number, title: i.title, state: i.state, url: safeLink(i.html_url, map.repo), assignees: i.assignees?.map(a => names.get(String(a.login).toLowerCase()) ?? a.login) ?? [], stage: issueStage(i), updatedAt: i.updated_at ?? null }));
       source.github.updatedAt = new Date(now()).toISOString();
     } catch { source.github = { ok: false, message: 'GitHub 暫時無法讀取', updatedAt: cached?.sources.github.updatedAt ?? null }; }
-    cached = { items, issues, sources: source, fetchedAt: new Date(now()).toISOString(), expires: now() + 30_000 };
+    let decisions = cached?.decisions ?? [];
+    try {
+      const r = await pool.query(`select draft_id, author_agent, subject, summary, created_at from public.decisions where group_id=$1 and status='draft' order by created_at desc limit 20`, [mailConfig.groupId]);
+      decisions = r.rows.map(row => ({ id: String(row.draft_id), author: row.author_agent, subject: row.subject || '未命名決策', summary: row.summary ?? '', createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at }));
+      source.decisions = { ok: true, updatedAt: new Date(now()).toISOString() };
+    } catch { source.decisions = { ok: false, message: '待決事項暫時無法讀取', updatedAt: cached?.sources.decisions?.updatedAt ?? null }; }
+    cached = { items, issues, decisions, sources: source, fetchedAt: new Date(now()).toISOString(), expires: now() + 30_000 };
     return cached;
   }
   return {

@@ -14,6 +14,7 @@ import { createDecisionsManager } from './decisions.mjs';
 import { createDecisionMailWriter } from './decision-mail.mjs';
 import { createGitHubClient } from './github.mjs';
 import { createTaskService } from './task.mjs';
+import { createStageSync } from './stage-sync.mjs';
 import { createRouter } from './router.mjs';
 import { createSpoolApplier } from './token-applier.mjs';
 import { createDiscordClient, createDmSender, wireEvents, registerCommands } from './discord.mjs';
@@ -104,6 +105,10 @@ async function run(cfg, { once = false } = {}) {
     log,
   });
   const router = createRouter({ store, connect, assistant, decisions, taskService, log });
+  // Issue stage labels follow Mail reports, only when a GitHub token is configured.
+  const stageSync = (await github.resolveToken().catch(() => null))
+    ? createStageSync({ mail: mailClient, github, repo: cfg.github.defaultRepo, projectKey: cfg.mail.projectKey, log })
+    : null;
   const bridge = createBridge({ mail, store, clock, log });
   const delivery = createDelivery({ store, discord: dm, clock, presenceEnabled: cfg.presence, log });
   wireEvents({ client, guildId: cfg.guildId, router, store, presence: cfg.presence, log });
@@ -116,9 +121,13 @@ async function run(cfg, { once = false } = {}) {
     const b = await bridge.tick();
     const d = await delivery.tick();
     const dec = await decisions.tick();
+    let st = {};
+    if (stageSync) {
+      try { st = await stageSync.tick(); } catch (e) { log({ ev: 'stage.sync_unavailable', error: e.code ?? e.message }); }
+    }
     try { await budget.observeBackend({ groupId: cfg.groupId, backend: (await llm.status()).backend }); }
     catch { log({ ev: 'llm.status_unavailable' }); }
-    log({ ev: 'tick', ...b, ...d, ...dec });
+    log({ ev: 'tick', ...b, ...d, ...dec, ...st });
   };
   if (once) {
     await tick();

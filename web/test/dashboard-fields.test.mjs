@@ -45,3 +45,19 @@ test('issue assignees show the member name when github_login is linked',async()=
  const snap=await data.snapshot('g');
  assert.deepEqual(snap.issues[0].assignees,['Yui','someone']);assert.equal(snap.issues[0].stage,'blocked');assert.equal(snap.issues[0].updatedAt,'2026-12-09T00:00:00Z');
 });
+
+test('open issue reported completed stays open as reported_done',()=>{
+ assert.equal(issueStage({state:'open',labels:['stage/completed']}),'reported_done');
+});
+
+test('draft decisions are part of the snapshot; a failing decisions query keeps other data',async()=>{
+ const rows=[{draft_id:'dec_1',author_agent:'agent-a',subject:'要不要附全文',summary:'s',created_at:new Date('2026-12-09T00:00:00Z')}];
+ let fail=false;
+ const pool={async query(sql,args){if(/from public\.decisions/.test(sql)){if(fail)throw new Error('db');assert.match(sql,/status='draft'/);assert.equal(args[0],'g');return {rows};}return {rows:[]};}};
+ let clock=0;
+ const data=createData({pool,map,now:()=>clock,mailConfig:{url:'http://127.0.0.1:9',token:'x',projectKey:'/g',agentName:'Guide',groupId:'g'},fetchImpl:async()=>new Response('[]')});
+ let snap=await data.snapshot('g');
+ assert.deepEqual(snap.decisions,[{id:'dec_1',author:'agent-a',subject:'要不要附全文',summary:'s',createdAt:'2026-12-09T00:00:00.000Z'}]);assert.equal(snap.sources.decisions.ok,true);
+ fail=true;clock=60_000;snap=await data.snapshot('g');
+ assert.equal(snap.sources.decisions.ok,false);assert.equal(snap.decisions.length,1);
+});
