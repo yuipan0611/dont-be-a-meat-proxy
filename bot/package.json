@@ -1,18 +1,24 @@
 {
   "name": "hub-discord-bot",
   "private": true,
-  "description": "Discord bot: /connect, /revoke, /status (read-only assistant through shared Gemini gateway), Hub notifications.",
+  "description": "Discord bot (TypeScript, run directly by Node's type stripping): /connect, /revoke, /status, /task, Hub notifications.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18"
   },
   "scripts": {
-    "test": "node --test test/*.test.mjs",
-    "test:integration": "node --test test/integration/*.test.mjs",
-    "register-commands": "node src/main.mjs register-commands"
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test test/*.test.ts",
+    "test:integration": "node --test test/integration/*.test.ts",
+    "register-commands": "node src/main.ts register-commands"
   },
   "dependencies": {
     "discord.js": "14.28.1",
     "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/pg": "8.23.1",
+    "typescript": "5.9.3"
   }
 }

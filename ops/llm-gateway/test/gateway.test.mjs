@@ -10,10 +10,10 @@ import { createGemini } from '../gemini.mjs';
 import { createGateway } from '../gateway.mjs';
 import { createQueue } from '../queue.mjs';
 import { createGatewayClient } from '../client.mjs';
-import { createAssistant, createReadOnlyTools, NO_INFO } from '../../../bot/src/assistant.mjs';
-import { createGatewayBudget } from '../../../bot/src/budget.mjs';
-import { createMemoryStore } from '../../../bot/test/helpers/store-memory.mjs';
-import { createFakeMail, FakeClock, seed, itemBody } from '../../../bot/test/helpers/fakes.mjs';
+import { createAssistant, createReadOnlyTools, NO_INFO } from '../../../bot/src/assistant.ts';
+import { createGatewayBudget } from '../../../bot/src/budget.ts';
+import { createMemoryStore } from '../../../bot/test/helpers/store-memory.ts';
+import { createFakeMail, FakeClock, seed, itemBody } from '../../../bot/test/helpers/fakes.ts';
 import { createProvider, runEval } from '../../eval/eval-classify.mjs';
 
 const model = 'gemini-2.5-flash';

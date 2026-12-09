@@ -93,8 +93,8 @@
       "technical": "GitHub Issues",
       "description": "保存任務的編號、負責人與開啟或關閉狀態。",
       "paths": [
-        "bot/src/github.mjs",
-        "bot/src/task.mjs"
+        "bot/src/github.ts",
+        "bot/src/task.ts"
       ],
       "phase": "11-30",
       "deployment": "規劃中",
@@ -166,7 +166,7 @@
       "label": "通知成員",
       "description": "bot 預覽已保存訊息，不影響 AI 的未讀狀態。",
       "paths": [
-        "bot/src/bridge.mjs"
+        "bot/src/bridge.ts"
       ]
     },
     {
@@ -176,7 +176,7 @@
       "label": "建立正式任務",
       "description": "先成功建立 GitHub Issue，再回報任務編號。",
       "paths": [
-        "bot/src/task.mjs"
+        "bot/src/task.ts"
       ]
     },
     {
