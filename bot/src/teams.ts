@@ -1,0 +1,81 @@
+// teams.ts — Discord side of self-serve teams: /link-team, /unlink-team, and which board /board opens.
+// Replies are in yui貓's plain voice (persona v0.3). Only a team's owner, or the Web App admin, may link
+// or unlink a channel. People are known by the Discord identity they linked in the Web App.
+
+import type { DiscordPayload } from './notify-format.ts';
+import { escapeDiscord } from './notify-format.ts';
+import { TEAM_ID, type TeamRef, type TeamStore } from './store-teams.ts';
+
+export const NEED_DISCORD_LINK = '我還不認得你的 Discord 帳號。請先到 Web App 用 Discord 登入一次（或在帳號設定連結 Discord），再回來試試。';
+const MAX_BUTTONS = 5; // one action row
+
+export function teamBoardUrl(webOrigin: string, teamId: string): string {
+  return new URL(`/teams/${encodeURIComponent(teamId)}`, webOrigin).href;
+}
+
+function buttons(webOrigin: string, teams: TeamRef[]): NonNullable<DiscordPayload['components']> {
+  return [{
+    type: 1,
+    components: teams.slice(0, MAX_BUTTONS).map((t) => ({
+      type: 2, style: 5, label: `打開「${t.name}」`.slice(0, 80), url: teamBoardUrl(webOrigin, t.id),
+    })),
+  }];
+}
+
+export function createTeamsService({ store, webOrigin }: { store: TeamStore; webOrigin: string }) {
+  new URL(webOrigin); // fail fast on a bad origin
+
+  /** Board reply for this channel / person, or null when no team applies (caller falls back). */
+  async function board({ guildId, channelId, userId }: { guildId: string | null; channelId: string | null; userId: string }): Promise<DiscordPayload | null> {
+    if (guildId && channelId) {
+      const team = await store.teamForChannel(guildId, channelId);
+      if (team) {
+        return { content: `這個頻道是「${escapeDiscord(team.name)}」的，白板在這裡。（把連結叼給你）`, components: buttons(webOrigin, [team]) };
+      }
+    }
+    const mine = await store.teamsForDiscordUser(userId);
+    if (!mine.length) return null;
+    if (mine.length === 1) {
+      return { content: `「${escapeDiscord(mine[0].name)}」的白板在這裡，點下面的按鈕就能打開。（把連結叼給你）`, components: buttons(webOrigin, mine) };
+    }
+    const more = mine.length > MAX_BUTTONS ? `（還有 ${mine.length - MAX_BUTTONS} 個小組，請到 Web App 的小組列表看）` : '';
+    return { content: `你在 ${mine.length} 個小組裡，要開哪一個？${more}`, components: buttons(webOrigin, mine) };
+  }
+
+  async function canManage(userId: string, teamId: string) {
+    const account = await store.accountByDiscord(userId);
+    if (!account) return { ok: false as const, text: NEED_DISCORD_LINK };
+    if (account.isAdmin) return { ok: true as const, account };
+    const role = await store.teamRole(teamId, account.accountId);
+    if (role === 'owner') return { ok: true as const, account };
+    return { ok: false as const, text: '只有這個小組的組長能綁定或解除頻道。可以請組長來按喔。' };
+  }
+
+  async function link({ guildId, channelId, userId, teamId }: { guildId: string | null; channelId: string | null; userId: string; teamId: string }): Promise<string> {
+    if (!guildId || !channelId) return '請在伺服器的頻道裡使用這個指令，私訊裡沒辦法綁定。';
+    const id = String(teamId ?? '').trim().toLowerCase();
+    if (!TEAM_ID.test(id)) return '小組代號的格式不對。代號長得像 `team-abc123`，可以在 Web App 小組頁的網址裡找到。';
+    const team = await store.getTeam(id);
+    if (!team) return '找不到這個小組，請確認代號有沒有打錯。';
+    const who = await canManage(userId, id);
+    if (!who.ok) return who.text;
+    const { previousTeamId } = await store.linkChannel({ teamId: id, guildId, channelId, accountId: who.account.accountId });
+    if (previousTeamId === id) return `這個頻道本來就是「${escapeDiscord(team.name)}」的，不用再綁一次。`;
+    const moved = previousTeamId ? '（原本綁的小組已經換掉了）' : '';
+    return `好了！這個頻道現在是「${escapeDiscord(team.name)}」的${moved}。大家在這裡用 \`/board\` 就會打開這組的白板。（尾巴豎起來）`;
+  }
+
+  async function unlink({ guildId, channelId, userId }: { guildId: string | null; channelId: string | null; userId: string }): Promise<string> {
+    if (!guildId || !channelId) return '請在伺服器的頻道裡使用這個指令。';
+    const team = await store.teamForChannel(guildId, channelId);
+    if (!team) return '這個頻道還沒有綁定任何小組。';
+    const who = await canManage(userId, team.id);
+    if (!who.ok) return who.text;
+    await store.unlinkChannel({ guildId, channelId });
+    return `已經把這個頻道和「${escapeDiscord(team.name)}」解除綁定了。`;
+  }
+
+  return { board, link, unlink };
+}
+
+export type TeamsService = ReturnType<typeof createTeamsService>;

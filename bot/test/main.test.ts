@@ -11,8 +11,8 @@ test('mailToken reads HTTP_BEARER_TOKEN from mail-a.env or a bare token, rejects
   assert.throws(() => mailToken('HTTP_BEARER_TOKEN=short\n'), /no valid upstream token/);
 });
 
-test('slash commands: exactly connect / revoke / status / help / board / task; no write-capable assistant command', () => {
-  assert.deepEqual(COMMANDS.map((c) => c.name), ['connect', 'revoke', 'status', 'help', 'board', 'task']);
+test('slash commands: exactly connect / revoke / status / help / board / link-team / unlink-team / task; no write-capable assistant command', () => {
+  assert.deepEqual(COMMANDS.map((c) => c.name), ['connect', 'revoke', 'status', 'help', 'board', 'link-team', 'unlink-team', 'task']);
   const status = COMMANDS.find((c) => c.name === 'status');
   assert.equal(status.options.find((o) => o.name === 'public').required, false);
   const task = COMMANDS.find((c) => c.name === 'task');

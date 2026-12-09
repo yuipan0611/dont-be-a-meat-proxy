@@ -16,6 +16,8 @@ import { createGitHubClient } from './github.ts';
 import { createTaskService } from './task.ts';
 import { createStageSync } from './stage-sync.ts';
 import { createRouter } from './router.ts';
+import { createPgTeamStore } from './store-teams.ts';
+import { createTeamsService } from './teams.ts';
 import { createSpoolApplier } from './token-applier.ts';
 import { createDiscordClient, createDmSender, wireEvents, registerCommands } from './discord.ts';
 
@@ -42,6 +44,8 @@ export async function loadConfig() {
     hubUrl: env('HUB_PUBLIC_URL'),
     // 打開白板 button target. Provisional: the Hub web root until per-team board URLs exist.
     boardUrl: process.env.BOT_BOARD_URL || env('HUB_PUBLIC_URL'),
+    // Web App origin for per-team boards (/teams/:teamId). Defaults to the board URL's origin.
+    webOrigin: process.env.BOT_WEB_ORIGIN || new URL(process.env.BOT_BOARD_URL || env('HUB_PUBLIC_URL')).origin,
     spoolDir: env('TOKEN_SPOOL_DIR', '/spool'),
     presence: env('BOT_PRESENCE_DIGEST', '0') === '1',
     tickMs: Number(env('BOT_TICK_MS', '15000')),
@@ -106,7 +110,8 @@ async function run(cfg, { once = false } = {}) {
     defaultRepo: cfg.github?.defaultRepo,
     log,
   });
-  const router = createRouter({ store, connect, assistant, decisions, taskService, boardUrl: cfg.boardUrl, log });
+  const teams = createTeamsService({ store: createPgTeamStore({ pool }), webOrigin: cfg.webOrigin });
+  const router = createRouter({ store, connect, assistant, decisions, taskService, boardUrl: cfg.boardUrl, teams, log });
   // Issue stage labels follow Mail reports, only when a GitHub token is configured.
   const stageSync = (await github.resolveToken().catch(() => null))
     ? createStageSync({ mail: mailClient, github, repo: cfg.github.defaultRepo, projectKey: cfg.mail.projectKey, log })
