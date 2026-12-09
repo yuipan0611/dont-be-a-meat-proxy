@@ -19,6 +19,12 @@ DEMO_PORT=8084 node web/src/demo.mjs
 # 開 http://127.0.0.1:8084/teams/team-1 或 http://127.0.0.1:8084/
 ```
 
+靜態預覽（不需後端，全部假資料，給人直接點開看）：
+
+```bash
+node web/scripts/build-preview.mjs   # 產出 web/.generated/preview/（index.html + preview.js/css）
+```
+
 `npm run demo` 會先跑 prebuild，`git.json` 會被重建成本 repo 的歷史。想看別的 repo，請在 build 之後直接執行 `node src/demo.mjs`。
 
 ## 套用範圍（相對 master）
@@ -52,7 +58,8 @@ GET /api/teams/:teamId/git-boards/:boardId/git?offset=N   ← 團隊版只多 UR
 
 - `web/scripts/build-git.mjs`：建置時對本機 checkout 跑 `git log` 產生 `.generated/git.json`，形狀與契約相同。
 - `web/src/server.mjs` 的 git-board 路由：只檢查登入成員，回應帶 `X-Hub-Mock: build-snapshot`，用固定快照分頁（每頁 100）。任何 `:teamId`、`:boardId` 都回同一份快照，**沒有**做組別或白板權限檢查。
-- `web/src/demo.mjs`：成員、工作回報、待決定事項全是合成資料。
+- `web/src/demo.mjs`、`web/src/demo-data.mjs`：成員、工作回報、待決定事項全是合成資料。
+- `web/ui/preview.tsx`：靜態預覽用，攔截 `window.fetch` 回假資料（`web/preview/sample-git.json` 是範例 repo 的歷史，作者名已換掉），用 hash 切頁。只給預覽用，正式 `ui/main.tsx` 不會載入。
 
 **猜測（GUESS，標在程式註解裡）**
 

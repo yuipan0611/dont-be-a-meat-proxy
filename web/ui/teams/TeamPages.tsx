@@ -5,6 +5,7 @@ import { parseInvite } from '../invite.ts';
 import type { InvitePreview, Me, TeamDetail, TeamInvite, TeamSummary } from '../types.ts';
 import { renderInviteQrSvg } from './inviteQr.ts';
 import { PENDING_INVITE } from './routes.ts';
+import { go, here } from '../nav.ts';
 
 const teamHref = (id: string) => `/teams/${encodeURIComponent(id)}`;
 const day = (iso: string) => new Date(iso).toLocaleDateString('zh-TW', { month: 'numeric', day: 'numeric' });
@@ -50,14 +51,14 @@ export function TeamsPage({ me, onAuth }: { me: Me; onAuth: () => void }) {
     setBusy(true);
     try {
       const { team } = await api.createTeam(name.trim());
-      location.href = `${teamHref(team.id)}/invite?new=1${start === 'chatting' ? '&start=chatting' : ''}`;
+      go(`${teamHref(team.id)}/invite?new=1${start === 'chatting' ? '&start=chatting' : ''}`);
     } catch (err) { setError(message(err)); setBusy(false); }
   }
   function join(e: FormEvent) {
     e.preventDefault();
     const c = parseInvite(code);
     if (!c) { setCodeError('看不懂這個邀請碼，請確認組長給你的連結或代碼。'); return; }
-    location.href = `/join/${c}`;
+    go(`/join/${c}`);
   }
 
   return (
@@ -148,8 +149,8 @@ export function InvitePage({ me, teamId, onAuth }: { me: Me; teamId: string; onA
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
-  const fresh = new URLSearchParams(location.search).get('new') === '1';
-  const chatting = new URLSearchParams(location.search).get('start') === 'chatting';
+  const fresh = new URLSearchParams(here().search).get('new') === '1';
+  const chatting = new URLSearchParams(here().search).get('start') === 'chatting';
 
   useEffect(() => {
     const fail = (e: unknown) => { if (e instanceof UnauthorizedError) onAuth(); else setError(message(e)); };
@@ -218,7 +219,7 @@ export function JoinPage({ me, code, onAuth }: { me: Me; code: string; onAuth: (
 
   async function accept() {
     setBusy(true);
-    try { const { teamId } = await api.acceptInvite(code); location.href = teamHref(teamId); }
+    try { const { teamId } = await api.acceptInvite(code); go(teamHref(teamId)); }
     catch (e) { setError(e instanceof ApiError ? e.message : message(e)); setBusy(false); }
   }
 

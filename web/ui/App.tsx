@@ -9,6 +9,7 @@ import { parseTeamRoute, toGitSnapshot } from './git/contract.ts';
 import { ActivityView } from './ActivityView.tsx';
 import { ArchitectureView } from './ArchitectureView.tsx';
 import { appRoute, PENDING_INVITE } from './teams/routes.ts';
+import { go, here } from './nav.ts';
 import { InvitePage, JoinPage, TeamsPage } from './teams/TeamPages.tsx';
 
 type Page = 'board' | 'activity' | 'architecture';
@@ -17,8 +18,8 @@ type Status = { kind: 'loading' } | { kind: 'login'; error?: string } | { kind: 
 const PAGES: Array<[Page, string]> = [['board', '團隊看板'], ['activity', '交接與紀錄'], ['architecture', '系統架構']];
 
 export function App() {
-  const route = useMemo(() => parseTeamRoute(location.pathname, location.search), []);
-  const where = useMemo(() => appRoute(location.pathname), []);
+  const route = useMemo(() => parseTeamRoute(here().pathname, here().search), []);
+  const where = useMemo(() => appRoute(here().pathname), []);
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
   const [overview, setOverview] = useState<Overview | null>(null);
   const [git, setGit] = useState<GitSnapshot | null>(null);
@@ -44,7 +45,7 @@ export function App() {
       (me) => {
         // Came back from login with an invite in hand: finish joining first.
         const pending = sessionStorage.getItem(PENDING_INVITE);
-        if (pending && where.kind !== 'join') { location.replace(`/join/${encodeURIComponent(pending)}`); return; }
+        if (pending && where.kind !== 'join') { go(`/join/${encodeURIComponent(pending)}`, true); return; }
         setStatus({ kind: 'ready', me });
         if (where.kind !== 'board') return;
         void refresh();
@@ -71,7 +72,7 @@ export function App() {
 
   if (status.kind === 'loading') return <div className="canvas-empty">載入中…</div>;
   if (status.kind === 'failed') return <div className="canvas-empty"><strong>暫時連不上 Hub</strong>{status.message}</div>;
-  if (status.kind === 'login') return <LoginPage cancelled={new URLSearchParams(location.search).get('login') === 'cancelled'} error={status.error} inviteCode={where.kind === 'join' ? where.code : undefined} />;
+  if (status.kind === 'login') return <LoginPage cancelled={new URLSearchParams(here().search).get('login') === 'cancelled'} error={status.error} inviteCode={where.kind === 'join' ? where.code : undefined} />;
   if (where.kind === 'teams') return <TeamsPage me={status.me} onAuth={needLogin} />;
   if (where.kind === 'invite') return <InvitePage me={status.me} teamId={where.teamId} onAuth={needLogin} />;
   if (where.kind === 'join') return <JoinPage me={status.me} code={where.code} onAuth={needLogin} />;

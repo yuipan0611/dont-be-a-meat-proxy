@@ -9,7 +9,7 @@
 //   GET  /api/invites/:code              -> { team: { id, name }, inviter, expiresAt, usesLeft, alreadyMember }
 //   POST /api/invites/:code/accept       -> { teamId }              (explicit join; never automatic)
 // Creating a team here does not touch Agent Mail.
-import { randomBytes } from 'node:crypto';
+const randomBytes = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n));
 
 const DAY = 86_400_000;
 const code = () => {
@@ -45,7 +45,7 @@ export function createMockTeams({ origin, now = () => Date.now() }) {
     if (path === '/api/teams' && method === 'POST') {
       const name = typeof body?.name === 'string' ? body.name.trim() : '';
       if (!name || [...name].length > 40) return [400, { error: '小組名稱要 1 到 40 個字' }];
-      const id = `team-${randomBytes(3).toString('hex')}`;
+      const id = `team-${[...randomBytes(3)].map((b) => b.toString(16).padStart(2, '0')).join('')}`;
       add(id, name, [{ name: user, role: 'owner' }]);
       newInvite(id);
       return [201, { team: { id, name, role: 'owner', memberCount: 1 } }];

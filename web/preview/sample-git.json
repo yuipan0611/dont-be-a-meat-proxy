@@ -1,0 +1,174 @@
+{
+ "commits": [
+  {
+   "sha": "3de1faf8f3db791a2fd14d866eaba401958eb96f",
+   "parents": [
+    "08d0012009121e8b501631a626e1c090cf9afa89"
+   ],
+   "subject": "chore: Vercel 部署設定",
+   "author": "Yui",
+   "authoredAt": "2026-12-09T01:46:00+08:00",
+   "url": null
+  },
+  {
+   "sha": "08d0012009121e8b501631a626e1c090cf9afa89",
+   "parents": [
+    "d1e112afd3a1f688dc317510fa192bd02b0d82bf"
+   ],
+   "subject": "feat: Google 登入並將使用者寫入 Neon users 表",
+   "author": "Yui",
+   "authoredAt": "2026-12-09T01:05:00+08:00",
+   "url": null
+  },
+  {
+   "sha": "d1e112afd3a1f688dc317510fa192bd02b0d82bf",
+   "parents": [
+    "423869f5636ff18eb040bc5ad8e724583f2d8ac9"
+   ],
+   "subject": "refactor: 前端拿掉 RAG 模式切換，聊天直接呼叫模型",
+   "author": "Yui",
+   "authoredAt": "2026-12-09T00:52:00+08:00",
+   "url": null
+  },
+  {
+   "sha": "423869f5636ff18eb040bc5ad8e724583f2d8ac9",
+   "parents": [
+    "8baec4ed85a230bf4490fdb67c947412b85d03c0"
+   ],
+   "subject": "feat: 聊天試用版（無 RAG / 有 RAG 比較）",
+   "author": "Yui",
+   "authoredAt": "2026-12-09T00:50:00+08:00",
+   "url": null
+  },
+  {
+   "sha": "8baec4ed85a230bf4490fdb67c947412b85d03c0",
+   "parents": [
+    "03502146f660ed45232020993f8dba5b8d64d4af"
+   ],
+   "subject": "chore: 建立後端資料夾骨架，補齊 Google 登入與 AI 環境變數範本",
+   "author": "Yui",
+   "authoredAt": "2026-12-09T00:07:30+08:00",
+   "url": null
+  },
+  {
+   "sha": "03502146f660ed45232020993f8dba5b8d64d4af",
+   "parents": [
+    "8c16ef367f8be872f4080c9212708576750f8505",
+    "5cfe6560497cfef9e7757c6dd9a1b6b5f115941e"
+   ],
+   "subject": "Merge origin/dev into feat/backend-scaffold",
+   "author": "Yui",
+   "authoredAt": "2026-12-09T00:07:00+08:00",
+   "url": null
+  },
+  {
+   "sha": "5cfe6560497cfef9e7757c6dd9a1b6b5f115941e",
+   "parents": [
+    "7e4e76343d36f4b91b42003414b2ab9d08a7bd37"
+   ],
+   "subject": "docs: 新增 README 專案說明",
+   "author": "阿哲",
+   "authoredAt": "2026-12-07T21:27:00+08:00",
+   "url": null
+  },
+  {
+   "sha": "7e4e76343d36f4b91b42003414b2ab9d08a7bd37",
+   "parents": [
+    "8430c4e6601520f204368b3200de8119b7185272"
+   ],
+   "subject": "chore: backend/.env.example 新增 PostgreSQL 連線設定",
+   "author": "阿哲",
+   "authoredAt": "2026-12-07T20:53:00+08:00",
+   "url": null
+  },
+  {
+   "sha": "8430c4e6601520f204368b3200de8119b7185272",
+   "parents": [
+    "d3c76f8af87952265c1abbdf1de24353b8fab5cc"
+   ],
+   "subject": "chore: 建立專案初始結構",
+   "author": "阿哲",
+   "authoredAt": "2026-12-07T20:45:00+08:00",
+   "url": null
+  },
+  {
+   "sha": "8c16ef367f8be872f4080c9212708576750f8505",
+   "parents": [
+    "184a32ccf9d507f479a363b33e5b4670051af4e8"
+   ],
+   "subject": "docs: 新增 API 合約草稿 v0.1 與前端型別",
+   "author": "Yui",
+   "authoredAt": "2026-12-09T00:05:00+08:00",
+   "url": null
+  },
+  {
+   "sha": "184a32ccf9d507f479a363b33e5b4670051af4e8",
+   "parents": [
+    "d3c76f8af87952265c1abbdf1de24353b8fab5cc"
+   ],
+   "subject": "新增福利導航 Vue 前端初版",
+   "author": "小明",
+   "authoredAt": "2026-12-07T16:32:00+08:00",
+   "url": null
+  },
+  {
+   "sha": "d3c76f8af87952265c1abbdf1de24353b8fab5cc",
+   "parents": [],
+   "subject": "Initial commit",
+   "author": "阿哲",
+   "authoredAt": "2026-12-01T19:32:00+08:00",
+   "url": null
+  }
+ ],
+ "refs": [
+  {
+   "name": "refs/heads/feat/api-contract",
+   "sha": "8c16ef367f8be872f4080c9212708576750f8505"
+  },
+  {
+   "name": "refs/heads/feat/backend-scaffold",
+   "sha": "3de1faf8f3db791a2fd14d866eaba401958eb96f"
+  },
+  {
+   "name": "refs/heads/frontend",
+   "sha": "184a32ccf9d507f479a363b33e5b4670051af4e8"
+  },
+  {
+   "name": "refs/heads/main",
+   "sha": "d3c76f8af87952265c1abbdf1de24353b8fab5cc"
+  },
+  {
+   "name": "refs/remotes/origin/HEAD",
+   "sha": "d3c76f8af87952265c1abbdf1de24353b8fab5cc"
+  },
+  {
+   "name": "refs/remotes/origin/dev",
+   "sha": "5cfe6560497cfef9e7757c6dd9a1b6b5f115941e"
+  },
+  {
+   "name": "refs/remotes/origin/feat/backend-scaffold",
+   "sha": "3de1faf8f3db791a2fd14d866eaba401958eb96f"
+  },
+  {
+   "name": "refs/remotes/origin/frontend",
+   "sha": "184a32ccf9d507f479a363b33e5b4670051af4e8"
+  },
+  {
+   "name": "refs/remotes/origin/main",
+   "sha": "d3c76f8af87952265c1abbdf1de24353b8fab5cc"
+  },
+  {
+   "name": "HEAD",
+   "sha": "3de1faf8f3db791a2fd14d866eaba401958eb96f"
+  }
+ ],
+ "tags": [
+  {
+   "name": "v0.1",
+   "sha": "8c16ef367f8be872f4080c9212708576750f8505"
+  }
+ ],
+ "nextOffset": null,
+ "total": 12,
+ "remote": "example/welfare-nav"
+}
