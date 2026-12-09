@@ -106,7 +106,7 @@ async function run(cfg, { once = false } = {}) {
     defaultRepo: cfg.github?.defaultRepo,
     log,
   });
-  const router = createRouter({ store, connect, assistant, decisions, taskService, log });
+  const router = createRouter({ store, connect, assistant, decisions, taskService, boardUrl: cfg.boardUrl, log });
   // Issue stage labels follow Mail reports, only when a GitHub token is configured.
   const stageSync = (await github.resolveToken().catch(() => null))
     ? createStageSync({ mail: mailClient, github, repo: cfg.github.defaultRepo, projectKey: cfg.mail.projectKey, log })

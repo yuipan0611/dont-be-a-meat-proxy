@@ -31,7 +31,7 @@
 | `bot/src/budget.ts` | 價格表、台北日界、預留／結算 |
 | `bot/src/bridge.ts`、`deliver.mjs`、`notify-format.mjs` | 通知：讀 Mail → outbox → DM／彙總 |
 | `bot/src/store-pg.ts` | 唯一的 DB 存取（hub DB，hub_app→service_role） |
-| `bot/src/discord.ts`、`main.mjs` | discord.js Gateway adapter、進入點（`run`／`once`／`register-commands`／`check-config`） |
+| `bot/src/discord.ts`、`main.ts` | discord.js Gateway adapter、進入點（`run`／`once`／`register-commands`／`check-config`） |
 | `bot/Dockerfile`、`deploy/bot/compose.bot.yaml` | 容器（node:24-alpine 同 HubClock digest）與 Compose override |
 | `supabase/migrations/20261119000000_l03_discord_bot.sql` | 新增 4 表：`bridge_cursors`、`discord_notifications`、`discord_presence`、`assistant_budget`（RLS＋只授 service_role） |
 
@@ -122,7 +122,7 @@ export HUB_OPS_UID=... HUB_OPS_GID=...   # HubClock override 原本需要的值
 DC="docker compose -f deploy/compose.yaml -f deploy/hubclock/compose.hubclock.yaml -f deploy/bot/compose.bot.yaml"
 $DC build bot
 $DC run --rm --no-deps bot check-config        # {"ev":"config.ok",...}
-$DC run --rm --no-deps bot register-commands   # {"ev":"commands.registered","names":["connect","revoke","status"]}
+$DC run --rm --no-deps bot register-commands   # {"ev":"commands.registered","names":["connect","revoke","status","help","board","task"]}
 $DC up -d bot
 
 # 5) host TokenApplier（L-03b）
@@ -143,7 +143,24 @@ $DC logs --tail 20 bot                          # 一行 ready，之後每 15 �
 
 - **TC-16**：維護者 `/connect platform:Windows` → 只有自己看到、有一行設定與保存／刪除告知。測試小帳號 `/connect` → 「你不是這個專案的成員」。`/revoke <token_id>` → 「已撤銷…實測 401」；再 `/connect` 拿到新的；舊的 curl 仍 401；另一台裝置照常 200。每一步在 `journalctl -u hub-token-applier` 有一行 applied，`audit_log` 有 `device.config.applied`／`device.revoke.applied`。office.example.invalid 前後都 200。故障演練（可選）：暫時讓 validate 失敗（例如在測試 VPS 改壞 Caddyfile 再改回），`/connect` 應回「發放失敗」、Caddy 沒有 reload、舊設定照常。
 - **TC-17**：先有兩筆交接 → `/status 現在做到哪` → 回覆有「依據：#ID（時間）」、只有自己看得到；問記憶沒有的事 → 「記憶中沒有這項資訊」；`BOT_DAILY_CAP_USD=0` 重啟 bot 再問 → 「今日查詢額度已用完」且 Anthropic 用量沒增加；兩台電腦關機再問一次。
-- **TC-18**：Mac 交接給 Windows → 15 秒內 DM（類型、寄件者、摘要、Mail #ID）；送給不存在的收件者 → 沒有 DM。
+- **TC-18**：Mac 交接給 Windows → 15 秒內 DM（yui貓 口吻：第一句「誰，誰把什麼交接給你」、摘要、「打開白板」按鈕；**不含** Mail #ID）；送給不存在的收件者 → 沒有 DM。
+- **yui貓 快捷**：`/help`（任何人都能看、只有自己看得到）；`/board`（成員才有，回一顆「打開白板」按鈕）。
+
+## 6b. 升級到 TypeScript 版 yui貓（2026-12，已部署過 L-03 的 VPS）
+
+bot 程式改成 `.ts`，由 Node 24 直接執行（type stripping，不需要編譯）。Compose 與秘密檔不變。
+
+```bash
+cd /opt/neighbor-hub && git pull                  # 拿到 main
+export HUB_BOT_BOARD_URL=https://<hub 網址>/teams  # 可省略：空的話用 HUB_PUBLIC_URL（暫定）
+$DC build bot
+$DC run --rm --no-deps bot check-config
+$DC run --rm --no-deps bot register-commands     # 新指令 /help、/board 要重新註冊
+$DC up -d bot
+$DC logs --tail 20 bot                           # 看到 {"ev":"ready",...}
+```
+
+回滾：`git checkout <上一版 commit> && $DC build bot && $DC up -d bot`（DB 沒有新 migration，舊版可直接跑；舊版不認得 /help、/board，按了會沒反應）。
 
 ## 7. 回滾
 

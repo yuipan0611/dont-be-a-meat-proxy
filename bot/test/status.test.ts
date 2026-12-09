@@ -171,3 +171,27 @@ test('a long /status answer is split into Discord-sized parts; extra parts stay 
   for (const m of follow) assert.equal(m.flags, EPHEMERAL, 'continuation of a private answer stays private');
   assert.equal([edit, ...follow].map((m) => m.content).join('\n'), long);
 });
+
+test('/help works for anyone and has no project content; /board gives members a link button', async () => {
+  const store = createMemoryStore(seed());
+  const router = createRouter({ store, connect: {}, assistant: {}, boardUrl: 'https://hub.example.invalid/teams' });
+  const help = fakeInteraction('help', {}, { userId: STRANGER });
+  await router.handle(help);
+  assert.equal(help.log[0].flags, EPHEMERAL);
+  assert.match(help.log.find((x) => x.type === 'edit').content, /yui貓/);
+
+  const board = fakeInteraction('board', {});
+  await router.handle(board);
+  const edit = board.log.find((x) => x.type === 'edit');
+  assert.match(edit.content, /^維護者，白板在這裡/);
+  assert.equal(edit.components[0].components[0].url, 'https://hub.example.invalid/teams');
+
+  const stranger = fakeInteraction('board', {}, { userId: STRANGER });
+  await router.handle(stranger);
+  assert.equal(stranger.log.find((x) => x.type === 'edit').content, NOT_MEMBER);
+
+  const unset = createRouter({ store, connect: {}, assistant: {} });
+  const noUrl = fakeInteraction('board', {});
+  await unset.handle(noUrl);
+  assert.match(noUrl.log.find((x) => x.type === 'edit').content, /還沒設定好/);
+});
