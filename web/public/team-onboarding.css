@@ -1,0 +1,166 @@
+/* Pawprint member onboarding (invite, join, team page, Agent connect).
+ * Load after /pawprint-onboarding.css: reuses its tokens (--pp-*) and brand bar. Static, CSP-safe. */
+
+.pp-onboarding.pt-team { display: block; min-height: 100vh; }
+.pt-shell { width: min(100% - 2rem, 44rem); margin: 0 auto; padding: 1.25rem 0 3rem; display: flex; flex-direction: column; gap: 1.25rem; }
+.pt-home .pt-shell { width: min(100% - 2rem, 64rem); }
+.pt-team .pp-topbar { padding-bottom: 0.9rem; border-bottom: 1px solid var(--pp-line); }
+
+.pt-head { display: flex; flex-direction: column; gap: 0.45rem; }
+.pt-head h1 { font-size: clamp(1.55rem, 5.4vw, 2.1rem); line-height: 1.25; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.pt-head-row { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem; }
+.pt-head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; margin: 0; font-weight: 600; }
+.pt-eyebrow { margin: 0; font-size: 0.85rem; font-weight: 650; color: var(--pp-clay-text); }
+.pt-lead { margin: 0; color: var(--pp-muted); }
+.pt-sub { margin: 0; color: var(--pp-muted); font-size: 0.92rem; }
+.pt-team :where(h2) { margin: 0; font-size: 1.12rem; line-height: 1.35; }
+.pt-team :where(p, ul, ol, dl, dd) { margin: 0; }
+.pt-team code { font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.92em; }
+
+.pt-card { display: flex; flex-direction: column; gap: 0.85rem; padding: 1.15rem; border-radius: 0.9rem; background: var(--pp-surface); border: 1px solid var(--pp-line); box-shadow: var(--pp-shadow); min-width: 0; }
+
+/* Buttons for this module's own controls (host buttons get the same look through .pt-actions). */
+.pt-btn, .pt-actions :where(button, input[type='submit'], a.pp-btn, .pp-btn) {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.05rem;
+  border: 1px solid var(--pp-line-strong); border-radius: 0.6rem; background: var(--pp-surface); color: var(--pp-ink);
+  font: inherit; font-weight: 650; text-decoration: none; cursor: pointer; white-space: nowrap;
+}
+.pp-onboarding a.pt-btn, .pp-onboarding .pt-actions a.pp-btn { color: var(--pp-ink); }
+.pt-team .pp-topbar-links { gap: 0.4rem 0.9rem; }
+.pt-team .pp-topbar-links :where(form) { margin: 0; }
+.pt-team .pp-topbar-links .pt-btn { min-height: 2.25rem; padding: 0 0.75rem; font-size: 0.85rem; }
+.pt-btn:hover { background: var(--pp-soft); }
+.pt-btn-primary, .pt-actions :where(.pp-btn-primary, form button[type='submit'], form button:not([type])) { background: var(--pp-ink); border-color: var(--pp-ink); color: #fff; box-shadow: 0 2px 0 rgba(43, 39, 34, 0.22); }
+.pp-onboarding a.pt-btn-primary, .pp-onboarding .pt-actions a.pp-btn-primary { color: #fff; }
+.pt-btn-primary:hover, .pt-actions :where(.pp-btn-primary, form button):hover { background: #423c35; }
+.pt-btn-quiet { background: #fff; }
+.pt-btn.is-copied { border-color: #6b8f5e; color: #3e6332; background: var(--pp-green); }
+.pt-team :is(button, a, textarea, input):focus-visible { outline: 3px solid var(--pp-clay); outline-offset: 2px; }
+
+/* Journey line: 掃描邀請 → 登入 → 確認加入 → 替 Agent 取名 */
+.pt-journey { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; padding: 0; list-style: none; font-size: 0.85rem; color: var(--pp-faint); }
+.pt-journey li { display: inline-flex; align-items: center; gap: 0.35rem; }
+.pt-journey-dot { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; border: 1.5px solid var(--pp-line-strong); font-size: 0.75rem; font-weight: 700; }
+.pt-journey-done { color: var(--pp-muted); }
+.pt-journey-done .pt-journey-dot { border-color: #6b8f5e; background: var(--pp-green); }
+.pt-journey-done .pt-journey-dot::after { content: ''; width: 0.5rem; height: 0.28rem; border: solid #3e6332; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+.pt-journey-now { color: var(--pp-ink); font-weight: 700; }
+.pt-journey-now .pt-journey-dot { border-color: var(--pp-clay); background: var(--pp-clay); color: #fff; }
+
+/* ── Invite ── */
+.pt-share { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.4rem; align-items: start; }
+.pt-qr-frame { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+/* The official QR markup is inserted unchanged (the Hub's SVG says width/height=1024). As before, the figure
+ * sets the shown size (272px desktop, 245px phone) and the code scales to it, quiet zone included. */
+.pt-qr { width: 272px; max-width: 100%; margin: 0; padding: 0; border-radius: 0.75rem; box-shadow: 0 0 0 1px var(--pp-line); background: #fff; overflow: hidden; }
+.pt-qr > :where(img, svg) { display: block; width: 100%; height: auto; }
+.pt-qr-cap { font-size: 0.85rem; font-weight: 600; color: var(--pp-muted); }
+.pt-share-body { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
+.pt-howto { display: flex; flex-direction: column; gap: 0.5rem; padding-left: 1.3rem; }
+.pt-howto li::marker { color: var(--pp-clay-text); font-weight: 700; }
+.pt-foot-links { font-weight: 600; }
+
+/* Copyable values: full value visible (wraps), selectable by hand, optional copy button. */
+.pt-field { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
+.pt-field-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.35rem 0.75rem; }
+.pt-field label, .pt-label { font-size: 0.92rem; font-weight: 700; }
+.pt-env { padding: 0.1rem 0.45rem; border-radius: 0.35rem; background: var(--pp-soft); color: var(--pp-muted); font-size: 0.8rem !important; }
+.pt-readonly { width: 100%; min-height: 0; padding: 0.65rem 0.75rem; border: 1px solid var(--pp-line-strong); border-radius: 0.55rem; background: #fff; color: var(--pp-ink); font: 0.92rem/1.5 'Geist Mono', ui-monospace, Menlo, monospace; resize: none; word-break: break-all; overflow-wrap: anywhere; }
+/* Show the whole value: grow to fit where supported; rows="3" is the fallback (fits a long URL at 320px). */
+@supports (field-sizing: content) { .pt-readonly { field-sizing: content; min-height: 3lh; } }
+.pt-copy-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; }
+.pt-team [data-pt-copy][hidden] { display: none; }
+.pt-copy-hint { font-size: 0.82rem; color: var(--pp-muted); }
+
+/* ── Join ── */
+.pt-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.35rem 1rem; padding-bottom: 0.85rem; border-bottom: 1px solid var(--pp-line); }
+.pt-facts div { display: contents; }
+.pt-facts dt { color: var(--pp-muted); font-size: 0.9rem; }
+.pt-facts dd { font-weight: 650; overflow-wrap: anywhere; }
+.pt-who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 0.65rem; }
+.pt-who-label { font-size: 0.85rem; color: var(--pp-muted); }
+.pt-who-switch { font-size: 0.88rem; }
+.pt-next { padding: 0.7rem 0.85rem; border-radius: 0.6rem; background: var(--pp-yellow); color: #4a4038; font-size: 0.93rem; }
+.pt-actions { display: flex; flex-direction: column; gap: 0.7rem; min-width: 0; }
+.pt-actions :where(form) { display: flex; flex-direction: column; gap: 0.6rem; margin: 0; }
+.pt-actions :where(button, input[type='submit'], .pp-btn) { width: 100%; min-height: 3.1rem; font-size: 1.02rem; }
+
+/* ── Team page ── */
+.pt-banner { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem 1.1rem; border-radius: 0.9rem; background: var(--pp-green); border: 1px solid #c6dcbd; }
+.pt-banner-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.pt-columns { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.1rem; align-items: start; }
+.pt-agent-card.has-error { border-color: var(--pp-clay); }
+.pt-agent-form { display: flex; flex-direction: column; gap: 0.85rem; }
+.pt-agent-form > .pt-btn { align-self: flex-start; }
+.pt-agent-name input { height: 3rem; width: 100%; padding: 0 0.85rem; border: 1px solid var(--pp-line-strong); border-radius: 0.6rem; background: #fff; color: var(--pp-ink); font: 1rem 'Geist Mono', ui-monospace, Menlo, monospace; }
+.pt-agent-name input[aria-invalid='true'] { border-color: var(--pp-clay); box-shadow: 0 0 0 3px var(--pp-clay-soft); }
+.pt-rules { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.3rem 0.9rem; padding: 0.7rem 0.85rem; border-radius: 0.6rem; background: var(--pp-soft); list-style: none; font-size: 0.86rem; color: #4a4038; }
+.pt-rules li { position: relative; padding-left: 1.15rem; }
+.pt-rules li::before { content: ''; position: absolute; left: 0.1rem; top: 0.55em; width: 0.45rem; height: 0.45rem; border-radius: 50%; background: var(--pp-line-strong); }
+.pt-rules li.is-ok::before { width: 0.55rem; height: 0.3rem; top: 0.45em; border-radius: 0; background: none; border: solid #3e6332; border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.pt-rules li.is-bad { color: var(--pp-clay-text); font-weight: 650; }
+.pt-rules li.is-bad::before { background: var(--pp-clay); }
+.pt-examples { font-size: 0.86rem; color: var(--pp-muted); }
+.pt-examples code { padding: 0.05rem 0.35rem; border-radius: 0.3rem; background: #fff; border: 1px solid var(--pp-line); color: var(--pp-ink); }
+.pt-error { padding: 0.55rem 0.75rem; border-radius: 0.55rem; background: var(--pp-pink); color: #7c2e1d; font-size: 0.9rem; font-weight: 650; }
+.pt-live { min-height: 1.3em; font-size: 0.85rem; color: var(--pp-muted); }
+.pt-live:empty { display: none; }
+.pt-agents, .pt-members { display: flex; flex-direction: column; padding: 0; list-style: none; }
+.pt-agents { border-top: 1px solid var(--pp-line); padding-top: 0.4rem; }
+.pt-agent { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.15rem 0.7rem; align-items: center; padding: 0.55rem 0; }
+.pt-agent + .pt-agent, .pt-members li + li { border-top: 1px dashed var(--pp-line); }
+.pt-agent-face { grid-row: span 2; width: 2.2rem; height: 2.2rem; border-radius: 0.6rem; background: #e7dccb; position: relative; }
+.pt-agent-face::before, .pt-agent-face::after { content: ''; position: absolute; top: 0.9rem; width: 0.3rem; height: 0.3rem; border-radius: 50%; background: var(--pp-ink); }
+.pt-agent-face::before { left: 0.65rem; }
+.pt-agent-face::after { right: 0.65rem; }
+.pt-agent-main { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 0.5rem; min-width: 0; }
+.pt-agent-main small { color: var(--pp-muted); font-size: 0.82rem; }
+.pt-status { grid-column: 2; justify-self: start; padding: 0.08rem 0.55rem; border-radius: 999px; font-size: 0.8rem; font-weight: 650; background: var(--pp-yellow); color: #6b5310; }
+.pt-agent-active .pt-status { background: var(--pp-green); color: #3e6332; }
+.pt-agent-expired .pt-status { background: var(--pp-pink); color: #7c2e1d; }
+.pt-agent-disabled .pt-status { background: var(--pp-soft); color: var(--pp-muted); }
+.pt-agent-disabled .pt-agent-main { opacity: 0.6; }
+.pt-manage { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0.4rem; font-size: 0.85rem; }
+.pt-members .pt-manage { flex-basis: 100%; justify-content: flex-end; }
+.pt-manage :where(form) { margin: 0; }
+.pt-manage :where(button) { min-height: 2.25rem; padding: 0 0.7rem; border: 1px solid var(--pp-line-strong); border-radius: 0.5rem; background: #fff; color: var(--pp-ink); font: inherit; font-weight: 600; cursor: pointer; }
+.pt-side { display: flex; flex-direction: column; gap: 1.1rem; min-width: 0; }
+.pt-owner :where(form) { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; }
+.pt-owner :where(button, a) { font-weight: 600; }
+.pt-owner :where(button) { min-height: 2.5rem; padding: 0 0.9rem; border: 1px solid var(--pp-line-strong); border-radius: 0.55rem; background: #fff; color: var(--pp-ink); font: inherit; cursor: pointer; }
+.pt-members li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.5rem; padding: 0.6rem 0; }
+.pt-members small { margin-left: auto; color: var(--pp-muted); font-size: 0.85rem; }
+.pt-you { padding: 0 0.45rem; border-radius: 999px; background: var(--pp-clay-soft); color: var(--pp-clay-text); font-size: 0.78rem; font-weight: 700; }
+.pt-count { color: var(--pp-muted); font-size: 0.85rem; font-weight: 600; }
+
+/* ── Agent connect ── */
+.pt-warn { padding: 0.8rem 0.95rem; border-radius: 0.7rem; background: var(--pp-yellow); border: 1px solid #ecd98f; color: #4a4038; font-size: 0.93rem; }
+.pt-steps { display: flex; flex-direction: column; gap: 0.9rem; padding: 0; list-style: none; }
+.pt-step h2 { display: flex; align-items: center; gap: 0.55rem; }
+.pt-step-num { display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; flex: none; border-radius: 50%; background: var(--pp-clay); color: #fff; font-size: 0.85rem; }
+.pt-code { margin: 0; padding: 0.75rem 0.85rem; border-radius: 0.6rem; background: #2b2722; color: #f6efe3; font: 0.86rem/1.6 'Geist Mono', ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.pt-code code { font-size: inherit; }
+.pt-token-gone p { padding: 0.6rem 0.75rem; border-radius: 0.55rem; background: var(--pp-soft); font-size: 0.9rem; color: #4a4038; }
+.pt-checklist { display: flex; flex-direction: column; gap: 0.35rem; padding: 0; list-style: none; }
+.pt-checklist li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 0.75rem; padding: 0.45rem 0.7rem; border-radius: 0.55rem; background: var(--pp-soft); font-weight: 650; }
+.pt-check-state { font-weight: 600; font-size: 0.85rem; color: var(--pp-clay-text); }
+.pt-checklist li.is-done { background: var(--pp-green); }
+.pt-checklist li.is-done .pt-check-state { color: #3e6332; }
+.pt-leave-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+@media (min-width: 900px) {
+  .pt-columns { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+  .pt-connect .pt-shell { width: min(100% - 2rem, 50rem); }
+}
+@media (max-width: 640px) {
+  .pt-qr { width: 245px; }
+  .pt-team .pp-topbar .pp-home-link { display: none; } /* the brand mark already links to /welcome */
+  .pt-share { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+  .pt-share-body { width: 100%; }
+  .pt-rules { grid-template-columns: minmax(0, 1fr); }
+  .pt-head-actions .pt-btn { flex: 1 1 auto; }
+}
+@media (max-width: 360px) {
+  .pt-shell { width: calc(100% - 1.5rem); }
+  .pt-card { padding: 1rem 0.9rem; }
+}

@@ -18,6 +18,8 @@ const migration = new URL('../../../supabase/migrations/20261209000000_pawprint_
 const connectMigration = new URL('../../../supabase/migrations/20261209000100_pawprint_database_connect.sql', import.meta.url);
 const gitExporter = fileURLToPath(new URL('../../git-board/bin/git-board-export.mjs', import.meta.url));
 const goodCredentials = [41, 42, 43];
+const invitationUrl = html => html.match(/<textarea id="pt-invite-url"[^>]*>([^<]+)<\/textarea>/)[1];
+const agentCredential = html => html.match(/<textarea id="pt-agent-token"[^>]*>(paw_[A-Za-z0-9_-]{43})<\/textarea>/)[1];
 const fakeProvider = async (url, config) => {
   const path = new URL(url).pathname;
   if (path.endsWith('/access_token')) {
@@ -125,7 +127,7 @@ test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard 
   const created = await f.post(group + '/invites', owner);
   assert.equal(created.status, 200);
   const invitation = await created.text();
-  const url = invitation.match(/id="pw-invite-url" value="([^"]+)"/)[1];
+  const url = invitationUrl(invitation);
   const join = new URL(url).pathname;
   assert.match(invitation, /<svg[\s>]/);
   assert.match(join, /^\/j\/[A-Za-z0-9_-]{22}$/);
@@ -136,17 +138,17 @@ test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard 
   const landing = await f.req(join);
   const joinHtml = await landing.text();
   const loginHref = joinHtml.match(/href="(\/auth\/team-login\/github\?join=[A-Za-z0-9_-]+)"/)[1];
-  assert.doesNotMatch(joinHtml, /確認加入小組/);
+  assert.doesNotMatch(joinHtml, /<button[^>]*>確認加入小組<\/button>/);
   const member = await f.login(42, loginHref);
   assert.equal(member.target, join);
   assert.equal((await f.req(main, { headers: member })).status, 404, 'OAuth callback does not enroll a member');
   assert.equal((await f.req(group + '/board?layout=canvas', { headers: member })).status, 404);
   assert.equal((await f.post(join, member, {}, 'https://other.example')).status, 403);
-  assert.match(await (await f.req(join, { headers: member })).text(), /確認加入小組/);
+  assert.match(await (await f.req(join, { headers: member })).text(), /<button[^>]*>確認加入小組<\/button>/);
   const retries = await Promise.all([f.post(join, member), f.post(join, member)]);
   for (const retry of retries) assert.equal(retry.headers.get('location'), group + '?joined=1');
   assert.equal((await f.admin.query('select count(*)::int as n from pawprint_team.members where team_id=$1', [groupId])).rows[0].n, 2);
-  assert.match(await (await f.req(group + '?joined=1', { headers: member })).text(), /替 Agent 取名字/);
+  assert.match(await (await f.req(group + '?joined=1', { headers: member })).text(), /替 Agent 取名/);
   assert.equal((await f.req(group + '/board', { headers: member })).status, 200);
   const preview = await f.req(group + '/board?layout=canvas', { headers: member });
   assert.equal(preview.status, 200);
@@ -163,7 +165,7 @@ test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard 
   assert.equal((await f.post(group + '/agents', member, { name: 'HubBot' })).status, 400);
   const registered = await f.post(group + '/agents', member, { name: 'CalicoQA' });
   assert.equal(registered.status, 200);
-  const token = (await registered.text()).match(/value="(paw_[A-Za-z0-9_-]{43})"/)[1];
+  const token = agentCredential(await registered.text());
   const credentials = { authorization: 'Bearer ' + token };
   assert.equal((await f.post(group + '/agents', owner, { name: 'calicoqa' })).status, 409);
   assert.equal((await f.post(second + '/agents', stranger, { name: 'CalicoQA' })).status, 200);
@@ -212,17 +214,17 @@ test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard 
   assert.equal((await f.req(main, { headers: member })).status, 200);
   const secondAgent = await f.post(group + '/agents', member, { name: 'OrangeDev' });
   assert.equal(secondAgent.status, 200);
-  const secondToken = (await secondAgent.text()).match(/value="(paw_[A-Za-z0-9_-]{43})"/)[1];
+  const secondToken = agentCredential(await secondAgent.text());
   const remove = settings.match(/action="(\/teams\/[^/]+\/members\/[^/]+\/revoke)"/)[1];
   const beforeRemove = await (await f.post(group + '/invites', owner)).text();
-  const beforeJoin = new URL(beforeRemove.match(/id="pw-invite-url" value="([^"]+)"/)[1]).pathname;
+  const beforeJoin = new URL(invitationUrl(beforeRemove)).pathname;
   assert.equal((await f.post(remove, member)).status, 403);
   assert.equal((await f.post(remove, owner)).status, 303);
   assert.equal((await f.req(main, { headers: { authorization: 'Bearer ' + secondToken } })).status, 401);
   assert.equal((await f.req(main, { headers: member })).status, 404);
   assert.equal((await f.post(beforeJoin, member)).status, 404);
   const afterRemove = await (await f.post(group + '/invites', owner)).text();
-  const afterJoin = new URL(afterRemove.match(/id="pw-invite-url" value="([^"]+)"/)[1]).pathname;
+  const afterJoin = new URL(invitationUrl(afterRemove)).pathname;
   assert.equal((await f.post(afterJoin, member)).status, 303);
   assert.equal((await f.req(main, { headers: { authorization: 'Bearer ' + secondToken } })).status, 401);
   assert.equal((await f.post('/teams/logout', member)).status, 303);
@@ -257,6 +259,18 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   t.after(() => browser.close());
   const desktop = await browser.newContext();
   const mobile = await browser.newContext(devices['iPhone 13']);
+  await mobile.addInitScript(() => {
+    window.clipboardWrites = [];
+    window.rejectClipboard = false;
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        async writeText(value) {
+          if (window.rejectClipboard) throw new DOMException('Clipboard disabled in fixture', 'NotAllowedError');
+          window.clipboardWrites.push(value);
+        },
+      },
+    });
+  });
   const owner = await desktop.newPage();
   const member = await mobile.newPage();
   owner.setDefaultTimeout(8000);
@@ -289,7 +303,17 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   await owner.getByRole('button', { name: '建立邀請連結與 QR Code' }).click();
   const qr = owner.getByRole('figure', { name: '小組邀請 QR Code' }).locator('svg');
   await qr.waitFor();
-  const invitation = await owner.getByLabel('邀請網址').inputValue();
+  const invitation = await owner.getByLabel(/邀請(?:網址|連結)/).inputValue();
+  const desktopViewport = owner.viewportSize();
+  await owner.setViewportSize({ width: 320, height: 740 });
+  const qrBounds = await qr.boundingBox();
+  assert.equal(await owner.evaluate(() => document.documentElement.scrollWidth), 320);
+  assert.ok(qrBounds && qrBounds.width >= 192 && qrBounds.x >= 0 && qrBounds.x + qrBounds.width <= 320,
+    'the official QR is fully visible at a scannable size on a narrow screen');
+  if (process.env.PAWPRINT_QR_TEST_DIR) {
+    await writeFile(process.env.PAWPRINT_QR_TEST_DIR + '/browser-invite-mobile.png', await qr.screenshot(), { mode: 0o600 });
+  }
+  await owner.setViewportSize(desktopViewport);
   if (process.env.PAWPRINT_QR_TEST_DIR) {
     const screenshot = await qr.screenshot();
     await writeFile(process.env.PAWPRINT_QR_TEST_DIR + '/browser-invite.png', screenshot, { mode: 0o600 });
@@ -304,15 +328,58 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   const statusBeforeJoining = await member.evaluate(async path => (await fetch(path)).status, '/api' + teamPath + '/git-boards/main');
   assert.equal(statusBeforeJoining, 404);
   await member.getByRole('button', { name: '確認加入小組' }).click();
-  await member.getByRole('link', { name: '替 Agent 取名字' }).click();
-  await member.getByLabel('Agent 名稱').fill('CalicoQA');
+  await member.getByRole('link', { name: /替 Agent 取名/ }).click();
+  const agentName = member.getByLabel('Agent 名稱', { exact: true });
+  const descriptionIds = (await agentName.getAttribute('aria-describedby'))?.split(/\s+/) ?? [];
+  const nameDescription = await member.evaluate(ids => ids.map(id => document.getElementById(id)?.textContent).join(' '), descriptionIds);
+  assert.match(nameDescription, /3\s*[–到-]\s*32/);
+  assert.match(nameDescription, /英文字母開頭/);
+  assert.match(nameDescription, /組內.*重名/);
+  assert.equal(await member.getByRole('button', { name: /建立邀請/ }).count(), 0);
+  await agentName.fill('CalicoQA');
   await member.getByRole('button', { name: '建立 Agent' }).click();
   await member.getByRole('heading', { name: '連接 CalicoQA' }).waitFor();
+  const originalViewport = member.viewportSize();
+  await member.setViewportSize({ width: 320, height: 740 });
   const endpoint = await member.getByLabel('白板 API 網址').inputValue();
   const credential = await member.getByLabel(/Agent 憑證/).inputValue();
   assert.match(endpoint, /\/api\/teams\/.+\/git-boards\/main$/);
   assert.ok(/^paw_[A-Za-z0-9_-]{43}$/.test(credential), 'a new Agent receives a credential');
+  assert.equal(await member.evaluate(() => document.documentElement.scrollWidth), 320);
+  const urlLayout = await member.getByLabel('白板 API 網址').evaluate(field => {
+    const value = field.value;
+    field.value = value.replace(location.origin, 'https://hub.nekonode.cloud');
+    field.style.setProperty('field-sizing', 'fixed');
+    const readableWithoutScrolling = field.scrollHeight <= field.clientHeight;
+    field.value = value;
+    field.style.removeProperty('field-sizing');
+    return readableWithoutScrolling;
+  });
+  assert.ok(urlLayout, 'the production URL stays readable even without automatic field sizing');
+  const copyRequests = [];
+  const noteCopyRequest = request => copyRequests.push(request.method());
+  member.on('request', noteCopyRequest);
+  await member.getByRole('button', { name: /複製.*白板 API 網址/ }).click();
+  await member.getByRole('button', { name: /複製.*憑證/ }).click();
+  const copiedCorrectly = await member.evaluate(({ endpoint, credential }) =>
+    window.clipboardWrites.length === 2 && window.clipboardWrites[0] === endpoint && window.clipboardWrites[1] === credential,
+  { endpoint, credential });
+  assert.ok(copiedCorrectly, 'each copy button copies its own full field');
+  const samplesAreSafe = await member.locator('pre').evaluateAll((samples, secret) =>
+    samples.length > 0 && samples.every(sample => !sample.textContent.includes(secret)), credential);
+  assert.ok(samplesAreSafe, 'examples exist and never embed the credential');
+  await member.evaluate(() => { window.rejectClipboard = true; });
+  await member.getByRole('button', { name: /複製.*白板 API 網址/ }).click();
+  const manuallySelected = await member.getByLabel('白板 API 網址').evaluate(field =>
+    document.activeElement === field && field.selectionStart === 0 && field.selectionEnd === field.value.length);
+  assert.ok(manuallySelected, 'manual fallback fully selects the URL');
+  assert.ok(copyRequests.every(method => method === 'GET'), 'copying fields does not send data to the backend');
+  member.off('request', noteCopyRequest);
+  await member.setViewportSize(originalViewport);
+  assert.equal((await fetch(endpoint, { headers: { authorization: 'Bearer ' + credential } })).status, 200);
   await member.getByRole('link', { name: '回到小組' }).click();
+  assert.ok(!(await member.locator('main').textContent()).includes(credential), 'the credential is only displayed on creation');
+  assert.equal(await member.getByRole('button', { name: '停用', exact: true }).count(), 1);
   await member.getByRole('link', { name: '開啟白板' }).click();
   assert.equal(new URL(member.url()).pathname, teamPath + '/board');
   await member.getByRole('button', { name: 'Git 歷史', exact: true }).click();
@@ -321,6 +388,8 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   assert.equal(await member.getByRole('button', { name: '同步 Git', exact: true }).count(), 0);
 
   await owner.getByRole('link', { name: '回到小組' }).click();
+  assert.equal(await owner.getByRole('button', { name: '停用', exact: true }).count(), 1);
+  assert.equal(await owner.getByRole('button', { name: '撤銷', exact: true }).count(), 1);
   await owner.getByRole('link', { name: '開啟白板' }).click();
   await owner.getByRole('button', { name: 'Git 歷史', exact: true }).click();
   await owner.getByText('先在本機匯出 Git 快照，再選擇 JSON 檔匯入。').waitFor();
@@ -411,5 +480,5 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
 
   await owner.goto(f.root + teamPath);
   await owner.getByText('Fixture42', { exact: true }).first().waitFor();
-  await owner.getByText('CalicoQA', { exact: true }).waitFor();
+  await owner.getByRole('list', { name: '組內 Agent' }).getByText('CalicoQA', { exact: true }).waitFor();
 });

@@ -16,6 +16,8 @@ export const assets=new Map([
  ['/pawprint-team.css',['pawprint-team.css',css]],
  ['/pawprint-onboarding.js',['pawprint-onboarding.js',js]],
  ['/pawprint-onboarding.css',['pawprint-onboarding.css',css]],
+ ['/team-onboarding.css',['team-onboarding.css',css]],
+ ['/team-onboarding.js',['team-onboarding.js',js]],
  ['/brand/black.png',['brand/cats/black.png','image/png']],
  ['/brand/calico.png',['brand/cats/calico.png','image/png']],
  ['/brand/black-walk.png',['brand/cats/black-walk.png','image/png']],
