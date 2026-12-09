@@ -4,8 +4,14 @@
 import pg from 'pg';
 import { decisionAction } from './decision-action.ts';
 
-const NOTIF_COLS = `id, group_id, member_id, mail_id::int as mail_id, recipient_agent, label, sender, subject, summary,
-  to_char(mail_created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as mail_created_at, state`;
+
+// yui貓 talks to people by name: the DM's member, and the member whose device runs the sending agent.
+const NOTIF_NAMED_COLS = `n.id, n.group_id, n.member_id, n.mail_id::int as mail_id, n.recipient_agent, n.label, n.sender, n.subject, n.summary,
+  to_char(n.mail_created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as mail_created_at, n.state,
+  m.display_name as member_name,
+  (select sm.display_name from public.devices d join public.members sm on sm.id = d.member_id
+    where d.group_id = n.group_id and d.status = 'active' and n.sender = any(d.allowed_agents)
+    order by sm.display_name limit 1) as sender_member`;
 
 const DECISION_COLS = `id, group_id, draft_mail_id::int as draft_mail_id, draft_id, author_agent, subject, summary, text,
   status, version, confirmed_by, confirmed_by_discord_id, confirmed_by_name,
@@ -188,7 +194,8 @@ export function createPgStore({ pool, groupId: boundGroup = 'group-a' }) {
     },
 
     async listBacklog(memberId) {
-      const r = await q(`select ${NOTIF_COLS} from public.discord_notifications where group_id = ${scope} and member_id = $1 and state in ('held','failed') order by mail_id`, [memberId]);
+      const r = await q(`select ${NOTIF_NAMED_COLS} from public.discord_notifications n join public.members m on m.id = n.member_id
+          where n.group_id = ${scope} and n.member_id = $1 and n.state in ('held','failed') order by n.mail_id`, [memberId]);
       return r.rows;
     },
 
@@ -200,7 +207,8 @@ export function createPgStore({ pool, groupId: boundGroup = 'group-a' }) {
     },
 
     async listPending(memberId) {
-      const r = await q(`select ${NOTIF_COLS} from public.discord_notifications where group_id = ${scope} and member_id = $1 and state = 'pending' order by mail_id`, [memberId]);
+      const r = await q(`select ${NOTIF_NAMED_COLS} from public.discord_notifications n join public.members m on m.id = n.member_id
+          where n.group_id = ${scope} and n.member_id = $1 and n.state = 'pending' order by n.mail_id`, [memberId]);
       return r.rows;
     },
 

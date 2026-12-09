@@ -3,6 +3,7 @@
 // inbox say the same thing.
 
 import { detectSecrets } from '../../client/mail-client.mjs';
+import { catLine, isLateNight, pickMood, type Mood } from './persona.ts';
 
 export const SUMMARY_MAX = 200; // SRS §4.5 #9
 export const CLOCK_STATUS = Object.freeze({
@@ -85,56 +86,132 @@ export function taipeiTime(iso) {
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}（台北）`;
 }
 
-/** One DM. Contains type, sender, summary and how to view (AC-09.1); never the full text. */
-export function renderNotification(n) {
-  return [
-    `**${escapeDiscord(n.label)}**｜來自 ${escapeDiscord(n.sender)} → ${escapeDiscord(n.recipient_agent ?? n.recipientAgent)}`,
-    n.subject ? `主旨：${escapeDiscord(n.subject)}` : null,
-    `摘要：${escapeDiscord(n.summary)}`,
-    `查看：Mail #${n.mail_id ?? n.mailId}（${taipeiTime(n.mail_created_at ?? n.createdTs)}），下次在該 agent 開工時會自動讀到；Discord 只通知，不能在這裡同意。`,
+/** What a notification row looks like when it is rendered (pg and memory stores both return this). */
+export interface NotificationRow {
+  label: string;
+  sender: string;
+  sender_member?: string | null;
+  member_name?: string | null;
+  recipient_agent?: string;
+  recipientAgent?: string;
+  subject?: string | null;
+  summary?: string | null;
+  mail_id?: number;
+  mailId?: number;
+  mail_created_at?: string;
+  createdTs?: string;
+}
+
+export interface RenderOptions {
+  /** Web App board link for the 打開白板 button; omitted = no button. */
+  boardUrl?: string | null;
+  /** "Now" for the late-night check; defaults to the Mail time. */
+  nowMs?: number;
+}
+
+export interface DiscordPayload {
+  content: string;
+  components?: Array<{ type: 1; components: Array<Record<string, unknown>> }>;
+}
+
+const mailIdOf = (n: NotificationRow) => Number(n.mail_id ?? n.mailId ?? 0);
+const whoFrom = (n: NotificationRow) => escapeDiscord(n.sender_member || n.sender || '有人');
+/** Persona rule 1: the first sentence names the person. */
+const greet = (n: NotificationRow) => (n.member_name ? `${escapeDiscord(n.member_name)}，` : '喵，');
+const titleOf = (n: NotificationRow) => escapeDiscord(clip(n.subject || n.summary || '（沒有標題）', 80));
+
+/** Only an http(s) URL becomes a link button; anything else is dropped. */
+export function boardButton(boardUrl?: string | null): DiscordPayload['components'] {
+  if (!boardUrl) return undefined;
+  let url: URL;
+  try { url = new URL(boardUrl); } catch { return undefined; }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined;
+  return [{ type: 1, components: [{ type: 2, style: 5, label: '打開白板', url: url.href }] }];
+}
+
+/** First sentence + mood for one notification. Plain language; no Mail ids or system words. */
+export function describe(n: NotificationRow): { mood: Mood; line: string; extra: string | null } {
+  const label = String(n.label ?? '');
+  const from = whoFrom(n);
+  const title = titleOf(n);
+  if (label.startsWith('HubClock')) {
+    const status = label.split('：')[1] ?? '';
+    if (status === CLOCK_STATUS.approved) return { mood: 'proud', line: `「${title}」已經同意了，可以繼續往下做。`, extra: null };
+    if (status === CLOCK_STATUS.rejected) return { mood: 'worried', line: `「${title}」這次沒有被同意，細節在白板上。`, extra: null };
+    if (status === CLOCK_STATUS.unanswered) return { mood: 'worried', line: `「${title}」一直沒有人回答，細節在白板上。`, extra: null };
+    if (status === CLOCK_STATUS.expired) return { mood: 'worried', line: `「${title}」等太久沒人回，已經逾時了。需要的話請再送一次。`, extra: null };
+    return { mood: 'worried', line: `「${title}」的狀態變了（${escapeDiscord(status || '結果')}），細節在白板上。`, extra: null };
+  }
+  const action = label.includes('動手請求')
+    ? '要不要讓它動手，請回到那台電腦上的 agent 那邊決定；Discord 這裡只負責通知，不能在這裡同意。'
+    : null;
+  if (label === '交接') return { mood: 'eager', line: `${from} 把一件事交接給你：「${title}」。`, extra: null };
+  if (label === '回覆') return { mood: 'eager', line: `${from} 回你了：「${title}」。`, extra: null };
+  if (label.startsWith('求助')) return { mood: 'attentive', line: `${from} 需要你幫忙：「${title}」。`, extra: action };
+  if (label.startsWith('任務')) return { mood: 'eager', line: `${from} 交給你一個新任務：「${title}」。`, extra: action };
+  if (label === '格式不明') return { mood: 'worried', line: `${from} 傳來一則我看不懂格式的訊息，請到 agent 收件匣看原文。`, extra: null };
+  return { mood: 'playful', line: `${from} 傳來一則訊息：「${title}」。`, extra: action };
+}
+
+function moodAt(base: Mood, n: NotificationRow, nowMs?: number): Mood {
+  const at = nowMs ?? Date.parse(n.mail_created_at ?? n.createdTs ?? '');
+  return Number.isFinite(at) && isLateNight(at) ? pickMood([base, 'caring']) : base;
+}
+
+/**
+ * One DM in yui貓's voice (persona v0.3 fixed template). Says who needs to do what, the summary,
+ * and where to look; never the full text (AC-09.1).
+ */
+export function renderNotification(n: NotificationRow, opts: RenderOptions = {}): DiscordPayload {
+  const { mood: base, line, extra } = describe(n);
+  const mood = moodAt(base, n, opts.nowMs);
+  // The title falls back to the summary (clipped to 80); show the summary itself unless the title
+  // already says all of it. 格式不明 never puts the summary in its first sentence.
+  const titleHasAll = !n.subject && [...String(n.summary ?? '')].length <= 80 && n.label !== '格式不明';
+  const summary = n.summary && !titleHasAll ? `重點：${escapeDiscord(n.summary)}` : null;
+  const content = [
+    `${greet(n)}${line}`,
+    summary,
+    extra,
+    `細節在白板上，agent 下次開工時也會自動讀到。${catLine(mood, mailIdOf(n))}`,
   ].filter(Boolean).join('\n');
+  const components = boardButton(opts.boardUrl);
+  return components ? { content, components } : { content };
 }
 
 /** Decision notification with Confirm / Reject buttons (SR-DEC-01～03, TC-20). */
-export function renderDecisionNotification(n) {
+export function renderDecisionNotification(n: NotificationRow, opts: RenderOptions = {}): DiscordPayload {
+  const mood = moodAt('playful', n, opts.nowMs);
   const content = [
-    `**決策草稿**｜來自 ${escapeDiscord(n.sender)} → ${escapeDiscord(n.recipient_agent ?? n.recipientAgent)}`,
-    n.subject ? `主旨：${escapeDiscord(n.subject)}` : null,
-    `摘要：${escapeDiscord(n.summary)}`,
-    `查看：Mail #${n.mail_id ?? n.mailId}（${taipeiTime(n.mail_created_at ?? n.createdTs)}）。`,
-    `請點擊下方按鈕確認或駁回此決策（S1 只有 維護者 可以確認，按鈕只能使用一次）：`,
+    `${greet(n)}有一件事要你拍板：「${titleOf(n)}」（${whoFrom(n)} 提的）。`,
+    n.summary ? `重點：${escapeDiscord(n.summary)}` : null,
+    `請按下面的「確認」或「駁回」，按鈕只能按一次（目前只有維護者能確認）。${catLine(mood, mailIdOf(n))}`,
   ].filter(Boolean).join('\n');
 
-  const components = [
+  const id = mailIdOf(n);
+  const components: NonNullable<DiscordPayload['components']> = [
     {
       type: 1, // ActionRow
       components: [
-        {
-          type: 2, // Button
-          style: 3, // Success
-          label: '確認',
-          custom_id: `decision:confirm:${n.mail_id ?? n.mailId}`,
-        },
-        {
-          type: 2, // Button
-          style: 4, // Danger
-          label: '駁回',
-          custom_id: `decision:reject:${n.mail_id ?? n.mailId}`,
-        },
+        { type: 2, style: 3, label: '確認', custom_id: `decision:confirm:${id}` }, // Success
+        { type: 2, style: 4, label: '駁回', custom_id: `decision:reject:${id}` }, // Danger
       ],
     },
+    ...(boardButton(opts.boardUrl) ?? []),
   ];
-
   return { content, components };
 }
 
 /** The single "while you were away" digest (§4.5 #9): count + a short list, not each item. */
-export function renderDigest(rows, { listMax = 5 } = {}) {
-  const lines = [`**你不在時有 ${rows.length} 則**通知（不逐則補發）：`];
+export function renderDigest(rows: NotificationRow[], { listMax = 5, boardUrl = null as string | null } = {}): DiscordPayload {
+  const first = rows[0];
+  const lines = [`${first ? greet(first) : '喵，'}你不在的時候有 ${rows.length} 則通知，我幫你整理好了（不會一則一則補發）：`];
   for (const r of rows.slice(0, listMax)) {
-    lines.push(`• Mail #${r.mail_id}｜${escapeDiscord(r.label)}｜來自 ${escapeDiscord(r.sender)}｜${escapeDiscord(clip(r.subject || r.summary, 60))}`);
+    lines.push(`• ${escapeDiscord(r.label)}｜${whoFrom(r)}｜${escapeDiscord(clip(r.subject || r.summary, 60))}`);
   }
-  if (rows.length > listMax) lines.push(`…另外 ${rows.length - listMax} 則`);
-  lines.push('細節請在 agent 開工時的收件匣查看。');
-  return lines.join('\n');
+  if (rows.length > listMax) lines.push(`…還有 ${rows.length - listMax} 則`);
+  lines.push('細節在白板上，agent 開工時也會在收件匣讀到。');
+  const components = boardButton(boardUrl);
+  const content = lines.join('\n');
+  return components ? { content, components } : { content };
 }
