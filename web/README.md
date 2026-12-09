@@ -1,66 +1,94 @@
-# Hub 架構白板（第五版深色科技主題）
+# Hub Web App（淺色同畫布版，WIP）
 
-Notion 形式的巢狀架構頁面，主畫布實際採用 React Flow。保留第三版的真實來源模型、白話說明、訊息流程與受保護原碼 API。
+React 19 + TypeScript，esbuild 打包。設計依 12/8 確認的同畫布原稿：暖紙、炭墨、克制陶土橘、原黑貓 Logo。同一張無限白板上放貓臂 Git 樹（預設在左）、便利貼和成員卡片，三者共用同一組平移與縮放。repo 選擇和提交詳情是浮在畫面上的 UI。
 
-## 本機預覽
+> 分支 `claude/light-web-redesign`，尚未開 PR，等後端接線核對完成再開。
 
-需要 Node >=22、npm、Python 3。Python 只在建置時使用標準 AST。
+## 重跑
+
+需要 Node >= 22。
 
 ```sh
-npm ci --prefix web --ignore-scripts
-DEMO_PORT=8084 npm run demo --prefix web
-npm test --prefix web
-node --test client/test/*.test.mjs
+npm ci --prefix web
+npm test --prefix web            # tsc --noEmit + node --test（*.test.mjs、*.test.ts）
+npm run build --prefix web       # architecture.json + git.json（mock）+ ui/app.js、app.css
+
+# 用另一個 checkout 的真實 Git 歷史當 mock 資料，例如 pawprint-board
+MOCK_GIT_REPO=/path/to/pawprint-board node web/scripts/build-git.mjs
+DEMO_PORT=8084 node web/src/demo.mjs
+# 開 http://127.0.0.1:8084/teams/team-1 或 http://127.0.0.1:8084/
 ```
 
-開啟 http://127.0.0.1:8084/ 。不設定 DEMO_PORT 時預設 8080。demo 只綁 loopback，架構來自當前 repo；工作回報明確標為合成範例。正式入口 `src/main.mjs` 沒有 demo 開關。
+靜態預覽（不需後端，全部假資料，給人直接點開看）：
 
-`npm run build --prefix web` 會先掃描架構，再用 esbuild 打包 React Flow；產物位於 `.generated/architecture.json`、`.generated/ui/board.js`、`board.css`、`THIRD_PARTY_LICENSES.txt`，均不進 Git。正式 start／demo 及 Docker build 都會先建置。
+```bash
+node web/scripts/build-preview.mjs   # 產出 web/.generated/preview/（index.html + preview.js/css）
+```
 
-## 白板與頁面
+`npm run demo` 會先跑 prebuild，`git.json` 會被重建成本 repo 的歷史。想看別的 repo，請在 build 之後直接執行 `node src/demo.mjs`。
 
-- 空白處拖曳平移、滾輪／雙指縮放；左下放大、縮小、適合畫面；右下小地圖可拖曳／縮放。
-- Shift＋拖曳或上方「框選」模式選多個零件，選取數會顯示。卡片可拖動，連線端點隨之更新；不提供刪除、建立連線或改程式內容。
-- 點卡片看白話說明；雙擊或「打開白板」進入零件自己的頁面。服務 → 模組 → 函式白板 → 原始碼頁。設定檔沒有函式時顯示真實來源與說明，不捏造函式。
-- 左側是完整巢狀頁面樹：展開／收合、目前頁高亮、搜尋所有頁面（含尚未展開的函式）。方向鍵移動與展開，Enter 開頁；上方麵包屑返回父頁。URL `#page=...` 可分享／重載，仍需登入。
-- 每頁的平移、縮放與卡片位置在目前瀏覽器執行期間記住，返回可還原。**重整會重置排版**；沒有向 server 儲存、跨裝置同步或多人編輯。
-- 桌面左側目錄、中央白板、右側白話說明；手機以目錄和說明抽屜開啟。手機初始只聚焦可讀卡片，其他內容沿無限畫布平移查看；「適合畫面」才縮小全部零件。
+## 套用範圍（相對 master）
 
-上方流程教學包含交接、動作確認、記憶索引，可播放／暫停／步進。編號箭頭是教學先後，真正的 caller → callee 另列在本頁目錄。Windows 主動讀取 Mail，不是 Mail 推送。播放不發訊息或執行動作。減少動態效果偏好會停用邊線動畫、頁面過場與平滑相機移動。
+| 範圍 | 檔案 |
+|---|---|
+| 新前端 | `web/ui/**`（teams/（小組、邀請、加入頁與黑貓 QR，QR 程式沿用 design-drafts/invite-qr-impl）、App、LoginPage、board/、git/、ActivityView、ArchitectureView、DecisionsPanel、styles.css、types.ts、api.ts、invite.ts、Logo.tsx） |
+| 建置 | `web/scripts/build-ui.mjs`（入口 `ui/main.tsx`）、`web/scripts/build-git.mjs`（**MOCK**）、`web/package.json`、`web/tsconfig.json` |
+| 伺服器 | `web/src/server.mjs`（新靜態資源表、`/teams*` 回傳 SPA、**MOCK** git-board 路由）、`web/src/main.mjs`、`web/src/demo.mjs` |
+| 移除 | `web/public/{app.js,board.jsx,board.css,explorer.js,pages.js,style.css,tech.css}`、`@xyflow/react`、`web/test/pages.test.mjs`、`web/DESIGN.md` |
+| 部署同步 | `deploy/web/caddy.routes`（改成 `/ /teams /teams/* /join/* /app.js /app.css /fonts/… /ui-licenses.txt /auth/* /api/*`）、`ops/l09_launch.py`（就緒檢查改看 `/app.js`） |
+| 測試 | `web/test/ui-board.test.ts`、`ui-git.test.ts`、`ui-contract.test.ts`、`server.test.mjs`（新增 git-board 與 `/teams` 測試） |
 
-## 來源、模型與唯讀限制
+沒有動到：Agent Mail 部署、bot、server/、supabase/ migrations、Discord 登入流程、`/login`、`/chat`。
 
-掃描 client、ops、server、bot、web、deploy、supabase，包含 lifecycle／bank-proxy／memory-bridge／token_applier／validator。checkout 只掃 Git 已追蹤來源；新來源先 `git add` 再建置。Docker 沒有 .git 時採排除秘密／依賴／生成檔／symlink 的 filesystem fallback。
+## Git 資料介面
 
-Acorn 擷取 JS、Python ast 擷取 Python、Go 用明示限制的詞法範圍掃描；Compose／Caddy／SQL 是設定語法擷取。JSX／CSS 納入模組目錄；JSX 由 esbuild 編譯，沒有假稱 Acorn 能擷取它的函式。跨程序關係與白話解釋人工補充，部分細部函式沿模組上下文說明；不宣稱完整執行呼叫圖。外部 Mail／Hindsight 映像沒有 repo 原碼時不捏造內部函式。
+前端只吃 Hub 的契約（`web/ui/types.ts` 的 `GitBoardPage`）：
 
-維護模型：`scripts/architecture-notes.mjs`、`scan-architecture.mjs`、`python-symbols.py`。維護頁面樹：`public/pages.js`；白板套件接頭：`public/board.jsx`；導覽／說明／流程：`public/explorer.js`。來源 anchor 或核心函式漂移會使建置失敗。
+```
+GET /api/git-boards/:boardId/git?offset=N
+GET /api/teams/:teamId/git-boards/:boardId/git?offset=N   ← 團隊版只多 URL 前綴
+→ { commits:[{sha,parents,subject,author,authoredAt,url}], refs:[{name,sha}], tags, nextOffset, total, remote }
+```
 
-## API、登入與組別隔離
+`web/ui/git/contract.ts` 把它轉成畫面用的 snapshot，「載入更早的提交」會依 `nextOffset` 往後接頁並去掉重複。
 
-沿用第三版 server 驗證：
+## MOCK 與猜測（接線時請核對）
 
-- `/api/me`、`/api/architecture`、`/api/overview`、`/api/items/:id`、`/api/code/:symbolId` 每次檢查有效成員與固定 group，不接受瀏覽器選組。
-- 架構 API 僅含 symbol metadata，原碼需由登入後的建置白名單端點讀取；沒有任意檔案／URL 讀取。
-- Discord code grant／state、4h session、同源 logout、撤銷後下次請求拒絕均沿用。CSP 未放寬，無 CDN／遠端字型／瀏覽器 LLM。
-- Mail 主題讀取不消耗既有 inbox／通知游標；來源失敗保留原時間，不偽造新鮮零筆結果。
+**MOCK（正式接線要換掉）**
 
-工作標註 workContext 與 client wire 不變；AI 回報完成、commit 連結、測試結果分開，網站不派工、不批准、不執行動作。
+- `web/scripts/build-git.mjs`：建置時對本機 checkout 跑 `git log` 產生 `.generated/git.json`，形狀與契約相同。
+- `web/src/server.mjs` 的 git-board 路由：只檢查登入成員，回應帶 `X-Hub-Mock: build-snapshot`，用固定快照分頁（每頁 100）。任何 `:teamId`、`:boardId` 都回同一份快照，**沒有**做組別或白板權限檢查。
+- `web/src/demo.mjs`、`web/src/demo-data.mjs`：成員、工作回報、待決定事項全是合成資料。
+- `web/ui/preview.tsx`：靜態預覽用，攔截 `window.fetch` 回假資料（`web/preview/sample-git.json` 是範例 repo 的歷史，作者名已換掉），用 hash 切頁。只給預覽用，正式 `ui/main.tsx` 不會載入。
 
-新增固定靜態檔 `/pages.js`、`/board.js`、`/board.css`、`/board-licenses.txt`；Caddy 的 `deploy/web/caddy.routes` 已同步，仍保留 master 的 loopback 8781。正式部署沿用 [UI runbook](../docs/ops/runbook-UI-guide.md)，不要覆蓋既有 office／MCP bearer 設定。
+**猜測（GUESS，標在程式註解裡）**
 
-## 套件與授權
+- 團隊前綴 `/api/teams/:teamId`（`TEAM_PREFIX`）。
+- 預設 boardId `main`；UI 路由 `/teams/:teamId`、`/teams/:teamId/boards/:boardId` 或 `?board=`。
+- `refs[].name` 我假設是完整名稱（`refs/heads/x`、`refs/remotes/origin/x`、`HEAD`）；若只給短名，`origin/` 開頭當遠端分支，其餘當本機分支。mock 現在輸出完整名稱並附 `HEAD`。
+- `tags`、`remote` 的形狀（目前 `remote` 接受字串，或帶字串 `url`／`name` 的物件）。
 
-實際使用固定版本 @xyflow/react 13.0.2、React／react-dom 19.3.1、esbuild 0.28.2。React Flow core 是 MIT；保留畫面 React Flow attribution，打包時依實際引用的 17 個套件彙整授權至 `/board-licenses.txt`，沒有把它們全部簡稱 MIT。
+**只在瀏覽器**
 
-[官方方案比較與授權](../docs/research/F-12-architecture-viz.md) 新增第四版章節：tldraw、Excalidraw、React Flow、AFFiNE。頁面樹／麵包屑／每頁視野由本應用建模，React Flow 的 sub-flow 不是現成 Notion 頁面管理器。
+- 卡片位置、連線（擋住／參考／下一版）、便利貼、設計版本框、便利貼→提交的虛線引用都存在 localStorage `hub-board:v1`。後端目前是唯讀，換瀏覽器就不見，也不會同步給組員。需要後端存放時，`web/ui/board/model.ts` 的 `BoardState` 就是要存的形狀。
 
-[第四版交付、桌面手機截圖與驗證](../docs/12-infinite-architecture-board.md)。來源快照不等於已部署；本機瀏覽器檢查不替代真 Discord／VPS/TLS／實體裝置與新手理解度驗收。
+**尚未做**
 
-## v5 深色科技主題
+- Google 登入：現在仍是 Discord，單一固定組（`WEB_GROUP_ID`）。
+- 建組、邀請連結、黑貓 QR 的**後端**（Yui／Codex 負責）。前端頁面已做好：`/teams`（你的小組、開一個小組、輸入邀請碼）、`/teams/:id/invite`（複製連結、黑貓 QR、重設連結、組員名單，只有組長看得到）、`/join/:code`（登入後明確按「加入小組」）。未登入時邀請碼先存在 sessionStorage `hub-invite`，登入回來會直接帶到加入頁。
+- **MOCK**：`web/src/mock-teams.mjs` 只在 demo 掛上，回應帶 `X-Hub-Mock: teams`；正式 `createApp` 沒傳 `teams` 時 `/api/teams*`、`/api/invites*` 一律回 501，POST 仍只開放登出。檔頭列了我猜的 API 形狀，請以 Hub 實作為準。建組不會開 Agent Mail。
+- 「接上 Discord／GitHub／Drive」和「Yui 貓整理舊資料」兩個建組步驟還沒做，畫面只留提示。
+- 批准／退回仍在 Discord，網頁只顯示。
+- 架構掃描（`scan-architecture.mjs`）不讀 `.ts/.tsx`，所以 `web/ui` 不會出現在「系統架構」頁；`architecture-notes.mjs` 還留有舊的 `web/public/explorer.js` 說明條目。
+- **暫定**：版本框的設計圖只存在這台瀏覽器（IndexedDB，`ui/board/images.ts`），用 blob: 網址顯示，所以 CSP 改成 `img-src 'self' blob:`。之後由後端存圖時，換掉 `saveImage`／`loadImage` 即可，CSP 可改回。
+- 已先支援 `feat/dashboard-fields` 的新欄位（`failed` 階段、`blocker`、Issue `stage`），欄位不存在時照舊顯示。
 
-保留 v4 三欄與巢狀頁。參照 terax.app 的近黑層次與等寬 metadata、insforge.dev 的薄框／格線／薄荷綠，沒有複製 logo、文案或品牌圖片。Inter／Geist Mono 由同源提供，字型及 OFL notices 在 public/fonts；CJK 使用原有系統 fallback。
+## 操作
 
-⌘K／Ctrl K 或頂部搜尋按鈕開啟命令面板，可搜尋未展開的頁面，用上下鍵選取、Enter 跳頁、Escape 關閉。卡片 hover 顯示柔和光暈與關聯線，白板選取和目錄互相高亮。播放有沿連線移動的光點；進入／返回有縮放過場。reduced-motion 動態切換會停用光點、CSS 過場與新相機動畫，並取消正在進行的頁面過場。工作定位改用虛線，不降低可操作文字的透明度。
+- Git 區照 Git Graph 的慣例：每列有分支／遠端／標籤徽章、說明、日期、作者、短 hash；本機和遠端在同一提交時合成一個徽章（`frontend | origin`）；合併提交變淡，被合併的分支用等寬圓角側臂接進合併點；HEAD 所在提交是空心點。浮動卡片有「全部分支／單一分支」篩選和「顯示遠端分支」。
 
-新增固定同源資產 /tech.css、/fonts/inter-latin.woff2、/fonts/geist-mono-latin.woff2、/font-licenses.txt；CSP 與會員／group／原碼白名單未放寬。完整 [v5 交付與對比截圖](../docs/13-dark-tech-workbench.md)、[設計 tokens](../docs/ui/design-tokens.md)。
+- 空白處往任何方向拖曳就能平移，滾輪平移，Ctrl/⌘＋滾輪縮放，方向鍵、`+`、`-`、`0` 也可以；右下角小地圖可以點。
+- 工具列：選取、新增便利貼、拉連線。拉到卡片或便利貼上會問「擋住／參考」，拉到提交白點上直接成為虛線引用。
+- 工具列的「新增設計版本框」會在白板右側依序放 V1、V2、V3…；雙擊改名，拖進框裡的便利貼會跟著框移動，框和框之間拉線可選「下一版」（灰色箭頭）。
+- 選取的卡片四邊會出現向外箭頭，從箭頭也能拉線。
+- 掌尖是每條分支的最新提交；白點只對應真實提交，彎角只是路徑。

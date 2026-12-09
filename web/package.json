@@ -8,17 +8,25 @@
   "scripts": {
     "start": "node src/main.mjs",
     "demo": "node src/demo.mjs",
-    "test": "node --test test/*.test.mjs",
-    "build": "node scripts/build-architecture.mjs && node scripts/build-ui.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test test/*.test.mjs test/*.test.ts",
+    "build": "node scripts/build-architecture.mjs && node scripts/build-git.mjs && node scripts/build-ui.mjs",
     "prestart": "npm run build",
     "predemo": "npm run build"
   },
   "dependencies": {
-    "@xyflow/react": "13.0.2",
     "acorn": "8.15.0",
     "esbuild": "0.28.2",
     "pg": "8.23.1",
+    "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "@types/qrcode": "1.5.6",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3"
   }
 }

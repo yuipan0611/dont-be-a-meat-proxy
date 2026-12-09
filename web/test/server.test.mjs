@@ -27,3 +27,21 @@ test('legacy, malformed and malicious metadata are handled without fabricating v
 test('metadata validation rejects invalid stage, traversal, secrets handled by normal item validation',()=>{assert.throws(()=>validateWorkContext({stage:'verified'}));assert.throws(()=>validateWorkContext({paths:['../secret']}));assert.throws(()=>validateWorkContext({paths:['a\nkey']}));validateWorkContext({stage:'blocked',components:['mail'],paths:['client/a.mjs','web/src/main.mjs']});});
 
 test('source API requires membership and whitelist, map excludes code',async t=>{const f=await fixture(t);const path='/api/code/'+encodeURIComponent('allowed.mjs#fn');assert.equal((await f.get(path)).status,401);const login=await f.login();assert.equal((await(await f.get(path,{headers:login})).json()).code,'function fn() {}');const mapResponse=await(await f.get('/api/architecture',{headers:login})).json();assert.equal(mapResponse.symbols['allowed.mjs#fn'].code,undefined);assert.equal((await f.get('/api/code/'+encodeURIComponent('../../private#key'),{headers:login})).status,404);f.revoke();assert.equal((await f.get(path,{headers:login})).status,401);});
+test('mock git-board API is member-only, keeps the Hub contract and works under a team prefix',async t=>{const f=await fixture(t);assert.equal((await f.get('/api/git-boards/main/git')).status,401);const {cookie}=await f.login();for(const path of ['/api/git-boards/main/git','/api/teams/team-1/git-boards/main/git']){const r=await f.get(path,{headers:{cookie}});assert.equal(r.status,200);assert.equal(r.headers.get('x-hub-mock'),'build-snapshot');assert.deepEqual(Object.keys(await r.json()).sort(),['commits','nextOffset','refs','remote','tags','total']);}assert.equal((await f.get('/api/git-boards/../git',{headers:{cookie}})).status,404);});
+test('/teams routes serve the app shell',async t=>{const f=await fixture(t);for(const p of ['/teams','/teams/team-1','/teams/team-1/boards/main'])assert.match(await (await f.get(p)).text(),/<div id="root">/);});
+test('new UI shell is served; retired dark-theme assets are gone',async t=>{const f=await fixture(t);const html=await (await f.get('/')).text();assert.match(html,/<div id="root">/);assert.match(html,/\/app\.js/);for(const old of ['/explorer.js','/tech.css','/board.js'])assert.equal((await f.get(old)).status,404);});
+test('team API is 501 without a backend and POST stays logout-only',async t=>{const f=await fixture(t),{cookie}=await f.login();assert.equal((await f.get('/api/teams',{headers:{cookie}})).status,501);assert.equal((await f.get('/api/teams',{method:'POST',headers:{cookie,'content-type':'application/json'},body:'{"name":"x"}'})).status,405);for(const p of ['/join/PAW-7K2Q','/teams/team-1/invite'])assert.match(await (await f.get(p)).text(),/<div id="root">/);});
+test('mock teams: create makes you owner of that team only, invites need an explicit accept',async t=>{
+ const {createMockTeams}=await import('../src/mock-teams.mjs');
+ const h=createMockTeams({origin:'http://x'});
+ const [s1,{team}]=h('POST','/api/teams',{name:'  新小組 '},'Ann');assert.equal(s1,201);assert.equal(team.role,'owner');assert.equal(team.name,'新小組');
+ assert.equal(h('POST','/api/teams',{name:''},'Ann')[0],400);
+ assert.equal(h('GET','/api/teams/team-2/invite',null,'Ann')[0],404);
+ const [,inv]=h('GET',`/api/teams/${team.id}/invite`,null,'Ann');assert.match(inv.url,/^http:\/\/x\/join\//);
+ const code=inv.code;const [,pre]=h('GET',`/api/invites/${code}`,null,'Bo');assert.equal(pre.alreadyMember,false);
+ assert.deepEqual(h('GET','/api/teams',null,'Bo')[1].teams.map(x=>x.id),[]);
+ assert.equal(h('POST',`/api/invites/${code}/accept`,null,'Bo')[1].teamId,team.id);
+ const bo=h('GET','/api/teams',null,'Bo')[1].teams;assert.deepEqual(bo.map(x=>[x.id,x.role]),[[team.id,'member']]);
+ assert.equal(h('GET',`/api/teams/${team.id}/invite`,null,'Bo')[0],403);
+ const [,fresh]=h('POST',`/api/teams/${team.id}/invite/reset`,null,'Ann');assert.notEqual(fresh.code,code);assert.equal(h('GET',`/api/invites/${code}`,null,'Cy')[0],410);
+});

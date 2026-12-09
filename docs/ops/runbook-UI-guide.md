@@ -63,6 +63,6 @@ Discord 入口：由成員手動在專案頻道置頂「專案導覽：https://h
 
 ## 架構工作台第二版整合
 
-新增靜態模組 `/explorer.js`：必須重新複製 `deploy/web/caddy.routes`，依原步驟驗證/reload；否則首頁模組可能被舊 bearer 規則擋住。`npm start` 會先建置 source snapshot；直接呼叫 Node 前需 `npm run build --prefix web`。Compose image build 自行重建，不依賴宿主 artifact。新 API `/api/code/:symbolId` 仍在原 `/api/*` session 驗證範圍內。
+淺色版前端改用 `/app.js`、`/app.css` 並新增 `/teams`、`/teams/*`（舊的 `/explorer.js`、`/pages.js`、`/board.js` 等已移除）：必須重新複製 `deploy/web/caddy.routes`，依原步驟驗證/reload；否則首頁模組可能被舊 bearer 規則擋住。`npm start` 會先建置 source snapshot；直接呼叫 Node 前需 `npm run build --prefix web`。Compose image build 自行重建，不依賴宿主 artifact。新 API `/api/code/:symbolId` 仍在原 `/api/*` session 驗證範圍內。
 
 進階畫布、白名單維護及證據見 `docs/10-architecture-workbench.md`、`web/README.md`。正式 source revision 可經 Docker build arg SOURCE_REVISION 傳入；無 git 的 image 保守顯示未核對狀態，不假稱已發布。此 UI 仍唯讀、無 LLM 費用或新增持久資料。
