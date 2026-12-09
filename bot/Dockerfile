@@ -10,5 +10,5 @@ COPY ops/llm-gateway/client.mjs /app/ops/llm-gateway/client.mjs
 COPY bot/src /app/bot/src
 USER node
 ENV NODE_ENV=production TZ=UTC
-ENTRYPOINT ["node", "/app/bot/src/main.mjs"]
+ENTRYPOINT ["node", "/app/bot/src/main.ts"]
 CMD ["run"]

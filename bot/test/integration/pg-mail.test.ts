@@ -144,7 +144,7 @@ test('TC-18 end-to-end: real Mail + real Postgres → one DM; unknown recipient 
   await delivery.tick();
   assert.equal(discord.sent.length, 1);
   assert.equal(discord.sent[0].userId, OWNER_DISCORD);
-  assert.match(discord.sent[0].content, new RegExp(`Mail #${sent.messageId}`));
+  assert.ok(!discord.sent[0].content.includes(`Mail #${sent.messageId}`), "yui貓 DMs carry no Mail ids");
   assert.match(discord.sent[0].content, /TC18 Mac→Windows/);
   assert.ok(!discord.sent[0].content.includes('全文不應出現在通知'));
   assert.ok(!discord.sent.some((d) => d.content.includes('不該通知')));

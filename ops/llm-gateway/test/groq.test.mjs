@@ -10,10 +10,10 @@ import { prepare } from '../protocol.mjs';
 import { createGateway } from '../gateway.mjs';
 import { createRequestBudget } from '../request-budget.mjs';
 import { createGatewayClient } from '../client.mjs';
-import { createAssistant, createReadOnlyTools } from '../../../bot/src/assistant.mjs';
-import { createGatewayBudget } from '../../../bot/src/budget.mjs';
-import { createMemoryStore } from '../../../bot/test/helpers/store-memory.mjs';
-import { createFakeMail, FakeClock, seed } from '../../../bot/test/helpers/fakes.mjs';
+import { createAssistant, createReadOnlyTools } from '../../../bot/src/assistant.ts';
+import { createGatewayBudget } from '../../../bot/src/budget.ts';
+import { createMemoryStore } from '../../../bot/test/helpers/store-memory.ts';
+import { createFakeMail, FakeClock, seed } from '../../../bot/test/helpers/fakes.ts';
 import { createProvider } from '../../eval/eval-classify.mjs';
 
 const tool = { name: 'read_status', description: 'Read only status', input_schema: { type: 'object', properties: {}, additionalProperties: false } };

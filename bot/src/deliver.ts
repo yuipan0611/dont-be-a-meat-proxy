@@ -21,7 +21,7 @@ export class DiscordSendError extends Error {
   }
 }
 
-export function createDelivery({ store, discord, clock, presenceEnabled = false, digestRetryMs = 5 * 60_000, log = noopLog }) {
+export function createDelivery({ store, discord, clock, presenceEnabled = false, digestRetryMs = 5 * 60_000, boardUrl = null as string | null, log = noopLog }) {
   const lastDigestTry = new Map();
 
   async function available(memberId) {
@@ -37,7 +37,7 @@ export function createDelivery({ store, discord, clock, presenceEnabled = false,
     if (last !== undefined && clock.nowMs() - last < digestRetryMs) return 0;
     lastDigestTry.set(memberId, clock.nowMs());
     try {
-      const { messageId } = await discord.sendDm(discordUserId, renderDigest(backlog));
+      const { messageId } = await discord.sendDm(discordUserId, renderDigest(backlog, { boardUrl }));
       await store.markDigested(backlog.map((r) => r.id), messageId);
       lastDigestTry.delete(memberId);
       log({ ev: 'deliver.digest', member: memberId, count: backlog.length });
@@ -60,7 +60,8 @@ export function createDelivery({ store, discord, clock, presenceEnabled = false,
       for (const row of await store.listPending(memberId)) {
         try {
           const isDecision = row.label && row.label.startsWith('決策');
-          const payload = isDecision ? renderDecisionNotification(row) : renderNotification(row);
+          const opts = { boardUrl, nowMs: clock.nowMs() };
+          const payload = isDecision ? renderDecisionNotification(row, opts) : renderNotification(row, opts);
           const { messageId } = await discord.sendDm(discordUserId, payload);
           await store.markNotification(row.id, 'sent', { discordMessageId: messageId });
           stats.sent++;

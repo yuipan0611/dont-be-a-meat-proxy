@@ -106,7 +106,7 @@ test('SR-DEC-01 / TC-20: agent writes decision -> stored as draft in DB -> Disco
   assert.equal(s.discord.sent.length, 1);
   const sent = s.discord.sent[0];
   assert.equal(sent.userId, OWNER_DISCORD);
-  assert.match(sent.content, /決策草稿/);
+  assert.match(sent.content, /要你拍板/);
   assert.match(sent.content, /改用 Discord OAuth/);
   assert.ok(sent.components, 'components attached');
   assert.equal(sent.components.length, 1);
