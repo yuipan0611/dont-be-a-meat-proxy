@@ -54,7 +54,7 @@ GET /api/teams/:teamId/git-boards/:boardId/git?offset=N    ← 團隊版：讀�
 ```
 
   分支以 `refs/heads/*` 回傳（GitHub 上沒有本機／遠端之分），`HEAD` = 預設分支。**暫定**上限：20 個分支、預設分支 300 筆、其他分支各 100 筆，每個 repo 快取 2 分鐘。私人 repo 需要 `GITHUB_TOKEN_FILE` 的 token 讀得到。目前每組只有一張白板，`:boardId` 都讀同一個 repo（暫定）。
-- **Agent Mail 工作回報**仍只給固定 Mail 組別（`WEB_GROUP_ID`）裡、已連 Discord 的有效成員；其他人看到空白板和「還沒接上 Agent Mail」提示。
+- **Agent Mail 工作回報、本專案的白板（`/api/git-boards/...` 不帶小組）、系統架構與原始碼**仍只給固定 Mail 組別（`WEB_GROUP_ID`）裡、已連 Discord 的有效成員與管理員，每次請求都重新核對；其他人看到空白板和「還沒接上 Agent Mail」提示，其餘回 403。
 
 ## MOCK 與暫定
 

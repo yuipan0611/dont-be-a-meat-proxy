@@ -35,7 +35,7 @@ async function getJson<T>(path: string): Promise<T> {
 export const api = {
   me: () => getJson<Me>('/api/me'),
   overview: () => getJson<Overview>('/api/overview'),
-  architecture: () => getJson<Architecture>('/api/architecture'),
+  architecture: () => call<Architecture>('/api/architecture'),
   gitBoard: (route: TeamRoute, offset = 0) => call<GitBoardPage>(gitBoardUrl(route, offset)),
   teams: (all = false) => call<{ teams: TeamSummary[] }>(all ? '/api/teams?all=1' : '/api/teams'),
   createTeam: (name: string) => call<{ team: TeamSummary }>('/api/teams', { method: 'POST', body: JSON.stringify({ name }) }),

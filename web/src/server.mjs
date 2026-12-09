@@ -117,6 +117,8 @@ export function createApp({ data, map, git = noGit, gitSource = null, accounts, 
         if (g) {
           const offset=Math.max(0,Number.parseInt(u.searchParams.get('offset')??'0',10)||0);
           let repo = map.repo;
+          // The Hub project's own board (no team) stays limited to Mail members and admins, like before sign-in opened up.
+          if (!g[1] && !account.isAdmin && !(await legacyMember(account))) return send(res,403,{error:'這張白板只給專案成員看。請到「你的小組」打開自己小組的白板。'});
           if (g[1]) {
             const team = teamStore && await teamStore.team(g[1]);
             if (!team || (!account.isAdmin && !(await teamStore.role(team.id, account.id)))) return send(res,404,{error:'找不到這個小組，或你還不是組員'});
@@ -140,6 +142,9 @@ export function createApp({ data, map, git = noGit, gitSource = null, accounts, 
           const [status, value] = await teams(req.method, u.pathname, req.method === 'GET' ? {all:u.searchParams.get('all')==='1'} : body, account);
           return send(res,status,value);
         }
+        // Architecture map and source of the Hub project: members of the configured Mail group and admins only.
+        const projectOnly = u.pathname === '/api/architecture' || u.pathname.startsWith('/api/code/');
+        if (projectOnly && !account.isAdmin && !(await legacyMember(account))) return send(res,403,{error:'系統架構只給專案成員看。'});
         if (u.pathname === '/api/architecture') return send(res,200,{...map,symbols:Object.fromEntries(Object.entries(map.symbols??{}).map(([id,{code,...meta}])=>[id,meta]))});
         const codeMatch=u.pathname.match(/^\/api\/code\/(.+)$/);
         if(codeMatch){let id;try{id=decodeURIComponent(codeMatch[1]);}catch{return send(res,400,{error:'無效的函式識別'});}

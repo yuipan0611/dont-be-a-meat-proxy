@@ -34,7 +34,7 @@ test('legacy, malformed and malicious metadata are handled without fabricating v
 });
 test('metadata validation rejects invalid stage, traversal, secrets handled by normal item validation',()=>{assert.throws(()=>validateWorkContext({stage:'verified'}));assert.throws(()=>validateWorkContext({paths:['../secret']}));assert.throws(()=>validateWorkContext({paths:['a\nkey']}));validateWorkContext({stage:'blocked',components:['mail'],paths:['client/a.mjs','web/src/main.mjs']});});
 
-test('source API requires sign-in and whitelist, map excludes code',async t=>{const f=await fixture(t);const path='/api/code/'+encodeURIComponent('allowed.mjs#fn');assert.equal((await f.get(path)).status,401);const login={cookie:(await f.login()).cookie};assert.equal((await(await f.get(path,{headers:login})).json()).code,'function fn() {}');const mapResponse=await(await f.get('/api/architecture',{headers:login})).json();assert.equal(mapResponse.symbols['allowed.mjs#fn'].code,undefined);assert.equal((await f.get('/api/code/'+encodeURIComponent('../../private#key'),{headers:login})).status,404);});
+test('source API requires membership and whitelist, map excludes code',async t=>{const f=await fixture(t);const path='/api/code/'+encodeURIComponent('allowed.mjs#fn');assert.equal((await f.get(path)).status,401);const login={cookie:(await f.login()).cookie};assert.equal((await(await f.get(path,{headers:login})).json()).code,'function fn() {}');const mapResponse=await(await f.get('/api/architecture',{headers:login})).json();assert.equal(mapResponse.symbols['allowed.mjs#fn'].code,undefined);assert.equal((await f.get('/api/code/'+encodeURIComponent('../../private#key'),{headers:login})).status,404);});
 test('git-board API without a live source serves the build snapshot, marked as mock',async t=>{const f=await fixture(t);assert.equal((await f.get('/api/git-boards/main/git')).status,401);const {cookie}=await f.login();const r=await f.get('/api/git-boards/main/git',{headers:{cookie}});assert.equal(r.status,200);assert.equal(r.headers.get('x-hub-mock'),'build-snapshot');assert.deepEqual(Object.keys(await r.json()).sort(),['commits','nextOffset','refs','remote','tags','total']);assert.equal((await f.get('/api/git-boards/../git',{headers:{cookie}})).status,404);assert.equal((await f.get('/api/teams/team-nothere/git-boards/main/git',{headers:{cookie}})).status,404);});
 test('/teams routes serve the app shell',async t=>{const f=await fixture(t);for(const p of ['/teams','/teams/team-abc123','/teams/team-abc123/boards/main'])assert.match(await (await f.get(p)).text(),/<div id="root">/);});
 test('new UI shell is served; retired dark-theme assets are gone',async t=>{const f=await fixture(t);const html=await (await f.get('/')).text();assert.match(html,/<div id="root">/);assert.match(html,/\/app\.js/);for(const old of ['/explorer.js','/tech.css','/board.js'])assert.equal((await f.get(old)).status,404);});
@@ -140,6 +140,17 @@ test('sign-in: anyone can sign in; Google is the default when configured; linkin
  // That Discord account can't be linked to a second person.
  const f2=await fixture(t,{app:{google:{clientId:'gid',clientSecret:'gs'}},googleUser:{sub:'g-2',name:'Bo'}});
  const bo=await f2.login('google');await f2.login('discord');const clash=await f2.login('discord',{link:true,cookie:bo.cookie});assert.equal(clash.status,409);
+});
+test('Hub project board, architecture and source stay limited to Mail members and admins',async t=>{
+ const f=await fixture(t,{app:{google:{clientId:'gid',clientSecret:'gs'}}});
+ const outsider=await f.login('google');
+ for(const p of ['/api/git-boards/main/git','/api/architecture','/api/code/'+encodeURIComponent('allowed.mjs#fn')])assert.equal((await f.get(p,{headers:{cookie:outsider.cookie}})).status,403,p);
+ assert.equal((await f.get('/api/me',{headers:{cookie:outsider.cookie}})).status,200);
+ const member=await f.login('discord');
+ for(const p of ['/api/git-boards/main/git','/api/architecture'])assert.equal((await f.get(p,{headers:{cookie:member.cookie}})).status,200,p);
+ f.revoke();assert.equal((await f.get('/api/architecture',{headers:{cookie:member.cookie}})).status,403,'rechecked on every request');
+ const f2=await fixture(t,{app:{google:{clientId:'gid',clientSecret:'gs'}},googleUser:{sub:'g-y',name:'Yui',email:'yui@example.com',email_verified:true}});
+ const admin=await f2.login('google');assert.equal((await f2.get('/api/architecture',{headers:{cookie:admin.cookie}})).status,200);
 });
 test('sign-in: a verified Google email on the admin list makes that person admin',async t=>{
  const f=await fixture(t,{app:{google:{clientId:'gid',clientSecret:'gs'}},googleUser:{sub:'g-y',name:'Yui',email:'Yui@example.com',email_verified:true}});
