@@ -10,13 +10,13 @@ function sendOnboardingDocument(res, { title, icon, content, head, extraHead = '
 <body class="pp-page">${content}</body></html>`);
 }
 
-export function onboardingPage(res, { mode, controls, head = false }) {
+export function onboardingPage(res, { mode, controls, head = false, showGuide = true }) {
   res.setHeader('Referrer-Policy', 'strict-origin');
   return sendOnboardingDocument(res, {
     title: mode === 'team' ? '登入團隊白板 · Pawprint' : '登入 · nekonode',
     icon: mode === 'team' ? '/brand/pawprint-cat.svg' : '/brand/nekonode-app-icon.svg',
     extraHead: mode === 'hub' ? '<script defer src="/pm.js"></script>' : '',
-    content: head ? undefined : renderOnboardingLogin({ mode, controls }),
+    content: head ? undefined : renderOnboardingLogin({ mode, controls, showGuide }),
     head,
   });
 }

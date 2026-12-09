@@ -37,14 +37,14 @@ export function html(res, title, body, { status = 200, head = false, current, pu
     <footer class="pm-footer"><span>nekonode</span><a href="/privacy">隱私權政策</a></footer></body></html>`);
 }
 
-export function loginPage(res, oauthLinks, { cancelled, head } = {}) {
+export function loginPage(res, oauthLinks, { cancelled, head, showGuide } = {}) {
   const controls = `${cancelled ? '<p class="pp-notice" role="status">你已取消登入。準備好後可以再試一次。</p>' : ''}
     ${oauthLinks}
     <details><summary>有邀請連結？</summary><form id="pm-invite-form">
       <label>邀請網址<input type="url" name="invite" required autocomplete="off"></label>
       <button type="submit">開啟邀請</button><p role="status"></p>
     </form></details><p class="pp-links"><a href="/privacy">隱私權政策</a></p>`;
-  return onboardingPage(res, { mode: 'hub', controls, head });
+  return onboardingPage(res, { mode: 'hub', controls, head, showGuide });
 }
 
 const statusLabels = { todo: '待辦', doing: '進行中', blocked: '阻塞', done: '完成' };

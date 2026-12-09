@@ -124,4 +124,64 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--clay); outline-
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .relay.pulse article, .relay.pulse img { animation: none !important; }
+  .relay-progress i { transition: none; }
+}
+
+.relay { --relay-ms: 5200ms; }
+
+/* Panels keep one height so autoplay never makes the hero jump. */
+.relay.is-enhanced .relay-content { display: grid; }
+.relay.is-enhanced .relay-content article { min-height: 206px; display: flex; flex-direction: column; align-items: flex-start; }
+.relay.is-enhanced .relay-content article[hidden] { display: none; }
+/* The meta row sits at the panel bottom; 13px stays between it and the text above. */
+.relay.is-enhanced .relay-meta { margin-top: auto; align-self: stretch; }
+.relay.is-enhanced .relay-content article > p:not(.relay-choice-result) { margin-bottom: 13px; }
+
+/* Header tools: the 互動示範 badge and play/pause; progress stays in the footer. */
+.relay-head-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 6px; flex: none; }
+.relay.is-enhanced .relay-progress i { position: relative; overflow: hidden; width: 26px; background: #d9c3b1; }
+.relay.is-enhanced .relay-progress i.is-done { background: var(--clay); }
+.relay.is-enhanced .relay-progress i::after { content: ""; position: absolute; inset: 0; background: var(--clay); transform: scaleX(0); transform-origin: left; }
+.relay.is-enhanced .relay-progress i.is-current::after { transform: scaleX(1); }
+
+.relay-toggle { display: inline-flex; align-items: center; gap: 7px; min-height: 32px; padding: .3rem .7rem; border: 1px solid #d6bfab; border-radius: 20px; background: #fffaf1; color: var(--ink); font-size: .78rem; font-weight: 660; }
+.relay-toggle:hover { border-color: var(--clay); }
+.relay-toggle-icon { position: relative; width: 10px; height: 10px; flex: none; }
+/* play triangle (still / paused / waiting) */
+.relay-toggle-icon::before { content: ""; position: absolute; inset: 0; background: var(--clay); clip-path: polygon(0 0, 100% 50%, 0 100%); }
+/* pause bars (playing) */
+.relay-toggle[data-state="playing"] .relay-toggle-icon::before { right: auto; left: 1px; width: 3px; clip-path: none; box-shadow: 5px 0 var(--clay); }
+/* replay arrow (waiting) */
+.relay-toggle[data-state="waiting"] .relay-toggle-icon::before { content: "↺"; inset: -4px -2px; background: none; clip-path: none; color: var(--clay); font-size: 14px; font-weight: 800; line-height: 18px; text-align: center; }
+
+/* The decision: two demo buttons inside the "需要你決定" panel. */
+.relay-choice { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 13px; }
+.relay-choice button { min-height: 40px; padding: .45rem .95rem; border-radius: 9px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-size: .86rem; font-weight: 670; }
+.relay-choice button:first-child { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.relay-choice button:hover { border-color: var(--clay); }
+.relay-choice button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--clay); }
+.relay-choice:has(+ .relay-choice-result:not(:empty)) { margin-bottom: 0; }
+.relay-choice-result { margin: 8px 0 13px !important; min-height: 1.4em; color: #803523 !important; font-size: .84rem !important; font-weight: 600; }
+.relay-choice-result:empty { display: none; }
+
+/* Waiting at the decision: the "你" step keeps a soft knock until someone decides. */
+.relay.is-waiting [data-relay-step="decide"] { position: relative; }
+.relay.is-waiting [data-relay-step="decide"]::after { content: "等你決定"; position: absolute; top: -9px; right: 8px; padding: .08rem .45rem; border-radius: 10px; background: var(--clay); color: #fff; font-size: .68rem; font-weight: 700; letter-spacing: .02em; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .relay.is-autoplay .relay-progress i.is-current::after { transform: scaleX(0); animation: relay-fill var(--relay-ms) linear forwards; animation-play-state: paused; }
+  .relay.is-running .relay-progress i.is-current::after { animation-play-state: running; }
+  .relay.is-waiting [data-relay-step="decide"] img { animation: relay-knock 2.4s ease-in-out 3; }
+}
+@keyframes relay-fill { to { transform: scaleX(1); } }
+@keyframes relay-knock { 0%, 70%, 100% { transform: none; } 78% { transform: rotate(-7deg); } 86% { transform: rotate(6deg); } }
+
+@media (max-width: 810px) {
+  .relay.is-enhanced .relay-content article { min-height: 190px; }
+}
+@media (max-width: 490px) {
+  .relay.is-enhanced .relay-content article { min-height: 248px; }
+  .relay-head-tools { flex-direction: column-reverse; align-items: flex-end; }
+  .relay.is-enhanced .relay-progress i { width: 18px; }
+  .relay-footer .next-step { font-size: .86rem; }
 }

@@ -72,6 +72,9 @@ test('both Hub logins preserve the provider controls and the tour remains a loca
     const provider = mobile.getByRole('link', { name: /GitHub/ });
     const box = await provider.boundingBox();
     assert.ok(box && box.x >= 0 && box.x + box.width <= width && box.y + box.height <= 844, `the ${width}px login is in the first viewport`);
+    const teamGuide = mobile.getByRole('link', { name: /先看功能導覽/ });
+    assert.equal(await teamGuide.getAttribute('href'), '/tour');
+    assert.ok((await teamGuide.boundingBox()).y > box.y, 'try-the-tour remains secondary to login');
     assert.equal(await mobile.evaluate(() => document.documentElement.scrollWidth), width);
     const mobileTour = mobile.locator('[data-pp-tour]');
     await mobileTour.getByRole('button', { name: /播放/ }).waitFor({ state: 'attached' });
@@ -113,6 +116,21 @@ test('both Hub logins preserve the provider controls and the tour remains a loca
       await agentArt.scrollIntoViewIfNeeded();
       await mobile.screenshot({ path: join(screenshots, `hub-team-mobile-${width}-agent.png`), animations: 'disabled' });
     }
+    await mobile.goto(origin + '/login');
+    const hubProvider = await mobile.getByRole('link', { name: /GitHub/ }).boundingBox();
+    const hubGuide = mobile.getByRole('link', { name: /先看功能導覽/ });
+    assert.ok(hubProvider && hubProvider.y + hubProvider.height <= 844, `the ${width}px Hub login is in the first viewport`);
+    assert.equal(await hubGuide.getAttribute('href'), '/tour');
+    assert.ok((await hubGuide.boundingBox()).y > hubProvider.y);
+
+    await mobile.goto(origin + '/welcome#relay');
+    const relay = mobile.locator('.relay');
+    assert.equal(await relay.locator('.relay-toggle').getAttribute('data-state'), 'still');
+    assert.equal(await relay.getByRole('button', { name: /開發 Agent/ }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await relay.evaluate(element => element.getAnimations({ subtree: true }).length), 0);
+    await relay.getByRole('button', { name: /拍板發布/ }).click();
+    await relay.getByRole('button', { name: '留到下一班' }).click();
+    await relay.getByText(/示範：你選了「留到下一班」/).waitFor();
     await mobile.close();
   }
 
@@ -138,6 +156,19 @@ test('both Hub logins preserve the provider controls and the tour remains a loca
   const selectedCommit = await selectedScene.locator('.pp-vcard.pp-is-picked code').textContent();
   assert.equal(await selectedScene.locator('.pp-note code').textContent(), selectedCommit);
   if (screenshots) await desktop.screenshot({ path: join(screenshots, 'hub-tour-design-versions.png'), fullPage: true, animations: 'disabled' });
+  const citation = selectedScene.getByRole('button', { name: /便貼引用：查看提交/ });
+  const requestsBeforeCitation = requests.length;
+  await citation.focus();
+  await desktop.keyboard.press('Enter');
+  const detail = selectedScene.getByRole('region', { name: new RegExp(selectedCommit) });
+  await detail.waitFor();
+  assert.ok(await detail.evaluate(node => node === document.activeElement), 'keyboard focus moves to the opened commit');
+  assert.match(await detail.textContent(), /確認加入/);
+  if (screenshots) await desktop.screenshot({ path: join(screenshots, 'hub-tour-git-commit.png'), fullPage: true, animations: 'disabled' });
+  await detail.getByRole('button', { name: /回版本線/ }).click();
+  await detail.waitFor({ state: 'hidden' });
+  assert.match(await desktop.evaluate(() => document.activeElement.getAttribute('aria-label')), new RegExp(selectedCommit));
+  assert.equal(requests.length, requestsBeforeCitation, 'commit preview never contacts the backend');
 
   await desktop.getByRole('button', { name: /Agent 接力與需要人確認/ }).click();
   await desktop.getByRole('button', { name: /需要你確認/ }).click();
@@ -152,4 +183,57 @@ test('both Hub logins preserve the provider controls and the tour remains a loca
   assert.equal(await reject.getAttribute('aria-pressed'), 'true');
   assert.equal(requests.length, priorRequests, 'guide decisions never contact the backend');
   assert.deepEqual(browserErrors, []);
+
+  for (const width of [320, 390]) {
+    const phone = await browser.newPage({ viewport: { width, height: 844 }, isMobile: true });
+    await phone.goto(origin + '/welcome');
+    await phone.locator('.relay.is-running').waitFor();
+    const pause = await phone.locator('.relay-toggle').boundingBox();
+    assert.ok(pause && pause.y >= 0 && pause.y + pause.height <= 844,
+      `the ${width}px homepage exposes Pause when the demo starts`);
+    if (screenshots) await phone.screenshot({ path: join(screenshots, `hub-home-mobile-${width}-pause.png`), animations: 'allow' });
+    await phone.close();
+  }
+
+  const landing = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await landing.goto(origin + '/welcome#relay');
+  const relay = landing.locator('.relay');
+  const toggle = relay.locator('.relay-toggle');
+  const relayClock = () => relay.evaluate(element => {
+    const animation = element.getAnimations({ subtree: true }).find(item => item.animationName === 'relay-fill');
+    return animation && { position: animation.currentTime, state: animation.playState };
+  });
+  await landing.waitForFunction(() => document.querySelector('.relay')
+    ?.getAnimations({ subtree: true }).some(animation => animation.animationName === 'relay-fill'
+      && animation.playState === 'running' && animation.currentTime > 250));
+  await toggle.click();
+  const stopped = await relayClock();
+  assert.equal(stopped.state, 'paused');
+  assert.ok(stopped.position > 250, 'pause preserves progress in the current scene');
+  await landing.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const frozen = await relayClock();
+  assert.ok(Math.abs(frozen.position - stopped.position) < 50);
+  await toggle.click();
+  const onward = await relayClock();
+  assert.ok(onward.position >= stopped.position, 'resume continues from the paused frame');
+  await landing.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await landing.waitForFunction(() => !document.querySelector('.relay').classList.contains('is-running'));
+  assert.equal((await relayClock()).state, 'paused');
+  await landing.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await landing.waitForFunction(() => document.querySelector('.relay-toggle')?.dataset.state === 'waiting', null, { timeout: 15_000 });
+  const decision = relay.getByRole('button', { name: '現在發布' });
+  assert.equal(await decision.getAttribute('aria-pressed'), 'false');
+  if (screenshots) await landing.screenshot({ path: join(screenshots, 'hub-home-desktop-waiting.png'), animations: 'disabled' });
+  const landingRequests = [];
+  landing.on('request', request => landingRequests.push(request.method()));
+  await decision.click();
+  assert.equal(await decision.getAttribute('aria-pressed'), 'true');
+  await relay.getByText(/示範.*現在發布/).waitFor();
+  assert.ok(landingRequests.every(method => method === 'GET'), 'homepage decisions never write to the backend');
 });

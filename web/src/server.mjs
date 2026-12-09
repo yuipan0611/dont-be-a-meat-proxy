@@ -84,7 +84,9 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
       if (req.method === 'POST') return send(res,405,{error:'此介面唯讀'});
       // demo 模式沒有工作台後端：聊天頁改用瀏覽器內的假資料展示。
       if (demo && u.pathname === '/chat') return chatPage(res, { head, demo: true });
-      if (u.pathname === '/login') return loginPage(res, auth.loginLinks(u.searchParams.get('returnTo'), onboardingProviderClass), { cancelled: u.searchParams.get('login') === 'cancelled', head });
+      if (u.pathname === '/login') return loginPage(res, auth.loginLinks(u.searchParams.get('returnTo'), onboardingProviderClass), {
+        cancelled: u.searchParams.get('login') === 'cancelled', head, showGuide: Boolean(teamRoutes),
+      });
       if (boardPath(u.pathname)) {
         const member = await auth.session(req);
         if (!member || member.group_id !== groupId) {

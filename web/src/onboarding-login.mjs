@@ -148,6 +148,29 @@ const GUIDE_TASKS = [
   { name: 'Agent 接力與需要人確認', desc: 'Agent 互相交接，卡關時等你按核准或退回。', steps: [4, 5] },
 ];
 
+// Demo commits behind the V1–V3 cards (synthetic; same hashes as the cat-paw branch scene). Order is V1 → V3.
+const COMMITS = [
+  { hash: 'a1c9e2f', version: 'V1', ref: 'main', by: '建立者', when: '12/02 10:14', msg: 'V1：初版登入頁', why: '先把三種登入方式放上同一頁。', files: ['web/src/login.mjs', 'web/public/login.css'] },
+  { hash: '4b8c2f0', version: 'V2', ref: 'cat/login-tour', by: 'SesameDev（Agent）', when: '12/05 16:40', msg: 'V2：確認加入示範', why: '登入不等於加入：隊友要再按「確認加入小組」，人數才會變。', files: ['web/src/onboarding-login.mjs', 'web/public/pawprint-onboarding.js'], picked: true },
+  { hash: '7d3e1a9', version: 'V3', ref: 'cat/login-tour', by: 'CalicoQA（Agent）', when: '12/09 09:02', msg: '登入頁 V3：手機直式', why: '320 px 手機上的標籤放大到至少 12 px。', files: ['web/public/pawprint-onboarding.css'] },
+];
+
+function commitButton(c, cls, label, lead = '') {
+  return `<button type="button" class="${cls}" data-pp-commit="${c.hash}" aria-controls="pp-peek-${c.hash}" aria-expanded="false" aria-label="${label}">${lead}<code>${c.hash}</code></button>`;
+}
+
+// The minimal commit summary a click opens: what, who, why, which files; "回版本線" closes it.
+function renderCommitPeek(c) {
+  return `  <section class="pp-peek" id="pp-peek-${c.hash}" data-pp-peek="${c.hash}" role="region" aria-label="提交 ${c.hash} 摘要（示範）" tabindex="-1" hidden>
+    <span class="pp-peek-head"><span class="pp-git-dot${c.ref === 'main' ? '' : ' pp-git-dot-arm'}" aria-hidden="true"></span><code>${c.hash}</code><span class="pp-ref${c.ref === 'main' ? ' pp-ref-main' : ''}">${c.ref}</span><span class="pp-peek-ver">${c.version}</span></span>
+    <b class="pp-peek-msg">${c.msg}</b>
+    <span class="pp-peek-why">${c.why}</span>
+    <span class="pp-peek-meta">${c.by}・${c.when}・改了 ${c.files.length} 個檔案</span>
+    <span class="pp-peek-files">${c.files.map(f => `<code>${f}</code>`).join('')}</span>
+    <button type="button" class="pp-peek-back" data-pp-peek-close>← 回版本線</button>
+  </section>`;
+}
+
 const RELAY_LINK = '<a class="pp-next" href="/welcome#relay">下一步：看接力怎麼運作</a>';
 
 const GUIDE_STEPS = [
@@ -161,15 +184,12 @@ const GUIDE_STEPS = [
     <span class="pp-git-row pp-git-r1 pp-is-picked"><span class="pp-git-dot pp-git-dot-arm"></span><code>4b8c2f0</code><span class="pp-git-msg">V2：確認加入示範</span></span>
     <span class="pp-git-row pp-git-r2"><span class="pp-git-dot"></span><span class="pp-ref pp-ref-main">main</span><code>a1c9e2f</code><span class="pp-git-msg">V1：初版登入頁</span></span>
   </div>` },
-  { actor: 'team', label: '設計卡 V1–V3', title: '設計卡用版本線串起 V1–V3，便貼指到提交', body: '同一張設計的三個版本排成一條版本線。便貼直接引用 Git 提交，點一下就知道 V2 是哪次改的。', cls: 'pp-flow pp-g-cards', scene: `
-  <div class="pp-versions" aria-hidden="true">
-    <span class="pp-vcard"><span class="pp-vthumb pp-vthumb-1"></span><b>V1</b><code>a1c9e2f</code></span>
-    <span class="pp-vline"></span>
-    <span class="pp-vcard pp-is-picked"><span class="pp-vthumb pp-vthumb-2"></span><b>V2</b><code>4b8c2f0</code></span>
-    <span class="pp-vline"></span>
-    <span class="pp-vcard"><span class="pp-vthumb pp-vthumb-3"></span><b>V3</b><code>7d3e1a9</code></span>
+  { actor: 'team', label: '設計卡 V1–V3', title: '設計卡用版本線串起 V1–V3，便貼指到提交', body: '同一張設計的三個版本排成一條版本線。按卡片或便貼上的提交號，就能看到那次提交改了什麼，再回到版本線。', cls: 'pp-flow pp-g-cards', scene: `
+  <div class="pp-versions" role="group" aria-label="設計版本線 V1 到 V3">
+${COMMITS.map((c, i) => `    ${i ? '<span class="pp-vline" aria-hidden="true"></span>\n    ' : ''}<span class="pp-vcard${c.picked ? ' pp-is-picked' : ''}" data-pp-vcard="${c.hash}"><span class="pp-vthumb pp-vthumb-${i + 1}" aria-hidden="true"></span><b>${c.version}</b>${commitButton(c, 'pp-vcode', `查看 ${c.version} 的提交 ${c.hash}`)}</span>`).join('\n')}
   </div>
-  <span class="pp-cite pp-pop" aria-hidden="true"><span class="pp-note pp-note-yellow">V2 為什麼多了確認鈕？<br>見提交 <code>4b8c2f0</code></span><span class="pp-cite-line"></span><span class="pp-commit-chip"><span class="pp-git-dot pp-git-dot-arm"></span><code>4b8c2f0</code></span></span>` },
+  <span class="pp-cite pp-pop"><span class="pp-note pp-note-yellow"><span class="pp-cite-mark" aria-hidden="true">引用提交</span>V2 為什麼多了確認鈕？<br>見提交 ${commitButton(COMMITS[1], 'pp-cite-link', '便貼引用：查看提交 4b8c2f0')}</span><span class="pp-cite-line" aria-hidden="true"></span>${commitButton(COMMITS[1], 'pp-commit-chip', '提交籤：查看提交 4b8c2f0', '<span class="pp-git-dot pp-git-dot-arm" aria-hidden="true"></span>')}</span>
+${COMMITS.map(renderCommitPeek).join('\n')}` },
   { actor: 'agent', label: 'Agent 接力', title: 'Agent 之間自己交接', body: 'CalicoQA 做完測試，把交接留給 SesameDev：做了什麼、下一步、還缺什麼，都寫在同一張交接卡。', cls: 'pp-flow pp-g-relay', scene: `
   <div class="pp-relay" aria-hidden="true">
     <span class="pp-agent-card"><span class="pp-agent-head"><span class="pp-bot"></span><b>CalicoQA</b><span class="pp-tag pp-tag-done">完成</span></span><span class="pp-agent-line">登入頁測試全數通過</span></span>
@@ -261,7 +281,11 @@ function renderTour({ title, chapters, steps, note = '', variant = '' }) {
 
 const LOGIN_STEPS = STEPS.map((s, i) => ({ ...s, scene: SCENES[i], cls: `pp-scene-${i + 1}` }));
 
-export function renderOnboardingLogin({ mode, controls } = {}) {
+// Secondary path next to sign-in ("start" vs "see how it works first"): a quiet link, never a button,
+// so the provider sign-in stays the only primary action on the page.
+const TOUR_LINK = '<a class="pp-tour-link" href="/tour"><span class="pp-tour-link-icon" aria-hidden="true"></span><span class="pp-tour-link-text"><b>還沒準備好？先看功能導覽</b><small>不用登入・3 個任務的操作示範</small></span></a>';
+
+export function renderOnboardingLogin({ mode, controls, showGuide = true } = {}) {
   if (!MODES.has(mode)) throw new TypeError(`renderOnboardingLogin: mode must be "team" or "hub", got ${JSON.stringify(mode)}`);
   if (typeof controls !== 'string') throw new TypeError('renderOnboardingLogin: controls must be a trusted HTML string');
   const copy = COPY[mode];
@@ -277,6 +301,7 @@ export function renderOnboardingLogin({ mode, controls } = {}) {
       <div class="pp-login-controls">
 ${controls}
       </div>
+      ${showGuide ? TOUR_LINK : ''}
       ${copy.aside}
     </div>
     <p class="pp-login-foot">下方／右側是操作示範，使用範例小組與虛構 Agent，不含真實邀請或帳號。</p>

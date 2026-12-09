@@ -64,6 +64,16 @@ body.pp-page { margin: 0; background: #fbf8f2; }
 .pp-eyebrow { font-size: 0.85rem; font-weight: 600; color: var(--pp-clay-text); letter-spacing: 0.02em; }
 .pp-login h1 { font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.25rem); line-height: 1.2; font-weight: 750; letter-spacing: -0.02em; }
 .pp-lead { color: var(--pp-muted); font-size: 1rem; max-width: 32em; }
+/* "先看功能導覽": secondary, link-styled, below the sign-in controls. */
+.pp-onboarding a.pp-tour-link { display: flex; align-items: center; gap: 0.7rem; padding: 0.35rem 0; color: var(--pp-ink); text-decoration: none; }
+.pp-tour-link-icon { position: relative; width: 2.1rem; height: 2.1rem; flex: none; border-radius: 50%; border: 1.5px solid var(--pp-clay); background: var(--pp-surface); }
+.pp-tour-link-icon::after { content: ''; position: absolute; left: 0.78rem; top: 0.6rem; border: 0.42rem solid transparent; border-left: 0.62rem solid var(--pp-clay); border-right: 0; }
+.pp-tour-link-text { display: flex; flex-direction: column; min-width: 0; }
+.pp-tour-link-text b { font-size: 0.95rem; font-weight: 650; color: var(--pp-clay-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.pp-tour-link-text small { font-size: 0.8rem; color: var(--pp-muted); }
+.pp-onboarding a.pp-tour-link:hover b { text-decoration-thickness: 2px; }
+.pp-onboarding a.pp-tour-link:hover .pp-tour-link-icon { background: var(--pp-clay-soft); }
+.pp-onboarding a.pp-tour-link:focus-visible { outline: 3px solid var(--pp-clay); outline-offset: 3px; border-radius: 0.5rem; }
 .pp-alt { font-size: 0.9rem; color: var(--pp-muted); padding-top: 1rem; border-top: 1px solid var(--pp-line); }
 .pp-alt a { font-weight: 600; }
 .pp-login-foot { font-size: 0.78rem; color: var(--pp-faint); max-width: 25rem; margin: 0 auto; width: 100%; }
@@ -439,6 +449,39 @@ body.pp-page { margin: 0; background: #fbf8f2; }
 .pp-commit-chip { display: inline-flex; align-items: center; gap: 0.5em; padding: 0.5em 0.9em; border-radius: 999px; background: #fff; border: 0.12em solid var(--pp-line-strong); }
 .pp-commit-chip code { font-size: 1.3em; font-weight: 600; }
 
+/* Commit references are real buttons: version-card hashes, the note's cited hash, and the commit chip. */
+.pp-vcode, .pp-cite-link, .pp-commit-chip { font: inherit; color: inherit; cursor: pointer; }
+.pp-vcode { display: inline-flex; align-items: center; gap: 0.35em; min-height: 2.4em; padding: 0.2em 0.6em; border-radius: 0.6em; border: 0.1em dashed var(--pp-line-strong); background: var(--pp-surface); }
+.pp-vcode::after, .pp-commit-chip::after { content: ''; width: 0.45em; height: 0.45em; border: solid var(--pp-clay); border-width: 0.15em 0.15em 0 0; transform: rotate(45deg); flex: none; }
+.pp-vcode:hover, .pp-commit-chip:hover, .pp-vcode[aria-expanded='true'], .pp-commit-chip[aria-expanded='true'] { border-color: var(--pp-clay); border-style: solid; background: #fff; }
+.pp-cite-link { display: inline; padding: 0 0.25em; border: 0; border-bottom: 0.12em dashed var(--pp-clay); border-radius: 0.2em; background: rgba(255, 255, 255, 0.55); }
+.pp-cite-link:hover, .pp-cite-link[aria-expanded='true'] { background: #fff; }
+.pp-cite-link code { font-size: 1em; }
+.pp-cite-mark { display: flex; align-items: center; gap: 0.35em; margin-bottom: 0.35em; font-size: 0.8em; font-weight: 700; color: var(--pp-clay-text); letter-spacing: 0.04em; }
+.pp-cite-mark::before { content: ''; width: 0.7em; height: 0.7em; border-radius: 50%; border: 0.2em solid #54515a; background: #fffdf8; }
+:is(.pp-vcode, .pp-cite-link, .pp-commit-chip, .pp-peek-back):focus-visible { outline: 3px solid var(--pp-clay); outline-offset: 2px; }
+
+/* The commit summary replaces the note while open; the version line stays in view above it. */
+.pp-peek { display: flex; flex-direction: column; align-items: flex-start; gap: 0.45em; width: min(38em, 100%); padding: 1.1em 1.4em; border-radius: 1em; background: #fff; border: 0.15em solid var(--pp-clay); box-shadow: 0 1em 2.4em rgba(43, 39, 34, 0.16); text-align: left; }
+.pp-peek[hidden], .pp-g-cards.is-peeking .pp-cite, .pp-g-cards.is-peeking .pp-vthumb { display: none; }
+.pp-peek:focus { outline: none; }
+.pp-peek:focus-visible { outline: 3px solid var(--pp-clay); outline-offset: 3px; }
+.pp-peek-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6em; }
+.pp-peek-head code { font-size: 1.4em; font-weight: 700; color: var(--pp-clay-text); }
+.pp-peek-ver { padding: 0.1em 0.6em; border-radius: 999px; background: var(--pp-clay-soft); color: var(--pp-clay-text); font-size: 1.15em; font-weight: 700; }
+.pp-peek-msg { font-size: 1.5em; }
+.pp-peek-why { font-size: 1.2em; color: var(--pp-ink); line-height: 1.45; }
+.pp-peek-meta { font-size: 1.1em; color: var(--pp-muted); }
+.pp-peek-files { display: flex; flex-wrap: wrap; gap: 0.4em; }
+.pp-peek-files code { padding: 0.15em 0.5em; border-radius: 0.4em; background: var(--pp-soft); font-size: 1.05em; }
+.pp-peek-back { margin-top: 0.2em; min-height: 2.6em; padding: 0.4em 1em; border-radius: 0.6em; border: 0.1em solid var(--pp-clay); background: var(--pp-clay-soft); color: var(--pp-clay-text); font: inherit; font-size: 1.2em; font-weight: 700; cursor: pointer; }
+.pp-peek-back:hover { background: #fff; }
+/* While a summary is open the cards compact (thumbnails hide) so line + summary fit the 56:32 art. */
+.pp-g-cards.is-peeking .pp-scene-art { align-content: flex-start; row-gap: 1.1em; padding-top: 5em; }
+.pp-g-cards.is-peeking .pp-vcard { flex-direction: row; gap: 0.6em; padding: 0.5em 0.8em; width: auto; }
+.pp-g-cards.is-peeking .pp-vcard b { font-size: 1.4em; }
+.pp-vcard.is-peeked { border-color: var(--pp-clay); box-shadow: 0 0 0 0.35em var(--pp-clay-soft); }
+
 /* Guide step: agent relay */
 .pp-relay { display: flex; align-items: center; gap: 1em; }
 .pp-agent-card { display: flex; flex-direction: column; gap: 0.6em; width: 18em; padding: 1.3em; border-radius: 1em; background: #fff; border: 0.12em solid var(--pp-line-strong); box-shadow: var(--pp-shadow); }
@@ -484,6 +527,8 @@ body.pp-page { margin: 0; background: #fbf8f2; }
   .pp-tour.is-animated .pp-g-git.is-active .pp-is-picked { animation: pp-show-mid var(--pp-dur) ease both; }
   .pp-tour.is-animated .pp-g-cards.is-active .pp-vcard:nth-child(3) { animation: pp-note-2 var(--pp-dur) ease-out both; }
   .pp-tour.is-animated .pp-g-cards.is-active .pp-vcard:nth-child(5) { animation: pp-note-3 var(--pp-dur) ease-out both; }
+  .pp-g-cards .pp-vcard.is-returned { animation: pp-return 0.9s ease-out; }
+  .pp-g-cards.is-peeking .pp-peek { animation: pp-peek-in 0.22s ease-out; }
 }
 
 /* Wide screens: tasks in a left column, the stage beside them at the same scale as the login tour. */
@@ -494,6 +539,9 @@ body.pp-page { margin: 0; background: #fbf8f2; }
   .pp-tour-tasks > .pp-chapters { grid-template-columns: minmax(0, 1fr); align-self: start; }
   .pp-guide-intro { max-width: 66rem; }
 }
+
+@keyframes pp-return { 0% { box-shadow: 0 0 0 0.9em rgba(200, 85, 61, 0.35); } 100% { box-shadow: 0 0 0 0.35em var(--pp-clay-soft); } }
+@keyframes pp-peek-in { from { opacity: 0; transform: translateY(0.6em); } to { opacity: 1; transform: none; } }
 
 /* ── Responsive ──────────────────────────────────────────────────────────── */
 @media (max-width: 1080px) {
@@ -575,4 +623,9 @@ body.pp-page { margin: 0; background: #fbf8f2; }
   .pp-task-desc { display: none; }
   .pp-cite { flex-direction: column; }
   .pp-cite-line { width: 0; height: 2em; border-top: 0; border-left: 0.25em dashed var(--pp-clay); }
+  .pp-cite-mark { font-size: 1em; }
+  .pp-peek { padding: 1em 1.1em; gap: 0.5em; }
+  .pp-peek-ver, .pp-peek-meta, .pp-peek-files code, .pp-peek-why { font-size: 1.3em; }
+  .pp-peek-back { font-size: 1.3em; }
+  .pp-vcode { padding: 0.2em 0.35em; gap: 0.25em; }
 }

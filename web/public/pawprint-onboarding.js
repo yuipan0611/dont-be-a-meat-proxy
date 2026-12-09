@@ -22,6 +22,7 @@
   let timerLeft = STEP_MS;
   let timerStarted = 0;
   let chosen = null; // { scene, buttons } of the last demo decision, reset when the step changes
+  let peek = null;   // { scene, panel, hash } of the open demo commit summary
 
   const say = text => { status.textContent = text; };
   const caption = i => scenes[i].querySelector('.pp-caption b').textContent;
@@ -70,11 +71,48 @@
     chosen = null;
   }
 
+  // Demo commit summary: opened from a version card, the note's citation or the commit chip.
+  function setExpanded(scene, hash, on) {
+    scene.querySelectorAll(`[data-pp-commit="${hash}"]`).forEach(b => b.setAttribute('aria-expanded', String(on)));
+    const card = scene.querySelector(`[data-pp-vcard="${hash}"]`);
+    if (card) card.classList.toggle('is-peeked', on);
+  }
+  function closePeek({ back = false } = {}) {
+    if (!peek) return;
+    const { scene, panel, hash } = peek;
+    peek = null;
+    panel.hidden = true;
+    scene.classList.remove('is-peeking');
+    setExpanded(scene, hash, false);
+    if (!back) return;
+    // "回版本線": land on the same commit's card in the version line.
+    const card = scene.querySelector(`[data-pp-vcard="${hash}"]`);
+    const target = (card && card.querySelector('[data-pp-commit]')) || scene.querySelector('[data-pp-commit]');
+    if (card) { card.classList.remove('is-returned'); void card.offsetWidth; card.classList.add('is-returned'); }
+    if (target) target.focus();
+    say(`回到版本線：${card ? card.querySelector('b').textContent + ' ・' : ''}提交 ${hash}。`);
+  }
+  function openPeek(scene, hash) {
+    const panel = scene.querySelector(`[data-pp-peek="${hash}"]`);
+    if (!panel) return;
+    closePeek();
+    holdTimer();
+    mode = 'still';
+    paint();
+    peek = { scene, panel, hash };
+    panel.hidden = false;
+    scene.classList.add('is-peeking');
+    setExpanded(scene, hash, true);
+    panel.focus();
+    say(`示範提交 ${hash}：${panel.querySelector('.pp-peek-msg').textContent}。按「回版本線」返回。`);
+  }
+
   /** Show step `i` from its first frame (or as a still frame when mode is 'still'). */
   function show(i) {
     index = i;
     setJoined(false);
     resetChoice();
+    closePeek();
     // Lets the CSS highlight the chapter/task the current step belongs to.
     const chapter = steps[index].getAttribute('data-pp-chapter');
     if (chapter != null) tour.setAttribute('data-pp-chapter', chapter);
@@ -146,8 +184,15 @@
 
   // Delegated: task buttons jump to their first step; decision buttons change only the demo picture.
   tour.addEventListener('click', e => {
-    const el = e.target && e.target.closest && e.target.closest('[data-pp-goto], [data-pp-choice]');
+    const el = e.target && e.target.closest && e.target.closest('[data-pp-goto], [data-pp-choice], [data-pp-commit], [data-pp-peek-close]');
     if (!el) return;
+    if (el.hasAttribute('data-pp-peek-close')) { closePeek({ back: true }); return; }
+    if (el.hasAttribute('data-pp-commit')) {
+      const hash = el.getAttribute('data-pp-commit');
+      if (peek && peek.hash === hash) closePeek({ back: true });
+      else openPeek(el.closest('[data-pp-scene]'), hash);
+      return;
+    }
     if (el.hasAttribute('data-pp-goto')) {
       const i = Number(el.getAttribute('data-pp-goto'));
       if (steps[i]) select(i);
@@ -166,6 +211,10 @@
     el.setAttribute('aria-pressed', 'true');
     chosen = { scene, buttons };
     say(el.getAttribute('data-pp-say'));
+  });
+
+  tour.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && peek) { e.preventDefault(); closePeek({ back: true }); }
   });
 
   reduce.addEventListener('change', () => {
