@@ -9,12 +9,12 @@ import { join, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
 import pg from 'pg';
-import { createPgStore } from '../../src/store-pg.mjs';
-import { createDecisionsManager } from '../../src/decisions.mjs';
-import { createBridge, createMailReader } from '../../src/bridge.mjs';
-import { createDelivery } from '../../src/deliver.mjs';
-import { storeContract } from '../helpers/store-contract.mjs';
-import { createFakeDiscord, OWNER_DISCORD, fakeButtonInteraction } from '../helpers/fakes.mjs';
+import { createPgStore } from '../../src/store-pg.ts';
+import { createDecisionsManager } from '../../src/decisions.ts';
+import { createBridge, createMailReader } from '../../src/bridge.ts';
+import { createDelivery } from '../../src/deliver.ts';
+import { storeContract } from '../helpers/store-contract.ts';
+import { createFakeDiscord, OWNER_DISCORD, fakeButtonInteraction } from '../helpers/fakes.ts';
 import { createMailClient } from '../../../client/mail-client.mjs';
 import { startLocalMail, mailBinAvailable } from '../../../client/test/helpers/local-mail-server.mjs';
 

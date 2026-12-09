@@ -1,11 +1,11 @@
 // TC-17 (AC-08.1～08.7, SR-AST-01～05) with an LLM double. No real Anthropic call.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createAssistant, createReadOnlyTools, createToolRegistry, NO_INFO, QUOTA_TEXT } from '../src/assistant.mjs';
-import { createBudget, costUsd, taipeiDay, PRICES } from '../src/budget.mjs';
-import { createRouter, EPHEMERAL, NOT_MEMBER } from '../src/router.mjs';
-import { createMemoryStore } from './helpers/store-memory.mjs';
-import { createFakeLlm, createFakeMail, FakeClock, seed, itemBody, llmText, llmTool, fakeInteraction, STRANGER, 維護者 } from './helpers/fakes.mjs';
+import { createAssistant, createReadOnlyTools, createToolRegistry, NO_INFO, QUOTA_TEXT } from '../src/assistant.ts';
+import { createBudget, costUsd, taipeiDay, PRICES } from '../src/budget.ts';
+import { createRouter, EPHEMERAL, NOT_MEMBER } from '../src/router.ts';
+import { createMemoryStore } from './helpers/store-memory.ts';
+import { createFakeLlm, createFakeMail, FakeClock, seed, itemBody, llmText, llmTool, fakeInteraction, STRANGER, 維護者 } from './helpers/fakes.ts';
 
 const CAP = 0.5;
 // Historical USD-budget regression tests; production now uses createGatewayBudget.

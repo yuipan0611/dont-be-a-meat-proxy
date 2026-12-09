@@ -6,10 +6,10 @@ import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createServer } from 'node:net';
-import { createDecisionMailWriter } from '../../src/decision-mail.mjs';
-import { createDecisionsManager } from '../../src/decisions.mjs';
-import { createMemoryStore } from '../helpers/store-memory.mjs';
-import { seed, fakeButtonInteraction, FakeClock, GUILD } from '../helpers/fakes.mjs';
+import { createDecisionMailWriter } from '../../src/decision-mail.ts';
+import { createDecisionsManager } from '../../src/decisions.ts';
+import { createMemoryStore } from '../helpers/store-memory.ts';
+import { seed, fakeButtonInteraction, FakeClock, GUILD } from '../helpers/fakes.ts';
 import { createMailClient } from '../../../client/mail-client.mjs';
 
 const root = resolve(import.meta.dirname, '../../..');

@@ -1,26 +1,26 @@
-// main.mjs — entry point. `run` | `once` | `register-commands` | `check-config`.
+// main.ts — entry point. `run` | `once` | `register-commands` | `check-config`.
 // Secrets are read from FILES (Compose secrets); none is accepted from argv or printed.
 
 import { readFile } from 'node:fs/promises';
 import { createGatewayClient } from '../../ops/llm-gateway/client.mjs';
 import { createMailClient } from '../../client/mail-client.mjs';
-import { createPool, createPgStore } from './store-pg.mjs';
-import { createBridge, createMailReader } from './bridge.mjs';
-import { createDelivery } from './deliver.mjs';
-import { createGatewayBudget } from './budget.mjs';
-import { createAssistant, createReadOnlyTools, MODEL } from './assistant.mjs';
-import { createConnect } from './connect.mjs';
-import { createDecisionsManager } from './decisions.mjs';
-import { createDecisionMailWriter } from './decision-mail.mjs';
-import { createGitHubClient } from './github.mjs';
-import { createTaskService } from './task.mjs';
-import { createStageSync } from './stage-sync.mjs';
-import { createRouter } from './router.mjs';
-import { createSpoolApplier } from './token-applier.mjs';
-import { createDiscordClient, createDmSender, wireEvents, registerCommands } from './discord.mjs';
+import { createPool, createPgStore } from './store-pg.ts';
+import { createBridge, createMailReader } from './bridge.ts';
+import { createDelivery } from './deliver.ts';
+import { createGatewayBudget } from './budget.ts';
+import { createAssistant, createReadOnlyTools, MODEL } from './assistant.ts';
+import { createConnect } from './connect.ts';
+import { createDecisionsManager } from './decisions.ts';
+import { createDecisionMailWriter } from './decision-mail.ts';
+import { createGitHubClient } from './github.ts';
+import { createTaskService } from './task.ts';
+import { createStageSync } from './stage-sync.ts';
+import { createRouter } from './router.ts';
+import { createSpoolApplier } from './token-applier.ts';
+import { createDiscordClient, createDmSender, wireEvents, registerCommands } from './discord.ts';
 
 const log = (o) => process.stdout.write(`${JSON.stringify({ t: new Date().toISOString(), ...o })}\n`);
-const env = (k, d) => {
+const env = (k: string, d?: string): string => {
   const v = process.env[k] ?? d;
   if (v === undefined || v === '') throw new Error(`missing env ${k}`);
   return v;
@@ -125,7 +125,7 @@ async function run(cfg, { once = false } = {}) {
     if (stageSync) {
       try { st = await stageSync.tick(); } catch (e) { log({ ev: 'stage.sync_unavailable', error: e.code ?? e.message }); }
     }
-    try { await budget.observeBackend({ groupId: cfg.groupId, backend: (await llm.status()).backend }); }
+    try { await budget.observeBackend({ groupId: cfg.groupId, backend: ((await llm.status()) as { backend?: string }).backend }); }
     catch { log({ ev: 'llm.status_unavailable' }); }
     log({ ev: 'tick', ...b, ...d, ...dec, ...st });
   };

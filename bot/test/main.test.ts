@@ -1,8 +1,8 @@
 // Config helpers: secrets come from files; mail-a.env (H-02 format) or a bare token both work.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mailToken } from '../src/main.mjs';
-import { COMMANDS } from '../src/router.mjs';
+import { mailToken } from '../src/main.ts';
+import { COMMANDS } from '../src/router.ts';
 
 test('mailToken reads HTTP_BEARER_TOKEN from mail-a.env or a bare token, rejects junk', () => {
   const tok = 'A'.repeat(40);

@@ -24,14 +24,14 @@
 
 | 路徑 | 作用 |
 |---|---|
-| `bot/src/router.mjs` | slash 指令定義與處理（defer、成員檢查、非成員固定拒絕） |
-| `bot/src/connect.mjs` | `/connect`、`/revoke` |
-| `bot/src/token-applier.mjs` | TokenApplier 的 bot 端（spool 檔案協定，見 §4） |
-| `bot/src/assistant.mjs` | `/status` 助理：唯讀工具、引用檢查 |
-| `bot/src/budget.mjs` | 價格表、台北日界、預留／結算 |
-| `bot/src/bridge.mjs`、`deliver.mjs`、`notify-format.mjs` | 通知：讀 Mail → outbox → DM／彙總 |
-| `bot/src/store-pg.mjs` | 唯一的 DB 存取（hub DB，hub_app→service_role） |
-| `bot/src/discord.mjs`、`main.mjs` | discord.js Gateway adapter、進入點（`run`／`once`／`register-commands`／`check-config`） |
+| `bot/src/router.ts` | slash 指令定義與處理（defer、成員檢查、非成員固定拒絕） |
+| `bot/src/connect.ts` | `/connect`、`/revoke` |
+| `bot/src/token-applier.ts` | TokenApplier 的 bot 端（spool 檔案協定，見 §4） |
+| `bot/src/assistant.ts` | `/status` 助理：唯讀工具、引用檢查 |
+| `bot/src/budget.ts` | 價格表、台北日界、預留／結算 |
+| `bot/src/bridge.ts`、`deliver.mjs`、`notify-format.mjs` | 通知：讀 Mail → outbox → DM／彙總 |
+| `bot/src/store-pg.ts` | 唯一的 DB 存取（hub DB，hub_app→service_role） |
+| `bot/src/discord.ts`、`main.mjs` | discord.js Gateway adapter、進入點（`run`／`once`／`register-commands`／`check-config`） |
 | `bot/Dockerfile`、`deploy/bot/compose.bot.yaml` | 容器（node:24-alpine 同 HubClock digest）與 Compose override |
 | `supabase/migrations/20261119000000_l03_discord_bot.sql` | 新增 4 表：`bridge_cursors`、`discord_notifications`、`discord_presence`、`assistant_budget`（RLS＋只授 service_role） |
 

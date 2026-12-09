@@ -1,4 +1,4 @@
-// decisions.mjs — Decision drafts, approvals, rejections, reminders and button interactions (L-05).
+// decisions.ts — Decision drafts, approvals, rejections, reminders and button interactions (L-05).
 // Rules: SRS SR-DEC-01～05, §4.5 #12, TC-20.
 //  - Agent writes decision -> Hub saves draft -> Discord gets notification with Confirm/Reject buttons.
 //  - Permissions: S1 only 維護者 (owner) can confirm/reject. Others get ephemeral refusal, status unchanged.
@@ -6,13 +6,14 @@
 //  - 7 days without confirmation -> reminder sent once; not automatically deleted.
 //  - Expired buttons can be recalled.
 
-import { taipeiTime, escapeDiscord } from './notify-format.mjs';
+import { noopLog } from './types.ts';
+import { taipeiTime, escapeDiscord } from './notify-format.ts';
 
 export const EPHEMERAL = 64; // MessageFlags.Ephemeral
 const NO_MENTIONS = { parse: [] };
 export const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
-export function createDecisionsManager({ store, discord, mailClient, clock, reminderTimeoutMs = SEVEN_DAYS_MS, buttonTtlMs = 24 * 60 * 60 * 1000, defaultGuildId, log = () => {} }) {
+export function createDecisionsManager({ store, discord, mailClient, clock, reminderTimeoutMs = SEVEN_DAYS_MS, buttonTtlMs = 24 * 60 * 60 * 1000, defaultGuildId, log = noopLog }) {
   async function handleButton(ix) {
     if (!ix.isButton?.()) return;
     const parts = String(ix.customId ?? '').split(':');

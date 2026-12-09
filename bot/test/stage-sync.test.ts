@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createStageSync, latestStageByIssue, STAGE_LABELS } from '../src/stage-sync.mjs';
-import { createGitHubClient } from '../src/github.mjs';
+import { createStageSync, latestStageByIssue, STAGE_LABELS } from '../src/stage-sync.ts';
+import { createGitHubClient } from '../src/github.ts';
 
 const REPO = 'owner/repo';
 const msg = (id, issue, stage) => ({ id, body_md: JSON.stringify({ kind: 'handoff', work_context: { issue, stage } }) });

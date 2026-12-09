@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, writeFile, chmod, symlink, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createDecisionMailWriter } from '../src/decision-mail.mjs';
+import { createDecisionMailWriter } from '../src/decision-mail.ts';
 
 test('decision writer rejects public files, symlinks and foreign identities without exposing their contents', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'p3-writer-'));

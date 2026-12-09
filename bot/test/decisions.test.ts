@@ -3,14 +3,14 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryStore } from './helpers/store-memory.mjs';
-import { createFakeMail, createFakeDiscord, FakeClock, seed, itemBody, OWNER_DISCORD, STRANGER, 維護者, GUILD, fakeButtonInteraction, createFakeLlm, llmText, llmTool } from './helpers/fakes.mjs';
-import { createBridge, createMailReader } from '../src/bridge.mjs';
-import { createDelivery } from '../src/deliver.mjs';
-import { createDecisionsManager, SEVEN_DAYS_MS } from '../src/decisions.mjs';
-import { createRouter } from '../src/router.mjs';
-import { createAssistant, createReadOnlyTools } from '../src/assistant.mjs';
-import { createBudget } from '../src/budget.mjs';
+import { createMemoryStore } from './helpers/store-memory.ts';
+import { createFakeMail, createFakeDiscord, FakeClock, seed, itemBody, OWNER_DISCORD, STRANGER, 維護者, GUILD, fakeButtonInteraction, createFakeLlm, llmText, llmTool } from './helpers/fakes.ts';
+import { createBridge, createMailReader } from '../src/bridge.ts';
+import { createDelivery } from '../src/deliver.ts';
+import { createDecisionsManager, SEVEN_DAYS_MS } from '../src/decisions.ts';
+import { createRouter } from '../src/router.ts';
+import { createAssistant, createReadOnlyTools } from '../src/assistant.ts';
+import { createBudget } from '../src/budget.ts';
 const MODEL = 'claude-haiku-5-5'; // legacy budget fixture, no provider calls
 
 function setup({ now = '2026-11-20T02:00:00.000Z' } = {}) {

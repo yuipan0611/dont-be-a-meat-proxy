@@ -1,8 +1,8 @@
-// store-pg.mjs — the bot's only DB access (hub database, hub_app → service_role, docs/08 §3).
+// store-pg.ts — the bot's only DB access (hub database, hub_app → service_role, docs/08 §3).
 // Every multi-row change is one transaction. Discord IDs stay strings (never JS numbers).
 
 import pg from 'pg';
-import { decisionAction } from './decision-action.mjs';
+import { decisionAction } from './decision-action.ts';
 
 const NOTIF_COLS = `id, group_id, member_id, mail_id::int as mail_id, recipient_agent, label, sender, subject, summary,
   to_char(mail_created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as mail_created_at, state`;
@@ -14,6 +14,17 @@ const DECISION_COLS = `id, group_id, draft_mail_id::int as draft_mail_id, draft_
   to_char(reminder_sent_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as reminder_sent_at,
   to_char(created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as created_at,
   to_char(updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as updated_at`;
+
+export interface AuditEntry {
+  groupId?: string | null;
+  actorType: string;
+  actorId: string | null;
+  action: string;
+  targetTable?: string | null;
+  targetId?: string | null;
+  requestId?: string | null;
+  details?: Record<string, unknown>;
+}
 
 export function createPgStore({ pool, groupId: boundGroup = 'group-a' }) {
   if (!/^[a-z][a-z0-9-]{1,62}$/.test(boundGroup)) throw new Error('invalid group_id');
@@ -34,9 +45,9 @@ export function createPgStore({ pool, groupId: boundGroup = 'group-a' }) {
       c.release();
     }
   }
-  const q = (text, values) => pool.query(text, values);
+  const q = (text: string, values?: unknown[]) => pool.query(text, values);
 
-  async function audit({ groupId = null, actorType, actorId, action, targetTable = null, targetId = null, requestId = null, details = {} }, c = pool) {
+  async function audit({ groupId = null, actorType, actorId, action, targetTable = null, targetId = null, requestId = null, details = {} }: AuditEntry, c = pool) {
     // Anonymous refusals belong to this bot instance; explicit foreign groups still fail below.
     groupId ??= boundGroup;
     requireGroup(groupId);
@@ -242,7 +253,7 @@ export function createPgStore({ pool, groupId: boundGroup = 'group-a' }) {
       return r.rows[0] ?? null;
     },
 
-    async listDecisions(groupId, { status, limit = 50 } = {}) {
+    async listDecisions(groupId, { status, limit = 50 }: { status?: string; limit?: number } = {}) {
       if (groupId !== boundGroup) return [];
       if (status) {
         const r = await q(

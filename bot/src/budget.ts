@@ -1,4 +1,4 @@
-// budget.mjs — /status daily cost cap (SR-AST-04, AC-08.5, GAP-18: Haiku 5.5, 0.50 USD/day shared).
+// budget.ts — /status daily cost cap (SR-AST-04, AC-08.5, GAP-18: Haiku 5.5, 0.50 USD/day shared).
 //
 // Before every LLM call we reserve the worst case (input estimate + max_tokens of output) in one
 // atomic DB statement; if spent + reserved + estimate would pass the cap, the call is refused
@@ -24,7 +24,14 @@ export function costUsd(model, { inputTokens, outputTokens }) {
 }
 
 /** Usage → billed tokens. Cache writes cost 1.25x, cache reads 0.1x of input (we do not cache; kept for safety). */
-export function usageTokens(u = {}) {
+export interface Usage {
+  input_tokens?: number;
+  output_tokens?: number;
+  cache_creation_input_tokens?: number;
+  cache_read_input_tokens?: number;
+}
+
+export function usageTokens(u: Usage = {}) {
   const input = (u.input_tokens ?? 0) + Math.ceil((u.cache_creation_input_tokens ?? 0) * 1.25) + Math.ceil((u.cache_read_input_tokens ?? 0) * 0.1);
   return { inputTokens: input, outputTokens: u.output_tokens ?? 0 };
 }
@@ -38,14 +45,20 @@ const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'n
 export const taipeiDay = (ms) => DAY.format(new Date(ms)); // YYYY-MM-DD
 
 export class QuotaExceeded extends Error {
+  code = 'E-QUOTA';
   constructor() {
     super('E-QUOTA');
-    this.code = 'E-QUOTA';
   }
 }
 
+export interface CapInfo { groupId: string; day: string; capUsd?: number }
+type CapHook = (info: CapInfo) => Promise<void>;
+type AuthHook = (info: { groupId: string }) => Promise<void>;
+const noCap: CapHook = async () => {};
+const noAuth: AuthHook = async () => {};
+
 // F-11: the gateway owns the shared durable request ledger. Do not keep a second USD cap here.
-export function createGatewayBudget({ store, clock, onCapReached = async () => {}, onAuthRequired = async () => {} }) {
+export function createGatewayBudget({ store, clock, onCapReached = noCap, onAuthRequired = noAuth }) {
   let authNotified = false;
   const observeBackend = async ({ groupId, backend }) => {
     if (backend === 'ready') authNotified = false;
@@ -71,7 +84,7 @@ export function createGatewayBudget({ store, clock, onCapReached = async () => {
   };
 }
 
-export function createBudget({ store, clock, capUsd, model, onCapReached = async () => {} }) {
+export function createBudget({ store, clock, capUsd, model, onCapReached = noCap }) {
   if (!(capUsd >= 0)) throw new Error('capUsd must be a number ≥ 0');
   priceOf(model);
 

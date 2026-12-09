@@ -1,4 +1,4 @@
-// stage-sync.mjs — keeps each GitHub Issue's `stage/*` label in step with the agents' Mail reports.
+// stage-sync.ts — keeps each GitHub Issue's `stage/*` label in step with the agents' Mail reports.
 //
 // Agents report progress in Mail (`work_context.issue` + `work_context.stage`). The Issue label is the
 // current state the dashboard shows; Mail is the history. Each tick reads the recent topic messages,
@@ -13,6 +13,8 @@
 //   send a report (or a Discord command), not a label edit.
 // - Applied Mail ids are remembered in memory only. After a restart the newest report per Issue is
 //   re-checked once against GitHub, which is idempotent.
+
+import { noopLog } from './types.ts';
 
 export const STAGE_LABELS = {
   in_progress: 'stage/in-progress',
@@ -41,10 +43,10 @@ export function latestStageByIssue(messages, repo) {
   return latest;
 }
 
-export function createStageSync({ mail, github, repo, projectKey, limit = 30, log = () => {} }) {
+export function createStageSync({ mail, github, repo, projectKey, limit = 30, log = noopLog }) {
   const applied = new Map(); // issue number -> mail id already synced
   async function tick() {
-    const messages = [];
+    const messages: any[] = [];
     for (const topic of TOPICS) {
       const r = await mail.callTool('fetch_topic', { project_key: projectKey, topic_name: topic, limit, include_bodies: true });
       const list = Array.isArray(r) ? r : r?.messages;

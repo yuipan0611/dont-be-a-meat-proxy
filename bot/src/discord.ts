@@ -1,10 +1,10 @@
-// discord.mjs — thin discord.js adapter (Gateway; the bot needs no inbound port, SAD).
+// discord.ts — thin discord.js adapter (Gateway; the bot needs no inbound port, SAD).
 // Logic lives in router/bridge/deliver; this file only translates.
 
 import { Client, GatewayIntentBits, Events, REST, Routes, DiscordAPIError } from 'discord.js';
-import { DiscordSendError } from './deliver.mjs';
-import { COMMANDS } from './router.mjs';
-import { clip } from './notify-format.mjs';
+import { DiscordSendError } from './deliver.ts';
+import { COMMANDS } from './router.ts';
+import { clip } from './notify-format.ts';
 
 const NO_MENTIONS = { parse: [] };
 

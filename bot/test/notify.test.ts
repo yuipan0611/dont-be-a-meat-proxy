@@ -1,11 +1,11 @@
 // TC-18 (AC-09.1～09.4) + SRS §4.5 #3／#9 with Discord and Mail doubles.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyMessage, renderNotification, escapeDiscord, SUMMARY_MAX } from '../src/notify-format.mjs';
-import { createBridge } from '../src/bridge.mjs';
-import { createDelivery } from '../src/deliver.mjs';
-import { createMemoryStore } from './helpers/store-memory.mjs';
-import { createFakeMail, createFakeDiscord, FakeClock, seed, itemBody, OWNER_DISCORD, 維護者 } from './helpers/fakes.mjs';
+import { classifyMessage, renderNotification, escapeDiscord, SUMMARY_MAX } from '../src/notify-format.ts';
+import { createBridge } from '../src/bridge.ts';
+import { createDelivery } from '../src/deliver.ts';
+import { createMemoryStore } from './helpers/store-memory.ts';
+import { createFakeMail, createFakeDiscord, FakeClock, seed, itemBody, OWNER_DISCORD, 維護者 } from './helpers/fakes.ts';
 
 function rig({ presenceEnabled = false } = {}) {
   const clock = new FakeClock();

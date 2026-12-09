@@ -1,4 +1,4 @@
-// notify-format.mjs — turns one saved Mail message into a Discord notification (SR-NTF-02, AC-09.1).
+// notify-format.ts — turns one saved Mail message into a Discord notification (SR-NTF-02, AC-09.1).
 // Pure functions; no I/O. Labels follow client/hub-hook.mjs (L-00) so Discord and the agent
 // inbox say the same thing.
 

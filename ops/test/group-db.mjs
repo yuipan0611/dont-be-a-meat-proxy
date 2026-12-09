@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import pg from '../../bot/node_modules/pg/lib/index.js';
-import {createPgStore} from '../../bot/src/store-pg.mjs';
+import {createPgStore} from '../../bot/src/store-pg.ts';
 import {createPgRegistry} from '../bank-proxy/registry-pg.mjs';
 const password=readFileSync('/run/private/hub-app.password','utf8').trim();
 const pool=new pg.Pool({host:'db',database:'hub',user:'hub_app',password});

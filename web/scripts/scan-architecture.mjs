@@ -3,15 +3,16 @@ import {execFileSync} from 'node:child_process';
 import {resolve,dirname,extname,posix} from 'node:path';
 import {createHash} from 'node:crypto';
 import {parse} from 'acorn';
+import {stripTypeScriptTypes} from 'node:module';
 import {serviceNotes,moduleNotes,connectionNotes} from './architecture-notes.mjs';
 
 export const sourceRoots=['client','ops','server','bot','web','deploy','supabase'];
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const lineAt=(text,offset)=>text.slice(0,offset).split('\n').length;
-const isTest=path=>/(^|\/)(test|tests|fixtures)(\/|$)|(?:_test\.go|\.test\.mjs)$/.test(path);
+const isTest=path=>/(^|\/)(test|tests|fixtures)(\/|$)|(?:_test\.go|\.test\.(?:mjs|ts))$/.test(path);
 const isSensitive=path=>/(^|\/)(private|\.local|\.hub-local|\.generated|node_modules|__pycache__)(\/|$)|(^|\/)\.env(?:\.|$)|\.(?:key|pem|token|password|secret)$/.test(path);
-const isSource=path=>!isSensitive(path)&&(/\.(mjs|js|jsx|css|py|go|sql|sh|yaml|yml|caddy|routes|service|timer|path)$/.test(path)||/\/Dockerfile$/.test(path)||/^ops\/[^/.]+$/.test(path));
-const language=path=>({'.mjs':'javascript','.js':'javascript','.jsx':'jsx','.css':'css','.py':'python','.go':'go','.sql':'sql','.yaml':'compose','.yml':'compose','.caddy':'caddy','.routes':'caddy','.sh':'shell'})[extname(path)]??(/Dockerfile$/.test(path)?'dockerfile':'configuration');
+const isSource=path=>!isSensitive(path)&&(/\.(mjs|js|jsx|css|py|go|sql|sh|yaml|yml|caddy|routes|service|timer|path)$/.test(path)||/^bot\/src\/.*\.ts$/.test(path)||/\/Dockerfile$/.test(path)||/^ops\/[^/.]+$/.test(path));
+const language=path=>({'.mjs':'javascript','.ts':'typescript','.js':'javascript','.jsx':'jsx','.css':'css','.py':'python','.go':'go','.sql':'sql','.yaml':'compose','.yml':'compose','.caddy':'caddy','.routes':'caddy','.sh':'shell'})[extname(path)]??(/Dockerfile$/.test(path)?'dockerfile':'configuration');
 export function serviceFor(path){
  if(path.startsWith('client/'))return 'client';
  if(path.startsWith('server/validator/'))return 'validator';
@@ -33,8 +34,11 @@ export function serviceFor(path){
  return 'ops';
 }
 
+// TypeScript is parsed after Node's type stripping, which blanks types with whitespace so offsets
+// and line numbers still match the original text that is shown.
 export function extractJavaScript(text,path){
- const ast=parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true,allowHashBang:true}),symbols={},imports=[],calls=[];
+ const source=path.endsWith('.ts')?stripTypeScriptTypes(text):text;
+ const ast=parse(source,{ecmaVersion:'latest',sourceType:'module',locations:true,allowHashBang:true}),symbols={},imports=[],calls=[];
  function walk(node,scope=[],parent=null){
   if(!node||typeof node!=='object')return;
   let name=null;
@@ -50,7 +54,7 @@ export function extractJavaScript(text,path){
    next=[...scope,name];let full=next.join('.'),id=`${path}#${full}`;
    // Distinct block-local functions may share a name. Preserve exact ranges with a line suffix.
    if(symbols[id]){full+=`@${node.loc.start.line}`;id=`${path}#${full}`;}
-   symbols[id]={id,name:full,path,startLine:node.loc.start.line,endLine:node.loc.end.line,params:node.params.map(p=>text.slice(p.start,p.end)),code:text.slice(node.start,node.end),fileHash:sha(text),language:'javascript',extraction:'acorn AST'};
+   symbols[id]={id,name:full,path,startLine:node.loc.start.line,endLine:node.loc.end.line,params:node.params.map(p=>text.slice(p.start,p.end)),code:text.slice(node.start,node.end),fileHash:sha(text),language:path.endsWith('.ts')?'typescript':'javascript',extraction:path.endsWith('.ts')?'acorn AST after type stripping':'acorn AST'};
   }
   if(node.type==='ImportDeclaration')imports.push({path,specifier:node.source.value,line:node.loc.start.line});
   if(node.type==='CallExpression'&&node.callee.type==='Identifier')calls.push({path,from:scope.join('.'),callee:node.callee.name,line:node.loc.start.line});
@@ -121,8 +125,8 @@ export async function scanArchitecture(root){
   if(!eligible)continue;
   const text=await readFile(resolve(root,path),'utf8');texts.set(path,text);row.fileHash=sha(text);
   let extracted={};
-  if(/\.(mjs|js)$/.test(path)){
-   const js=extractJavaScript(text,path);extracted=js.symbols;imports.push(...js.imports);calls.push(...js.calls);row.extraction='acorn AST';
+  if(/\.(mjs|js|ts)$/.test(path)){
+   const js=extractJavaScript(text,path);extracted=js.symbols;imports.push(...js.imports);calls.push(...js.calls);row.extraction=path.endsWith('.ts')?'acorn AST after type stripping':'acorn AST';
   }else if(path.endsWith('.jsx')){row.extraction='JSX module inventory; compiled by esbuild, functions not extracted';}
   else if(path.endsWith('.py')){
    const values=JSON.parse(execFileSync('python3',[resolve(root,'web/scripts/python-symbols.py')],{input:text,encoding:'utf8',maxBuffer:8*1024*1024}));

@@ -1,4 +1,4 @@
-// github.mjs — GitHub REST API client for Issues (F-02, SR-TASK-01~04).
+// github.ts — GitHub REST API client for Issues (F-02, SR-TASK-01~04).
 //
 // Reads token from environment variable (GITHUB_TOKEN / GITHUB_PAT) or private file.
 // Validates title (non-empty after trim).
@@ -7,7 +7,9 @@
 import { readFile } from 'node:fs/promises';
 
 export class GitHubError extends Error {
-  constructor(code, message, details = {}) {
+  code: string;
+  details: Record<string, unknown>;
+  constructor(code: string, message: string, details: Record<string, unknown> = {}) {
     super(message);
     this.name = 'GitHubError';
     this.code = code;
@@ -41,11 +43,17 @@ export function createGitHubClient({
   defaultRepo = 'example-org/dont-be-a-meat-proxy',
   baseUrl = 'https://api.github.com',
   fetch = globalThis.fetch,
+}: {
+  token?: string | null | (() => Promise<string | null>);
+  tokenFile?: string | null;
+  defaultRepo?: string;
+  baseUrl?: string;
+  fetch?: typeof globalThis.fetch;
 } = {}) {
   async function resolveToken() {
     if (typeof token === 'function') return await token();
     if (typeof token === 'string' && token.trim()) return token.trim();
-    return await loadGitHubToken({ tokenFile });
+    return await loadGitHubToken({ tokenFile: tokenFile ?? undefined });
   }
 
   async function createIssue({ repo, title, body = '' }) {
@@ -107,7 +115,7 @@ export function createGitHubClient({
     };
   }
 
-  async function request(method, path, body) {
+  async function request(method: string, path: string, body?: unknown): Promise<{ status: number; data: any }> {
     const currentToken = await resolveToken();
     if (!currentToken) throw new GitHubError('E-GITHUB', '未設定 GitHub Token（請設定 GITHUB_TOKEN 或 GITHUB_TOKEN_FILE）');
     let res;
@@ -126,7 +134,7 @@ export function createGitHubClient({
     } catch (e) {
       throw new GitHubError('E-GITHUB', `GitHub 連線失敗：${e.message}`, { reason: 'network', cause: e });
     }
-    let data = null;
+    let data: any = null;
     try { data = await res.json(); } catch {}
     return { status: res.status, data };
   }

@@ -1,4 +1,4 @@
-// router.mjs — slash command and button handling (API-05, SR-AST-03/05, SR-TASK-01~05, FR-22).
+// router.ts — slash command and button handling (API-05, SR-AST-03/05, SR-TASK-01~05, FR-22).
 //
 // Every command defers EPHEMERALLY first (Discord's 3-second limit), then checks membership.
 // Non-members get one fixed refusal and nothing else (no project content, no hint of data).
@@ -6,7 +6,13 @@
 // deferReply(), editReply(), followUp() — discord.js ChatInputCommandInteraction satisfies it.
 // Button interactions for task confirmation/cancellation route to handleButton().
 
-import { renderTaskPrompt, createTaskComponents, TASK_CONFIRM_PREFIX, TASK_CANCEL_PREFIX } from './task.mjs';
+import { noopLog, type Log } from './types.ts';
+import type { createDecisionsManager } from './decisions.ts';
+import type { createTaskService } from './task.ts';
+
+type DecisionsManager = ReturnType<typeof createDecisionsManager>;
+type TaskService = ReturnType<typeof createTaskService>;
+import { renderTaskPrompt, createTaskComponents, TASK_CONFIRM_PREFIX, TASK_CANCEL_PREFIX } from './task.ts';
 
 export const EPHEMERAL = 64; // MessageFlags.Ephemeral
 export const NOT_MEMBER = '你不是這個專案的成員，無法使用這個指令。';
@@ -43,7 +49,14 @@ export const COMMANDS = Object.freeze([
   },
 ]);
 
-export function createRouter({ store, connect, assistant, decisions = null, taskService = null, log = () => {} }) {
+export function createRouter({ store, connect, assistant, decisions = null, taskService = null, log = noopLog }: {
+  store: any;
+  connect: any;
+  assistant: any;
+  decisions?: DecisionsManager | null;
+  taskService?: TaskService | null;
+  log?: Log;
+}) {
   async function handleButton(ix) {
     const customId = String(ix.customId ?? '');
     const userId = String(ix.user.id);
@@ -74,7 +87,8 @@ export function createRouter({ store, connect, assistant, decisions = null, task
         return;
       }
       if (ix.deferUpdate) await ix.deferUpdate();
-      const res = await taskService?.confirmTask({ actionId, userId, guildId: ix.guildId });
+      const res: { forbidden?: boolean; privateReply?: boolean; message: string } | undefined =
+        await taskService?.confirmTask({ actionId, userId, guildId: ix.guildId });
       if (!res) return;
       if (res.forbidden || res.privateReply) {
         const refusal = { content: res.message, flags: EPHEMERAL, allowedMentions: NO_MENTIONS };
@@ -129,6 +143,7 @@ export function createRouter({ store, connect, assistant, decisions = null, task
         const repo = ix.options.getString('repo');
         const body = ix.options.getString('body');
         const assignee = ix.options.getString('assignee');
+        if (!taskService) return reply('建任務功能還沒設定好，請找 operator。');
         const staged = taskService.stageTask({
           member,
           creatorDiscordId: actorId,

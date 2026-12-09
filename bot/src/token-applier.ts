@@ -1,4 +1,4 @@
-// token-applier.mjs — bot side of the TokenApplier seam (SDS API-05 / GAP-14, docs/08 §5).
+// token-applier.ts — bot side of the TokenApplier seam (SDS API-05 / GAP-14, docs/08 §5).
 //
 // The bot has no Docker socket and no Caddy admin. It only writes a request into a private spool
 // and waits for the host helper's receipt:
@@ -27,7 +27,7 @@ export function createSpoolApplier({ dir, groupId = 'group-a', timeoutMs = 30_00
     await rename(tmp, path);
   }
 
-  async function submit(req, credential) {
+  async function submit(req: { request_id: string; token_id: string; group_id: string; [k: string]: unknown }, credential?: string) {
     if (req.group_id !== groupId) throw new Error('Group boundary');
     for (const n of ['credentials', 'requests', 'receipts']) await mkdir(sub(n), { recursive: true, mode: 0o700 });
     if (!/^[A-Za-z0-9_-]{1,80}$/.test(req.request_id) || !/^tok_[a-z0-9]{8,32}$/.test(req.token_id)) throw new Error('bad request id / token id');

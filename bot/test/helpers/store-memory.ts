@@ -1,7 +1,7 @@
 // In-memory twin of src/store-pg.mjs for unit tests. test/store-pg.integration.test.mjs runs the
 // same contract (test/helpers/store-contract.mjs) against both, so the twin cannot drift silently.
 
-import { decisionAction } from '../../src/decision-action.mjs';
+import { decisionAction } from '../../src/decision-action.ts';
 
 export function createMemoryStore({ groups = [], members = [], links = [], devices = [] } = {}) {
   const deliveryLocks = new Map();

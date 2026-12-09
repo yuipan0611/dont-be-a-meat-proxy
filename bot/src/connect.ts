@@ -1,4 +1,4 @@
-// connect.mjs — /connect and /revoke (US-12, SR-ID-05, SDS API-05, docs/08 §5).
+// connect.ts — /connect and /revoke (US-12, SR-ID-05, SDS API-05, docs/08 §5).
 //
 // /connect issues a NEW per-device token every time (old ones stay valid). The raw token exists
 // only in (a) this ephemeral reply and (b) the TokenApplier credential file the host helper turns
@@ -10,12 +10,13 @@
 // after the applier reports the reload AND a 401 probe with the old token. Anything else stays
 // pending and is reported as not finished.
 
+import { noopLog } from './types.ts';
 import { createHash, randomBytes as nodeRandomBytes } from 'node:crypto';
 
 export const PLATFORMS = Object.freeze(['macos', 'windows', 'linux']);
 const sha256 = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 
-export function createConnect({ store, applier, hubUrl, randomBytes = nodeRandomBytes, log = () => {} }) {
+export function createConnect({ store, applier, hubUrl, randomBytes = nodeRandomBytes, log = noopLog }) {
   const onboarding = new URL('/install.sh', hubUrl).origin;
 
   function newToken() {

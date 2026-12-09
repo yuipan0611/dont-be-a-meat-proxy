@@ -40,7 +40,7 @@ test('whole-repository snapshot has valid source ranges and no dangling architec
   if(!files.has(s.path))files.set(s.path,(await readFile(resolve(root,s.path),'utf8')).split('\n'));
   const range=files.get(s.path).slice(s.startLine-1,s.endLine).join('\n');assert(range.includes(s.code),id);
  }
- for(const required of ['client/mail-client.mjs#createMailClient.sendItem','client/hub-hook.mjs#modeSend','ops/lifecycle/lifecycle.mjs#createLifecycle.onChoice','ops/token_applier.py#PsqlDb.export','server/validator/validator.go#validator.ServeHTTP','bot/src/store-pg.mjs#createPgStore'])assert(map.symbols[required],required);
+ for(const required of ['client/mail-client.mjs#createMailClient.sendItem','client/hub-hook.mjs#modeSend','ops/lifecycle/lifecycle.mjs#createLifecycle.onChoice','ops/token_applier.py#PsqlDb.export','server/validator/validator.go#validator.ServeHTTP','bot/src/store-pg.ts#createPgStore'])assert(map.symbols[required],required);
  const serviceIds=new Set(atlas.services.map(s=>s.id));
  for(const module of atlas.modules){assert(serviceIds.has(module.serviceId),module.path);for(const id of module.symbolIds)assert(map.symbols[id],id);}
  for(const edge of atlas.connections){assert(serviceIds.has(edge.from));assert(serviceIds.has(edge.to));}
