@@ -6,8 +6,9 @@ const random = () => randomBytes(32).toString('base64url');
 const assets = { '/': ['index.html','text/html; charset=utf-8'], '/app.js': ['../.generated/ui/app.js','text/javascript; charset=utf-8'], '/app.css': ['../.generated/ui/app.css','text/css; charset=utf-8'], '/fonts/inter-latin.woff2': ['fonts/inter-latin.woff2','font/woff2'], '/font-licenses.txt': ['fonts/LICENSES.txt','text/plain; charset=utf-8'], '/ui-licenses.txt': ['../.generated/ui/THIRD_PARTY_LICENSES.txt','text/plain; charset=utf-8'] };
 // MOCK for local preview only: the real Hub owns /api/git-boards. This serves a build-time snapshot in the same shape.
 const noGit = { commits:[], refs:[], tags:[], nextOffset:null, total:0, remote:null };
+const teamPath = /^\/api\/(?:teams|invites)(?:\/|$)/;
 const gitBoardPath = /^\/api(?:\/teams\/[\w.-]{1,80})?\/git-boards\/[\w.-]{1,80}\/git$/;
-export function createApp({ data, map, git = noGit, origin, clientId, clientSecret, fetchImpl = fetch, demo = false, now = () => Date.now() }) {
+export function createApp({ data, map, git = noGit, teams = null, origin, clientId, clientSecret, fetchImpl = fetch, demo = false, now = () => Date.now() }) {
   const sessions = new Map(), flows = new Map();
   const cookies = req => Object.fromEntries((req.headers.cookie ?? '').split(';').map(s => s.trim().split('=')));
   const cookie = (name, value, age) => `${name}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${age}${demo ? '' : '; Secure'}`;
@@ -26,7 +27,13 @@ export function createApp({ data, map, git = noGit, origin, clientId, clientSecr
       const u = new URL(req.url, origin), c = cookies(req);
       res.authPage = u.pathname === '/auth/callback';
       if (!['GET','POST'].includes(req.method)) return send(res,405,{error:'不支援此操作'});
-      if (req.method === 'POST') {
+      let body = null;
+      // MOCK: only the demo passes `teams`; without it the team API answers 501 below and POST stays logout-only.
+      if (req.method === 'POST' && teams && teamPath.test(u.pathname)) {
+        if (req.headers.origin && req.headers.origin !== origin) return send(res,403,{error:'來源不符'});
+        let raw = ''; for await (const chunk of req) { raw += chunk; if (raw.length > 4096) return send(res,413,{error:'內容太長'}); }
+        try { body = raw ? JSON.parse(raw) : {}; } catch { return send(res,400,{error:'格式錯誤'}); }
+      } else if (req.method === 'POST') {
         if (u.pathname !== '/auth/logout') return send(res,405,{error:'此介面唯讀'});
         if (req.headers.origin !== origin) return send(res,403,{error:'來源無效'});
         sessions.delete(hash(c.hub_session ?? ''));
@@ -58,7 +65,7 @@ export function createApp({ data, map, git = noGit, origin, clientId, clientSecr
         return redirect(res,'/',[cookie('hub_session',sid,4*3600),cookie('hub_oauth','',0)]);
       }
       if (u.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
-      if (/^\/teams(\/|$)/.test(u.pathname) && req.method === 'GET') { res.setHeader('Content-Type','text/html; charset=utf-8'); return res.end(await readFile(new URL('../public/index.html',import.meta.url))); }
+      if (/^\/(teams|join)(\/|$)/.test(u.pathname) && req.method === 'GET') { res.setHeader('Content-Type','text/html; charset=utf-8'); return res.end(await readFile(new URL('../public/index.html',import.meta.url))); }
       if (assets[u.pathname]) {
         const [file,type]=assets[u.pathname];
         res.setHeader('Content-Type',type);
@@ -70,6 +77,12 @@ export function createApp({ data, map, git = noGit, origin, clientId, clientSecr
         if (!member) return send(res,401,{error:'請先登入；若資格已撤銷請聯絡負責人'});
         if (u.pathname === '/api/me') return send(res,200,{name:member.display_name,demo});
         if (gitBoardPath.test(u.pathname)) { const offset=Math.max(0,Number.parseInt(u.searchParams.get('offset')??'0',10)||0), size=100, commits=git.commits.slice(offset,offset+size); res.setHeader('X-Hub-Mock','build-snapshot'); return send(res,200,{...git,commits,nextOffset:offset+size<git.commits.length?offset+size:null,total:git.commits.length}); }
+        if (teamPath.test(u.pathname)) {
+          if (!teams) return send(res,501,{error:'建組與邀請還沒接上後端'});
+          const [status, value] = teams(req.method, u.pathname, body, member.display_name);
+          res.setHeader('X-Hub-Mock','teams');
+          return send(res,status,value);
+        }
         if (u.pathname === '/api/architecture') return send(res,200,{...map,symbols:Object.fromEntries(Object.entries(map.symbols??{}).map(([id,{code,...meta}])=>[id,meta]))});
         const codeMatch=u.pathname.match(/^\/api\/code\/(.+)$/);
         if(codeMatch){let id;try{id=decodeURIComponent(codeMatch[1]);}catch{return send(res,400,{error:'無效的函式識別'});}

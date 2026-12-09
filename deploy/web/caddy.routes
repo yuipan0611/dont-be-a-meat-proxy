@@ -1,6 +1,6 @@
 # Import inside a route block, before a fallback handle importing private auth.
 # Matched web requests terminate here. MCP/memory keep their existing bearer checks.
-@project_guide path / /teams /teams/* /app.js /app.css /fonts/inter-latin.woff2 /font-licenses.txt /ui-licenses.txt /auth/* /api/*
+@project_guide path / /teams /teams/* /join/* /app.js /app.css /fonts/inter-latin.woff2 /font-licenses.txt /ui-licenses.txt /auth/* /api/*
 handle @project_guide {
   reverse_proxy 127.0.0.1:8781
 }

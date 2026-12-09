@@ -1,3 +1,4 @@
+import { createMockTeams } from './mock-teams.mjs';
 import {readFile} from 'node:fs/promises';
 import {createApp} from './server.mjs';
 const map=JSON.parse(await readFile(new URL('../.generated/architecture.json',import.meta.url),'utf8'));
@@ -11,4 +12,4 @@ const items=[{id:'65',subject:'修復 Windows 訊息接收',author:'Windows Clau
 const git=await readFile(new URL('../.generated/git.json',import.meta.url),'utf8').then(JSON.parse,()=>undefined);
 // Demo issues use the stage field from branch feat/dashboard-fields.
 const demoIssues=[{number:14,title:'Windows 收件後自動確認',state:'open',url:`https://github.com/${map.repo}/issues/14`,assignees:['Windows Claude'],stage:'in_progress'},{number:15,title:'記憶庫權限分組',state:'open',url:`https://github.com/${map.repo}/issues/15`,assignees:[],stage:'blocked'},{number:16,title:'通知文案改白話',state:'open',url:null,assignees:['Bot Agent'],stage:'handoff'}];
-createApp({map,git,demo:true,origin:`http://127.0.0.1:${port}`,data:{async snapshot(){return {items,issues:demoIssues,sources:{mail:{ok:true,updatedAt:timestamp},github:{ok:true,updatedAt:timestamp}},fetchedAt:timestamp};}}}).listen(port,'127.0.0.1',()=>console.log(`DEMO ONLY http://127.0.0.1:${port}`));
+createApp({map,git,teams:createMockTeams({origin:`http://127.0.0.1:${port}`}),demo:true,origin:`http://127.0.0.1:${port}`,data:{async snapshot(){return {items,issues:demoIssues,sources:{mail:{ok:true,updatedAt:timestamp},github:{ok:true,updatedAt:timestamp}},fetchedAt:timestamp};}}}).listen(port,'127.0.0.1',()=>console.log(`DEMO ONLY http://127.0.0.1:${port}`));

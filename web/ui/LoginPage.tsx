@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { PENDING_INVITE } from './teams/routes.ts';
 import { Logo } from './Logo.tsx';
 import { parseInvite } from './invite.ts';
 
-export function LoginPage({ cancelled, error }: { cancelled: boolean; error?: string }) {
-  const [invite, setInvite] = useState('');
+export function LoginPage({ cancelled, error, inviteCode }: { cancelled: boolean; error?: string; inviteCode?: string }) {
+  const [invite, setInvite] = useState(inviteCode ?? '');
+  useEffect(() => { if (inviteCode) sessionStorage.setItem(PENDING_INVITE, inviteCode); }, [inviteCode]);
   const [inviteMessage, setInviteMessage] = useState<string | null>(null);
 
   function joinTeam(e: FormEvent) {
@@ -11,10 +13,10 @@ export function LoginPage({ cancelled, error }: { cancelled: boolean; error?: st
     const parsed = parseInvite(invite);
     setInviteMessage(
       parsed
-        ? `已記下邀請碼 ${parsed}。請先用 Discord 登入，組長核准後就能看到你們組的看板。`
+        ? `已記下邀請碼 ${parsed}。登入後會先問你要不要加入。`
         : '看不懂這個邀請碼，請確認組長給你的連結或代碼。',
     );
-    if (parsed) sessionStorage.setItem('hub-invite', parsed);
+    if (parsed) sessionStorage.setItem(PENDING_INVITE, parsed);
   }
 
   return (
@@ -30,6 +32,7 @@ export function LoginPage({ cancelled, error }: { cancelled: boolean; error?: st
               <h1>登入團隊看板</h1>
               <p className="lead">看見每個人的 agent 正在做什麼，哪裡需要你決定。</p>
             </div>
+            {inviteCode && <p className="notice" role="status">你收到一個小組邀請。先登入，接著會問你要不要加入。</p>}
             {cancelled && <p className="notice" role="status">你已取消登入，準備好後可以再試一次。</p>}
             {error && <p className="notice notice-error" role="alert">{error}</p>}
             <a className="btn btn-primary btn-lg" href="/auth/login">

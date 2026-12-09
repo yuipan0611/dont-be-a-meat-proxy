@@ -8,7 +8,7 @@ const result=await build({metafile:true,entryPoints:[resolve(web,'ui/main.tsx')]
 const packageNames=[...new Set(Object.keys(result.metafile.inputs).map(path=>path.match(/(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/]+)/)?.[1]).filter(Boolean))].sort();
 const licenses=await Promise.all(packageNames.map(async name=>{
  const dir=resolve(web,'node_modules',name),pkg=JSON.parse(await readFile(resolve(dir,'package.json'),'utf8'));
- let content;for(const path of ['LICENSE','LICENSE.txt','LICENSE.md']){try{content=await readFile(resolve(dir,path),'utf8');break;}catch{}}
+ let content;for(const path of ['LICENSE','LICENSE.txt','LICENSE.md','license','license.md']){try{content=await readFile(resolve(dir,path),'utf8');break;}catch{}}
  if(!content)throw Error(`License not found: ${name}`);
  return `${name} ${pkg.version}\n${content}`;
 }));

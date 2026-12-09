@@ -25,11 +25,11 @@ DEMO_PORT=8084 node web/src/demo.mjs
 
 | 範圍 | 檔案 |
 |---|---|
-| 新前端 | `web/ui/**`（App、LoginPage、board/、git/、ActivityView、ArchitectureView、DecisionsPanel、styles.css、types.ts、api.ts、invite.ts、Logo.tsx） |
+| 新前端 | `web/ui/**`（teams/（小組、邀請、加入頁與黑貓 QR，QR 程式沿用 design-drafts/invite-qr-impl）、App、LoginPage、board/、git/、ActivityView、ArchitectureView、DecisionsPanel、styles.css、types.ts、api.ts、invite.ts、Logo.tsx） |
 | 建置 | `web/scripts/build-ui.mjs`（入口 `ui/main.tsx`）、`web/scripts/build-git.mjs`（**MOCK**）、`web/package.json`、`web/tsconfig.json` |
 | 伺服器 | `web/src/server.mjs`（新靜態資源表、`/teams*` 回傳 SPA、**MOCK** git-board 路由）、`web/src/main.mjs`、`web/src/demo.mjs` |
 | 移除 | `web/public/{app.js,board.jsx,board.css,explorer.js,pages.js,style.css,tech.css}`、`@xyflow/react`、`web/test/pages.test.mjs`、`web/DESIGN.md` |
-| 部署同步 | `deploy/web/caddy.routes`（改成 `/ /teams /teams/* /app.js /app.css /fonts/… /ui-licenses.txt /auth/* /api/*`）、`ops/l09_launch.py`（就緒檢查改看 `/app.js`） |
+| 部署同步 | `deploy/web/caddy.routes`（改成 `/ /teams /teams/* /join/* /app.js /app.css /fonts/… /ui-licenses.txt /auth/* /api/*`）、`ops/l09_launch.py`（就緒檢查改看 `/app.js`） |
 | 測試 | `web/test/ui-board.test.ts`、`ui-git.test.ts`、`ui-contract.test.ts`、`server.test.mjs`（新增 git-board 與 `/teams` 測試） |
 
 沒有動到：Agent Mail 部署、bot、server/、supabase/ migrations、Discord 登入流程、`/login`、`/chat`。
@@ -68,7 +68,9 @@ GET /api/teams/:teamId/git-boards/:boardId/git?offset=N   ← 團隊版只多 UR
 **尚未做**
 
 - Google 登入：現在仍是 Discord，單一固定組（`WEB_GROUP_ID`）。
-- 建組、邀請連結、黑貓 QR 的後端（Yui 那邊負責）。前端已有邀請碼輸入（`invite.ts`），解析後只存在 sessionStorage `hub-invite`，後端還沒讀它。
+- 建組、邀請連結、黑貓 QR 的**後端**（Yui／Codex 負責）。前端頁面已做好：`/teams`（你的小組、開一個小組、輸入邀請碼）、`/teams/:id/invite`（複製連結、黑貓 QR、重設連結、組員名單，只有組長看得到）、`/join/:code`（登入後明確按「加入小組」）。未登入時邀請碼先存在 sessionStorage `hub-invite`，登入回來會直接帶到加入頁。
+- **MOCK**：`web/src/mock-teams.mjs` 只在 demo 掛上，回應帶 `X-Hub-Mock: teams`；正式 `createApp` 沒傳 `teams` 時 `/api/teams*`、`/api/invites*` 一律回 501，POST 仍只開放登出。檔頭列了我猜的 API 形狀，請以 Hub 實作為準。建組不會開 Agent Mail。
+- 「接上 Discord／GitHub／Drive」和「Yui 貓整理舊資料」兩個建組步驟還沒做，畫面只留提示。
 - 批准／退回仍在 Discord，網頁只顯示。
 - 架構掃描（`scan-architecture.mjs`）不讀 `.ts/.tsx`，所以 `web/ui` 不會出現在「系統架構」頁；`architecture-notes.mjs` 還留有舊的 `web/public/explorer.js` 說明條目。
 - **暫定**：版本框的設計圖只存在這台瀏覽器（IndexedDB，`ui/board/images.ts`），用 blob: 網址顯示，所以 CSP 改成 `img-src 'self' blob:`。之後由後端存圖時，換掉 `saveImage`／`loadImage` 即可，CSP 可改回。

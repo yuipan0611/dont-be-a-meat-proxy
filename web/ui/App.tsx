@@ -8,6 +8,8 @@ import { needsDecision } from './board/model.ts';
 import { parseTeamRoute, toGitSnapshot } from './git/contract.ts';
 import { ActivityView } from './ActivityView.tsx';
 import { ArchitectureView } from './ArchitectureView.tsx';
+import { appRoute, PENDING_INVITE } from './teams/routes.ts';
+import { InvitePage, JoinPage, TeamsPage } from './teams/TeamPages.tsx';
 
 type Page = 'board' | 'activity' | 'architecture';
 type Status = { kind: 'loading' } | { kind: 'login'; error?: string } | { kind: 'ready'; me: Me } | { kind: 'failed'; message: string };
@@ -16,6 +18,7 @@ const PAGES: Array<[Page, string]> = [['board', '團隊看板'], ['activity', '�
 
 export function App() {
   const route = useMemo(() => parseTeamRoute(location.pathname, location.search), []);
+  const where = useMemo(() => appRoute(location.pathname), []);
   const [status, setStatus] = useState<Status>({ kind: 'loading' });
   const [overview, setOverview] = useState<Overview | null>(null);
   const [git, setGit] = useState<GitSnapshot | null>(null);
@@ -34,22 +37,28 @@ export function App() {
     try { setOverview(await api.overview()); setLoadError(null); } catch (e) { handle(e); }
   }, [handle]);
 
+  const needLogin = useCallback(() => setStatus({ kind: 'login', error: '登入已過期或資格已變更，請重新登入。' }), []);
+
   useEffect(() => {
     api.me().then(
       (me) => {
+        // Came back from login with an invite in hand: finish joining first.
+        const pending = sessionStorage.getItem(PENDING_INVITE);
+        if (pending && where.kind !== 'join') { location.replace(`/join/${encodeURIComponent(pending)}`); return; }
         setStatus({ kind: 'ready', me });
+        if (where.kind !== 'board') return;
         void refresh();
         api.gitBoard(route).then((page) => setGit(toGitSnapshot(page)), (e) => { setGit({ available: false, message: '提交紀錄暫時讀不到。', branches: [], commits: [] }); handle(e); });
       },
       (e) => setStatus(e instanceof UnauthorizedError ? { kind: 'login' } : { kind: 'failed', message: e instanceof Error ? e.message : '無法連線' }),
     );
-  }, [refresh, handle, route]);
+  }, [refresh, handle, route, where]);
 
   useEffect(() => {
-    if (status.kind !== 'ready') return;
+    if (status.kind !== 'ready' || where.kind !== 'board') return;
     const t = setInterval(() => { if (!document.hidden) void refresh(); }, 30_000);
     return () => clearInterval(t);
-  }, [status.kind, refresh]);
+  }, [status.kind, refresh, where.kind]);
 
   useEffect(() => {
     if (page === 'architecture' && !map && status.kind === 'ready') api.architecture().then(setMap, handle);
@@ -62,7 +71,10 @@ export function App() {
 
   if (status.kind === 'loading') return <div className="canvas-empty">載入中…</div>;
   if (status.kind === 'failed') return <div className="canvas-empty"><strong>暫時連不上 Hub</strong>{status.message}</div>;
-  if (status.kind === 'login') return <LoginPage cancelled={new URLSearchParams(location.search).get('login') === 'cancelled'} error={status.error} />;
+  if (status.kind === 'login') return <LoginPage cancelled={new URLSearchParams(location.search).get('login') === 'cancelled'} error={status.error} inviteCode={where.kind === 'join' ? where.code : undefined} />;
+  if (where.kind === 'teams') return <TeamsPage me={status.me} onAuth={needLogin} />;
+  if (where.kind === 'invite') return <InvitePage me={status.me} teamId={where.teamId} onAuth={needLogin} />;
+  if (where.kind === 'join') return <JoinPage me={status.me} code={where.code} onAuth={needLogin} />;
 
   const openItem = (id: string) => { setOpenId(id); setPage('activity'); };
   const sourceProblems = overview ? [overview.sources.mail, overview.sources.github].filter((s) => !s.ok).map((s) => s.message) : [];
@@ -71,8 +83,7 @@ export function App() {
   return (
     <div className="shell">
       <header className="topbar">
-        <Logo size={24} title="Hub" />
-        <strong style={{ color: 'var(--ink)' }}>Hub</strong>
+        <a href="/teams" className="brand-link" title="你的小組"><Logo size={24} title="Hub" /><strong style={{ color: 'var(--ink)' }}>Hub</strong></a>
         {route.teamId && <><span className="crumb-sep">/</span><span className="crumb">{route.teamId}</span></>}
         <span className="crumb-sep">/</span>
         <span className="crumb">{PAGES.find(([p]) => p === page)?.[1]}</span>

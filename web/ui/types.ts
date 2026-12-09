@@ -136,3 +136,34 @@ export interface GitBoardPage {
   total: number;
   remote?: unknown; // GUESS: shown only when it is a string or has a string `url`/`name`
 }
+
+/**
+ * Teams, members and invites. GUESS until the Hub's self-serve groups land; mocked in web/src/mock-teams.mjs.
+ */
+export interface TeamSummary {
+  id: string;
+  name: string;
+  role: 'owner' | 'member';
+  memberCount: number;
+}
+
+export interface TeamDetail {
+  team: TeamSummary;
+  members: Array<{ name: string; role: 'owner' | 'member' }>;
+}
+
+export interface TeamInvite {
+  code: string;
+  url: string;
+  expiresAt: string;
+  maxUses: number;
+  uses: number;
+}
+
+export interface InvitePreview {
+  team: { id: string; name: string };
+  inviter: string;
+  expiresAt: string;
+  usesLeft: number;
+  alreadyMember: boolean;
+}
