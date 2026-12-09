@@ -165,7 +165,10 @@ function moodAt(base: Mood, n: NotificationRow, nowMs?: number): Mood {
 export function renderNotification(n: NotificationRow, opts: RenderOptions = {}): DiscordPayload {
   const { mood: base, line, extra } = describe(n);
   const mood = moodAt(base, n, opts.nowMs);
-  const summary = n.subject && n.summary ? `重點：${escapeDiscord(n.summary)}` : null;
+  // The title falls back to the summary (clipped to 80); show the summary itself unless the title
+  // already says all of it. 格式不明 never puts the summary in its first sentence.
+  const titleHasAll = !n.subject && [...String(n.summary ?? '')].length <= 80 && n.label !== '格式不明';
+  const summary = n.summary && !titleHasAll ? `重點：${escapeDiscord(n.summary)}` : null;
   const content = [
     `${greet(n)}${line}`,
     summary,
