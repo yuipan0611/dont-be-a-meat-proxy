@@ -73,9 +73,9 @@ export function createApp({ data, map, git = noGit, teams = null, origin, client
       }
       if (u.pathname.startsWith('/api/')) {
         const s=sessions.get(hash(c.hub_session ?? ''));
-        const member=demo ? {display_name:'示範使用者',group_id:'group-a'} : s && await data.member(s.discordId);
+        const member=demo ? {id:'demo',display_name:'示範使用者',group_id:'group-a'} : s && await data.member(s.discordId);
         if (!member) return send(res,401,{error:'請先登入；若資格已撤銷請聯絡負責人'});
-        if (u.pathname === '/api/me') return send(res,200,{name:member.display_name,demo});
+        if (u.pathname === '/api/me') return send(res,200,{id:String(member.id),name:member.display_name,demo});
         if (gitBoardPath.test(u.pathname)) { const offset=Math.max(0,Number.parseInt(u.searchParams.get('offset')??'0',10)||0), size=100, commits=git.commits.slice(offset,offset+size); res.setHeader('X-Hub-Mock','build-snapshot'); return send(res,200,{...git,commits,nextOffset:offset+size<git.commits.length?offset+size:null,total:git.commits.length}); }
         if (teamPath.test(u.pathname)) {
           if (!teams) return send(res,501,{error:'建組與邀請還沒接上後端'});

@@ -53,6 +53,8 @@ export interface Overview {
 }
 
 export interface Me {
+  /** Stable member id (members.id); scopes this browser's board storage. */
+  id?: string;
   name: string;
   demo: boolean;
 }

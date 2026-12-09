@@ -3,7 +3,7 @@ import { api, UnauthorizedError } from './api.ts';
 import type { Architecture, GitSnapshot, Me, Overview } from './types.ts';
 import { Logo } from './Logo.tsx';
 import { LoginPage } from './LoginPage.tsx';
-import { BoardView } from './board/BoardView.tsx';
+import { BoardView, boardStorageKey } from './board/BoardView.tsx';
 import { needsDecision } from './board/model.ts';
 import { parseTeamRoute, toGitSnapshot } from './git/contract.ts';
 import { ActivityView } from './ActivityView.tsx';
@@ -77,6 +77,7 @@ export function App() {
   if (where.kind === 'invite') return <InvitePage me={status.me} teamId={where.teamId} onAuth={needLogin} />;
   if (where.kind === 'join') return <JoinPage me={status.me} code={where.code} onAuth={needLogin} />;
 
+  const key = boardStorageKey(status.me.id, route.teamId, route.boardId);
   const openItem = (id: string) => { setOpenId(id); setPage('activity'); };
   const sourceProblems = overview ? [overview.sources.mail, overview.sources.github].filter((s) => !s.ok).map((s) => s.message) : [];
   const updated = overview?.fetchedAt ? new Date(overview.fetchedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) : null;
@@ -125,7 +126,7 @@ export function App() {
           {(loadError || sourceProblems.length > 0) && <p className="notice notice-error banner" role="alert">{loadError ?? sourceProblems.join('；')}</p>}
           {page === 'board' && (
             <div className="workspace">
-              <BoardView items={items} git={git} asks={asks} bg={bg} onOpenItem={openItem}
+              <BoardView key={key} storageKey={key} items={items} git={git} asks={asks} bg={bg} onOpenItem={openItem}
                 onLoadMore={git?.nextOffset ? () => api.gitBoard(route, git.nextOffset!).then((page) => setGit((prev) => toGitSnapshot(page, prev ?? undefined)), handle) : undefined} />
             </div>
           )}

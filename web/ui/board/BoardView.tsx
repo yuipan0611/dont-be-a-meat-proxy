@@ -24,7 +24,15 @@ function FrameImage({ id }: { id: string }) {
   return url ? <img className="frame-image" src={url} alt="" draggable={false} /> : <div className="frame-image empty">圖片只存在原本放的那台瀏覽器</div>;
 }
 
-const STORAGE_KEY = 'hub-board:v1';
+const LEGACY_KEY = 'hub-board:v1';
+function loadBoard(key: string): BoardState {
+  const own = localStorage.getItem(key);
+  if (own !== null) return parseBoard(own);
+  // One-time move of the pre-v2 shared board into the first board opened.
+  const legacy = localStorage.getItem(LEGACY_KEY);
+  if (legacy !== null) localStorage.removeItem(LEGACY_KEY);
+  return parseBoard(legacy);
+}
 const FIT_INSET = { top: 196, right: 290, bottom: 72, left: 40 };
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
@@ -32,7 +40,9 @@ type Drag = { id: string; pointer: number; start: Point; origin: Point; moved: b
 type Connect = { from: string; to: Point; over: string | null };
 type Pending = { from: string; to: string; at: Point };
 
-export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { items: WorkItem[]; git: GitSnapshot | null; asks: WorkItem[]; bg: 'white' | 'paper'; onOpenItem: (id: string) => void; onLoadMore?: () => void }) {
+export { boardStorageKey } from './model.ts';
+
+export function BoardView({ storageKey, items, git, asks, bg, onOpenItem, onLoadMore }: { storageKey: string; items: WorkItem[]; git: GitSnapshot | null; asks: WorkItem[]; bg: 'white' | 'paper'; onOpenItem: (id: string) => void; onLoadMore?: () => void }) {
   const [tool, setTool] = useState<'select' | 'connect'>('select');
   const [view, setView] = useState<GitView>({ branch: null, remotes: true });
   const shown = useMemo(() => (git?.available ? viewSnapshot(git, view) : null), [git, view]);
@@ -44,7 +54,7 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
   const [commit, setCommit] = useState<LaidCommit | null>(null);
   const shownBranch = branch ?? layout?.arms.filter((a) => a.named).at(-1)?.branch ?? null;
   const shownCommit = commit ?? (layout && shownBranch ? layout.commits.find((c) => c.refs.includes(shownBranch)) ?? null : null);
-  const [board, setBoard] = useState<BoardState>(() => parseBoard(localStorage.getItem(STORAGE_KEY)));
+  const [board, setBoard] = useState<BoardState>(() => loadBoard(storageKey));
   const [selected, setSelected] = useState<string | null>(null);
   const [selectedLink, setSelectedLink] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -54,7 +64,7 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
   const [toast, setToast] = useState<string | null>(null);
   const apiRef = useRef<CanvasApi | null>(null);
 
-  useEffect(() => { localStorage.setItem(STORAGE_KEY, JSON.stringify(board)); }, [board]);
+  useEffect(() => { localStorage.setItem(storageKey, JSON.stringify(board)); }, [board, storageKey]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 2400); return () => clearTimeout(t); }, [toast]);
 
   const cards = useMemo(() => agentCards(items), [items]);

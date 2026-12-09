@@ -50,12 +50,19 @@ export function parseRef(name: string, sha: string): GitRef | null {
   return { kind: 'local', name, sha };
 }
 
-/** One lane per branch name; the local tip wins over the remote-tracking one. */
+/**
+ * One lane per branch tip. A remote-tracking branch shares its local branch's lane when both point at the
+ * same commit; when they differ it keeps its own lane ("origin/main") so the divergence is drawn.
+ */
 export function branchesOf(refs: GitRef[]): GitBranch[] {
   const out = new Map<string, GitBranch>();
-  for (const r of refs) {
-    if ((r.kind !== 'local' && r.kind !== 'remote') || r.name === 'HEAD') continue;
-    if (r.kind === 'local' || !out.has(r.name)) out.set(r.name, { name: r.name, tip: r.sha });
+  const usable = refs.filter((r) => (r.kind === 'local' || r.kind === 'remote') && r.name !== 'HEAD');
+  for (const r of usable) if (r.kind === 'local') out.set(r.name, { name: r.name, tip: r.sha });
+  for (const r of usable) {
+    if (r.kind !== 'remote') continue;
+    const local = out.get(r.name);
+    if (!local) out.set(r.name, { name: r.name, tip: r.sha });
+    else if (local.tip !== r.sha) out.set(`${r.remote}/${r.name}`, { name: `${r.remote}/${r.name}`, tip: r.sha });
   }
   return [...out.values()];
 }

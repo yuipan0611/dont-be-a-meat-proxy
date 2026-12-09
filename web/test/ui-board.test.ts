@@ -144,3 +144,10 @@ test('growing a frame pushes the frames on its right, with their notes', async (
   s = m.resizeFrame(s, 'frame-1', { w: 460, h: 276 });
   assert.deepEqual([s.frames[0].w, s.frames[1].x, s.notes[0].x], [460, 540, 580]);
 });
+
+test('board storage is separated by user, team and board', async () => {
+  const { boardStorageKey } = await import('../ui/board/model.ts');
+  const keys = [boardStorageKey('1', 'team-a', 'main'), boardStorageKey('1', 'team-b', 'main'), boardStorageKey('1', 'team-a', 'v2'), boardStorageKey('2', 'team-a', 'main'), boardStorageKey(undefined, null, 'main')];
+  assert.equal(new Set(keys).size, keys.length);
+  assert.equal(boardStorageKey('1', 'team-a', 'main'), boardStorageKey('1', 'team-a', 'main'));
+});

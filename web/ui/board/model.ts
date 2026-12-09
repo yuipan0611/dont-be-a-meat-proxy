@@ -250,3 +250,8 @@ export function linkPath(a: Rect, b: Rect): { d: string; mid: Point } {
   };
   return { d: `M${p1.x} ${p1.y} C${c1.x} ${c1.y} ${c2.x} ${c2.y} ${p2.x} ${p2.y}`, mid };
 }
+
+/** Notes, frames and links are kept per user, team and board, so boards and accounts never share them. */
+export function boardStorageKey(userId: string | undefined, teamId: string | null, boardId: string): string {
+  return `hub-board:v2:${encodeURIComponent(userId ?? 'anon')}:${encodeURIComponent(teamId ?? '-')}:${encodeURIComponent(boardId)}`;
+}

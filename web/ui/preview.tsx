@@ -22,7 +22,7 @@ window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
   const url = new URL(typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, ORIGIN);
   const method = (init?.method ?? 'GET').toUpperCase();
   const path = url.pathname;
-  if (path === '/api/me') return json(200, { name: '示範使用者', demo: true });
+  if (path === '/api/me') return json(200, { id: 'demo', name: '示範使用者', demo: true });
   if (path === '/api/overview') return json(200, demoSnapshot({ repo: 'example/welfare-nav' }));
   if (path === '/api/architecture') {
     architecture ??= await realFetch('architecture.json').then((r) => r.json(), () => ({ nodes: [], edges: [] }));
