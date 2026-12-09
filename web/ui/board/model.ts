@@ -39,6 +39,8 @@ export interface BoardFrame {
   y: number;
   w: number;
   h: number;
+  /** Key of a design image kept in this browser (ui/board/images.ts). TENTATIVE until the Hub stores images. */
+  image?: string;
 }
 
 export interface BoardState {
@@ -61,6 +63,7 @@ export interface AgentCard {
 export const STAGE_LABEL: Record<Stage, string> = {
   in_progress: '進行中',
   blocked: '卡住',
+  failed: '回報失敗',
   handoff: '交接',
   completed: '完成',
   unreported: '未回報',
@@ -95,7 +98,7 @@ export function agentCards(items: WorkItem[]): AgentCard[] {
 /** Reports that wait on a person: decisions and blocked work that is newer than any completion. */
 export function needsDecision(items: WorkItem[]): WorkItem[] {
   return items
-    .filter((i) => i.kind === 'decision' || i.stage === 'blocked')
+    .filter((i) => i.kind === 'decision' || i.stage === 'blocked' || i.stage === 'failed' || i.blocker?.needsHuman === true)
     .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)));
 }
 
@@ -157,6 +160,22 @@ export function updateFrame(state: BoardState, id: string, patch: Partial<Omit<B
   return { ...state, frames: state.frames.map((f) => (f.id === id ? { ...f, ...patch } : f)) };
 }
 
+/** Resizes a frame; frames to its right (and the notes in them) shift by the change in width so nothing overlaps. */
+export function resizeFrame(state: BoardState, id: string, size: { w: number; h: number }): BoardState {
+  const f = state.frames.find((x) => x.id === id);
+  if (!f) return state;
+  const dw = size.w - f.w;
+  let next = updateFrame(state, id, size);
+  if (dw <= 0) return next;
+  for (const o of state.frames) {
+    if (o.id === id || o.x < f.x + f.w) continue;
+    const inside = new Set(notesInFrame(state, o));
+    next = updateFrame(next, o.id, { x: o.x + dw });
+    next = { ...next, notes: next.notes.map((n) => (inside.has(n.id) ? { ...n, x: n.x + dw } : n)) };
+  }
+  return next;
+}
+
 /** Deleting a frame keeps the notes that were in it; only the frame and its links go. */
 export function removeFrame(state: BoardState, id: string): BoardState {
   return { ...state, frames: state.frames.filter((f) => f.id !== id), links: state.links.filter((l) => l.from !== id && l.to !== id) };
@@ -196,7 +215,8 @@ export function parseBoard(raw: string | null): BoardState {
     const links = v.links.filter((l) => l && typeof l.id === 'string' && typeof l.from === 'string' && typeof l.to === 'string' && (l.kind === 'blocks' || l.kind === 'refs' || l.kind === 'next'));
     const colors: NoteColor[] = ['yellow', 'green', 'blue', 'pink', 'violet'];
     const notes = v.notes.filter((n) => n && typeof n.id === 'string' && typeof n.text === 'string' && colors.includes(n.color) && finite(n.x) && finite(n.y));
-    const frames = (Array.isArray(v.frames) ? v.frames : []).filter((f) => f && typeof f.id === 'string' && typeof f.title === 'string' && finite(f.x) && finite(f.y) && finite(f.w) && finite(f.h) && f.w > 0 && f.h > 0);
+    const frames = (Array.isArray(v.frames) ? v.frames : []).filter((f) => f && typeof f.id === 'string' && typeof f.title === 'string' && finite(f.x) && finite(f.y) && finite(f.w) && finite(f.h) && f.w > 0 && f.h > 0)
+      .map((f) => (f.image === undefined || typeof f.image === 'string' ? f : { ...f, image: undefined }));
     return { version: 1, positions, links, notes, frames };
   } catch {
     return emptyBoard();

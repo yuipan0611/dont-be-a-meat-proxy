@@ -1,4 +1,14 @@
-export type Stage = 'in_progress' | 'blocked' | 'handoff' | 'completed' | 'unreported';
+export type Stage = 'in_progress' | 'blocked' | 'failed' | 'handoff' | 'completed' | 'unreported';
+
+/** What a blocked report waits on (from work_context.x_blocker; branch feat/dashboard-fields). */
+export interface Blocker {
+  who: string | null;
+  needs: string | null;
+  needsHuman: boolean;
+}
+
+/** Issue progress from a single stage/* label, or GitHub's close reason (branch feat/dashboard-fields). */
+export type IssueStage = 'open' | 'in_progress' | 'blocked' | 'failed' | 'handoff' | 'completed' | 'canceled';
 
 export interface WorkItem {
   id: string;
@@ -10,6 +20,8 @@ export interface WorkItem {
   text: string;
   unfinished: string[];
   stage: Stage;
+  /** Optional until feat/dashboard-fields is merged. */
+  blocker?: Blocker | null;
   components: string[];
   paths: string[];
   links: string[];
@@ -23,6 +35,8 @@ export interface Issue {
   state: string;
   url: string | null;
   assignees: string[];
+  /** Optional until feat/dashboard-fields is merged. */
+  stage?: IssueStage;
 }
 
 export interface SourceState {

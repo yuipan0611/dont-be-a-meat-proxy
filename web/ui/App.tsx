@@ -117,7 +117,7 @@ export function App() {
                 onLoadMore={git?.nextOffset ? () => api.gitBoard(route, git.nextOffset!).then((page) => setGit((prev) => toGitSnapshot(page, prev ?? undefined)), handle) : undefined} />
             </div>
           )}
-          {page === 'activity' && <ActivityView items={items} openId={openId} onOpen={setOpenId} />}
+          {page === 'activity' && <ActivityView items={items} issues={overview?.issues ?? []} openId={openId} onOpen={setOpenId} />}
           {page === 'architecture' && <ArchitectureView map={map} />}
         </main>
       </div>

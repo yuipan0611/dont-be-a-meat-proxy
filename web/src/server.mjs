@@ -19,7 +19,8 @@ export function createApp({ data, map, git = noGit, origin, clientId, clientSecr
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
+    // TENTATIVE: blob: lets version frames show design images kept in the browser (ui/board/images.ts).
+    res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
     clean();
     try {
       const u = new URL(req.url, origin), c = cookies(req);

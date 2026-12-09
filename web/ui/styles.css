@@ -60,6 +60,9 @@ h1, h2, h3, p { margin: 0; }
 .tag-in_progress { background: #e7f0fb; color: #1f5f9e; }
 .tag-completed { background: #e8f3ec; color: #2e6b47; }
 .tag-blocked { background: #fbe9e7; color: #a33a2a; }
+.tag-failed { background: #f6dedb; color: #8f2a1d; }
+.tag-open { background: #f1f1ef; color: #5f5e5a; }
+.tag-canceled { background: #f1f1ef; color: #8a8174; text-decoration: line-through; }
 .tag-handoff { background: #f0ebf8; color: #6a4c9c; }
 .tag-unreported { background: #f1f1ef; color: #5f5e5a; }
 .tag-decision { background: #fcefe1; color: #9a5418; }
@@ -282,3 +285,11 @@ h1, h2, h3, p { margin: 0; }
 input.frame-title { width: 100%; border: 0; outline: 0; background: transparent; padding: 0; font: inherit; font-size: 18px; font-weight: 700; }
 .frame-hint { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: var(--faint); }
 .edges .next { stroke: #8a8174; }
+
+.blocker { margin-top: 6px; padding: 8px 10px; border-radius: 8px; background: #fbf1ee; font-size: 12px; line-height: 1.5; color: #7a3326; }
+.blocker strong { font-weight: 600; }
+.issue-list { display: flex; flex-direction: column; gap: 6px; }
+.issue-row { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--line-soft); border-radius: 8px; font-size: 13px; }
+.issue-row .who { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.frame-image { display: block; width: 100%; height: calc(100% - 40px); margin-top: 12px; object-fit: contain; border-radius: 8px; pointer-events: none; }
+.frame-image.empty { display: grid; place-items: center; background: var(--bg-board); color: var(--faint); font-size: 12px; }

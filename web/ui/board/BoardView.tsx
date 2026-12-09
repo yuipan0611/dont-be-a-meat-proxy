@@ -8,9 +8,21 @@ import { DecisionsCard } from '../DecisionsPanel.tsx';
 import { InfiniteCanvas, type CanvasApi } from './InfiniteCanvas.tsx';
 import {
   addFrame, addLink, addNote, agentCards, canLink, cardRects, FRAME_H, FRAME_W, linkPath, moveCard, nextFramePosition, nextFrameTitle, notesInFrame,
-  NOTE_H, NOTE_W, parseBoard, removeFrame, removeLink, removeNote, STAGE_LABEL, updateFrame, updateNote, type BoardState, type LinkKind, type NoteColor,
+  NOTE_H, NOTE_W, parseBoard, removeFrame, removeLink, resizeFrame, removeNote, STAGE_LABEL, updateFrame, updateNote, type BoardState, type LinkKind, type NoteColor,
 } from './model.ts';
 import { boundsOf, type Point, type Rect } from './viewport.ts';
+import { deleteImage, frameSizeFor, loadImage, saveImage } from './images.ts';
+
+/** A frame's design image, read from this browser's storage. */
+function FrameImage({ id }: { id: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true, made: string | null = null;
+    loadImage(id).then((blob) => { if (alive && blob) { made = URL.createObjectURL(blob); setUrl(made); } }, () => {});
+    return () => { alive = false; if (made) URL.revokeObjectURL(made); };
+  }, [id]);
+  return url ? <img className="frame-image" src={url} alt="" draggable={false} /> : <div className="frame-image empty">圖片只存在原本放的那台瀏覽器</div>;
+}
 
 const STORAGE_KEY = 'hub-board:v1';
 const FIT_INSET = { top: 196, right: 290, bottom: 72, left: 40 };
@@ -155,13 +167,28 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
     setEditing(frame.id);
     apiRef.current?.reveal({ x: frame.x, y: frame.y, w: frame.w, h: frame.h });
   }
+  async function putImage(frameId: string, file: File | undefined) {
+    if (!file) return;
+    const old = board.frames.find((f) => f.id === frameId)?.image;
+    const id = newId('img');
+    try {
+      const dims = await saveImage(id, file);
+      setBoard((b) => { const withImage = updateFrame(b, frameId, { image: id }); return dims ? resizeFrame(withImage, frameId, frameSizeFor(dims)) : withImage; });
+      if (old) void deleteImage(old);
+    } catch (err) { setToast(err instanceof Error ? err.message : '圖片放不進去'); }
+  }
+  function clearImage(frameId: string) {
+    const old = board.frames.find((f) => f.id === frameId)?.image;
+    setBoard((b) => updateFrame(b, frameId, { image: undefined }));
+    if (old) void deleteImage(old);
+  }
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
     if (editing) return;
     if (e.key === 'Escape') { setPending(null); setSelected(null); setSelectedLink(null); }
     if (e.key === 'Delete' || e.key === 'Backspace') {
       if (selectedLink) { setBoard((b) => removeLink(b, selectedLink)); setSelectedLink(null); e.preventDefault(); }
       else if (selected?.startsWith('note-')) { setBoard((b) => removeNote(b, selected)); setSelected(null); e.preventDefault(); }
-      else if (selected?.startsWith('frame-')) { setBoard((b) => removeFrame(b, selected)); setSelected(null); e.preventDefault(); }
+      else if (selected?.startsWith('frame-')) { const img = board.frames.find((f) => f.id === selected)?.image; setBoard((b) => removeFrame(b, selected)); if (img) void deleteImage(img); setSelected(null); e.preventDefault(); }
     }
   }
 
@@ -198,7 +225,9 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
                   className={`frame ${selected === f.id ? 'selected' : ''} ${connect?.over === f.id ? 'drop-target' : ''}`}
                   style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
                   onPointerDown={(e) => startDrag(e, f.id)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}
-                  onDoubleClick={() => setEditing(f.id)}>
+                  onDoubleClick={() => setEditing(f.id)}
+                  onDragOver={(e) => { if (e.dataTransfer.types.includes('Files')) e.preventDefault(); }}
+                  onDrop={(e) => { e.preventDefault(); void putImage(f.id, e.dataTransfer.files[0]); }}>
                   {editing === f.id ? (
                     <input className="frame-title" autoFocus aria-label="版本名稱" defaultValue={f.title} onPointerDown={(e) => e.stopPropagation()}
                       onBlur={(e) => { const title = e.target.value.trim() || f.title; setBoard((b) => updateFrame(b, f.id, { title })); setEditing(null); }}
@@ -206,7 +235,8 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
                   ) : (
                     <h3 className="frame-title">{f.title}</h3>
                   )}
-                  {empty && <p className="frame-hint">把便利貼拖進來，或從四邊拉箭頭到下一版、拉虛線到提交。</p>}
+                  {f.image && <FrameImage id={f.image} />}
+                  {empty && !f.image && <p className="frame-hint">把設計圖拖進來，或放便利貼；從四邊拉箭頭到下一版、拉虛線到提交。</p>}
                 </section>
               );
             })}
@@ -255,7 +285,13 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
                     <span className={`tag tag-${c.stage}`}>{STAGE_LABEL[c.stage]}</span>
                   </div>
                   <span className="card-task" title={c.latest.subject}>{c.latest.subject}</span>
-                  <span className="card-task muted" style={{ fontSize: 12 }} title={c.latest.summary}>{c.latest.summary}</span>
+                  {c.latest.blocker && (c.latest.blocker.who || c.latest.blocker.needs) ? (
+                    <span className="card-task" style={{ fontSize: 12, color: '#a33a2a' }} title={[c.latest.blocker.who && `在等：${c.latest.blocker.who}`, c.latest.blocker.needs && `還缺：${c.latest.blocker.needs}`].filter(Boolean).join('；')}>
+                      {c.latest.blocker.needsHuman ? '需要人決定 · ' : ''}{c.latest.blocker.who ? `在等 ${c.latest.blocker.who}` : `還缺 ${c.latest.blocker.needs}`}
+                    </span>
+                  ) : (
+                    <span className="card-task muted" style={{ fontSize: 12 }} title={c.latest.summary}>{c.latest.summary}</span>
+                  )}
                   <div className="card-meta">
                     <span>{c.count} 筆回報</span>
                     {c.link && <a href={c.link} target="_blank" rel="noreferrer" onPointerDown={(e) => e.stopPropagation()}>{/\/pull\/(\d+)/.exec(c.link)?.[1] ? `PR #${/\/pull\/(\d+)/.exec(c.link)![1]}` : '連結'}</a>}
@@ -374,7 +410,12 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
             return (
               <div className="float" style={{ left: p.x, top: p.y - 78, transform: 'translateX(-50%)' }} onPointerDown={(e) => e.stopPropagation()}>
                 <button className="btn btn-ghost" onClick={() => setEditing(selected)}>重新命名</button>
-                <button className="btn btn-ghost" onClick={() => { setBoard((b) => removeFrame(b, selected)); setSelected(null); }}>刪除版本框</button>
+                <label className="btn btn-ghost" style={{ cursor: 'pointer' }}>
+                  {board.frames.find((f) => f.id === selected)?.image ? '換圖片' : '放圖片'}
+                  <input type="file" accept="image/*" hidden onChange={(e) => { void putImage(selected, e.target.files?.[0]); e.target.value = ''; }} />
+                </label>
+                {board.frames.find((f) => f.id === selected)?.image && <button className="btn btn-ghost" onClick={() => clearImage(selected)}>移除圖片</button>}
+                <button className="btn btn-ghost" onClick={() => { const img = board.frames.find((f) => f.id === selected)?.image; setBoard((b) => removeFrame(b, selected)); if (img) void deleteImage(img); setSelected(null); }}>刪除版本框</button>
               </div>
             );
           })()}

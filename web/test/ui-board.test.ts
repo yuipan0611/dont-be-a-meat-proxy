@@ -117,3 +117,30 @@ test('design version frames: titles count up, notes inside move with the frame, 
   assert.equal(s.notes.length, 2);
   assert.deepEqual(m.parseBoard(JSON.stringify({ version: 1, positions: {}, links: [], notes: [] })).frames, []);
 });
+
+test('failed reports and blockers that need a person count as decisions', () => {
+  const base = { subject: '', author: 'a', createdAt: '2026-12-09', summary: '', text: '', unfinished: [], components: [], paths: [], links: [], hasCommit: false, verification: '' };
+  const asks = needsDecision([
+    { ...base, id: '1', kind: 'handoff', stage: 'failed' },
+    { ...base, id: '2', kind: 'handoff', stage: 'in_progress', blocker: { who: '組長', needs: null, needsHuman: true } },
+    { ...base, id: '3', kind: 'handoff', stage: 'in_progress', blocker: { who: 'CI', needs: null, needsHuman: false } },
+  ]);
+  assert.deepEqual(asks.map((i) => i.id).sort(), ['1', '2']);
+});
+
+test('a frame grows to show a design image whole', async () => {
+  const { frameSizeFor, fitSide } = await import('../ui/board/images.ts');
+  assert.deepEqual(frameSizeFor({ w: 1600, h: 800 }), { w: 460, h: 276 });
+  assert.equal(frameSizeFor({ w: 600, h: 1200 }).w, 300);
+  assert.deepEqual(fitSide(3200, 1800), { w: 1600, h: 900 });
+});
+
+test('growing a frame pushes the frames on its right, with their notes', async () => {
+  const m = await import('../ui/board/model.ts');
+  let s = m.emptyBoard();
+  s = m.addFrame(s, { id: 'frame-1', title: 'V1', x: 0, y: 0, w: 300, h: 380 });
+  s = m.addFrame(s, { id: 'frame-2', title: 'V2', x: 380, y: 0, w: 300, h: 380 });
+  s = m.addNote(s, { id: 'note-2', text: '', color: 'yellow', x: 420, y: 100 });
+  s = m.resizeFrame(s, 'frame-1', { w: 460, h: 276 });
+  assert.deepEqual([s.frames[0].w, s.frames[1].x, s.notes[0].x], [460, 540, 580]);
+});

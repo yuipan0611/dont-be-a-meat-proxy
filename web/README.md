@@ -71,7 +71,8 @@ GET /api/teams/:teamId/git-boards/:boardId/git?offset=N   ← 團隊版只多 UR
 - 建組、邀請連結、黑貓 QR 的後端（Yui 那邊負責）。前端已有邀請碼輸入（`invite.ts`），解析後只存在 sessionStorage `hub-invite`，後端還沒讀它。
 - 批准／退回仍在 Discord，網頁只顯示。
 - 架構掃描（`scan-architecture.mjs`）不讀 `.ts/.tsx`，所以 `web/ui` 不會出現在「系統架構」頁；`architecture-notes.mjs` 還留有舊的 `web/public/explorer.js` 說明條目。
-- 版本框裡還不能放圖片：CSP 是 `img-src 'self'`，貼圖需要放寬成 `data:`，或由後端提供 repo 裡的設計圖。
+- **暫定**：版本框的設計圖只存在這台瀏覽器（IndexedDB，`ui/board/images.ts`），用 blob: 網址顯示，所以 CSP 改成 `img-src 'self' blob:`。之後由後端存圖時，換掉 `saveImage`／`loadImage` 即可，CSP 可改回。
+- 已先支援 `feat/dashboard-fields` 的新欄位（`failed` 階段、`blocker`、Issue `stage`），欄位不存在時照舊顯示。
 
 ## 操作
 
