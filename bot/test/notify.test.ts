@@ -61,6 +61,13 @@ test('render: yui貓 voice, no full text, who/what first, no Mail ids, mentions 
   assert.equal(action.components, undefined, 'no board button without a board URL');
   assert.equal(renderNotification(row, { boardUrl: 'javascript:alert(1)' }).components, undefined);
 
+  const longSummary = '很長的摘要'.repeat(30);
+  const noSubject = renderNotification({ ...row, subject: '', summary: longSummary }).content;
+  assert.ok(noSubject.includes(`重點：${longSummary}`), 'a long summary is not lost when there is no subject');
+  const shortNoSubject = renderNotification({ ...row, subject: null, summary: '短摘要' }).content;
+  assert.equal(shortNoSubject.split('短摘要').length, 2, 'a short summary is said once, in the title');
+  assert.match(renderNotification({ ...row, label: '格式不明', subject: '', summary: '（不是標準格式）' }).content, /重點：（不是標準格式）/);
+
   const noNames = renderNotification({ ...row, sender_member: null, member_name: null }).content;
   assert.match(noNames, /^喵，BlueLake 把一件事交接給你/);
 });
