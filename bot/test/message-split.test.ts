@@ -41,3 +41,12 @@ test('no break characters at all still splits by length', () => {
   const parts = splitMessage('a'.repeat(4500));
   assert.deepEqual(parts.map((p) => p.length), [1996, 1996, 508]);
 });
+
+test('a long first line in a code block is not reopened as a language tag; parts never exceed max', () => {
+  const parts = splitMessage('```' + 'a'.repeat(2100) + '```');
+  for (const p of parts) assert.ok(p.length <= DISCORD_MAX, `part too long: ${p.length}`);
+  assert.ok(parts.length <= 3, `too many parts: ${parts.length}`);
+  const unclosed = splitMessage('```' + 'b'.repeat(5000), 300);
+  for (const p of unclosed) assert.ok(p.length <= 300);
+  assert.ok(unclosed.length < 30);
+});

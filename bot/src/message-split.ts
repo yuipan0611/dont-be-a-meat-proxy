@@ -10,14 +10,21 @@
 
 export const DISCORD_MAX = 2000;
 
-const FENCE = /^\s*```(\S*)/;
+const FENCE = /^\s*```(.*)$/;
+/** A real language tag is short (ts, python, c++, …); anything else is not reopened as a tag. */
+const LANG = /^[\w+#.-]{1,20}$/;
 
 /** Language tag of the fence left open at the end of `text`, or null if none is open. */
 function openFence(text: string, startOpen: string | null): string | null {
   let open = startOpen;
   for (const line of text.split('\n')) {
     const m = FENCE.exec(line);
-    if (m) open = open === null ? m[1] : null;
+    if (!m) continue;
+    if (open !== null) { open = null; continue; }
+    const after = m[1];
+    if (after.includes('```')) continue; // opened and closed on the same line
+    const tag = after.trim();
+    open = LANG.test(tag) ? tag : '';
   }
   return open;
 }
