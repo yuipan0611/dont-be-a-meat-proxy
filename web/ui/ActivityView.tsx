@@ -7,7 +7,7 @@ const when = (iso: string) => {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
-const ISSUE_STAGE: Record<IssueStage, string> = { open: '待接手', in_progress: '正在處理', blocked: '卡住', failed: '回報失敗', handoff: '交接', completed: '已完成', canceled: '已取消' };
+const ISSUE_STAGE: Record<IssueStage, string> = { open: '待接手', in_progress: '正在處理', blocked: '卡住', failed: '回報失敗', handoff: '交接', reported_done: 'AI 回報完成，待人關閉', completed: '已完成', canceled: '已取消' };
 
 /** "等誰、缺什麼" for a blocked report, in plain words. */
 export function BlockerNote({ blocker }: { blocker: Blocker }) {

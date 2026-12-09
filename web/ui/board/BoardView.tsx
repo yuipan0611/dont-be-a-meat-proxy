@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import type { GitSnapshot, WorkItem } from '../types.ts';
+import type { DecisionDraft, GitSnapshot, WorkItem } from '../types.ts';
 import { layoutGit, type LaidCommit } from '../git/lanes.ts';
 import { gitGeometry, LANE_W, TABLE_W } from '../git/geometry.ts';
 import { badgesByCommit, viewSnapshot, type GitView } from '../git/contract.ts';
@@ -42,7 +42,7 @@ type Pending = { from: string; to: string; at: Point };
 
 export { boardStorageKey } from './model.ts';
 
-export function BoardView({ storageKey, items, git, asks, bg, onOpenItem, onLoadMore }: { storageKey: string; items: WorkItem[]; git: GitSnapshot | null; asks: WorkItem[]; bg: 'white' | 'paper'; onOpenItem: (id: string) => void; onLoadMore?: () => void }) {
+export function BoardView({ storageKey, items, git, asks, drafts, bg, onOpenItem, onLoadMore }: { storageKey: string; items: WorkItem[]; git: GitSnapshot | null; asks: WorkItem[]; drafts: DecisionDraft[]; bg: 'white' | 'paper'; onOpenItem: (id: string) => void; onLoadMore?: () => void }) {
   const [tool, setTool] = useState<'select' | 'connect'>('select');
   const [view, setView] = useState<GitView>({ branch: null, remotes: true });
   const shown = useMemo(() => (git?.available ? viewSnapshot(git, view) : null), [git, view]);
@@ -372,7 +372,7 @@ export function BoardView({ storageKey, items, git, asks, bg, onOpenItem, onLoad
             </div>
           )}
           {!layout && git && !git.available && <div className="float-card repo-card"><span className="muted">{git.message ?? '這次建置沒有附上 Git 歷史。'}</span></div>}
-          <DecisionsCard asks={asks} onOpen={onOpenItem} />
+          <DecisionsCard asks={asks} drafts={drafts} onOpen={onOpenItem} />
           <div className="local-note">連線、便利貼和版本框目前只存在這個瀏覽器</div>
           {pending && (() => {
             const p = api.toLocal(pending.at);

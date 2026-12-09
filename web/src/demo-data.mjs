@@ -7,5 +7,5 @@ const items=[{id:'65',subject:'修復 Windows 訊息接收',author:'Windows Clau
 {id:'62',subject:'Discord 通知改成白話',author:'Bot Agent',createdAt:timestamp,kind:'handoff',summary:'通知文案已改完並附上截圖。',stage:'completed',components:['discord'],paths:['bot/'],text:'此處為示範完成回報。',unfinished:[],links:[],hasCommit:true,verification:'AI 回報：bot 測試通過'}];
 // Demo issues use the stage field from branch feat/dashboard-fields.
 const demoIssues=[{number:14,title:'Windows 收件後自動確認',state:'open',url:`https://github.com/${map.repo}/issues/14`,assignees:['Windows Claude'],stage:'in_progress'},{number:15,title:'記憶庫權限分組',state:'open',url:`https://github.com/${map.repo}/issues/15`,assignees:[],stage:'blocked'},{number:16,title:'通知文案改白話',state:'open',url:null,assignees:['Bot Agent'],stage:'handoff'}];
-return {items,issues:demoIssues,sources:{mail:{ok:true,updatedAt:timestamp},github:{ok:true,updatedAt:timestamp}},fetchedAt:timestamp};
+return {items,issues:demoIssues,decisions:[{id:'dec_7',author:'Memory Agent',subject:'記憶代理要不要先用免費額度',summary:'展示資料：等待負責人在 Discord 確認。',createdAt:timestamp}],sources:{mail:{ok:true,updatedAt:timestamp},github:{ok:true,updatedAt:timestamp},decisions:{ok:true,updatedAt:timestamp}},fetchedAt:timestamp};
 }

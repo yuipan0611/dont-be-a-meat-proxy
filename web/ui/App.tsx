@@ -69,6 +69,7 @@ export function App() {
 
   const items = overview?.items ?? [];
   const asks = useMemo(() => needsDecision(items), [items]);
+  const drafts = overview?.decisions?.length ?? 0;
 
   if (status.kind === 'loading') return <div className="canvas-empty">載入中…</div>;
   if (status.kind === 'failed') return <div className="canvas-empty"><strong>暫時連不上 Hub</strong>{status.message}</div>;
@@ -79,7 +80,7 @@ export function App() {
 
   const key = boardStorageKey(status.me.id, route.teamId, route.boardId);
   const openItem = (id: string) => { setOpenId(id); setPage('activity'); };
-  const sourceProblems = overview ? [overview.sources.mail, overview.sources.github].filter((s) => !s.ok).map((s) => s.message) : [];
+  const sourceProblems = overview ? [overview.sources.mail, overview.sources.github, overview.sources.decisions].filter((s): s is NonNullable<typeof s> => !!s && !s.ok).map((s) => s.message) : [];
   const updated = overview?.fetchedAt ? new Date(overview.fetchedAt).toLocaleTimeString('zh-TW', { hour: '2-digit', minute: '2-digit' }) : null;
 
   return (
@@ -100,7 +101,7 @@ export function App() {
           {PAGES.map(([p, label]) => (
             <button key={p} aria-current={page === p ? 'page' : undefined} onClick={() => setPage(p)}>
               {label}
-              {p === 'activity' && asks.length > 0 && <span className="count" aria-label={`${asks.length} 件需要決定`}>{asks.length}</span>}
+              {p === 'activity' && asks.length + drafts > 0 && <span className="count" aria-label={`${asks.length + drafts} 件需要決定`}>{asks.length + drafts}</span>}
             </button>
           ))}
           <span className="grow" />
@@ -126,7 +127,7 @@ export function App() {
           {(loadError || sourceProblems.length > 0) && <p className="notice notice-error banner" role="alert">{loadError ?? sourceProblems.join('；')}</p>}
           {page === 'board' && (
             <div className="workspace">
-              <BoardView key={key} storageKey={key} items={items} git={git} asks={asks} bg={bg} onOpenItem={openItem}
+              <BoardView key={key} storageKey={key} items={items} git={git} asks={asks} drafts={overview?.decisions ?? []} bg={bg} onOpenItem={openItem}
                 onLoadMore={git?.nextOffset ? () => api.gitBoard(route, git.nextOffset!).then((page) => setGit((prev) => toGitSnapshot(page, prev ?? undefined)), handle) : undefined} />
             </div>
           )}

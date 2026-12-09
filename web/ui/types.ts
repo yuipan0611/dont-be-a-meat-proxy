@@ -8,7 +8,8 @@ export interface Blocker {
 }
 
 /** Issue progress from a single stage/* label, or GitHub's close reason (branch feat/dashboard-fields). */
-export type IssueStage = 'open' | 'in_progress' | 'blocked' | 'failed' | 'handoff' | 'completed' | 'canceled';
+/** `reported_done` = an agent labelled it stage/completed but the issue is still open (a person closes it). */
+export type IssueStage = 'open' | 'in_progress' | 'blocked' | 'failed' | 'handoff' | 'reported_done' | 'completed' | 'canceled';
 
 export interface WorkItem {
   id: string;
@@ -45,10 +46,20 @@ export interface SourceState {
   updatedAt: string | null;
 }
 
+/** A decision draft waiting in Hub (public.decisions, status draft); confirmed or rejected in Discord. */
+export interface DecisionDraft {
+  id: string;
+  author: string;
+  subject: string;
+  summary: string;
+  createdAt: string;
+}
+
 export interface Overview {
   items: WorkItem[];
   issues: Issue[];
-  sources: { mail: SourceState; github: SourceState };
+  decisions?: DecisionDraft[];
+  sources: { mail: SourceState; github: SourceState; decisions?: SourceState };
   fetchedAt: string;
 }
 

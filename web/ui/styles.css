@@ -58,6 +58,7 @@ h1, h2, h3, p { margin: 0; }
 
 .tag { display: inline-flex; align-items: center; font-size: 11.5px; line-height: 18px; padding: 0 7px; border-radius: 4px; white-space: nowrap; }
 .tag-in_progress { background: #e7f0fb; color: #1f5f9e; }
+.tag-reported_done { background: #eef3e8; color: #4d6b2e; }
 .tag-completed { background: #e8f3ec; color: #2e6b47; }
 .tag-blocked { background: #fbe9e7; color: #a33a2a; }
 .tag-failed { background: #f6dedb; color: #8f2a1d; }
