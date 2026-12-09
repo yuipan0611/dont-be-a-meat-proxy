@@ -60,3 +60,15 @@ test('setStageLabel is a no-op when already right, and never touches closed issu
   assert.equal(closed.calls.length, 1);
   await assert.rejects(() => same.client.setStageLabel({ repo: '../x', number: 3, label: 'stage/blocked', allLabels: Object.values(STAGE_LABELS) }));
 });
+
+test('an older report left in a quieter topic never rolls the label back', async () => {
+  let round = 0;
+  const mail = { async callTool(_n, args) {
+    if (round === 0) return args.topic_name === 'task' ? [msg(20, 'https://github.com/owner/repo/issues/1', 'completed')] : args.topic_name === 'handoff' ? [msg(10, 'https://github.com/owner/repo/issues/1', 'in_progress')] : [];
+    return args.topic_name === 'handoff' ? [msg(10, 'https://github.com/owner/repo/issues/1', 'in_progress')] : [];
+  } };
+  const calls = [];
+  const sync = createStageSync({ mail, github: { async setStageLabel(a) { calls.push(a.label); return { changed: true }; } }, repo: REPO, projectKey: '/p' });
+  await sync.tick(); round = 1; await sync.tick();
+  assert.deepEqual(calls, ['stage/completed']);
+});

@@ -53,7 +53,9 @@ export function createStageSync({ mail, github, repo, projectKey, limit = 30, lo
     }
     let changed = 0;
     for (const [number, { mailId, stage }] of latestStageByIssue(messages, repo)) {
-      if (applied.get(number) === mailId) continue;
+      // High-water mark: a report can drop out of one topic's window while an older one stays in a
+      // quieter topic, so never apply anything at or below what was already applied.
+      if (applied.has(number) && mailId <= applied.get(number)) continue;
       try {
         const r = await github.setStageLabel({ repo, number, label: STAGE_LABELS[stage], allLabels: Object.values(STAGE_LABELS) });
         applied.set(number, mailId);
