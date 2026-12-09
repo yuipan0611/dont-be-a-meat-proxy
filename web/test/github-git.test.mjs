@@ -16,8 +16,10 @@ test('commits come newest first and always before their parents', () => {
 test('reads branches, tags and history from GitHub into the board contract, cached', async () => {
   const calls = [];
   const routes = {
-    '/repos/o/r': { default_branch: 'main', html_url: 'https://github.com/o/r' },
-    '/repos/o/r/branches?per_page=100': [{ name: 'feat', commit: { sha: 'f1' } }, { name: 'main', commit: { sha: 'm2' } }],
+    '/repos/o/r': { default_branch: 'main', html_url: 'https://github.com/o/r', private: false },
+    // The default branch isn't on the first page: it is fetched on its own.
+    '/repos/o/r/branches/main': { name: 'main', commit: { sha: 'm2' } },
+    '/repos/o/r/branches?per_page=100': [{ name: 'feat', commit: { sha: 'f1' } }],
     '/repos/o/r/tags?per_page=100': [{ name: 'v1', commit: { sha: 'm1' } }, { name: 'old', commit: { sha: 'zz' } }],
     '/repos/o/r/commits?sha=main&per_page=100&page=1': [gh('m2', ['m1'], '2026-12-09T03:00:00Z'), gh('m1', [], '2026-12-09T01:00:00Z')],
     '/repos/o/r/commits?sha=feat&per_page=100&page=1': [gh('f1', ['m1'], '2026-12-09T02:00:00Z', 'feat: x'), gh('m1', [], '2026-12-09T01:00:00Z')],
@@ -44,6 +46,7 @@ test('reads branches, tags and history from GitHub into the board contract, cach
   await src.page('o/r', 0);
   assert.ok(calls.length > n, 'refreshed after two minutes');
   await assert.rejects(src.page('o/missing'), RepoUnavailableError);
-  assert.equal(await src.canRead('o/r'), true);
-  assert.equal(await src.canRead('o/missing'), false);
+  assert.equal(page.private, false);
+  assert.deepEqual(await src.repoInfo('o/r'), { private: false });
+  assert.equal(await src.repoInfo('o/missing'), null);
 });

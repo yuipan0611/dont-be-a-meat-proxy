@@ -29,17 +29,23 @@ const REPO = /^[A-Za-z0-9_.-]{1,100}\/[A-Za-z0-9_.-]{1,100}$/;
 
 /**
  * account: { id, name, isAdmin }. Returns [status, body].
- * checkRepo(repo) -> Promise<boolean>: whether Hub can read that GitHub repo (null = skip the check).
+ * checkRepo(repo) -> Promise<{ private: boolean } | null>: what Hub's GitHub token sees (null = can't read it).
+ * Hub's token may read private repos of other teams, so only an admin may link a private repo; the team then
+ * carries repoPrivateOk and the Git board refuses private data for any team without it.
  */
 export function createTeamsApi({ store, origin, now = () => Date.now(), bytes = randomBytes, checkRepo = null }) {
   const inviteView = (inv) => ({ code: inv.code, url: `${origin}/join/${inv.code}`, expiresAt: new Date(inv.expiresAt).toISOString(), maxUses: inv.maxUses, uses: inv.uses });
   const freshInvite = () => ({ code: newInviteCode(bytes), expiresAt: now() + INVITE_DAYS * DAY, maxUses: INVITE_MAX_USES });
   const live = (inv) => inv && !inv.revoked && inv.expiresAt > now() && inv.uses < inv.maxUses;
   const summary = async (team, role) => ({ id: team.id, name: team.name, role, memberCount: (await store.members(team.id)).length, repo: team.repo ?? null });
+  // (role is the effective role: 'owner', 'admin' or 'member')
 
   return async function handle(method, path, body, account) {
     let m;
-    if (path === '/api/teams' && method === 'GET') return [200, { teams: await store.teamsOf(account.id, account.isAdmin && body?.all === true) }];
+    if (path === '/api/teams' && method === 'GET') {
+      const list = await store.teamsOf(account.id, account.isAdmin && body?.all === true);
+      return [200, { teams: account.isAdmin ? list.map((t) => (t.role === 'owner' ? t : { ...t, role: 'admin' })) : list }];
+    }
     if (path === '/api/teams' && method === 'POST') {
       const name = typeof body?.name === 'string' ? body.name.trim() : '';
       if (!name || [...name].length > 40) return [400, { error: '小組名稱要 1 到 40 個字' }];
@@ -49,14 +55,15 @@ export function createTeamsApi({ store, origin, now = () => Date.now(), bytes = 
     if ((m = path.match(/^\/api\/teams\/(team-[a-z0-9]{6,12})(\/.*)?$/))) {
       const team = await store.team(m[1]);
       const own = team && (await store.role(team.id, account.id));
-      // Admins act as lead everywhere; to everyone else a team they're not in does not exist.
-      const role = own ?? (team && account.isAdmin ? 'admin' : null);
+      // Admins act as lead everywhere, also in teams they joined as a plain member;
+      // to everyone else a team they're not in does not exist.
+      const role = team && (own === 'owner' ? 'owner' : account.isAdmin ? 'admin' : own);
       if (!role) return [404, { error: '找不到這個小組，或你還不是組員' }];
       const rest = m[2] ?? '';
       const lead = role === 'owner' || role === 'admin';
       if (rest === '' && method === 'GET') {
         const members = await store.members(team.id);
-        return [200, { team: { ...(await summary(team, own ?? 'owner')), ...(role === 'admin' && !own ? { admin: true } : {}) }, members: members.map((x) => ({ id: x.accountId, name: x.name, role: x.role, me: x.accountId === account.id })) }];
+        return [200, { team: { ...(await summary(team, role)), ...(role === 'admin' && !own ? { admin: true } : {}) }, members: members.map((x) => ({ id: x.accountId, name: x.name, role: x.role, me: x.accountId === account.id })) }];
       }
       let r;
       if ((r = rest.match(/^\/members\/([0-9a-f-]{36})\/remove$/)) && method === 'POST') {
@@ -77,21 +84,30 @@ export function createTeamsApi({ store, origin, now = () => Date.now(), bytes = 
       if (rest === '/repo' && method === 'POST') {
         const repo = typeof body?.repo === 'string' ? body.repo.trim().replace(/^https:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '') : null;
         if (repo === null || (repo !== '' && !REPO.test(repo))) return [400, { error: '請填 GitHub 專案，例如 owner/name' }];
-        if (repo && checkRepo && !(await checkRepo(repo))) return [422, { error: 'Hub 讀不到這個 GitHub 專案。公開專案直接貼上；私人專案要先讓 Hub 有讀取權限。' }];
-        const updated = await store.setRepo(team.id, repo || null);
-        return [200, { team: await summary(updated, own ?? 'owner') }];
+        let privateOk = false;
+        if (repo && checkRepo) {
+          const seen = await checkRepo(repo);
+          if (!seen) return [422, { error: 'Hub 讀不到這個 GitHub 專案。請確認網址，公開專案直接貼上就好。' }];
+          if (seen.private && !account.isAdmin) return [403, { error: '這是私人專案，要請 Yui 幫你連上（為了不讓別組看到）。' }];
+          privateOk = seen.private;
+        }
+        const updated = await store.setRepo(team.id, repo || null, privateOk);
+        return [200, { team: await summary(updated, role) }];
       }
       if (rest === '/owner' && method === 'POST') {
         const to = typeof body?.memberId === 'string' ? body.memberId : '';
         const target = (await store.members(team.id)).find((x) => x.accountId === to);
         if (!target) return [404, { error: '這個人不在小組裡' }];
         if (target.role !== 'owner') await store.transferOwner(team.id, target.accountId);
-        return [200, { team: await summary(await store.team(team.id), (await store.role(team.id, account.id)) ?? 'member') }];
+        const now = await store.role(team.id, account.id);
+        return [200, { team: await summary(await store.team(team.id), account.isAdmin && now !== 'owner' ? 'admin' : now ?? 'member') }];
       }
       return [404, { error: '找不到此頁面' }];
     }
     if ((m = path.match(/^\/api\/invites\/([A-Z0-9]{4}-[A-Z0-9]{4})(\/accept)?$/))) {
       const inv = await store.invite(m[1]);
+      // Someone already in the team who opens the link again (another tab, an old message) just goes to the team.
+      if (inv && m[2] && method === 'POST' && (await store.role(inv.teamId, account.id))) return [200, { teamId: inv.teamId }];
       if (!live(inv)) return [410, { error: '這個邀請已經失效，請跟組長要新的連結' }];
       const team = await store.team(inv.teamId);
       const already = Boolean(await store.role(team.id, account.id));
@@ -140,14 +156,15 @@ export function createMemoryStore() {
     async accept(code, accountId, at) {
       const inv = invites.get(code);
       if (!inv || inv.revoked || inv.expiresAt <= at || inv.uses >= inv.maxUses) return false;
-      inv.uses += 1;
       const old = members.find((x) => x.teamId === inv.teamId && x.accountId === accountId);
+      if (old?.status === 'active') return true; // already in: no seat used, role kept
+      inv.uses += 1;
       if (old) { old.status = 'active'; old.role = 'member'; } else members.push({ teamId: inv.teamId, accountId, role: 'member', status: 'active' });
       return true;
     },
     async removeMember(teamId, accountId) { const x = active(teamId).find((y) => y.accountId === accountId); if (x) x.status = 'removed'; },
     async transferOwner(teamId, accountId) { for (const x of active(teamId)) x.role = x.accountId === accountId ? 'owner' : 'member'; },
-    async setRepo(teamId, repo) { const t = teams.get(teamId); t.repo = repo; return t; },
+    async setRepo(teamId, repo, privateOk = false) { const t = teams.get(teamId); t.repo = repo; t.repoPrivateOk = Boolean(repo && privateOk); return t; },
   };
 }
 
@@ -159,7 +176,7 @@ export function createPgStore(pool) {
     try { await c.query('begin'); const r = await fn(c); await c.query('commit'); return r; } catch (e) { await c.query('rollback').catch(() => {}); throw e; } finally { c.release(); }
   };
   const inviteRow = (r) => r && { code: r.code, teamId: r.team_id, expiresAt: new Date(r.expires_at).getTime(), maxUses: r.max_uses, uses: r.uses, revoked: r.revoked_at !== null };
-  const teamRow = (r) => r && { id: r.id, name: r.name, repo: r.repo, createdBy: r.created_by };
+  const teamRow = (r) => r && { id: r.id, name: r.name, repo: r.repo, repoPrivateOk: r.repo_private_ok, createdBy: r.created_by };
   return {
     async teamsOf(accountId, all) {
       const r = await pool.query(
@@ -197,11 +214,15 @@ export function createPgStore(pool) {
     async invite(code) { return inviteRow(await one(`select * from public.team_invites where code = $1`, [code])); },
     async accept(code, accountId, at) {
       return tx(async (c) => {
-        // Counting the use and adding the member happen together, so the last seat can't be taken twice.
+        // Lock the invite first: joins through one link run one at a time, so the last seat can't be taken twice
+        // and a second click by someone already in (another tab) sees their membership and uses no seat.
         const inv = (await c.query(
-          `update public.team_invites set uses = uses + 1
-            where code = $1 and revoked_at is null and expires_at > $2 and uses < max_uses returning team_id`, [code, new Date(at)])).rows[0];
+          `select team_id from public.team_invites
+            where code = $1 and revoked_at is null and expires_at > $2 and uses < max_uses for update`, [code, new Date(at)])).rows[0];
         if (!inv) return false;
+        const old = (await c.query(`select status from public.team_members where team_id = $1 and account_id = $2 for update`, [inv.team_id, accountId])).rows[0];
+        if (old?.status === 'active') return true;
+        await c.query(`update public.team_invites set uses = uses + 1 where code = $1`, [code]);
         await c.query(
           `insert into public.team_members (team_id, account_id, role) values ($1, $2, 'member')
            on conflict (team_id, account_id) do update set status = 'active', removed_at = null, role = 'member', joined_at = now()`, [inv.team_id, accountId]);
@@ -218,7 +239,7 @@ export function createPgStore(pool) {
         if (r.rowCount !== 1) throw new Error('new owner is not an active member');
       });
     },
-    async setRepo(teamId, repo) { return teamRow(await one(`update public.teams set repo = $2 where id = $1 returning *`, [teamId, repo])); },
+    async setRepo(teamId, repo, privateOk = false) { return teamRow(await one(`update public.teams set repo = $2, repo_private_ok = $3 where id = $1 returning *`, [teamId, repo, Boolean(repo && privateOk)])); },
   };
 }
 

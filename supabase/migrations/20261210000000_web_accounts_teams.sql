@@ -41,6 +41,8 @@ create table public.teams (
   name       text not null check (char_length(btrim(name)) between 1 and 40),
   created_by uuid not null references public.web_accounts (id) on delete restrict,
   repo       text check (repo is null or repo ~ '^[A-Za-z0-9_.-]{1,100}/[A-Za-z0-9_.-]{1,100}$'),
+  -- Hub 的 GitHub token 可能讀得到別組的私人專案，所以私人專案只有管理員能連，連上時記下 true。
+  repo_private_ok boolean not null default false,
   group_id   text references public.groups (id) on delete set null, -- 之後接 Agent Mail 才填
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

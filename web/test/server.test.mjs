@@ -56,7 +56,7 @@ test('teams: create makes you lead of that team only; invites need an explicit a
  assert.equal((await h('GET',`/api/teams/${team.id}`,null,cy))[0],404,'a team you are not in does not exist to you');
 });
 test('teams: invites expire and run out; a lead can remove, hand over and link a repo; the admin can manage any team',async()=>{
- const checked=[];const {h,later}=teamsFixture({checkRepo:async r=>{checked.push(r);return r!=='owner/private';}});
+ const checked=[];const {h,store,later}=teamsFixture({checkRepo:async r=>{checked.push(r);return r==='nobody/sees'?null:{private:r==='owner/private'};}});
  const [,{team}]=await h('POST','/api/teams',{name:'A'},ann);const id=team.id;
  const [,inv]=await h('GET',`/api/teams/${id}/invite`,null,ann);
  await h('POST',`/api/invites/${inv.code}/accept`,null,bo);
@@ -65,9 +65,11 @@ test('teams: invites expire and run out; a lead can remove, hand over and link a
  assert.equal((await h('POST',`/api/teams/${id}/members/${ann.id}/remove`,null,ann))[0],409,'the lead hands over first');
  assert.equal((await h('POST',`/api/teams/${id}/repo`,{repo:'https://github.com/Owner/Repo.git'},bo))[0],403);
  assert.equal((await h('POST',`/api/teams/${id}/repo`,{repo:'not a repo'},ann))[0],400);
- assert.equal((await h('POST',`/api/teams/${id}/repo`,{repo:'owner/private'},ann))[0],422);
+ assert.equal((await h('POST',`/api/teams/${id}/repo`,{repo:'nobody/sees'},ann))[0],422);
+ assert.equal((await h('POST',`/api/teams/${id}/repo`,{repo:'owner/private'},ann))[0],403,'only the admin links private repos');
  assert.equal((await h('POST',`/api/teams/${id}/repo`,{repo:'https://github.com/Owner/Repo.git'},ann))[1].team.repo,'Owner/Repo');
- assert.deepEqual(checked,['owner/private','Owner/Repo']);
+ assert.equal((await store.team(id)).repoPrivateOk,false);
+ assert.deepEqual(checked,['nobody/sees','owner/private','Owner/Repo']);
  assert.equal((await h('POST',`/api/teams/${id}/owner`,{memberId:bo.id},ann))[1].team.role,'member');
  assert.equal((await h('GET',`/api/teams/${id}/invite`,null,ann))[0],403,'Ann is no longer lead');
  assert.equal((await h('POST',`/api/teams/${id}/members/${ann.id}/remove`,null,ann))[0],200,'members can leave');
@@ -76,13 +78,35 @@ test('teams: invites expire and run out; a lead can remove, hand over and link a
  assert.equal((await h('GET',`/api/teams/${id}`,null,yui))[1].team.admin,true);
  assert.deepEqual((await h('GET','/api/teams',{all:true},yui))[1].teams.map(x=>[x.id,x.role]),[[id,'admin']]);
  assert.deepEqual((await h('GET','/api/teams',{all:true},cy))[1].teams,[],'all=1 means nothing to non-admins');
+ assert.equal((await h('POST',`/api/teams/${id}/repo`,{repo:'owner/private'},yui))[1].team.repo,'owner/private');
+ assert.equal((await store.team(id)).repoPrivateOk,true);
  const [,inv2]=await h('POST',`/api/teams/${id}/invite/reset`,null,yui);
  later(8*86_400_000);assert.equal((await h('GET',`/api/invites/${inv2.code}`,null,cy))[0],410,'expired after 7 days');
  const [,inv3]=await h('GET',`/api/teams/${id}/invite`,null,bo);assert.notEqual(inv3.code,inv2.code,'an expired link is replaced when the lead opens the invite page');
 });
+test('teams: the admin keeps lead rights in a team they joined as a member or handed over',async()=>{
+ const {h}=teamsFixture();
+ const [,{team}]=await h('POST','/api/teams',{name:'Y'},yui);
+ const [,inv]=await h('GET',`/api/teams/${team.id}/invite`,null,yui);
+ await h('POST',`/api/invites/${inv.code}/accept`,null,bo);
+ assert.equal((await h('POST',`/api/teams/${team.id}/owner`,{memberId:bo.id},yui))[1].team.role,'admin');
+ assert.equal((await h('GET',`/api/teams/${team.id}`,null,yui))[1].team.role,'admin');
+ assert.equal((await h('POST',`/api/teams/${team.id}/invite/reset`,null,yui))[0],200);
+ assert.deepEqual((await h('GET','/api/teams',{},yui))[1].teams.map(t=>t.role),['admin']);
+});
+test('teams: accepting twice (two tabs) uses one seat and keeps the role',async()=>{
+ const {h,store}=teamsFixture();
+ const [,{team}]=await h('POST','/api/teams',{name:'T'},ann);
+ const [,inv]=await h('GET',`/api/teams/${team.id}/invite`,null,ann);
+ const r=await Promise.all([h('POST',`/api/invites/${inv.code}/accept`,null,bo),h('POST',`/api/invites/${inv.code}/accept`,null,bo)]);
+ assert.deepEqual(r.map(x=>x[0]),[200,200]);
+ assert.equal((await store.invite(inv.code)).uses,1);
+ assert.equal((await store.accept(inv.code,ann.id,2_000)),true);assert.equal(await store.role(team.id,ann.id),'owner','an owner pressing join stays owner');
+ assert.equal((await store.invite(inv.code)).uses,1);
+});
 test('server: team API runs with the signed-in account; git board of a team uses its repo',async t=>{
  const store=createMemoryStore();const pages=[];
- const gitSource={async page(repo,offset){pages.push([repo,offset]);return {commits:[],refs:[],tags:[],nextOffset:null,total:0,remote:repo};}};
+ const gitSource={async page(repo,offset){pages.push([repo,offset]);return {commits:[],refs:[],tags:[],nextOffset:null,total:0,remote:repo,private:repo==='a/secret'};}};
  const f=await fixture(t,{app:{teamStore:store,gitSource,teams:createTeamsApi({store,origin:'https://hub.example'})}});
  const {cookie}=await f.login();const me=await (await f.get('/api/me',{headers:{cookie}})).json();store.addAccount({id:me.id,name:me.name});
  assert.equal((await f.get('/api/teams',{method:'POST',headers:{cookie,'content-type':'application/json'},body:'{"name":"x"}'})).status,403,'POST needs a same-origin Origin header');
@@ -93,6 +117,12 @@ test('server: team API runs with the signed-in account; git board of a team uses
  assert.equal((await f.get(`/api/teams/${team.id}/git-boards/main/git?offset=100`,{headers:{cookie}})).status,200);
  assert.equal((await f.get('/api/git-boards/main/git',{headers:{cookie}})).status,200);
  assert.deepEqual(pages,[['a/b',100],['owner/repo',0]]);
+ assert.equal('private' in await (await f.get('/api/git-boards/main/git',{headers:{cookie}})).json(),false);
+ // A repo that turned private after linking stays hidden until an admin links it.
+ await store.setRepo(team.id,'a/secret',false);
+ assert.equal((await f.get(`/api/teams/${team.id}/git-boards/main/git`,{headers:{cookie}})).status,403);
+ await store.setRepo(team.id,'a/secret',true);
+ assert.equal((await f.get(`/api/teams/${team.id}/git-boards/main/git`,{headers:{cookie}})).status,200);
  // Someone else can't read that team's board.
  f.asDiscord('77777777777777777');const other=await f.login();
  assert.equal((await f.get(`/api/teams/${team.id}/git-boards/main/git`,{headers:{cookie:other.cookie}})).status,404);

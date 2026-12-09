@@ -124,7 +124,12 @@ export function createApp({ data, map, git = noGit, gitSource = null, accounts, 
             repo = team.repo;
           }
           if (gitSource) {
-            try { return send(res,200,await gitSource.page(repo, offset)); }
+            try {
+              const { private: hidden, ...page } = await gitSource.page(repo, offset);
+              // A private repo shows only on teams an admin linked it to (Hub's token can read other teams' repos).
+              if (hidden && g[1] && !(await teamStore.team(g[1])).repoPrivateOk) return send(res,403,{error:'這個小組連的是私人專案，要請 Yui 幫忙開通才看得到。'});
+              return send(res,200,page);
+            }
             catch (e) { if (e instanceof RepoUnavailableError) return send(res,502,{error:e.status===404?'讀不到這個 GitHub 專案，可能是私人專案或已改名。':'GitHub 暫時讀不到，請稍後再試。'}); throw e; }
           }
           const size=100, commits=git.commits.slice(offset,offset+size); res.setHeader('X-Hub-Mock','build-snapshot');

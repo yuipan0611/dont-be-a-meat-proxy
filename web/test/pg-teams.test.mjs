@@ -31,6 +31,11 @@ test('PostgreSQL: sign-in, teams, invites and the last seat', { skip: !url && 's
   const results = await Promise.all(people.map((p) => h('POST', `/api/invites/${inv.code}/accept`, null, p)));
   assert.deepEqual(results.map((r) => r[0]).sort(), [200, 410]);
   const joined = people[results.findIndex((r) => r[0] === 200)];
+  // The same person pressing join again (another tab) uses no seat, even on a full link.
+  assert.equal((await h('POST', `/api/invites/${inv.code}/accept`, null, joined))[0], 200);
+  await pool.query(`update public.team_invites set max_uses = 3 where code = $1`, [inv.code]);
+  await Promise.all([1, 2, 3].map(() => store.accept(inv.code, joined.id, Date.now())));
+  assert.equal((await store.invite(inv.code)).uses, 1);
   const [, detail] = await h('GET', `/api/teams/${team.id}`, null, ann);
   assert.deepEqual(detail.members.map((m) => m.role), ['owner', 'member']);
   assert.equal((await h('POST', `/api/teams/${team.id}/owner`, { memberId: joined.id }, ann))[1].team.role, 'member');

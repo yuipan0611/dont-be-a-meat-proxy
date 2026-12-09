@@ -25,7 +25,7 @@ const adminEmails=(process.env.WEB_ADMIN_EMAILS??'').split(',').map(e=>e.trim().
 const accounts=createPgAccounts(pool,{adminEmails});
 const teamStore=createPgStore(pool);
 const gitSource=createGitHubGit({token:githubToken});
-const teams=createTeamsApi({store:teamStore,origin,checkRepo:repo=>gitSource.canRead(repo)});
+const teams=createTeamsApi({store:teamStore,origin,checkRepo:repo=>gitSource.repoInfo(repo)});
 const google=process.env.GOOGLE_CLIENT_ID?{clientId:process.env.GOOGLE_CLIENT_ID,clientSecret:await secret('GOOGLE_CLIENT_SECRET_FILE')}:null;
 const server=createApp({data,map,accounts,teams,teamStore,gitSource,google,origin,clientId:required('DISCORD_APPLICATION_ID'),clientSecret:await secret('DISCORD_CLIENT_SECRET_FILE')});
 server.listen(8080,'0.0.0.0',()=>console.log('project guide listening on 8080'));

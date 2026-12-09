@@ -49,9 +49,10 @@ export function createGitHubGit({ token = null, fetchImpl = fetch, now = () => D
   async function load(repo) {
     const info = await get(`/repos/${repo}`);
     const def = info.default_branch;
-    const branches = (await get(`/repos/${repo}/branches?per_page=${PAGE}`)).slice(0, MAX_BRANCHES * 5);
-    branches.sort((a, b) => (b.name === def) - (a.name === def));
-    const kept = branches.slice(0, MAX_BRANCHES);
+    // The default branch always gets a seat, even when it isn't on the first page of /branches.
+    const main = await get(`/repos/${repo}/branches/${encodeURIComponent(def)}`);
+    const others = (await get(`/repos/${repo}/branches?per_page=${PAGE}`)).filter((b) => b.name !== def);
+    const kept = [{ name: def, commit: { sha: main.commit.sha } }, ...others.slice(0, MAX_BRANCHES - 1)];
     const tags = await get(`/repos/${repo}/tags?per_page=${PAGE}`).catch(() => []);
     const seen = new Map();
     for (const b of kept) {
@@ -70,6 +71,7 @@ export function createGitHubGit({ token = null, fetchImpl = fetch, now = () => D
       refs: [...kept.map((b) => ({ name: `refs/heads/${b.name}`, sha: b.commit.sha })), ...(kept[0]?.name === def ? [{ name: 'HEAD', sha: kept[0].commit.sha }] : [])],
       tags: tags.filter((t) => shown.has(t.commit?.sha)).map((t) => ({ name: t.name, sha: t.commit.sha })),
       remote: typeof info.html_url === 'string' ? info.html_url : repo,
+      private: info.private === true,
       defaultBranch: def,
     };
   }
@@ -87,9 +89,9 @@ export function createGitHubGit({ token = null, fetchImpl = fetch, now = () => D
       const commits = g.commits.slice(offset, offset + BOARD_PAGE);
       return { ...g, commits, nextOffset: offset + BOARD_PAGE < g.commits.length ? offset + BOARD_PAGE : null, total: g.commits.length };
     },
-    /** Whether Hub can read this repo at all (used when a lead links it). */
-    async canRead(repo) {
-      try { await get(`/repos/${repo}`); return true; } catch { return false; }
+    /** What Hub's token sees of a repo, or null when it can't read it (used when a lead links it). */
+    async repoInfo(repo) {
+      try { const info = await get(`/repos/${repo}`); return { private: info.private === true }; } catch { return null; }
     },
   };
 }
