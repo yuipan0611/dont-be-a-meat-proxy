@@ -156,3 +156,18 @@ test('refusal and step limit give a plain error, never a fabricated answer', asy
   assert.equal((await loop.assistant.answer({ groupId: 'group-a', question: 'x' })).kind, 'error');
   assert.equal(loop.llm.calls.length, 5);
 });
+
+test('a long /status answer is split into Discord-sized parts; extra parts stay private', async () => {
+  const store = createMemoryStore(seed());
+  const long = Array.from({ length: 200 }, (_, i) => `- 第 ${i} 項進度（#1）`).join('\n');
+  const assistant = { answer: async () => ({ kind: 'answer', text: long, citations: [1] }) };
+  const router = createRouter({ store, connect: {}, assistant });
+  const ix = fakeInteraction('status', { question: 'x' });
+  await router.handle(ix);
+  const edit = ix.log.find((x) => x.type === 'edit');
+  const follow = ix.log.filter((x) => x.type === 'followUp');
+  assert.ok(follow.length >= 1);
+  for (const m of [edit, ...follow]) assert.ok(m.content.length <= 2000);
+  for (const m of follow) assert.equal(m.flags, EPHEMERAL, 'continuation of a private answer stays private');
+  assert.equal([edit, ...follow].map((m) => m.content).join('\n'), long);
+});
