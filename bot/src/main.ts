@@ -40,6 +40,8 @@ export async function loadConfig() {
     mail: { url: env('MAIL_URL', 'http://mail-a:8765/mcp/'), tokenFile: env('MAIL_TOKEN_FILE'), projectKey: env('MAIL_PROJECT_KEY', '/data/projects/group-a'), agentName: env('MAIL_AGENT_NAME', 'HubBot') },
     decisionWriter: { url: env('MAIL_WRITER_URL', 'http://validator:8766/mcp/'), senderFile: env('MAIL_WRITER_SENDER_FILE', '/run/bot/hubbot.sender.json') },
     hubUrl: env('HUB_PUBLIC_URL'),
+    // 打開白板 button target. Provisional: the Hub web root until per-team board URLs exist.
+    boardUrl: process.env.BOT_BOARD_URL || env('HUB_PUBLIC_URL'),
     spoolDir: env('TOKEN_SPOOL_DIR', '/spool'),
     presence: env('BOT_PRESENCE_DIGEST', '0') === '1',
     tickMs: Number(env('BOT_TICK_MS', '15000')),
@@ -110,7 +112,7 @@ async function run(cfg, { once = false } = {}) {
     ? createStageSync({ mail: mailClient, github, repo: cfg.github.defaultRepo, projectKey: cfg.mail.projectKey, log })
     : null;
   const bridge = createBridge({ mail, store, clock, log });
-  const delivery = createDelivery({ store, discord: dm, clock, presenceEnabled: cfg.presence, log });
+  const delivery = createDelivery({ store, discord: dm, clock, presenceEnabled: cfg.presence, boardUrl: cfg.boardUrl, log });
   wireEvents({ client, guildId: cfg.guildId, router, store, presence: cfg.presence, log });
   await client.login(discordToken);
   await new Promise((r) => client.once('ready', r));
