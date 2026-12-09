@@ -70,3 +70,12 @@ PAWPRINT_BROWSER=1 node --test web/test/integration/pawprint-teams.test.mjs
 - 整合版的 102 項測試、Chromium 操作以及 PostgreSQL 權限與 Git 匯入測試通過。正式瀏覽器複驗兩種手機寬度的登入、Git 便貼與回到 V2 的焦點。正常播放停在需要真人決定的畫面，分頁隱藏時暫停。「現在發布」只更新示範。
 - 備份和回復檔位於正式主機 `/var/lib/neighbor-hub/backups/pawprint-5360a12-0ulin_ol`。資料庫容器維持同一個，舊白板和自助小組白板的摘要在部署前後一致。正式白板的 JS 及 CSS 與容器內檔案相同。
 - 部署後查詢 PostgreSQL 18.7，自助帳號、小組、成員、邀請、Agent 仍為 0 筆。正式 GitHub 授權、實機 QR 掃碼與兩位真人的 Agent Mail IAM 將用各自的帳號和裝置驗收。
+
+## VPS 原生 Agent Mail IAM 驗證
+
+在 VPS 建立 `pawprint-mail-iam-reviewed:5360a12a61fe`，映像 ID 為 `sha256:0f1df83db8d214f23bb93de98845a7f4c27b52d173c814f52ec3dcbe3cab30c9`。使用正式站相同的 PostgreSQL 18.7 與 Native Agent Mail 映像，在獨立 Docker 網路與空白資料庫執行容器的 `serve-mail-iam` 入口。
+
+- 兩位各有裝置憑證的合成組員能註冊各自的 Agent、寄件、標已讀並在同一串回覆。
+- 匿名裝置、另一組的裝置及替另一位成員註冊 Agent 都被拒絕。驗證完畢後已停止測試容器。
+
+正式 HTTPS 的 `/mcp/` 仍由原有的裝置授權處理，未授權請求回 401。這次驗證的 IAM 入口以裝置登錄資料辨識成員和其 Agent，再接到組內的 Native Mail。自助小組的 Agent 憑證來自小組頁，用於該組的白板 API。正式雙帳號驗收仍需兩位成員各自的帳號、裝置和授權。
