@@ -274,3 +274,11 @@ h1, h2, h3, p { margin: 0; }
 .git-filter { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; }
 .git-filter select { height: 30px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--ink); padding: 0 8px; font: inherit; max-width: 200px; }
 .git-filter label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); }
+/* Design version frames (V1 / V2 / V3) */
+.frame { position: absolute; background: rgba(255, 253, 248, 0.72); border: 1.5px solid var(--line-strong); border-radius: 14px; padding: 14px 18px; cursor: grab; user-select: none; }
+.frame.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.frame.drop-target { border-color: var(--accent); box-shadow: 0 0 0 8px var(--accent-soft); }
+.frame-title { margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+input.frame-title { width: 100%; border: 0; outline: 0; background: transparent; padding: 0; font: inherit; font-size: 18px; font-weight: 700; }
+.frame-hint { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: var(--faint); }
+.edges .next { stroke: #8a8174; }

@@ -63,16 +63,15 @@ GET /api/teams/:teamId/git-boards/:boardId/git?offset=N   ← 團隊版只多 UR
 
 **只在瀏覽器**
 
-- 卡片位置、連線（擋住／參考）、便利貼、便利貼→提交的虛線引用都存在 localStorage `hub-board:v1`。後端目前是唯讀，換瀏覽器就不見，也不會同步給組員。需要後端存放時，`web/ui/board/model.ts` 的 `BoardState` 就是要存的形狀。
+- 卡片位置、連線（擋住／參考／下一版）、便利貼、設計版本框、便利貼→提交的虛線引用都存在 localStorage `hub-board:v1`。後端目前是唯讀，換瀏覽器就不見，也不會同步給組員。需要後端存放時，`web/ui/board/model.ts` 的 `BoardState` 就是要存的形狀。
 
 **尚未做**
 
-- 原稿中的 V1/V2/V3 設計版本框。
 - Google 登入：現在仍是 Discord，單一固定組（`WEB_GROUP_ID`）。
 - 建組、邀請連結、黑貓 QR 的後端（Yui 那邊負責）。前端已有邀請碼輸入（`invite.ts`），解析後只存在 sessionStorage `hub-invite`，後端還沒讀它。
 - 批准／退回仍在 Discord，網頁只顯示。
 - 架構掃描（`scan-architecture.mjs`）不讀 `.ts/.tsx`，所以 `web/ui` 不會出現在「系統架構」頁；`architecture-notes.mjs` 還留有舊的 `web/public/explorer.js` 說明條目。
-- `docs/ops/runbook-UI-guide.md` 第 66 行仍寫 `/explorer.js`。
+- 版本框裡還不能放圖片：CSP 是 `img-src 'self'`，貼圖需要放寬成 `data:`，或由後端提供 repo 裡的設計圖。
 
 ## 操作
 
@@ -80,5 +79,6 @@ GET /api/teams/:teamId/git-boards/:boardId/git?offset=N   ← 團隊版只多 UR
 
 - 空白處往任何方向拖曳就能平移，滾輪平移，Ctrl/⌘＋滾輪縮放，方向鍵、`+`、`-`、`0` 也可以；右下角小地圖可以點。
 - 工具列：選取、新增便利貼、拉連線。拉到卡片或便利貼上會問「擋住／參考」，拉到提交白點上直接成為虛線引用。
+- 工具列的「新增設計版本框」會在白板右側依序放 V1、V2、V3…；雙擊改名，拖進框裡的便利貼會跟著框移動，框和框之間拉線可選「下一版」（灰色箭頭）。
 - 選取的卡片四邊會出現向外箭頭，從箭頭也能拉線。
 - 掌尖是每條分支的最新提交；白點只對應真實提交，彎角只是路徑。

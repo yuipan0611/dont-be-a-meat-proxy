@@ -9,6 +9,8 @@ export interface CanvasApi {
   toLocal: (p: Point) => Point;
   size: { w: number; h: number };
   center: () => Point;
+  /** Pan, keeping the zoom, so the rect sits in the middle of the view. */
+  reveal: (r: Rect) => void;
 }
 
 interface Props {
@@ -82,6 +84,7 @@ export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', cla
     },
     toLocal: (p) => ({ x: p.x * viewport.zoom + viewport.x, y: p.y * viewport.zoom + viewport.y }),
     center: () => screenToWorld(viewport, { x: size.w / 2, y: size.h / 2 }),
+    reveal: (r: Rect) => setViewport((v) => ({ ...v, x: size.w / 2 - (r.x + r.w / 2) * v.zoom, y: size.h / 2 - (r.y + r.h / 2) * v.zoom })),
   };
 
   function onPointerDown(e: PointerEvent<HTMLDivElement>) {

@@ -8,7 +8,11 @@ export const CARD_H = 124;
 export const NOTE_W = 160;
 export const NOTE_H = 96;
 
-export type LinkKind = 'blocks' | 'refs';
+export const FRAME_W = 300;
+export const FRAME_H = 380;
+
+/** blocks / refs between cards and notes; next = the arrow from one design version frame to the next. */
+export type LinkKind = 'blocks' | 'refs' | 'next';
 
 export interface BoardLink {
   id: string;
@@ -27,11 +31,22 @@ export interface BoardNote {
   y: number;
 }
 
+/** A design version frame ("V1 · Thin link"): an area on the board that holds notes and links to commits. */
+export interface BoardFrame {
+  id: string;
+  title: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export interface BoardState {
   version: 1;
   positions: Record<string, Point>;
   links: BoardLink[];
   notes: BoardNote[];
+  frames: BoardFrame[];
 }
 
 export interface AgentCard {
@@ -51,7 +66,7 @@ export const STAGE_LABEL: Record<Stage, string> = {
   unreported: '未回報',
 };
 
-export const emptyBoard = (): BoardState => ({ version: 1, positions: {}, links: [], notes: [] });
+export const emptyBoard = (): BoardState => ({ version: 1, positions: {}, links: [], notes: [], frames: [] });
 
 /** One card per agent: its newest report decides the status the card shows. */
 export function agentCards(items: WorkItem[]): AgentCard[] {
@@ -134,6 +149,41 @@ export function removeNote(state: BoardState, id: string): BoardState {
   };
 }
 
+export function addFrame(state: BoardState, frame: BoardFrame): BoardState {
+  return { ...state, frames: [...state.frames, frame] };
+}
+
+export function updateFrame(state: BoardState, id: string, patch: Partial<Omit<BoardFrame, 'id'>>): BoardState {
+  return { ...state, frames: state.frames.map((f) => (f.id === id ? { ...f, ...patch } : f)) };
+}
+
+/** Deleting a frame keeps the notes that were in it; only the frame and its links go. */
+export function removeFrame(state: BoardState, id: string): BoardState {
+  return { ...state, frames: state.frames.filter((f) => f.id !== id), links: state.links.filter((l) => l.from !== id && l.to !== id) };
+}
+
+/** "V1", "V2", ... the first number no frame title starts with yet. */
+export function nextFrameTitle(state: BoardState): string {
+  let n = 1;
+  while (state.frames.some((f) => new RegExp(`^V${n}(\\D|$)`).test(f.title))) n++;
+  return `V${n}`;
+}
+
+/** Where a new frame goes: right of the last frame, or (for the first one) right of everything else on the board. */
+export function nextFramePosition(state: BoardState, occupied: Rect | null): Point {
+  const last = state.frames.at(-1);
+  if (last) return { x: last.x + last.w + 80, y: last.y };
+  return occupied ? { x: Math.round(occupied.x + occupied.w + 160), y: Math.round(occupied.y) } : { x: 0, y: 0 };
+}
+
+/** Notes whose centre sits inside the frame move with it. */
+export function notesInFrame(state: BoardState, frame: BoardFrame): string[] {
+  return state.notes.filter((n) => {
+    const cx = n.x + NOTE_W / 2, cy = n.y + NOTE_H / 2;
+    return cx >= frame.x && cx <= frame.x + frame.w && cy >= frame.y && cy <= frame.y + frame.h;
+  }).map((n) => n.id);
+}
+
 /** Accepts only a well-formed saved board; anything else starts fresh. */
 export function parseBoard(raw: string | null): BoardState {
   if (!raw) return emptyBoard();
@@ -143,10 +193,11 @@ export function parseBoard(raw: string | null): BoardState {
     const finite = (n: unknown) => typeof n === 'number' && Number.isFinite(n);
     const positions: Record<string, Point> = {};
     for (const [k, p] of Object.entries(v.positions ?? {})) if (p && finite(p.x) && finite(p.y)) positions[k] = { x: p.x, y: p.y };
-    const links = v.links.filter((l) => l && typeof l.id === 'string' && typeof l.from === 'string' && typeof l.to === 'string' && (l.kind === 'blocks' || l.kind === 'refs'));
+    const links = v.links.filter((l) => l && typeof l.id === 'string' && typeof l.from === 'string' && typeof l.to === 'string' && (l.kind === 'blocks' || l.kind === 'refs' || l.kind === 'next'));
     const colors: NoteColor[] = ['yellow', 'green', 'blue', 'pink', 'violet'];
     const notes = v.notes.filter((n) => n && typeof n.id === 'string' && typeof n.text === 'string' && colors.includes(n.color) && finite(n.x) && finite(n.y));
-    return { version: 1, positions, links, notes };
+    const frames = (Array.isArray(v.frames) ? v.frames : []).filter((f) => f && typeof f.id === 'string' && typeof f.title === 'string' && finite(f.x) && finite(f.y) && finite(f.w) && finite(f.h) && f.w > 0 && f.h > 0);
+    return { version: 1, positions, links, notes, frames };
   } catch {
     return emptyBoard();
   }

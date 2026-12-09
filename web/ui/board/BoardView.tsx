@@ -7,16 +7,16 @@ import { GitTree } from '../git/GitTree.tsx';
 import { DecisionsCard } from '../DecisionsPanel.tsx';
 import { InfiniteCanvas, type CanvasApi } from './InfiniteCanvas.tsx';
 import {
-  addLink, addNote, agentCards, canLink, cardRects, linkPath, moveCard, NOTE_H, NOTE_W, parseBoard, removeLink, removeNote,
-  STAGE_LABEL, updateNote, type BoardState, type LinkKind, type NoteColor,
+  addFrame, addLink, addNote, agentCards, canLink, cardRects, FRAME_H, FRAME_W, linkPath, moveCard, nextFramePosition, nextFrameTitle, notesInFrame,
+  NOTE_H, NOTE_W, parseBoard, removeFrame, removeLink, removeNote, STAGE_LABEL, updateFrame, updateNote, type BoardState, type LinkKind, type NoteColor,
 } from './model.ts';
-import type { Point, Rect } from './viewport.ts';
+import { boundsOf, type Point, type Rect } from './viewport.ts';
 
 const STORAGE_KEY = 'hub-board:v1';
 const FIT_INSET = { top: 196, right: 290, bottom: 72, left: 40 };
 const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
 
-type Drag = { id: string; pointer: number; start: Point; origin: Point; moved: boolean };
+type Drag = { id: string; pointer: number; start: Point; origin: Point; moved: boolean; carry: string[]; from: Point };
 type Connect = { from: string; to: Point; over: string | null };
 type Pending = { from: string; to: string; at: Point };
 
@@ -49,11 +49,14 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
   const rects = useMemo(() => {
     const map = new Map<string, Rect & { kind: string }>();
     for (const r of cardRects(cards, board)) map.set(r.id, { ...r, kind: 'card' });
+    for (const f of board.frames) map.set(f.id, { x: f.x, y: f.y, w: f.w, h: f.h, kind: 'frame' });
     for (const n of board.notes) map.set(n.id, { x: n.x, y: n.y, w: NOTE_W, h: NOTE_H, kind: 'note' });
     if (geo) for (const [hash, p] of geo.commit) map.set(`commit:${hash}`, { x: p.x - 6, y: p.y - 6, w: 12, h: 12, kind: 'commit' });
     if (drag?.moved) {
       const r = map.get(drag.id);
       if (r) map.set(drag.id, { ...r, x: drag.origin.x, y: drag.origin.y });
+      const dx = drag.origin.x - drag.from.x, dy = drag.origin.y - drag.from.y;
+      for (const id of drag.carry) { const c = map.get(id); if (c) map.set(id, { ...c, x: c.x + dx, y: c.y + dy }); }
     }
     return map;
   }, [cards, board, drag]);
@@ -96,7 +99,8 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
     const r = rects.get(id);
     if (!r) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    setDrag({ id, pointer: e.pointerId, start: { x: e.clientX, y: e.clientY }, origin: { x: r.x, y: r.y }, moved: false });
+    const frame = board.frames.find((f) => f.id === id);
+    setDrag({ id, pointer: e.pointerId, start: { x: e.clientX, y: e.clientY }, origin: { x: r.x, y: r.y }, from: { x: r.x, y: r.y }, moved: false, carry: frame ? notesInFrame(board, frame) : [] });
   }
   function moveDrag(e: ReactPointerEvent<HTMLElement>) {
     if (!drag || drag.pointer !== e.pointerId) return;
@@ -109,7 +113,16 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
     if (!drag || drag.pointer !== e.pointerId) return;
     if (drag.moved) {
       const note = board.notes.find((n) => n.id === drag.id);
-      setBoard((b) => (note ? updateNote(b, drag.id, { x: Math.round(drag.origin.x), y: Math.round(drag.origin.y) }) : moveCard(b, drag.id, drag.origin)));
+      const frame = board.frames.find((f) => f.id === drag.id);
+      const at = { x: Math.round(drag.origin.x), y: Math.round(drag.origin.y) };
+      const dx = at.x - drag.from.x, dy = at.y - drag.from.y;
+      setBoard((b) => {
+        if (note) return updateNote(b, drag.id, at);
+        if (!frame) return moveCard(b, drag.id, drag.origin);
+        let next = updateFrame(b, drag.id, at);
+        for (const id of drag.carry) { const n = next.notes.find((x) => x.id === id); if (n) next = updateNote(next, id, { x: Math.round(n.x + dx), y: Math.round(n.y + dy) }); }
+        return next;
+      });
     }
     setDrag(null);
   }
@@ -134,12 +147,21 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
     setSelected(note.id);
     setEditing(note.id);
   }
+  function newFrame() {
+    const at = nextFramePosition(board, boundsOf(rectList));
+    const frame = { id: newId('frame'), title: nextFrameTitle(board), x: at.x, y: at.y, w: FRAME_W, h: FRAME_H };
+    setBoard((b) => addFrame(b, frame));
+    setSelected(frame.id);
+    setEditing(frame.id);
+    apiRef.current?.reveal({ x: frame.x, y: frame.y, w: frame.w, h: frame.h });
+  }
   function onKey(e: KeyboardEvent<HTMLDivElement>) {
     if (editing) return;
     if (e.key === 'Escape') { setPending(null); setSelected(null); setSelectedLink(null); }
     if (e.key === 'Delete' || e.key === 'Backspace') {
       if (selectedLink) { setBoard((b) => removeLink(b, selectedLink)); setSelectedLink(null); e.preventDefault(); }
       else if (selected?.startsWith('note-')) { setBoard((b) => removeNote(b, selected)); setSelected(null); e.preventDefault(); }
+      else if (selected?.startsWith('frame-')) { setBoard((b) => removeFrame(b, selected)); setSelected(null); e.preventDefault(); }
     }
   }
 
@@ -168,14 +190,37 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
               <GitTree layout={layout} geo={geo} badges={badges} head={shown?.head} selectedBranch={shownBranch} selectedCommit={shownCommit?.hash ?? null} dropTarget={connect?.over ?? null}
                 onPickBranch={(b) => { setBranch(b); setCommit(null); }} onPickCommit={(c) => { setCommit(c); if (c.branch) setBranch(c.branch); }} />
             )}
+            {board.frames.map((f) => {
+              const r = rects.get(f.id)!;
+              const empty = !board.notes.some((n) => { const nr = rects.get(n.id)!; const cx = nr.x + NOTE_W / 2, cy = nr.y + NOTE_H / 2; return cx >= r.x && cx <= r.x + r.w && cy >= r.y && cy <= r.y + r.h; });
+              return (
+                <section key={f.id} data-node-id={f.id} aria-label={`設計版本 ${f.title}`}
+                  className={`frame ${selected === f.id ? 'selected' : ''} ${connect?.over === f.id ? 'drop-target' : ''}`}
+                  style={{ left: r.x, top: r.y, width: r.w, height: r.h }}
+                  onPointerDown={(e) => startDrag(e, f.id)} onPointerMove={moveDrag} onPointerUp={endDrag} onPointerCancel={endDrag}
+                  onDoubleClick={() => setEditing(f.id)}>
+                  {editing === f.id ? (
+                    <input className="frame-title" autoFocus aria-label="版本名稱" defaultValue={f.title} onPointerDown={(e) => e.stopPropagation()}
+                      onBlur={(e) => { const title = e.target.value.trim() || f.title; setBoard((b) => updateFrame(b, f.id, { title })); setEditing(null); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur(); }} />
+                  ) : (
+                    <h3 className="frame-title">{f.title}</h3>
+                  )}
+                  {empty && <p className="frame-hint">把便利貼拖進來，或從四邊拉箭頭到下一版、拉虛線到提交。</p>}
+                </section>
+              );
+            })}
             <svg className="edges" aria-hidden="true">
+              <defs>
+                <marker id="next-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1 9 5 1 9" fill="none" stroke="#8a8174" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></marker>
+              </defs>
               {board.links.map((l) => {
                 const a = rects.get(l.from), b = rects.get(l.to);
                 if (!a || !b) return null;
                 const { d } = linkPath(a, b);
                 return (
                   <g key={l.id}>
-                    <path className={`line ${l.to.startsWith('commit:') || l.from.startsWith('commit:') ? 'commit-ref' : l.kind}`} d={d} style={{ strokeWidth: selectedLink === l.id ? 2.6 : undefined }} />
+                    <path className={`line ${l.to.startsWith('commit:') || l.from.startsWith('commit:') ? 'commit-ref' : l.kind}`} d={d} markerEnd={l.kind === 'next' ? 'url(#next-arrow)' : undefined} style={{ strokeWidth: selectedLink === l.id ? 2.6 : undefined }} />
                     <path className="hit" d={d} onPointerDown={(e) => { e.stopPropagation(); setSelectedLink(l.id); setSelected(null); }} />
                   </g>
                 );
@@ -188,7 +233,7 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
               const a = rects.get(l.from), b = rects.get(l.to);
               if (!a || !b) return null;
               const { mid } = linkPath(a, b);
-              if (l.to.startsWith('commit:')) return null;
+              if (l.to.startsWith('commit:') || l.kind === 'next') return null;
               return (
                 <button key={l.id} className={`edge-label ${l.kind} ${selectedLink === l.id ? 'selected' : ''}`} style={{ left: mid.x, top: mid.y }}
                   onPointerDown={(e) => { e.stopPropagation(); setSelectedLink(l.id); setSelected(null); }}>
@@ -253,6 +298,9 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
             <button className="tool" aria-label="新增便利貼" onClick={newNote}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v10l-6 6H4z" /><path d="M14 20v-6h6" /></svg>
             </button>
+            <button className="tool" aria-label="新增設計版本框" onClick={newFrame}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="15" rx="2" /><path d="M3 9h18" /></svg>
+            </button>
             <button className="tool" aria-label="拉連線：按住卡片或便利貼拖到另一張，或拖到提交白點" aria-pressed={tool === 'connect'} onClick={() => setTool((t) => (t === 'connect' ? 'select' : 'connect'))}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="6" r="2.5" /><path d="M8 16 16 8" /></svg>
             </button>
@@ -279,13 +327,14 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
           )}
           {!layout && git && !git.available && <div className="float-card repo-card"><span className="muted">{git.message ?? '這次建置沒有附上 Git 歷史。'}</span></div>}
           <DecisionsCard asks={asks} onOpen={onOpenItem} />
-          <div className="local-note">連線和便利貼目前只存在這個瀏覽器</div>
+          <div className="local-note">連線、便利貼和版本框目前只存在這個瀏覽器</div>
           {pending && (() => {
             const p = api.toLocal(pending.at);
             return (
               <div className="float" role="dialog" aria-label="選擇連線種類" style={{ left: p.x + 8, top: p.y + 8 }} onPointerDown={(e) => e.stopPropagation()}>
                 <span className="label">放開來連結：</span>
-                <button className="btn btn-ghost pick-blocks" autoFocus onClick={() => finishLink('blocks')}>擋住</button>
+                {pending.from.startsWith('frame-') && pending.to.startsWith('frame-') && <button className="btn btn-ghost" autoFocus onClick={() => finishLink('next')}>下一版</button>}
+                <button className="btn btn-ghost pick-blocks" autoFocus={!(pending.from.startsWith('frame-') && pending.to.startsWith('frame-'))} onClick={() => finishLink('blocks')}>擋住</button>
                 <button className="btn btn-ghost" onClick={() => finishLink('refs')}>參考</button>
                 <button className="btn btn-ghost" onClick={() => setPending(null)}>取消</button>
               </div>
@@ -297,9 +346,11 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
             const p = api.toLocal(linkPath(a, b).mid);
             return (
               <div className="float" style={{ left: p.x, top: p.y + 18, transform: 'translateX(-50%)' }} onPointerDown={(e) => e.stopPropagation()}>
-                <button className="btn btn-ghost" onClick={() => setBoard((s) => ({ ...s, links: s.links.map((l) => (l.id === linkObj.id ? { ...l, kind: l.kind === 'blocks' ? 'refs' : 'blocks' } : l)) }))}>
-                  改成{linkObj.kind === 'blocks' ? '參考' : '擋住'}
-                </button>
+                {linkObj.kind !== 'next' && (
+                  <button className="btn btn-ghost" onClick={() => setBoard((s) => ({ ...s, links: s.links.map((l) => (l.id === linkObj.id ? { ...l, kind: l.kind === 'blocks' ? 'refs' : 'blocks' } : l)) }))}>
+                    改成{linkObj.kind === 'blocks' ? '參考' : '擋住'}
+                  </button>
+                )}
                 <button className="btn btn-ghost" onClick={() => { setBoard((s) => removeLink(s, linkObj.id)); setSelectedLink(null); }}>刪除連線</button>
               </div>
             );
@@ -318,8 +369,17 @@ export function BoardView({ items, git, asks, bg, onOpenItem, onLoadMore }: { it
               </div>
             );
           })()}
+          {selected?.startsWith('frame-') && editing !== selected && selRect && (() => {
+            const p = api.toLocal({ x: selRect.x + selRect.w / 2, y: selRect.y });
+            return (
+              <div className="float" style={{ left: p.x, top: p.y - 78, transform: 'translateX(-50%)' }} onPointerDown={(e) => e.stopPropagation()}>
+                <button className="btn btn-ghost" onClick={() => setEditing(selected)}>重新命名</button>
+                <button className="btn btn-ghost" onClick={() => { setBoard((b) => removeFrame(b, selected)); setSelected(null); }}>刪除版本框</button>
+              </div>
+            );
+          })()}
           {toast && <div className="float" role="status" style={{ left: '50%', top: 48, transform: 'translateX(-50%)', padding: '4px 12px' }}>{toast}</div>}
-          {cards.length === 0 && board.notes.length === 0 && (
+          {cards.length === 0 && board.notes.length === 0 && board.frames.length === 0 && (
             <div className="canvas-empty"><strong>還沒有工作回報</strong>agent 送出第一筆交接或任務後，卡片會出現在這裡。</div>
           )}
         </>

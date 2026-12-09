@@ -95,3 +95,25 @@ test('invite codes come from links or bare codes', () => {
   assert.equal(parseInvite('<script>'), null);
   assert.equal(parseInvite(''), null);
 });
+
+test('design version frames: titles count up, notes inside move with the frame, delete keeps notes', async () => {
+  const m = await import('../ui/board/model.ts');
+  let s = m.emptyBoard();
+  assert.equal(m.nextFrameTitle(s), 'V1');
+  s = m.addFrame(s, { id: 'frame-1', title: 'V1 · Thin link', x: 0, y: 0, w: m.FRAME_W, h: m.FRAME_H });
+  assert.equal(m.nextFrameTitle(s), 'V2');
+  assert.deepEqual(m.nextFramePosition(s, { x: 999, y: 999, w: 1, h: 1 }), { x: m.FRAME_W + 80, y: 0 });
+  assert.deepEqual(m.nextFramePosition(m.emptyBoard(), { x: -100, y: 20, w: 500, h: 300 }), { x: 560, y: 20 });
+  s = m.addNote(s, { id: 'note-in', text: '', color: 'yellow', x: 40, y: 80 });
+  s = m.addNote(s, { id: 'note-out', text: '', color: 'yellow', x: 600, y: 80 });
+  assert.deepEqual(m.notesInFrame(s, s.frames[0]), ['note-in']);
+  s = m.addFrame(s, { id: 'frame-2', title: 'V2', x: 380, y: 0, w: m.FRAME_W, h: m.FRAME_H });
+  s = m.addLink(s, 'frame-1', 'frame-2', 'next', 'l1');
+  const round = m.parseBoard(JSON.stringify(s));
+  assert.equal(round.frames.length, 2);
+  assert.equal(round.links[0].kind, 'next');
+  s = m.removeFrame(s, 'frame-1');
+  assert.equal(s.links.length, 0);
+  assert.equal(s.notes.length, 2);
+  assert.deepEqual(m.parseBoard(JSON.stringify({ version: 1, positions: {}, links: [], notes: [] })).frames, []);
+});
