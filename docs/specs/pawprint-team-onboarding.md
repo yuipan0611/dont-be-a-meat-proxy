@@ -63,3 +63,10 @@ PAWPRINT_BROWSER=1 node --test web/test/integration/pawprint-teams.test.mjs
 - 正式 HTTPS 回傳的 `pawprint-team-board.js` 和 `pawprint-team-board.css` 的 SHA-256 與上線容器內檔案一致。
 - 用 `bff6e7a3ffac` 的 IAM 程式碼、與正式站相同的 PostgreSQL 18.7 及 Native Agent Mail 映像，在獨立容器重跑 `ops/bank-proxy/test/mail-ingress.integration.mjs`。兩位合成成員可各自註冊、寄件、標已讀與同串回覆。不同人的 Agent 註冊、冒名寄件、私訊讀取與自動授權都被拒絕。這次測試使用獨立的裝置與資料庫，正式 Mail 路由沿用原本設定。
 - 驗證當時，自助帳號、小組、成員、邀請與 Agent 均為 0 筆。兩位真人帳號的正式授權、實機掃碼及原生 Agent Mail 跨人 IAM 仍待驗收。
+
+## 2026-12-09 第三輪正式版
+
+- 正式站使用 `5360a12a61fe`。Claude 提交 `b5227e12c101` 的首頁接力、Git 提交摘要和登入導覽入口已整合。Web 資產沿用原本的 URL，Caddy 路由和 PostgreSQL 服務維持既有設定。[正式首頁](https://hub.nekonode.cloud/welcome) · [正式導覽](https://hub.nekonode.cloud/tour)
+- 整合版的 102 項測試、Chromium 操作以及 PostgreSQL 權限與 Git 匯入測試通過。正式瀏覽器複驗兩種手機寬度的登入、Git 便貼與回到 V2 的焦點。正常播放停在需要真人決定的畫面，分頁隱藏時暫停。「現在發布」只更新示範。
+- 備份和回復檔位於正式主機 `/var/lib/neighbor-hub/backups/pawprint-5360a12-0ulin_ol`。資料庫容器維持同一個，舊白板和自助小組白板的摘要在部署前後一致。正式白板的 JS 及 CSS 與容器內檔案相同。
+- 部署後查詢 PostgreSQL 18.7，自助帳號、小組、成員、邀請、Agent 仍為 0 筆。正式 GitHub 授權、實機 QR 掃碼與兩位真人的 Agent Mail IAM 將用各自的帳號和裝置驗收。
