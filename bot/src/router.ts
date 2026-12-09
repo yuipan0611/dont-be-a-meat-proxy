@@ -13,6 +13,7 @@ import type { createTaskService } from './task.ts';
 type DecisionsManager = ReturnType<typeof createDecisionsManager>;
 type TaskService = ReturnType<typeof createTaskService>;
 import { splitMessage } from './message-split.ts';
+import { boardButton, escapeDiscord } from './notify-format.ts';
 import { renderTaskPrompt, createTaskComponents, TASK_CONFIRM_PREFIX, TASK_CANCEL_PREFIX } from './task.ts';
 
 export const EPHEMERAL = 64; // MessageFlags.Ephemeral
@@ -40,6 +41,12 @@ export const COMMANDS = Object.freeze([
     ],
   },
   {
+    name: 'help', description: 'yui貓 可以幫你做什麼（只有你看得到）',
+  },
+  {
+    name: 'board', description: '打開團隊白板（只有你看得到）',
+  },
+  {
     name: 'task', description: '建立 GitHub Issue 任務並同步至 Hub',
     options: [
       { type: 3, name: 'title', description: '任務標題', required: true, max_length: 200 },
@@ -50,12 +57,24 @@ export const COMMANDS = Object.freeze([
   },
 ]);
 
-export function createRouter({ store, connect, assistant, decisions = null, taskService = null, log = noopLog }: {
+/** /help text: plain language for beginners, no system words (persona v0.3). */
+export const HELP_TEXT = [
+  '喵，我是 yui貓，團隊的小黑貓助手。我會在 Discord 幫你做這些事：',
+  '• `/status`：問我專案現在做到哪。回答只有你看得到，想分享再選公開。',
+  '• `/board`：給你團隊白板的連結。大部分的事都在白板上看、在白板上做。',
+  '• `/task`：開一個新任務（GitHub Issue），我會先讓你確認一次才送出。',
+  '• `/connect`：讓你的電腦接上團隊的 Hub。只在第一次設定時用。',
+  '• `/revoke`：停用一把裝置鑰匙，例如電腦不見了的時候。',
+  '有人交接、求助，或要你拍板的時候，我會私訊你。（尾巴輕輕搖）',
+].join('\n');
+
+export function createRouter({ store, connect, assistant, decisions = null, taskService = null, boardUrl = null, log = noopLog }: {
   store: any;
   connect: any;
   assistant: any;
   decisions?: DecisionsManager | null;
   taskService?: TaskService | null;
+  boardUrl?: string | null;
   log?: Log;
 }) {
   async function handleButton(ix) {
@@ -109,9 +128,11 @@ export function createRouter({ store, connect, assistant, decisions = null, task
     if (ix.isButton?.() || (typeof ix.customId === 'string' && (ix.customId.startsWith(TASK_CONFIRM_PREFIX) || ix.customId.startsWith(TASK_CANCEL_PREFIX) || ix.customId.startsWith('decision:')))) {
       return handleButton(ix);
     }
-    if (!['connect', 'revoke', 'status', 'task'].includes(ix.commandName)) return;
+    if (!['connect', 'revoke', 'status', 'task', 'help', 'board'].includes(ix.commandName)) return;
     await ix.deferReply({ flags: EPHEMERAL });
     const reply = (content, extra = {}) => ix.editReply({ content, allowedMentions: NO_MENTIONS, ...extra });
+    // /help carries no project content, so anyone in the server may read it.
+    if (ix.commandName === 'help') return reply(HELP_TEXT);
     try {
       const member = ix.guildId ? await store.findMemberByDiscord(String(ix.guildId), String(ix.user.id)) : null;
       if (!member) {
@@ -123,6 +144,12 @@ export function createRouter({ store, connect, assistant, decisions = null, task
       if (ix.commandName === 'connect') {
         const r = await connect.connect({ member, platform: ix.options.getString('platform'), label: ix.options.getString('device'), requestId, actorId });
         return reply(r.text);
+      }
+      if (ix.commandName === 'board') {
+        const components = boardButton(boardUrl);
+        if (!components) return reply('白板的網址還沒設定好，請找 operator。');
+        const who = member.displayName ? `${escapeDiscord(member.displayName)}，` : '';
+        return reply(`${who}白板在這裡，點下面的按鈕就能打開。（把連結叼給你）`, { components });
       }
       if (ix.commandName === 'revoke') {
         const tokenId = String(ix.options.getString('token_id') ?? '').trim();

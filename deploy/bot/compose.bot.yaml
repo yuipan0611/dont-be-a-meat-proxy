@@ -33,6 +33,7 @@ services:
       MAIL_PROJECT_KEY: /data/projects/${HUB_GROUP_ID:?set HUB_GROUP_ID}
       MAIL_AGENT_NAME: HubBot             # session label only; the bot never sends Mail
       HUB_PUBLIC_URL: ${HUB_PUBLIC_URL:-https://hub.example.invalid}
+      BOT_BOARD_URL: ${HUB_BOT_BOARD_URL:-}   # 打開白板 / /board link; empty = HUB_PUBLIC_URL
       TOKEN_SPOOL_DIR: /spool
       BOT_PRESENCE_DIGEST: ${HUB_BOT_PRESENCE_DIGEST:-0}   # 1 needs privileged Presence + Server Members intents
       BOT_TICK_MS: "15000"

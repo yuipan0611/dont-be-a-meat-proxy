@@ -31,7 +31,7 @@
 | `bot/src/budget.ts` | 價格表、台北日界、預留／結算 |
 | `bot/src/bridge.ts`、`deliver.mjs`、`notify-format.mjs` | 通知：讀 Mail → outbox → DM／彙總 |
 | `bot/src/store-pg.ts` | 唯一的 DB 存取（hub DB，hub_app→service_role） |
-| `bot/src/discord.ts`、`main.mjs` | discord.js Gateway adapter、進入點（`run`／`once`／`register-commands`／`check-config`） |
+| `bot/src/discord.ts`、`main.ts` | discord.js Gateway adapter、進入點（`run`／`once`／`register-commands`／`check-config`） |
 | `bot/Dockerfile`、`deploy/bot/compose.bot.yaml` | 容器（node:24-alpine 同 HubClock digest）與 Compose override |
 | `supabase/migrations/20261119000000_l03_discord_bot.sql` | 新增 4 表：`bridge_cursors`、`discord_notifications`、`discord_presence`、`assistant_budget`（RLS＋只授 service_role） |
 
@@ -122,7 +122,7 @@ export HUB_OPS_UID=... HUB_OPS_GID=...   # HubClock override 原本需要的值
 DC="docker compose -f deploy/compose.yaml -f deploy/hubclock/compose.hubclock.yaml -f deploy/bot/compose.bot.yaml"
 $DC build bot
 $DC run --rm --no-deps bot check-config        # {"ev":"config.ok",...}
-$DC run --rm --no-deps bot register-commands   # {"ev":"commands.registered","names":["connect","revoke","status"]}
+$DC run --rm --no-deps bot register-commands   # {"ev":"commands.registered","names":["connect","revoke","status","help","board","task"]}
 $DC up -d bot
 
 # 5) host TokenApplier（L-03b）
