@@ -12,6 +12,7 @@ import type { createTaskService } from './task.ts';
 
 type DecisionsManager = ReturnType<typeof createDecisionsManager>;
 type TaskService = ReturnType<typeof createTaskService>;
+import { splitMessage } from './message-split.ts';
 import { renderTaskPrompt, createTaskComponents, TASK_CONFIRM_PREFIX, TASK_CANCEL_PREFIX } from './task.ts';
 
 export const EPHEMERAL = 64; // MessageFlags.Ephemeral
@@ -132,9 +133,13 @@ export function createRouter({ store, connect, assistant, decisions = null, task
       if (ix.commandName === 'status') {
         const r = await assistant.answer({ groupId: member.groupId, question: ix.options.getString('question') ?? '' });
         await store.audit({ groupId: member.groupId, actorType: 'member', actorId, action: 'discord.status', requestId, details: { kind: r.kind, citations: r.citations ?? [] } });
-        await reply(r.text);
+        const [first, ...more] = splitMessage(r.text);
+        await reply(first);
+        for (const part of more) await ix.followUp({ content: part, flags: EPHEMERAL, allowedMentions: NO_MENTIONS });
         if (ix.options.getBoolean('public') === true && r.kind === 'answer') {
-          await ix.followUp({ content: `<@${actorId}> 選擇公開的 /status 回答：\n${r.text}`, allowedMentions: NO_MENTIONS });
+          for (const part of splitMessage(`<@${actorId}> 選擇公開的 /status 回答：\n${r.text}`)) {
+            await ix.followUp({ content: part, allowedMentions: NO_MENTIONS });
+          }
         }
         return;
       }
