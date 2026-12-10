@@ -106,7 +106,8 @@ export function ChatInboxPage({ teamId, teamName, api: given }: { teamId: string
     const mine = generation.current;
     try {
       const r = await api.list(tab, after);
-      if (mine !== generation.current) return;
+      // 背景更新已經把列表換回第一頁（cursor 變了）：這一頁接不上，丟掉。
+      if (mine !== generation.current || after !== cursor.current) return;
       setItems(prev => [...prev, ...r.items.filter(i => !prev.some(p => p.id === i.id))]);
       if (r.items.length) cursor.current = r.items[r.items.length - 1].id;
       setMore(r.items.length >= PAGE_SIZE);
