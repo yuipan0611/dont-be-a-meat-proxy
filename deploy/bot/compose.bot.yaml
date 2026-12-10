@@ -39,6 +39,10 @@ services:
       BOT_PRESENCE_DIGEST: ${HUB_BOT_PRESENCE_DIGEST:-0}   # 1 needs privileged Presence + Server Members intents
       DECISION_POLICY: ${HUB_DECISION_POLICY:-s1}
       BOT_TICK_MS: "15000"
+      # 聊天收件匣（Discord／LINE 過濾後導入小組白板）；要先套用 20261211000000_chat_inbox.sql。
+      BOT_CHAT_INBOX: ${HUB_BOT_CHAT_INBOX:-0}
+      BOT_CHAT_INBOX_DAILY_REQUESTS: ${HUB_BOT_CHAT_INBOX_DAILY_REQUESTS:-40}   # 共用 LLM 一天 500 次，留給 /status 和 Hindsight
+      BOT_CHAT_INBOX_AUTO_POST: ${HUB_BOT_CHAT_INBOX_AUTO_POST:-0.7}           # AI 信心到這個值就由 yui貓 直接貼上白板
       GITHUB_TOKEN_FILE: ${HUB_GITHUB_TOKEN_FILE:-/run/bot/github.token}
       GITHUB_DEFAULT_REPO: ${HUB_GITHUB_REPO:-yuipan0611/dont-be-a-meat-proxy}
     # Owner of the bot-only secret copies (runbook §2); the container cannot read root-only files.

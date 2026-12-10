@@ -10,6 +10,9 @@ COPY client/generated/handoff.mjs /app/client/generated/handoff.mjs
 COPY client/device-access.mjs client/device-store.mjs client/hub-db.mjs client/token-applier.mjs /app/client/
 COPY ops/llm-gateway/client.mjs /app/ops/llm-gateway/client.mjs
 COPY project-management/ /app/project-management/
+# 聊天收件匣：便利貼規則與白板操作（和 Web 共用）。
+COPY ops/chat-inbox/ /app/ops/chat-inbox/
+COPY web/git-board/api/operations.mjs /app/web/git-board/api/operations.mjs
 COPY bot/src /app/bot/src
 USER node
 ENV NODE_ENV=production TZ=UTC

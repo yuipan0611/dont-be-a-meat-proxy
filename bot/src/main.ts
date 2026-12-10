@@ -20,6 +20,8 @@ import { createPgTeamStore } from './store-teams.ts';
 import { createTeamsService } from './teams.ts';
 import { createTeamEventsDelivery } from './team-events.ts';
 import { createSpoolApplier } from './token-applier.ts';
+import { createPgChatStore } from './chat-inbox/store-chat.ts';
+import { createChatWorker, DEFAULT_CHAT_WORKER } from './chat-inbox/worker.ts';
 import { createDiscordClient, createDmSender, createChannelSender, wireEvents, registerCommands } from './discord.ts';
 
 const log = (o) => process.stdout.write(`${JSON.stringify({ t: new Date().toISOString(), ...o })}\n`);
@@ -51,6 +53,12 @@ export async function loadConfig() {
     spoolDir: env('TOKEN_SPOOL_DIR', '/spool'),
     presence: env('BOT_PRESENCE_DIGEST', '0') === '1',
     tickMs: Number(env('BOT_TICK_MS', '15000')),
+    // 聊天收件匣：Discord／LINE 過濾後導入小組白板。資料表由 20261211000000_chat_inbox.sql 建立。
+    chatInbox: {
+      enabled: (process.env.BOT_CHAT_INBOX ?? '0') === '1',
+      dailyRequests: Number(env('BOT_CHAT_INBOX_DAILY_REQUESTS', String(DEFAULT_CHAT_WORKER.dailyRequests))),
+      autoPostMin: Number(env('BOT_CHAT_INBOX_AUTO_POST', String(DEFAULT_CHAT_WORKER.autoPostMin))),
+    },
     github: {
       tokenFile: process.env.GITHUB_TOKEN_FILE || null,
       token: process.env.GITHUB_TOKEN || process.env.GITHUB_PAT || null,
@@ -128,6 +136,21 @@ async function run(cfg, { once = false } = {}) {
   log({ ev: 'ready', guild: cfg.guildId, presence: cfg.presence, llm: 'gateway', model: cfg.model });
 
   let stopping = false;
+  // 聊天收件匣自己一個迴圈：AI 整理一批要幾十秒，不能卡住 Mail 通知和決策。
+  const chatWorker = cfg.chatInbox.enabled ? createChatWorker({
+    store: createPgChatStore({ pool }), llm, budget, log,
+    cfg: { ...DEFAULT_CHAT_WORKER, model: cfg.model, groupId: cfg.groupId,
+      dailyRequests: cfg.chatInbox.dailyRequests, autoPostMin: cfg.chatInbox.autoPostMin },
+  }) : null;
+  const chatLoop = async () => {
+    while (chatWorker && !stopping) {
+      try {
+        const r = await chatWorker.tick();
+        if (r.chat !== 'wait' && r.chat !== 'idle') log({ ev: 'chat_inbox.tick', ...r });
+      } catch (e) { log({ ev: 'chat_inbox.error', error: e.code ?? e.message }); }
+      await new Promise((r) => setTimeout(r, cfg.tickMs));
+    }
+  };
   const tick = async () => {
     const b = await bridge.tick();
     const d = await delivery.tick();
@@ -144,7 +167,9 @@ async function run(cfg, { once = false } = {}) {
   };
   if (once) {
     await tick();
+    if (chatWorker) log({ ev: 'chat_inbox.tick', ...(await chatWorker.tick()) });
   } else {
+    void chatLoop();
     while (!stopping) {
       try { await tick(); } catch (e) { log({ ev: 'tick.error', error: e.code ?? e.message }); }
       await new Promise((r) => setTimeout(r, cfg.tickMs));
