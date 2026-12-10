@@ -6,7 +6,7 @@
 //   - 訊息之後被編輯或刪除不會同步：收件匣的卡片有「在 Discord 開啟」可以看最新內容。
 
 import {
-  displayName, isConversation, maskSensitive, renderContent, type ChannelInfo, type DiscordMessage,
+  displayName, isConversation, looksLikeContentIntentOff, maskSensitive, renderContent, type ChannelInfo, type DiscordMessage,
 } from '../../../ops/memory-bridge/discord-history.ts';
 
 export interface DiscordSourceRow { id: string; channelId: string; guildId: string; cursor: string | null; label: string }
@@ -23,6 +23,7 @@ export interface DiscordSourceStore {
   deferDiscord(sourceId: string, nextFetchAt: Date): Promise<void>;
 }
 export interface DiscordHistory {
+  hasMessageContentIntent(): Promise<boolean>;
   channel(channelId: string): Promise<ChannelInfo>;
   messagesAfter(channelId: string, afterId?: string, opts?: { maxPages?: number }): Promise<DiscordMessage[]>;
 }
@@ -64,11 +65,24 @@ export function toIncoming(m: DiscordMessage): IncomingMessage | null {
 export function createDiscordSource({ store, history, cfg = DEFAULT_DISCORD_SOURCE, log, now = () => new Date() }: {
   store: DiscordSourceStore; history: DiscordHistory; cfg?: DiscordSourceConfig; log: (o: object) => void; now?: () => Date;
 }) {
+  // Message Content intent 關著時 Discord 給的訊息是空的：不能把 cursor 往前移，否則打開 intent 後那段就讀不回來了。
+  let intentCheckedAt = -Infinity;
+  const contentOff = () => Object.assign(new Error('Message Content intent is off'), { code: 'DISCORD_CONTENT_INTENT_OFF' });
   return {
     async tick(): Promise<{ sources: number; saved: number; failed: number }> {
       const at = now();
       const due = await store.discordDue(at, 5);
       let saved = 0, failed = 0;
+      if (due.length && at.getTime() - intentCheckedAt >= cfg.errorBackoffMs) {
+        let ok = false;
+        try { ok = await history.hasMessageContentIntent(); } catch { ok = false; }
+        if (!ok) {
+          for (const s of due) await store.deferDiscord(s.id, new Date(at.getTime() + cfg.errorBackoffMs));
+          log({ ev: 'chat_inbox.discord_failed', sources: due.length, error: 'DISCORD_CONTENT_INTENT_OFF' });
+          return { sources: due.length, saved: 0, failed: due.length };
+        }
+        intentCheckedAt = at.getTime();
+      }
       for (const s of due) {
         try {
           // 打開的頻道必須還在綁定時的那個伺服器（防止頻道 id 被改到別的伺服器）。
@@ -77,6 +91,7 @@ export function createDiscordSource({ store, history, cfg = DEFAULT_DISCORD_SOUR
           const floor = snowflakeAt(new Date(at.getTime() - cfg.lookbackMs));
           const after = s.cursor ? later(s.cursor, floor) : floor;
           const raw = await history.messagesAfter(s.channelId, after, { maxPages: cfg.maxPages });
+          if (looksLikeContentIntentOff(raw)) { intentCheckedAt = -Infinity; throw contentOff(); }
           const cursor = raw.reduce((max, m) => later(max, String(m.id)), after);
           const messages = raw.map(toIncoming).filter((m): m is IncomingMessage => m !== null);
           // 一次讀滿上限代表還有，下一輪馬上接著讀。
