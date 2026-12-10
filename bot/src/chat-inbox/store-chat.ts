@@ -73,7 +73,8 @@ export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore & Disc
         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'keep',$10,$11)
         -- 已經讀進來過：換成按下 📌 時看到的內容（可能被編輯過）。
         on conflict (source_id, external_key) do update set pinned_by = excluded.pinned_by, body = excluded.body, masked = excluded.masked,
-          batch_id = coalesce(public.chat_messages.batch_id, excluded.batch_id),
+          -- 一律改掛到完成的 pin 批次：就算它正在某個 AI 批次裡，那批失敗或被收回時也不會把它放回佇列。
+          batch_id = excluded.batch_id,
           prefilter = coalesce(public.chat_messages.prefilter, 'keep')
         returning id, sent_at`,
       [source.id, message.externalKey, message.sentAt, message.speaker, message.speakerRef, message.mentionRefs, message.body,
@@ -91,14 +92,15 @@ export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore & Disc
         values ($1,$2,$3,$4,null,$5,$6,1,'pin',$7,now())
         -- 之前 📌 過又被撤銷或略過：再 📌 一次就回到收件匣再貼。
         on conflict (team_id, item_key) do update set status = case when public.chat_items.status = 'posted' then 'posted' else 'proposed' end
-        returning id, status`, [teamId, source.id, batch.id, key, title, detail, accountId]);
+        returning id, status, kind, title, detail`, [teamId, source.id, batch.id, key, title, detail, accountId]);
       if (item.status === 'posted') return { status: 'already' as const, itemId: item.id };
       await c.query('insert into public.chat_item_messages (item_id, message_id) values ($1,$2) on conflict do nothing', [item.id, msg.id]);
       // 小組還沒開過白板：先放在收件匣最上面（📌 項目排最前）。
       if (!board) return { status: 'inbox' as const, itemId: item.id };
       const snapshot: BoardState = board.snapshot;
+      // 重新貼上之前 📌 過的項目：用項目上現在的內容（組員可能在網頁改過類型或文字），白板和收件匣才一致。
       upsertNote(snapshot, {
-        id: item.id, kind: null, title, detail, owners: [], due_date: null, due_text: null, meeting_at: null,
+        id: item.id, kind: item.kind, title: item.title, detail: item.detail, owners: [], due_date: null, due_text: null, meeting_at: null,
         source_kind: 'discord', source_label: source.label, first_sent_at: msg.sent_at,
       }, 'chat-pin-' + item.id + '-' + Date.now());
       await c.query(`update public.chat_items set status = 'posted', note_id = $2, decided_by = $3, decided_at = now() where id = $1`,

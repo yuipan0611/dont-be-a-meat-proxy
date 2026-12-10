@@ -167,6 +167,16 @@ test('bot chat store: ready sources, batches, auto-post to the board, failures',
   const pinned = (await owner.query(`select pinned_by, batch_id is not null as claimed, body from public.chat_messages where source_id = $1 and external_key = $2`, [discord, snowflake(102)])).rows[0];
   assert.deepEqual([pinned.pinned_by, pinned.claimed, pinned.body], [acct.id, true, '改成週六交\n記得附影片'], 'an already stored message takes the pinned text and leaves the AI queue');
   assert.equal((await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: pinMsg, accountId: acct.id })).status, 'already');
+  // Unposted and re-typed on the web, then pinned again: the note follows the item as it is now.
+  await owner.query(`update public.chat_items set status = 'proposed', note_id = null, kind = 'decision', title = '週六交（確定）' where id = $1`, [first.itemId]);
+  assert.equal((await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: pinMsg, accountId: acct.id })).status, 'posted');
+  const repin = (await owner.query(`select snapshot from pawprint_team.boards where team_id = $1`, [team.id])).rows[0].snapshot;
+  assert.match(repin.items.find((i: any) => i.id === pinItem.note_id).text, /^【決定】週六交（確定）/);
+  // A message inside a running AI batch moves to the pin batch, so a failed AI batch does not requeue it.
+  const ai = await store.beginBatch(discord, 'schedule', [Number((await owner.query(`select id from public.chat_messages where source_id = $1 and external_key = $2`, [discord, snowflake(101)])).rows[0].id)], []);
+  await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: incoming(1, '週五交簡報'), accountId: acct.id });
+  await store.failBatch({ batchId: ai, code: 'X', llmRequests: 0, retryAfter: new Date(0) });
+  assert.notEqual((await owner.query(`select batch_id from public.chat_messages where source_id = $1 and external_key = $2`, [discord, snowflake(101)])).rows[0].batch_id, null);
   // A new message in a channel without a source: the source is created switched off.
   const fresh = await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(4), message: { ...incoming(9, '新頻道的決定\n第二行'), externalKey: snowflake(109) }, accountId: acct.id });
   assert.equal(fresh.status, 'posted');
