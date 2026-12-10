@@ -337,6 +337,24 @@ test('a Google/GitHub team lead links Discord, and the bot then knows them as th
     await signer.query('commit');
     assert.equal((await unlinking).rows[0].ok, true);
     assert.equal((await f.admin.query('select count(*)::int as n from pawprint_team.sessions where token_hash = $1', [token])).rows[0].n, 0);
+    // A link started from a session that an unlink is ending waits for the unlink, then finds its session gone:
+    // first through the same identity, then through another linked provider.
+    const link = (client, tokenHash, provider, subject) =>
+      client.query('select pawprint_team.link_identity($1,$2,$3) as s', [tokenHash, provider, subject]);
+    const linkThenUnlinkRace = async (via, provider, subject, linkProvider, linkSubject) => {
+      assert.equal((await link(f.admin, tokenOf(second), provider, subject)).rows[0].s, 'linked');
+      await f.admin.query(`select pawprint_team.start_session($1, $2, 'Cat', $3, '')`, [provider, subject, via]);
+      await signer.query('begin');
+      assert.equal((await signer.query('select pawprint_team.unlink_identity($1, $2) as ok', [tokenOf(second), provider])).rows[0].ok, true);
+      const linking = link(linker, via, linkProvider, linkSubject);
+      await sleep(300);
+      await signer.query('commit');
+      assert.equal((await linking).rows[0].s, 'expired');
+      assert.equal((await f.admin.query(`select count(*)::int as n from pawprint_team.identities where provider = $1 and subject = $2`,
+        [linkProvider, linkSubject])).rows[0].n, 0);
+    };
+    await linkThenUnlinkRace('1'.repeat(64), 'discord', discordId(3), 'discord', discordId(3));
+    await linkThenUnlinkRace('2'.repeat(64), 'google', 'google-cat-3', 'discord', discordId(3));
   } finally {
     linker.release();
     signer.release();

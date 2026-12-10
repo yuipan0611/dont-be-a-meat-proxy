@@ -73,6 +73,9 @@ begin
   end if;
   perform pawprint_team.lock_identity(p_provider, p_subject);
   select * into v_own from pawprint_team.accounts where id = v_account for update;
+  -- The session was checked before waiting for the locks; an unlink may have ended it meanwhile
+  -- (unlink takes the same identity lock and the same account row), so check it again.
+  if pawprint_team.account_for(p_token) is distinct from v_account then return 'expired'; end if;
   if v_own.provider = p_provider and v_own.subject = p_subject then return 'already'; end if;
   if v_own.provider = p_provider then return 'same_provider'; end if;
   select account_id into v_linked from pawprint_team.identities where provider = p_provider and subject = p_subject;
@@ -110,6 +113,10 @@ begin
   -- Same lock as sign-in and linking, then re-check: an in-flight sign-in through this identity either
   -- finishes first (its session is deleted below) or starts after (and no longer finds the link).
   perform pawprint_team.lock_identity(p_provider, v_subject);
+  -- Lock the account row too, so a link started from a session this unlink ends (even one opened through
+  -- another provider) waits here and then sees that its session is gone.
+  perform 1 from pawprint_team.accounts where id = v_account for update;
+  if pawprint_team.account_for(p_token) is distinct from v_account then return false; end if;
   delete from pawprint_team.identities where account_id = v_account and provider = p_provider and subject = v_subject;
   if not found then return false; end if;
   delete from pawprint_team.sessions where account_id = v_account and via_provider = p_provider;
