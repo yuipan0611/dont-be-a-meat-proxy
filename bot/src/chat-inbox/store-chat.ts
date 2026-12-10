@@ -5,11 +5,17 @@ import type pg from 'pg';
 import { noteIdFor, upsertNote, type BoardState } from '../../../ops/chat-inbox/board-note.ts';
 import type { BatchMessage, ClassifiedItem } from './classify.ts';
 import type { Prefilter } from './prefilter.ts';
-import type { DiscordSourceStore } from './discord-source.ts';
+import type { DiscordSourceStore, IncomingMessage } from './discord-source.ts';
+import { createHash } from 'node:crypto';
 
 export interface ChatSourceRef { id: string; teamId: string; kind: string; label: string }
 export interface PendingMessage extends BatchMessage { kind: string }
 export interface FinishResult { inserted: number; posted: number; duplicates: number }
+export interface PinResult { status: 'posted' | 'already' | 'inbox'; itemId: string }
+export interface PinStore {
+  /** 📌：把一則 Discord 訊息直接貼上小組白板（不經過 AI）。同一則訊息已經在白板上就回 already。 */
+  pinDiscord(a: { teamId: string; guildId: string; channelId: string; message: IncomingMessage; accountId: string }): Promise<PinResult>;
+}
 
 export interface ChatStore {
   /** 有待整理訊息、可以開始整理的來源（最久沒整理的優先）。Discord 要累積夠多或等夠久，LINE 上傳立刻整理。 */
@@ -29,7 +35,7 @@ export interface ChatStore {
   recoverStale(startedBefore: Date): Promise<number>;
 }
 
-export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore & DiscordSourceStore {
+export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore & DiscordSourceStore & PinStore {
   const rows = async (sql: string, args: unknown[] = []) => (await pool.query(sql, args)).rows;
   async function tx<T>(work: (c: pg.PoolClient) => Promise<T>): Promise<T> {
     const client = await pool.connect();
@@ -51,6 +57,61 @@ export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore & Disc
   });
 
   return {
+    pinDiscord: ({ teamId, guildId, channelId, message, accountId }) => tx(async c => {
+      // 鎖的順序跟 finishBatch 一樣：先白板、再來源，兩邊同時跑也不會互卡（deadlock）。
+      const { rows: [board] } = await c.query(`select snapshot from pawprint_team.boards where team_id = $1 and board_id = 'main' for update`, [teamId]);
+      // 來源：沒有就建一個「關著」的，📌 不會順便打開整個頻道的讀取。
+      await c.query(`insert into public.chat_sources (team_id, kind, external_ref, guild_id, label, enabled, created_by)
+        values ($1, 'discord', $2, $3, 'Discord', false, $4) on conflict (team_id, kind, external_ref) do nothing`,
+      [teamId, channelId, guildId, accountId]);
+      const { rows: [source] } = await c.query(`select id, label from public.chat_sources
+        where team_id = $1 and kind = 'discord' and external_ref = $2 for no key update`, [teamId, channelId]);
+      // 訊息：記在一個已完成的 pin 批次裡，AI 之後不會再拿它分類一次（前後文仍然看得到）。
+      const { rows: [batch] } = await c.query(`insert into public.chat_batches (source_id, trigger, status, finished_at)
+        values ($1, 'pin', 'done', now()) returning id`, [source.id]);
+      const { rows: [msg] } = await c.query(`
+        insert into public.chat_messages (source_id, external_key, sent_at, speaker, speaker_ref, mention_refs, body, masked, kind,
+                                          prefilter, batch_id, pinned_by)
+        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,'keep',$10,$11)
+        -- 已經讀進來過：換成按下 📌 時看到的內容（可能被編輯過）。
+        on conflict (source_id, external_key) do update set pinned_by = excluded.pinned_by, body = excluded.body, masked = excluded.masked,
+          -- 一律改掛到完成的 pin 批次：就算它正在某個 AI 批次裡，那批失敗或被收回時也不會把它放回佇列。
+          batch_id = excluded.batch_id,
+          prefilter = coalesce(public.chat_messages.prefilter, 'keep')
+        returning id, sent_at`,
+      [source.id, message.externalKey, message.sentAt, message.speaker, message.speakerRef, message.mentionRefs, message.body,
+        message.masked, message.kind, batch.id, accountId]);
+      const { rows: [posted] } = await c.query(`select i.id from public.chat_items i join public.chat_item_messages im on im.item_id = i.id
+        where im.message_id = $1 and i.status = 'posted' limit 1`, [msg.id]);
+      if (posted) return { status: 'already' as const, itemId: posted.id };
+      const lines = message.body.split('\n').map(l => l.trim()).filter(Boolean);
+      // 標題取第一行前 60 字；超出的部分放進細節開頭，整則訊息不會被截掉。
+      const first = Array.from(lines[0] ?? message.body);
+      const title = first.slice(0, 60).join('') || '（沒有文字）';
+      const overflow = first.length > 60 ? '…' + first.slice(60).join('') : '';
+      const detail = Array.from([overflow, ...lines.slice(1)].filter(Boolean).join('\n')).slice(0, 1000).join('');
+      const key = createHash('sha256').update(JSON.stringify([source.id, message.externalKey, 'pin'])).digest('hex');
+      const { rows: [item] } = await c.query(`
+        insert into public.chat_items (team_id, source_id, batch_id, item_key, kind, title, detail, confidence, origin, decided_by, decided_at)
+        values ($1,$2,$3,$4,null,$5,$6,1,'pin',$7,now())
+        -- 之前 📌 過又被撤銷或略過：再 📌 一次就回到收件匣再貼。
+        on conflict (team_id, item_key) do update set status = case when public.chat_items.status = 'posted' then 'posted' else 'proposed' end
+        returning id, status, kind, title, detail`, [teamId, source.id, batch.id, key, title, detail, accountId]);
+      if (item.status === 'posted') return { status: 'already' as const, itemId: item.id };
+      await c.query('insert into public.chat_item_messages (item_id, message_id) values ($1,$2) on conflict do nothing', [item.id, msg.id]);
+      // 小組還沒開過白板：先放在收件匣最上面（📌 項目排最前）。
+      if (!board) return { status: 'inbox' as const, itemId: item.id };
+      const snapshot: BoardState = board.snapshot;
+      // 重新貼上之前 📌 過的項目：用項目上現在的內容（組員可能在網頁改過類型或文字），白板和收件匣才一致。
+      upsertNote(snapshot, {
+        id: item.id, kind: item.kind, title: item.title, detail: item.detail, owners: [], due_date: null, due_text: null, meeting_at: null,
+        source_kind: 'discord', source_label: source.label, first_sent_at: msg.sent_at,
+      }, 'chat-pin-' + item.id + '-' + Date.now());
+      await c.query(`update public.chat_items set status = 'posted', note_id = $2, decided_by = $3, decided_at = now() where id = $1`,
+        [item.id, noteIdFor(item.id), accountId]);
+      await c.query(`update pawprint_team.boards set snapshot = $2 where team_id = $1 and board_id = 'main'`, [teamId, JSON.stringify(snapshot)]);
+      return { status: 'posted' as const, itemId: item.id };
+    }),
     async discordDue(now, limit) {
       return (await rows(`
         select id, external_ref, guild_id, cursor, label from public.chat_sources
@@ -139,7 +200,13 @@ export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore & Disc
         ? await c.query(`select snapshot from pawprint_team.boards where team_id = $1 and board_id = 'main' for update`, [source.teamId])
         : { rows: [] as any[] };
       const board: BoardState | null = boardRow?.snapshot ?? null;
-      for (const item of items) {
+      // AI 在跑的期間被 📌 拿走的訊息已經不屬於這一批：只引用那些訊息的項目略過，免得白板上出現第二張。
+      const { rows: ownedRows } = await c.query(`select id from public.chat_messages where batch_id = $1 and id = any($2::bigint[])`,
+        [batchId, [...new Set(items.flatMap(i => i.messageIds))]]);
+      const owned = new Set(ownedRows.map(r => Number(r.id)));
+      for (const original of items) {
+        const item = { ...original, messageIds: original.messageIds.filter(id => owned.has(id)) };
+        if (!item.messageIds.length) { result.duplicates++; continue; }
         const { rows: [row] } = await c.query(`
           insert into public.chat_items (team_id, source_id, batch_id, item_key, kind, title, detail, owners, due_date, due_text,
                                          meeting_at, confidence, origin)

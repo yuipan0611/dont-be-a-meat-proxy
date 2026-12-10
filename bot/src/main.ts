@@ -23,6 +23,7 @@ import { createSpoolApplier } from './token-applier.ts';
 import { createPgChatStore } from './chat-inbox/store-chat.ts';
 import { createChatWorker, DEFAULT_CHAT_WORKER } from './chat-inbox/worker.ts';
 import { createDiscordSource } from './chat-inbox/discord-source.ts';
+import { createPinService } from './chat-inbox/pin.ts';
 import { createDiscordHistoryClient } from '../../ops/memory-bridge/discord-history.ts';
 import { createDiscordClient, createDmSender, createChannelSender, wireEvents, registerCommands } from './discord.ts';
 
@@ -127,7 +128,10 @@ async function run(cfg, { once = false } = {}) {
   const teamStore = createPgTeamStore({ pool });
   const teams = createTeamsService({ store: teamStore, webOrigin: cfg.webOrigin });
   const teamEvents = createTeamEventsDelivery({ store: teamStore, discord: createChannelSender(client), webOrigin: cfg.webOrigin, guildId: cfg.guildId, log });
-  const router = createRouter({ store, connect, assistant, decisions, taskService, boardUrl: cfg.boardUrl, teams, log });
+  // 聊天收件匣：📌 放上白板（訊息右鍵選單）跟著 BOT_CHAT_INBOX 一起開。
+  const chatStore = createPgChatStore({ pool });
+  const pins = cfg.chatInbox.enabled ? createPinService({ chat: chatStore, teams: teamStore, webOrigin: cfg.webOrigin }) : null;
+  const router = createRouter({ store, connect, assistant, decisions, taskService, boardUrl: cfg.boardUrl, teams, pins, log });
   // Issue stage labels follow Mail reports, only when a GitHub token is configured.
   const stageSync = (await github.resolveToken().catch(() => null))
     ? createStageSync({ mail: mailClient, github, repo: cfg.github.defaultRepo, projectKey: cfg.mail.projectKey, marks: store, log })
@@ -141,7 +145,6 @@ async function run(cfg, { once = false } = {}) {
 
   let stopping = false;
   // 聊天收件匣自己一個迴圈：AI 整理一批要幾十秒，不能卡住 Mail 通知和決策。
-  const chatStore = createPgChatStore({ pool });
   const discordSource = cfg.chatInbox.enabled && cfg.chatInbox.discord
     ? createDiscordSource({ store: chatStore, history: createDiscordHistoryClient({ token: discordToken }), log }) : null;
   const chatWorker = cfg.chatInbox.enabled ? createChatWorker({

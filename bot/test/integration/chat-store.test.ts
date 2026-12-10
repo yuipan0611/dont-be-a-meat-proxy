@@ -155,4 +155,78 @@ test('bot chat store: ready sources, batches, auto-post to the board, failures',
   assert.deepEqual(await store.discordDue(new Date(next.getTime() + 7200_000), 5), [], 'turned-off sources are not read');
   const stored = (await owner.query(`select speaker, speaker_ref, body from public.chat_messages where source_id = $1 and speaker = '小貓B' order by sent_at`, [discord])).rows;
   assert.deepEqual(stored.map(r => r.body), ['週五交簡報', '好']);
+
+  // 📌: a message goes straight onto the board as a pinned item, is not classified again, and pinning twice is a no-op.
+  const pinMsg = { ...incoming(2, '好'), body: '改成週六交\n記得附影片' };
+  const first = await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: pinMsg, accountId: acct.id });
+  assert.equal(first.status, 'posted');
+  const pinItem = (await owner.query(`select kind, title, detail, origin, status, note_id, decided_by from public.chat_items where id = $1`, [first.itemId])).rows[0];
+  assert.deepEqual([pinItem.kind, pinItem.title, pinItem.detail, pinItem.origin, pinItem.status, pinItem.decided_by], [null, '改成週六交', '記得附影片', 'pin', 'posted', acct.id]);
+  const pinBoard = (await owner.query(`select snapshot from pawprint_team.boards where team_id = $1`, [team.id])).rows[0].snapshot;
+  assert.match(pinBoard.items.find((i: any) => i.id === pinItem.note_id).text, /^【待分類】改成週六交/);
+  const pinned = (await owner.query(`select pinned_by, batch_id is not null as claimed, body from public.chat_messages where source_id = $1 and external_key = $2`, [discord, snowflake(102)])).rows[0];
+  assert.deepEqual([pinned.pinned_by, pinned.claimed, pinned.body], [acct.id, true, '改成週六交\n記得附影片'], 'an already stored message takes the pinned text and leaves the AI queue');
+  assert.equal((await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: pinMsg, accountId: acct.id })).status, 'already');
+  // Unposted and re-typed on the web, then pinned again: the note follows the item as it is now.
+  await owner.query(`update public.chat_items set status = 'proposed', note_id = null, kind = 'decision', title = '週六交（確定）' where id = $1`, [first.itemId]);
+  assert.equal((await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: pinMsg, accountId: acct.id })).status, 'posted');
+  const repin = (await owner.query(`select snapshot from pawprint_team.boards where team_id = $1`, [team.id])).rows[0].snapshot;
+  assert.match(repin.items.find((i: any) => i.id === pinItem.note_id).text, /^【決定】週六交（確定）/);
+  // A message inside a running AI batch moves to the pin batch, so a failed AI batch does not requeue it.
+  const ai = await store.beginBatch(discord, 'schedule', [Number((await owner.query(`select id from public.chat_messages where source_id = $1 and external_key = $2`, [discord, snowflake(101)])).rows[0].id)], []);
+  await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: incoming(1, '週五交簡報'), accountId: acct.id });
+  await store.failBatch({ batchId: ai, code: 'X', llmRequests: 0, retryAfter: new Date(0) });
+  assert.notEqual((await owner.query(`select batch_id from public.chat_messages where source_id = $1 and external_key = $2`, [discord, snowflake(101)])).rows[0].batch_id, null);
+  // A successful AI batch whose only message was pinned meanwhile adds nothing.
+  const k103 = (await owner.query(`insert into public.chat_messages (source_id, external_key, sent_at, speaker, body) values ($1,$2,now(),'小貓B','決定用 Supabase') returning id`, [discord, snowflake(103)])).rows[0].id;
+  const live = await store.beginBatch(discord, 'schedule', [Number(k103)], []);
+  await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: { ...incoming(3, '決定用 Supabase'), externalKey: snowflake(103) }, accountId: acct.id });
+  const late = await store.finishBatch({ batchId: live, source: { id: discord, teamId: team.id, kind: 'discord', label: '#專題' }, autoPostMin: 0.7, llmRequests: 1,
+    items: [{ kind: 'decision', title: '用 Supabase', detail: '', owners: [], dueDate: null, dueText: null, meetingAt: null, confidence: 0.9,
+      messageIds: [Number(k103)], itemKey: 'f'.repeat(64) }] });
+  assert.deepEqual(late, { inserted: 0, posted: 0, duplicates: 1 });
+  // Overlap with finishBatch (board locked, then a key-share on the source from an item insert): the pin waits instead of deadlocking.
+  const held = await owner.connect();
+  try {
+    await held.query('begin');
+    await held.query(`select 1 from pawprint_team.boards where team_id = $1 and board_id = 'main' for update`, [team.id]);
+    const racing = store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: { ...incoming(5, '重疊時的決定'), externalKey: snowflake(105) }, accountId: acct.id });
+    await new Promise(r => setTimeout(r, 300));
+    await held.query(`select 1 from public.chat_sources where id = $1 for key share`, [discord]);
+    await held.query('commit');
+    assert.equal((await racing).status, 'posted');
+  } finally { held.release(); }
+  // Web inbox order (board, then the item) overlapping a re-pin of that item: the pin waits, no deadlock.
+  const web = await owner.connect();
+  try {
+    await web.query('begin');
+    await web.query(`select 1 from pawprint_team.boards where team_id = $1 and board_id = 'main' for update`, [team.id]);
+    await web.query(`select 1 from public.chat_items where id = $1 for update`, [first.itemId]);
+    const repinning = store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: pinMsg, accountId: acct.id });
+    await new Promise(r => setTimeout(r, 300));
+    await web.query(`update public.chat_items set status = 'proposed', note_id = null where id = $1`, [first.itemId]);
+    await web.query('commit');
+    assert.equal((await repinning).status, 'posted');
+  } finally { web.release(); }
+  // Ingestion order (source, then a new message) overlapping a pin of that same message: the pin waits, no deadlock.
+  const ingest = await owner.connect();
+  try {
+    await ingest.query('begin');
+    await ingest.query(`update public.chat_sources set next_fetch_at = now() where id = $1`, [discord]);
+    await ingest.query(`insert into public.chat_messages (source_id, external_key, sent_at, speaker, body) values ($1,$2,now(),'小貓B','同時進來')`, [discord, snowflake(107)]);
+    const pinning = store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: { ...incoming(7, '同時進來'), externalKey: snowflake(107) }, accountId: acct.id });
+    await new Promise(r => setTimeout(r, 300));
+    await ingest.query('commit');
+    assert.equal((await pinning).status, 'posted');
+  } finally { ingest.release(); }
+  // A long single line keeps its overflow in the detail.
+  const long = await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: { ...incoming(6, 'x'), body: '甲'.repeat(60) + '週五交', externalKey: snowflake(106) }, accountId: acct.id });
+  assert.deepEqual(Object.values((await owner.query(`select title, detail from public.chat_items where id = $1`, [long.itemId])).rows[0]), ['甲'.repeat(60), '…週五交']);
+  // A new message in a channel without a source: the source is created switched off.
+  const fresh = await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(4), message: { ...incoming(9, '新頻道的決定\n第二行'), externalKey: snowflake(109) }, accountId: acct.id });
+  assert.equal(fresh.status, 'posted');
+  const freshSrc = (await owner.query(`select enabled from public.chat_sources where team_id = $1 and external_ref = $2`, [team.id, snowflake(4)])).rows[0];
+  assert.equal(freshSrc.enabled, false);
+  assert.deepEqual(Object.values((await owner.query(`select title, detail from public.chat_items where id = $1`, [fresh.itemId])).rows[0]), ['新頻道的決定', '第二行']);
+  assert.equal((await store.pending(discord, new Date(Date.now() + 86_400_000), 50)).some(m => m.externalKey === snowflake(102)), false);
 });
