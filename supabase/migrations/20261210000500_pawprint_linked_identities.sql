@@ -20,12 +20,21 @@ create table pawprint_team.identities (
 alter table pawprint_team.identities enable row level security;
 revoke all on table pawprint_team.identities from public;
 
+-- Sign-in and linking of the same provider identity are serialized on one transaction-scoped lock, taken
+-- before either looks anything up, so an identity can never end up both linked and with its own account.
+create function pawprint_team.lock_identity(p_provider text, p_subject text) returns void
+language sql security definer set search_path = '' as $$
+  select pg_advisory_xact_lock(hashtextextended('pawprint_team.identity:' || p_provider || ':' || p_subject, 0))
+$$;
+revoke all on function pawprint_team.lock_identity(text,text) from public;
+
 create or replace function pawprint_team.start_session(
   p_provider text, p_subject text, p_name text, p_token text, p_previous text
 ) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare v_account uuid;
 begin
+  perform pawprint_team.lock_identity(p_provider, p_subject);
   select account_id into v_account from pawprint_team.identities where provider = p_provider and subject = p_subject;
   if v_account is null then
     insert into pawprint_team.accounts(provider, subject, display_name)
@@ -58,6 +67,7 @@ begin
   if p_provider not in ('google', 'github', 'discord') or p_subject is null or char_length(p_subject) not between 1 and 255 then
     return 'in_use';
   end if;
+  perform pawprint_team.lock_identity(p_provider, p_subject);
   select * into v_own from pawprint_team.accounts where id = v_account for update;
   if v_own.provider = p_provider and v_own.subject = p_subject then return 'already'; end if;
   if v_own.provider = p_provider then return 'same_provider'; end if;

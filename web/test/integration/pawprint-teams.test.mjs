@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -313,6 +313,25 @@ test('a Google/GitHub team lead links Discord, and the bot then knows them as th
 
   // Linking needs the session that started it, and only signed-in people can start it.
   assert.equal((await f.req('/auth/team-login/discord?link=1')).headers.get('location'), '/teams?link=expired');
+
+  // A sign-in of the identity being linked waits for the link, then opens the linked account (never a second one).
+  const tokenOf = session => createHash('sha256').update(decodeURIComponent(session.cookie.split('=')[1])).digest('hex');
+  const linker = await f.admin.connect();
+  const signer = await f.admin.connect();
+  try {
+    await linker.query('begin');
+    assert.equal((await linker.query('select pawprint_team.link_identity($1,$2,$3) as s', [tokenOf(second), 'discord', discordId(3)])).rows[0].s, 'linked');
+    const waiting = signer.query(`select pawprint_team.start_session('discord', $1, 'Cat 3', $2, '') as id`, [discordId(3), 'f'.repeat(64)]);
+    await sleep(300);
+    await linker.query('commit');
+    const secondId = (await f.admin.query(`select id from pawprint_team.accounts where provider='github' and subject='42'`)).rows[0].id;
+    assert.equal((await waiting).rows[0].id, secondId);
+    assert.equal(await botAccount(3), secondId);
+    assert.equal((await f.admin.query(`select count(*)::int as n from pawprint_team.accounts where provider='discord' and subject=$1`, [discordId(3)])).rows[0].n, 0);
+  } finally {
+    linker.release();
+    signer.release();
+  }
 
   // Unlinking: Discord sign-in becomes a fresh, empty account again.
   assert.equal((await f.post('/teams/unlink', lead, { provider: 'discord' })).headers.get('location'), '/teams?unlinked=1');
