@@ -26,8 +26,10 @@ function peerView(member, device) {
   return { peer: agent, name, subtitle: agent, cat: catFor(member_id), mine };
 }
 
-function statusFor(receipt) {
-  const direct = receipt?.recipients.filter(r => r.kind === 'to' && r.acknowledged === true) ?? [];
+// Only the conversation's own recipient counts: a message sent to several peers is not
+// "read" in Bob's thread because Carol acknowledged it.
+function statusFor(receipt, peer) {
+  const direct = receipt?.recipients.filter(r => r.kind === 'to' && r.recipient === peer && r.acknowledged === true) ?? [];
   const readAt = direct.map(r => r.acknowledged_at).filter(Boolean).sort()[0] ?? null;
   return { status: direct.length ? 'read' : 'delivered', readAt };
 }
@@ -117,7 +119,7 @@ export function createChat({ groupId, pool, data, writer }) {
           return { ...peerView(member, peers.get(peer)),
             lastText: entry?.item.text ?? null, lastAt: entry?.item.createdAt ?? null,
             lastMine: entry?.mine ?? false,
-            lastStatus: entry?.mine ? statusFor(receipts.get(entry.item.id)).status : null,
+            lastStatus: entry?.mine ? statusFor(receipts.get(entry.item.id), peer).status : null,
             latestId: entry?.item.id ?? null };
         }),
       };
@@ -137,7 +139,7 @@ export function createChat({ groupId, pool, data, writer }) {
       return { peer: peerView(member, context.peers.get(peer)), messages: entries.map(({ item, mine, kind }) => {
         const device = context.peers.get(item.author);
         const author = device ? peerView(member, device) : { name: member.display_name, cat: catFor(member.member_id) };
-        const delivery = mine ? statusFor(receipts.get(item.id)) : { status: null, readAt: null };
+        const delivery = mine ? statusFor(receipts.get(item.id), peer) : { status: null, readAt: null };
         return { id: item.id, at: item.createdAt, mine, authorName: author.name, cat: author.cat,
           kind, text: item.text, ...delivery };
       }) };

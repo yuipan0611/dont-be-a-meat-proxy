@@ -124,7 +124,8 @@ const firstLine = t => String(t || '').split('\n').find(s => s.trim()) || '';
 
 // ---- 對話 ----
 async function openThread(peer, { push = true } = {}) {
-  if (state.peer !== peer) { state.messages = []; state.pending = []; state.dividerAfter = undefined; box.replaceChildren(); }
+  // 待送／失敗的訊息依對象保留：切換對話再回來，仍可看到並重試。
+  if (state.peer !== peer) { state.messages = []; state.dividerAfter = undefined; box.replaceChildren(); }
   state.peer = peer;
   app.dataset.view = 'thread';
   if (push && location.hash !== '#with=' + encodeURIComponent(peer)) history.pushState({ peer }, '', '#with=' + encodeURIComponent(peer));
@@ -155,7 +156,7 @@ async function loadThread(first = false) {
     }
     // 已經出現在伺服器清單裡的待送訊息就移除，避免重複。
     const ids = new Set(state.messages.map(m => m.id));
-    state.pending = state.pending.filter(p => !p.id || !ids.has(p.id));
+    state.pending = state.pending.filter(p => p.peer !== peer || !p.id || !ids.has(p.id));
     renderThread(first);
     const newest = state.messages.at(-1);
     if (newest && !document.hidden) markSeen(peer, newest.id);
@@ -166,7 +167,7 @@ async function loadThread(first = false) {
 function nearBottom() { return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 120; }
 function renderThread(forceBottom = false) {
   const stick = forceBottom || nearBottom();
-  const all = [...state.messages, ...state.pending.filter(p => !p.id || !state.messages.some(m => m.id === p.id))];
+  const all = [...state.messages, ...state.pending.filter(p => p.peer === state.peer && (!p.id || !state.messages.some(m => m.id === p.id)))];
   if (!all.length) {
     const li = el('li', 'chat-hello'), img = el('img'); img.src = catSrc(state.peerView?.cat); img.alt = '';
     li.append(img, el('p', '', `跟 ${state.peerView?.name ?? '對方'} 說聲嗨吧！`), el('p', '', '訊息送到後，泡泡下方會亮綠燈。'));
