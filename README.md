@@ -6,8 +6,8 @@
 
 - 協作規則：AGENTS.md
 - 初始化與實測結果：docs/orca-initialization.md
-- 主目錄：`/Users/panh.c/orca/projects/don't be a meat proxy`
-- 工作者：`/Users/panh.c/orca/workspaces/don't be a meat proxy/`
+- 主目錄：`~/orca/projects/don't be a meat proxy`
+- 工作者：`~/orca/workspaces/don't be a meat proxy/`
 
 應用程式的功能與交付形式尚未定義；此次設定不等於應用程式已完成。
 

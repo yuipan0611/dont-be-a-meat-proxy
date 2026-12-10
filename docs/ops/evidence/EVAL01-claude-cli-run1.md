@@ -1,7 +1,7 @@
 # EVAL-01 評測報告：收件端判斷 question／action
 
 - **評測日期**：2026-11-17T08:50:14.383Z
-- **資料集**：/Users/panh.c/orca/projects/don't be a meat proxy/fixtures/eval-classify-v1.jsonl（共 30 則）
+- **資料集**：~/orca/projects/don't be a meat proxy/fixtures/eval-classify-v1.jsonl（共 30 則）
 - **Provider**：claude-cli
 - **總體結果**：✅ 通過（PASSED）
 

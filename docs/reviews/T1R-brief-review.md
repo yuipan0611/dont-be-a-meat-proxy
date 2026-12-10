@@ -1,7 +1,7 @@
 # T1R｜Brief Gate 審查報告
 
-- 審查對象：`/Users/panh.c/orca/projects/don't be a meat proxy/docs/01-brief.md`（2026-11-16 版，狀態「已確認」）
-- 審查者：swe-Ben（Claude）｜日期：2026-11-16｜任務：task_247d862fd13a
+- 審查對象：`~/orca/projects/don't be a meat proxy/docs/01-brief.md`（2026-11-16 版，狀態「已確認」）
+- 審查者：swe-Ben（Claude）｜日期：2026-11-16｜任務：<ORCA_ID>
 - 審查依據：
   - 模板審查重點：`老師的開發流程/02-通用模板/01-brief.md` 第 4、32 行
   - Brief 最低審查條件：`老師的開發流程/01-開發流程/02-需求訪談與規格.md` 第 34、40、42 行

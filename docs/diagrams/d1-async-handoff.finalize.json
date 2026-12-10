@@ -7,12 +7,12 @@
   "quality": "showcase",
   "startedAt": "2026-11-16T05:48:54.312Z",
   "specification": {
-    "path": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D1-async-handoff.workflow.json",
+    "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D1-async-handoff.workflow.json",
     "sha256": "dc874c48bb81f00afe661080105ea3e9950611fc794f039d9b27f32c56f40f76",
     "bytes": 5399
   },
   "artifact": {
-    "path": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
+    "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
     "sha256": "055c0e28b8366aa008818f997627f763ded452dd799c850d546f82cfbe3cfe08",
     "bytes": 831766
   },
@@ -24,11 +24,11 @@
       "execution": "embedded-in-deliver",
       "command": [
         "/opt/homebrew/Cellar/node@24/24.18.0/bin/node",
-        "/Users/panh.c/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
+        "~/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "workflow",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D1-async-handoff.workflow.json",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D1-async-handoff.workflow.json",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
         "--quality",
         "showcase",
         "--json"
@@ -57,11 +57,11 @@
       "durationMs": 338,
       "command": [
         "/opt/homebrew/Cellar/node@24/24.18.0/bin/node",
-        "/Users/panh.c/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
+        "~/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "workflow",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D1-async-handoff.workflow.json",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D1-async-handoff.workflow.json",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
         "--quality",
         "showcase",
         "--json"
@@ -72,8 +72,8 @@
         "ok": true,
         "command": "deliver",
         "type": "workflow",
-        "input": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D1-async-handoff.workflow.json",
-        "output": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
+        "input": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D1-async-handoff.workflow.json",
+        "output": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
         "specification": {
           "sha256": "dc874c48bb81f00afe661080105ea3e9950611fc794f039d9b27f32c56f40f76",
           "bytes": 5399
@@ -109,14 +109,14 @@
       "durationMs": 158,
       "command": [
         "/opt/homebrew/Cellar/node@24/24.18.0/bin/node",
-        "/Users/panh.c/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
+        "~/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
         "check",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
+        "file": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
         "artifact": {
           "sha256": "055c0e28b8366aa008818f997627f763ded452dd799c850d546f82cfbe3cfe08",
           "bytes": 831766
@@ -245,9 +245,9 @@
       "durationMs": 1333,
       "command": [
         "/opt/homebrew/Cellar/node@24/24.18.0/bin/node",
-        "/Users/panh.c/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
+        "~/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
         "browser-check",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
         "--json",
         "--require-provenance"
       ],
@@ -262,7 +262,7 @@
         "provenance": "current",
         "deliveryReceiptId": "9047b38a-fadd-46d5-82eb-901eacdb8d51",
         "artifact": {
-          "path": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
+          "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
           "sha256": "055c0e28b8366aa008818f997627f763ded452dd799c850d546f82cfbe3cfe08",
           "bytes": 831766
         },
@@ -1725,9 +1725,9 @@
   },
   "diagnostics": [],
   "evidence": {
-    "receipt": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d1-async-handoff.finalize.json",
-    "summaryReceipt": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d1-async-handoff.finalize-summary.json",
-    "browserCheckReceipt": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d1-async-handoff.browser-check.json"
+    "receipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d1-async-handoff.finalize.json",
+    "summaryReceipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d1-async-handoff.finalize-summary.json",
+    "browserCheckReceipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d1-async-handoff.browser-check.json"
   },
   "visualReview": "not-requested",
   "finishedAt": "2026-11-16T05:48:56.268Z",

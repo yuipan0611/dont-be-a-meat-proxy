@@ -24,12 +24,12 @@
 
 | 角色 | Agent | 既有工作區 |
 | --- | --- | --- |
-| PM-Emily | Claude | `/Users/panh.c/orca/projects/don't be a meat proxy` |
-| swe-Tom | Claude | `/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Tom` |
-| swe-Ben | Claude | `/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben` |
-| codex-senior-swe | Codex | `/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe` |
-| agy-junior-swe-1 | Antigravity | `/Users/panh.c/orca/workspaces/don't be a meat proxy/agy-junior-swe-1` |
-| agy-junior-swe-2 | Antigravity | `/Users/panh.c/orca/workspaces/don't be a meat proxy/agy-junior-swe-2` |
+| PM-Emily | Claude | `~/orca/projects/don't be a meat proxy` |
+| swe-Tom | Claude | `~/orca/workspaces/don't be a meat proxy/swe-Tom` |
+| swe-Ben | Claude | `~/orca/workspaces/don't be a meat proxy/swe-Ben` |
+| codex-senior-swe | Codex | `~/orca/workspaces/don't be a meat proxy/codex-senior-swe` |
+| agy-junior-swe-1 | Antigravity | `~/orca/workspaces/don't be a meat proxy/agy-junior-swe-1` |
+| agy-junior-swe-2 | Antigravity | `~/orca/workspaces/don't be a meat proxy/agy-junior-swe-2` |
 
 先保留各工具已設定的模型、effort 與權限。模型名稱以啟動回執／實際程序為準。
 

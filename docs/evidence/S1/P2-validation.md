@@ -41,7 +41,7 @@ exit 0
 $ git diff --check
 exit 0
 
-$ python3 /Users/panh.c/.codex/skills/safely-modify-codebase/scripts/manage_config.py validate --repo . --strict
+$ python3 ~/.codex/skills/safely-modify-codebase/scripts/manage_config.py validate --repo . --strict
 VALID (existing 3 known unknowns retained)
 exit 0
 

@@ -71,7 +71,7 @@
 {"t": 1794849040178, "ev": "measure-end", "id": "answering-010934-3"}
 {"t": 1794849040280, "ev": "skip", "pid": 29548, "reason": "watcher already running", "hook": "Stop"}
 {"t": 1794849040280, "ev": "hook", "hook": "Stop"}
-{"t": 1794849043225, "ev": "close", "how": "answering", "watchers_before": "29515 node /Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849043225, "ev": "close", "how": "answering", "watchers_before": "29515 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
 {"t": 1794849043913, "ev": "signal", "pid": 29515, "sig": "SIGTERM"}
 {"t": 1794849044082, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
 {"t": 1794849047720, "ev": "closed", "how": "answering", "claude_exit": 0, "watchers_after": ""}
@@ -120,8 +120,8 @@
 {"t": 1794849098150, "ev": "arm", "pid": 30839, "hook": "Stop"}
 {"t": 1794849098150, "ev": "hook", "hook": "Stop"}
 {"t": 1794849099004, "ev": "measure-end", "id": "tool-011056-3"}
-{"t": 1794849102059, "ev": "close", "how": "tool", "watchers_before": "30839 node /Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
-{"t": 1794849125490, "ev": "closed", "how": "tool", "claude_exit": null, "watchers_after": "30839 node /Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849102059, "ev": "close", "how": "tool", "watchers_before": "30839 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849125490, "ev": "closed", "how": "tool", "claude_exit": null, "watchers_after": "30839 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
 {"t": 1794849134909, "ev": "signal", "pid": 30839, "sig": "SIGTERM"}
 {"t": 1794849154340, "ev": "scenario", "name": "tool", "tag": "tool-011234"}
 {"t": 1794849154943, "ev": "arm", "pid": 31361, "hook": "SessionStart"}
@@ -162,7 +162,7 @@
 {"t": 1794849324647, "ev": "hook", "hook": "Stop"}
 {"t": 1794849324648, "ev": "arm", "pid": 33302, "hook": "Stop"}
 {"t": 1794849325092, "ev": "measure-end", "id": "tool-011234-3"}
-{"t": 1794849328150, "ev": "close", "how": "tool", "watchers_before": "33302 node /Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849328150, "ev": "close", "how": "tool", "watchers_before": "33302 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
 {"t": 1794849328854, "ev": "signal", "pid": 33302, "sig": "SIGTERM"}
 {"t": 1794849329023, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
 {"t": 1794849334588, "ev": "closed", "how": "tool", "claude_exit": 0, "watchers_after": ""}
@@ -248,7 +248,7 @@
 {"t": 1794849422856, "ev": "hook", "hook": "Stop"}
 {"t": 1794849422857, "ev": "arm", "pid": 34505, "hook": "Stop"}
 {"t": 1794849424811, "ev": "measure-end", "id": "multi-011619-3"}
-{"t": 1794849427856, "ev": "close", "how": "multi", "watchers_before": "34505 node /Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849427856, "ev": "close", "how": "multi", "watchers_before": "34505 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
 {"t": 1794849428542, "ev": "signal", "pid": 34505, "sig": "SIGTERM"}
 {"t": 1794849428714, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
 {"t": 1794849434258, "ev": "closed", "how": "multi", "claude_exit": 0, "watchers_after": ""}
@@ -274,7 +274,7 @@
 {"t": 1794849460143, "ev": "hook", "hook": "Stop"}
 {"t": 1794849460143, "ev": "arm", "pid": 34858, "hook": "Stop"}
 {"t": 1794849460668, "ev": "measure-end", "id": "stdout-011714-2"}
-{"t": 1794849463707, "ev": "close", "how": "stdout", "watchers_before": "34858 node /Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849463707, "ev": "close", "how": "stdout", "watchers_before": "34858 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
 {"t": 1794849464379, "ev": "signal", "pid": 34858, "sig": "SIGTERM"}
 {"t": 1794849464556, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
 {"t": 1794849470126, "ev": "closed", "how": "stdout", "claude_exit": 0, "watchers_after": ""}
@@ -296,7 +296,7 @@
 {"t": 1794849535027, "ev": "hook", "hook": "Stop"}
 {"t": 1794849535027, "ev": "arm", "pid": 35926, "hook": "Stop"}
 {"t": 1794849535803, "ev": "measure-end", "id": "expiry-011810-2"}
-{"t": 1794849538856, "ev": "close", "how": "expiry", "watchers_before": "35926 node /Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849538856, "ev": "close", "how": "expiry", "watchers_before": "35926 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
 {"t": 1794849539545, "ev": "signal", "pid": 35926, "sig": "SIGTERM"}
 {"t": 1794849539717, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
 {"t": 1794849545273, "ev": "closed", "how": "expiry", "claude_exit": 0, "watchers_after": ""}
@@ -318,7 +318,7 @@
 {"t": 1794849622006, "ev": "hook", "hook": "UserPromptSubmit"}
 {"t": 1794849623283, "ev": "skip", "pid": 36688, "reason": "watcher already running", "hook": "Stop"}
 {"t": 1794849623284, "ev": "hook", "hook": "Stop"}
-{"t": 1794849626450, "ev": "close", "how": "close-exit", "watchers_before": "36620 node /Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849626450, "ev": "close", "how": "close-exit", "watchers_before": "36620 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
 {"t": 1794849627107, "ev": "signal", "pid": 36620, "sig": "SIGTERM"}
 {"t": 1794849627269, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
 {"t": 1794849632869, "ev": "closed", "how": "close-exit", "claude_exit": 0, "watchers_after": ""}
@@ -328,7 +328,7 @@
 {"t": 1794849637625, "ev": "hook", "hook": "UserPromptSubmit"}
 {"t": 1794849639119, "ev": "skip", "pid": 36847, "reason": "watcher already running", "hook": "Stop"}
 {"t": 1794849639122, "ev": "hook", "hook": "Stop"}
-{"t": 1794849642294, "ev": "close", "how": "close-term", "watchers_before": "36780 node /Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849642294, "ev": "close", "how": "close-term", "watchers_before": "36780 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
 {"t": 1794849642579, "ev": "signal", "pid": 36780, "sig": "SIGTERM"}
 {"t": 1794849642745, "ev": "hook", "hook": "SessionEnd", "reason": "other"}
 {"t": 1794849646159, "ev": "closed", "how": "close-term", "claude_exit": 143, "watchers_after": ""}
@@ -338,8 +338,8 @@
 {"t": 1794849650917, "ev": "hook", "hook": "UserPromptSubmit"}
 {"t": 1794849652570, "ev": "skip", "pid": 37038, "reason": "watcher already running", "hook": "Stop"}
 {"t": 1794849652570, "ev": "hook", "hook": "Stop"}
-{"t": 1794849655690, "ev": "close", "how": "close-kill", "watchers_before": "36972 node /Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
-{"t": 1794849658730, "ev": "closed", "how": "close-kill", "claude_exit": -9, "watchers_after": "36972 node /Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849655690, "ev": "close", "how": "close-kill", "watchers_before": "36972 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849658730, "ev": "closed", "how": "close-kill", "claude_exit": -9, "watchers_after": "36972 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
 {"t": 1794849671346, "ev": "scenario", "name": "orphan", "tag": "orphan-012111"}
 {"t": 1794849671941, "ev": "hook", "hook": "SessionStart"}
 {"t": 1794849671945, "ev": "skip", "pid": 37217, "reason": "watcher already running", "hook": "SessionStart"}
@@ -360,7 +360,7 @@
 {"t": 1794849824135, "ev": "hook", "hook": "UserPromptSubmit"}
 {"t": 1794849825303, "ev": "hook", "hook": "Stop"}
 {"t": 1794849825304, "ev": "skip", "pid": 38820, "reason": "watcher already running", "hook": "Stop"}
-{"t": 1794849828461, "ev": "close", "how": "close-kill", "watchers_before": "38763 node /Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849828461, "ev": "close", "how": "close-kill", "watchers_before": "38763 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
 {"t": 1794849828651, "ev": "orphan", "pid": 38763, "parentPid": 38721, "newPpid": 1}
 {"t": 1794849831512, "ev": "closed", "how": "close-kill", "claude_exit": -9, "watchers_after": ""}
 {"t": 1794849834617, "ev": "scenario", "name": "orphan", "tag": "orphan-012354"}
@@ -377,7 +377,7 @@
 {"t": 1794849851329, "ev": "hook", "hook": "Stop"}
 {"t": 1794849851329, "ev": "arm", "pid": 39064, "hook": "Stop"}
 {"t": 1794849852914, "ev": "measure-end", "id": "orphan-012354-1"}
-{"t": 1794849855966, "ev": "close", "how": "orphan", "watchers_before": "39064 node /Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849855966, "ev": "close", "how": "orphan", "watchers_before": "39064 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
 {"t": 1794849856653, "ev": "signal", "pid": 39064, "sig": "SIGTERM"}
 {"t": 1794849856827, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
 {"t": 1794849862387, "ev": "closed", "how": "orphan", "claude_exit": 0, "watchers_after": ""}

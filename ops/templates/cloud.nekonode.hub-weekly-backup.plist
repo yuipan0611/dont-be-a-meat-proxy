@@ -9,7 +9,7 @@
     <array>
         <string>/bin/bash</string>
         <string>__REPO__/ops/pull-weekly-backup.sh</string>
-        <string>--host</string><string>31.97.108.187</string>
+        <string>--host</string><string>__VPS_HOST__</string>
         <string>--user</string><string>root</string>
         <string>--port</string><string>22</string>
         <string>--remote-dir</string><string>/var/lib/neighbor-hub/backups</string>

@@ -44,7 +44,7 @@ curl --noproxy '*' --connect-timeout 5 --max-time 15 -sS -o /dev/null \
 H02_COMMIT='<PM提供的H02交付commit>'
 mkdir -p .local
 git archive "$H02_COMMIT" deploy ops client > .local/h02-code.tar
-scp .local/h02-code.tar root@31.97.108.187:/root/h02-code.tar
+scp .local/h02-code.tar root@<VPS_IP>:/root/h02-code.tar
 ```
 
 預期 scp 傳送完成；archive 只含已提交的程式。若 Git 說找不到 commit，先核對 PM 的版本，不改用未審核分支。若主機指紋改變，停止核對，不跳過 SSH 主機驗證。
@@ -102,7 +102,7 @@ sudo docker inspect --format '{{.Config.User}} memory={{.HostConfig.Memory}} rea
 
 ```sh
 curl --noproxy '*' --connect-timeout 5 --max-time 10 -I \
-  http://31.97.108.187:8765/health/liveness
+  http://<VPS_IP>:8765/health/liveness
 printf 'backend_external_curl_exit=%s\n' "$?"
 ```
 
@@ -191,10 +191,10 @@ sudo python3 ops/bootstrap
 ```sh
 mkdir -p .local/h02-client
 chmod 700 .local/h02-client
-scp root@31.97.108.187:/var/lib/neighbor-hub/private/mac.env \
-  root@31.97.108.187:/var/lib/neighbor-hub/private/windows.env \
-  root@31.97.108.187:/var/lib/neighbor-hub/private/mac.sender.json \
-  root@31.97.108.187:/var/lib/neighbor-hub/private/windows.sender.json \
+scp root@<VPS_IP>:/var/lib/neighbor-hub/private/mac.env \
+  root@<VPS_IP>:/var/lib/neighbor-hub/private/windows.env \
+  root@<VPS_IP>:/var/lib/neighbor-hub/private/mac.sender.json \
+  root@<VPS_IP>:/var/lib/neighbor-hub/private/windows.sender.json \
   .local/h02-client/
 chmod 600 .local/h02-client/*.env .local/h02-client/*.sender.json
 node --version
@@ -283,7 +283,7 @@ sudo python3 ops/issue --device windows
 預期新 token 的 probe 成功，舊 token 仍 401，更新 `windows.env`，不輸出值、不改 Mac 或 sender registration。失敗時不要手動復活舊值；重跑 issue 會使用同一個待核發值。成功後在 Mac 只重取 Windows env，再跑一次 mcp：
 
 ```sh
-scp root@31.97.108.187:/var/lib/neighbor-hub/private/windows.env .local/h02-client/windows.env
+scp root@<VPS_IP>:/var/lib/neighbor-hub/private/windows.env .local/h02-client/windows.env
 chmod 600 .local/h02-client/windows.env
 node ops/verify-h02.mjs mcp --credentials-dir .local/h02-client
 ```

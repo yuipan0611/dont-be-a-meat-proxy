@@ -39,7 +39,7 @@ test at bot/test/integration/pg-mail.test.mjs:153:1
   + }
   - null
 
-      at TestContext.<anonymous> (file:///Users/panh.c/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-L08/bot/test/integration/pg-mail.test.mjs:159:9)
+      at TestContext.<anonymous> (file://~/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-L08/bot/test/integration/pg-mail.test.mjs:159:9)
       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
       at async Test.run (node:internal/test_runner/test:1332:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {

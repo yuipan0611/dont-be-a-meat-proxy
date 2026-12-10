@@ -194,7 +194,7 @@ cat ~/.config/hub-backup/recipient.txt
 ```bash
 # 以 age 公鑰加密拉回最新備份（預設遠端目錄為 /var/lib/neighbor-hub/backups）
 /path/to/ops/pull-weekly-backup.sh \
-  --host 31.97.108.187 \
+  --host <VPS_IP> \
   --user root \
   --port 22 \
   --remote-dir /var/lib/neighbor-hub/backups \
@@ -207,20 +207,20 @@ cat ~/.config/hub-backup/recipient.txt
 
 ```text
 [2026-11-17T04:00:00Z] Encryption tool selected: age
-[2026-11-17T04:00:00Z] Target VPS: root@31.97.108.187:22
-[2026-11-17T04:00:00Z] Local backup destination: /Users/panh.c/Backups/neighbor-hub
+[2026-11-17T04:00:00Z] Target VPS: root@<VPS_IP>:22
+[2026-11-17T04:00:00Z] Local backup destination: ~/Backups/neighbor-hub
 [2026-11-17T04:00:00Z] Querying latest remote backup on VPS...
 [2026-11-17T04:00:01Z] Latest remote backup identified: hub-backup-20261117-031500Z.tar.gz
 [2026-11-17T04:00:01Z] Downloading hub-backup-20261117-031500Z.tar.gz via scp...
 [2026-11-17T04:00:03Z] Downloaded archive SHA256: d6c5a375889f6c8424e8dd7ab79f4cb291283e0cc90462d6e66d7cfbbbc8e240
 [2026-11-17T04:00:03Z] Checksum verified ok.
-[2026-11-17T04:00:03Z] Encrypting with age -> /Users/panh.c/Backups/neighbor-hub/hub-backup-20261117-031500Z.tar.gz.age...
-[2026-11-17T04:00:04Z] Encrypted backup saved: /Users/panh.c/Backups/neighbor-hub/hub-backup-20261117-031500Z.tar.gz.age (mode 0600)
+[2026-11-17T04:00:03Z] Encrypting with age -> ~/Backups/neighbor-hub/hub-backup-20261117-031500Z.tar.gz.age...
+[2026-11-17T04:00:04Z] Encrypted backup saved: ~/Backups/neighbor-hub/hub-backup-20261117-031500Z.tar.gz.age (mode 0600)
 [2026-11-17T04:00:04Z] Enforcing local weekly retention (keeping 12 most recent encrypted backups)...
 === Hub Weekly Pull Receipt ===
-Remote Source:  root@31.97.108.187:/var/lib/neighbor-hub/backups/hub-backup-20261117-031500Z.tar.gz
+Remote Source:  root@<VPS_IP>:/var/lib/neighbor-hub/backups/hub-backup-20261117-031500Z.tar.gz
 Archive SHA256: d6c5a375889f6c8424e8dd7ab79f4cb291283e0cc90462d6e66d7cfbbbc8e240
-Encrypted File: /Users/panh.c/Backups/neighbor-hub/hub-backup-20261117-031500Z.tar.gz.age
+Encrypted File: ~/Backups/neighbor-hub/hub-backup-20261117-031500Z.tar.gz.age
 Tool Used:      age
 Local Retained: 1 (Weekly rotation policy: 12 weeks)
 Status:         PULL_AND_ENCRYPT_SUCCEEDED
@@ -230,7 +230,8 @@ Status:         PULL_AND_ENCRYPT_SUCCEEDED
 
 ```bash
 # 1. 複製 plist 到使用者 LaunchAgents
-sed -e "s#__REPO__#$PWD#g" -e "s#__HOME__#$HOME#g" ops/templates/cloud.nekonode.hub-weekly-backup.plist > ~/Library/LaunchAgents/cloud.nekonode.hub-weekly-backup.plist   # 在 repo 根目錄執行
+VPS_HOST=<VPS 的主機名稱或 IP>
+sed -e "s#__REPO__#$PWD#g" -e "s#__HOME__#$HOME#g" -e "s#__VPS_HOST__#$VPS_HOST#g" ops/templates/cloud.nekonode.hub-weekly-backup.plist > ~/Library/LaunchAgents/cloud.nekonode.hub-weekly-backup.plist   # 在 repo 根目錄執行
 
 # 2. 載入排程
 launchctl load ~/Library/LaunchAgents/cloud.nekonode.hub-weekly-backup.plist
@@ -375,5 +376,5 @@ sudo /opt/neighbor-hub/ops/purge --confirm-purge-data-permanently
 | `Target data directory ... is not empty` | 還原目標目錄內已有檔案 | 確認舊資料已處置後，加上 `--force` 參數覆蓋 |
 | `Archive checksum mismatch` | 備份 tarball 在傳輸中損壞或被改動 | 重新從 VPS 拉取；檢查 VPS 本地 `.sha256` 檔比對雜湊 |
 | `SQLite integrity check failed` | 複本有孤兒頁，或複本資料結構受損 | 依 §2.4 查 Mail 日誌、保留封裝及驗證原生複本。在隔離複本上診斷，交由 PM 核准正式機復原 |
-| `Permission denied`（SSH pull） | Mac SSH 金鑰無 VPS 登入權限 | 檢查 `~/.ssh/config`，確認 `ssh -p 22 root@31.97.108.187` 能成功連線 |
+| `Permission denied`（SSH pull） | Mac SSH 金鑰無 VPS 登入權限 | 檢查 `~/.ssh/config`，確認 `ssh -p 22 root@<VPS_IP>` 能成功連線 |
 | `Neither 'age' nor 'gpg' is installed` | Mac 缺少加密工具 | 執行 `brew install age` 或 `brew install gnupg` |

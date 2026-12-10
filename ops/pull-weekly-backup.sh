@@ -6,7 +6,7 @@
 set -euo pipefail
 
 # Default configuration
-VPS_HOST="${VPS_HOST:-srv2079497.hstgr.cloud}"
+VPS_HOST="${VPS_HOST:-}"
 VPS_USER="${VPS_USER:-root}"
 VPS_PORT="${VPS_PORT:-22}"
 REMOTE_BACKUP_DIR="${REMOTE_BACKUP_DIR:-/var/lib/neighbor-hub/backups}"
@@ -25,7 +25,7 @@ usage() {
 Usage: $0 [options]
 
 Options:
-  --host <hostname/ip>     VPS hostname or IP (default: srv2079497.hstgr.cloud)
+  --host <hostname/ip>     VPS hostname or IP (required; or set VPS_HOST)
   --user <user>            SSH user (default: root)
   --port <port>            SSH port (default: 22)
   --remote-dir <path>      Remote backup directory on VPS (default: /var/backups/neighbor-hub)
@@ -108,6 +108,10 @@ if [[ "$ENCRYPTION_TOOL" == "gpg" ]] && ! command -v gpg >/dev/null 2>&1; then
   exit 1
 fi
 
+if [[ -z "$VPS_HOST" && -z "$MOCK_REMOTE_ARCHIVE" ]]; then
+  echo "ERROR: pass --host <VPS hostname or IP> (or set VPS_HOST)." >&2
+  exit 1
+fi
 log "Encryption tool selected: $ENCRYPTION_TOOL"
 log "Target VPS: ${VPS_USER}@${VPS_HOST}:${VPS_PORT}"
 log "Local backup destination: $LOCAL_BACKUP_DIR"

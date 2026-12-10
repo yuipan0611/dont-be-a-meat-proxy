@@ -1,6 +1,6 @@
 # 06 Test Plan — don't be a meat proxy（S1：MVP＋上線）
 
-- 作者：swe-Ben（Claude）｜任務：T8（task_d1dfec035f86）｜日期：2026-11-16｜狀態：**草稿：預期結果待 YUI 審**
+- 作者：swe-Ben（Claude）｜任務：T8（<ORCA_ID>）｜日期：2026-11-16｜狀態：**草稿：預期結果待 YUI 審**
 - 審查：PM-Emily → YUI｜執行：自動化測試由實作票負責人執行；人工驗收由 YUI 在 Mac＋Windows 上執行
 - 上游：`docs/01-brief.md`（G1 已確認）、`docs/02-prd.md`（草稿）、`docs/gates/G1-decision.md`、`docs/research/F-01b、F-02、F-05、F-06`、`docs/diagrams/`（T6）。**SRS（T5）、SAD／SDS（T7）同時在寫，本次沒有讀到**：指令名稱、hook、容器名稱等寫成 `<待 SDS>`，SDS 定案後回填。
 - 方法：老師 `03-通用提示詞/06-F-測試計畫.md`、`02-通用模板/06-test-plan.md`、`skills/to-test-plan/SKILL.md`。

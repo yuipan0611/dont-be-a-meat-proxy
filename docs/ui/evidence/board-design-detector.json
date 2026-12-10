@@ -5,7 +5,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 4,
     "snippet": "font-size: 12px is off the DESIGN.md type ramp",
     "ignoreValue": "12px"
@@ -16,7 +16,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 4,
     "snippet": "font-size: 10px is off the DESIGN.md type ramp",
     "ignoreValue": "10px"
@@ -27,7 +27,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 4,
     "snippet": "font-size: 25px is off the DESIGN.md type ramp",
     "ignoreValue": "25px"
@@ -38,7 +38,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 4,
     "snippet": "font-size: 11px is off the DESIGN.md type ramp",
     "ignoreValue": "11px"
@@ -49,7 +49,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 5,
     "snippet": "Undocumented color #e6ede3 is outside DESIGN.md colors",
     "ignoreValue": "#e6ede3"
@@ -60,7 +60,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 5,
     "snippet": "font-size: 19px is off the DESIGN.md type ramp",
     "ignoreValue": "19px"
@@ -71,7 +71,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 5,
     "snippet": "font-size: 23px is off the DESIGN.md type ramp",
     "ignoreValue": "23px"
@@ -82,7 +82,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 5,
     "snippet": "font-size: 9px is off the DESIGN.md type ramp",
     "ignoreValue": "9px"
@@ -93,7 +93,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 5,
     "snippet": "font-size: 20px is off the DESIGN.md type ramp",
     "ignoreValue": "20px"
@@ -104,7 +104,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 5,
     "snippet": "font-size: 26px is off the DESIGN.md type ramp",
     "ignoreValue": "26px"
@@ -115,7 +115,7 @@
     "description": "A border-radius value is outside the DESIGN.md rounded scale. Use a documented radius token or update the design system if the new shape is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 7,
     "snippet": "border-radius: 4px is outside the DESIGN.md rounded scale",
     "ignoreValue": "4px"
@@ -126,7 +126,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 7,
     "snippet": "font-size: 11px is off the DESIGN.md type ramp",
     "ignoreValue": "11px"
@@ -137,7 +137,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 7,
     "snippet": "font-size: 10px is off the DESIGN.md type ramp",
     "ignoreValue": "10px"
@@ -148,7 +148,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 7,
     "snippet": "font-size: 12px is off the DESIGN.md type ramp",
     "ignoreValue": "12px"
@@ -159,7 +159,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 7,
     "snippet": "font-size: 18px is off the DESIGN.md type ramp",
     "ignoreValue": "18px"
@@ -170,7 +170,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 9,
     "snippet": "font-size: 10px!important is off the DESIGN.md type ramp",
     "ignoreValue": "10px"
@@ -181,7 +181,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #315f44 is outside DESIGN.md colors",
     "ignoreValue": "#315f44"
@@ -192,7 +192,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #687c67 is outside DESIGN.md colors",
     "ignoreValue": "#687c67"
@@ -203,7 +203,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #65745f is outside DESIGN.md colors",
     "ignoreValue": "#65745f"
@@ -214,7 +214,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #4f6051 is outside DESIGN.md colors",
     "ignoreValue": "#4f6051"
@@ -225,7 +225,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #184b34 is outside DESIGN.md colors",
     "ignoreValue": "#184b34"
@@ -236,7 +236,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #71826a is outside DESIGN.md colors",
     "ignoreValue": "#71826a"
@@ -247,7 +247,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #628260 is outside DESIGN.md colors",
     "ignoreValue": "#628260"
@@ -258,7 +258,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #e5eddf is outside DESIGN.md colors",
     "ignoreValue": "#e5eddf"
@@ -269,7 +269,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #62745b is outside DESIGN.md colors",
     "ignoreValue": "#62745b"
@@ -280,7 +280,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #66775e is outside DESIGN.md colors",
     "ignoreValue": "#66775e"
@@ -291,7 +291,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #dfe5d8 is outside DESIGN.md colors",
     "ignoreValue": "#dfe5d8"
@@ -302,7 +302,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #e7ebe2 is outside DESIGN.md colors",
     "ignoreValue": "#e7ebe2"
@@ -313,7 +313,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #67755e is outside DESIGN.md colors",
     "ignoreValue": "#67755e"
@@ -324,7 +324,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #203b2910 is outside DESIGN.md colors",
     "ignoreValue": "#203b2910"
@@ -335,7 +335,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #65765b is outside DESIGN.md colors",
     "ignoreValue": "#65765b"
@@ -346,7 +346,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #53704f is outside DESIGN.md colors",
     "ignoreValue": "#53704f"
@@ -357,7 +357,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "Undocumented color #708066 is outside DESIGN.md colors",
     "ignoreValue": "#708066"
@@ -368,7 +368,7 @@
     "description": "A border-radius value is outside the DESIGN.md rounded scale. Use a documented radius token or update the design system if the new shape is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "border-radius: 9px is outside the DESIGN.md rounded scale",
     "ignoreValue": "9px"
@@ -379,7 +379,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "font-size: 18px is off the DESIGN.md type ramp",
     "ignoreValue": "18px"
@@ -390,7 +390,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "font-size: 11px is off the DESIGN.md type ramp",
     "ignoreValue": "11px"
@@ -401,7 +401,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "font-size: 10px is off the DESIGN.md type ramp",
     "ignoreValue": "10px"
@@ -412,7 +412,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "font-size: 12px is off the DESIGN.md type ramp",
     "ignoreValue": "12px"
@@ -423,7 +423,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "font-size: 25px is off the DESIGN.md type ramp",
     "ignoreValue": "25px"
@@ -434,7 +434,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 11,
     "snippet": "font-size: 22px is off the DESIGN.md type ramp",
     "ignoreValue": "22px"
@@ -445,7 +445,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 12,
     "snippet": "font-size: 23px is off the DESIGN.md type ramp",
     "ignoreValue": "23px"
@@ -456,7 +456,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 13,
     "snippet": "Undocumented color #1f38252b is outside DESIGN.md colors",
     "ignoreValue": "#1f38252b"
@@ -467,7 +467,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 13,
     "snippet": "Undocumented color #476343 is outside DESIGN.md colors",
     "ignoreValue": "#476343"
@@ -478,7 +478,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 13,
     "snippet": "Undocumented color #233d2624 is outside DESIGN.md colors",
     "ignoreValue": "#233d2624"
@@ -489,7 +489,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 13,
     "snippet": "font-size: 9px is off the DESIGN.md type ramp",
     "ignoreValue": "9px"
@@ -500,7 +500,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 13,
     "snippet": "font-size: 20px is off the DESIGN.md type ramp",
     "ignoreValue": "20px"
@@ -511,7 +511,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/style.css",
     "line": 13,
     "snippet": "font-size: 19px is off the DESIGN.md type ramp",
     "ignoreValue": "19px"
@@ -522,7 +522,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.jsx",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.jsx",
     "line": 53,
     "snippet": "Undocumented color #385b49 is outside DESIGN.md colors",
     "ignoreValue": "#385b49"
@@ -533,7 +533,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "Undocumented color #6d9b801c is outside DESIGN.md colors",
     "ignoreValue": "#6d9b801c"
@@ -544,7 +544,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "Undocumented color #83a88b is outside DESIGN.md colors",
     "ignoreValue": "#83a88b"
@@ -555,7 +555,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "Undocumented color #5a7462 is outside DESIGN.md colors",
     "ignoreValue": "#5a7462"
@@ -566,7 +566,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "Undocumented color #4b6855 is outside DESIGN.md colors",
     "ignoreValue": "#4b6855"
@@ -577,7 +577,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "Undocumented color #083d28 is outside DESIGN.md colors",
     "ignoreValue": "#083d28"
@@ -588,7 +588,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "Undocumented color #4c6d50 is outside DESIGN.md colors",
     "ignoreValue": "#4c6d50"
@@ -599,7 +599,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "Undocumented color #758679 is outside DESIGN.md colors",
     "ignoreValue": "#758679"
@@ -610,7 +610,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "Undocumented color #687c6c is outside DESIGN.md colors",
     "ignoreValue": "#687c6c"
@@ -621,7 +621,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "Undocumented color #135c3f is outside DESIGN.md colors",
     "ignoreValue": "#135c3f"
@@ -632,7 +632,7 @@
     "description": "A literal color is outside the DESIGN.md palette and sidecar tonal ramps. This may be legitimate, but it should be an intentional design-system addition rather than drift.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "Undocumented color #657d6b is outside DESIGN.md colors",
     "ignoreValue": "#657d6b"
@@ -643,7 +643,7 @@
     "description": "A border-radius value is outside the DESIGN.md rounded scale. Use a documented radius token or update the design system if the new shape is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "border-radius: 4px is outside the DESIGN.md rounded scale",
     "ignoreValue": "4px"
@@ -654,7 +654,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "font-size: 11px is off the DESIGN.md type ramp",
     "ignoreValue": "11px"
@@ -665,7 +665,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "font-size: 12px is off the DESIGN.md type ramp",
     "ignoreValue": "12px"
@@ -676,7 +676,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "font-size: 9px is off the DESIGN.md type ramp",
     "ignoreValue": "9px"
@@ -687,7 +687,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "font-size: 10px is off the DESIGN.md type ramp",
     "ignoreValue": "10px"
@@ -698,7 +698,7 @@
     "description": "A literal font-size is off the type ramp documented in DESIGN.md typography. Use a documented size step or update the design system if the new step is intentional.",
     "severity": "advisory",
     "category": "quality",
-    "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
+    "file": "~/orca/workspaces/don't be a meat proxy/codex-senior-swe/web/public/board.css",
     "line": 1,
     "snippet": "font-size: 18px is off the DESIGN.md type ramp",
     "ignoreValue": "18px"

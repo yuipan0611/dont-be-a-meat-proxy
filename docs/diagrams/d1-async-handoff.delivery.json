@@ -4,8 +4,8 @@
   "status": "current",
   "command": "deliver",
   "type": "workflow",
-  "input": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D1-async-handoff.workflow.json",
-  "output": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
+  "input": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D1-async-handoff.workflow.json",
+  "output": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
   "specification": {
     "sha256": "dc874c48bb81f00afe661080105ea3e9950611fc794f039d9b27f32c56f40f76",
     "bytes": 5399
