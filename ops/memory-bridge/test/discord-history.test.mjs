@@ -220,3 +220,9 @@ test('URL tokens, Discord webhooks, Taiwan IDs and card numbers are masked; ordi
   assert.ok(text.includes('1234567890123'), 'non-Luhn number stays');
   assert.deepEqual(masked, ['card', 'discord-webhook', 'tw-id', 'url-secret']);
 });
+
+test('a quoted password that starts with a token shape is masked whole', () => {
+  const token = ['sk', 'abcdefghijklmnopqrstuvwxyz123456'].join('-');
+  const { text } = maskSensitive(`password="${token} horse battery staple"`);
+  assert.equal(text, 'password=[已遮蔽:secret]');
+});

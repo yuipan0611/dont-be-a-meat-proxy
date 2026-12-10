@@ -80,16 +80,17 @@ const SECRET_PATTERNS = [...SECRET_RULES, ...EXTRA_SECRET_RULES].map((r) => ({ i
 export function maskSensitive(text: string): { text: string; masked: string[] } {
   const kinds = new Set<string>();
   let out = text.replace(PEM_BLOCK, () => { kinds.add('private-key-pem'); return '[已遮蔽:private-key-pem]'; });
-  for (const { id, re } of SECRET_PATTERNS) {
-    out = out.replace(re, () => { kinds.add(id); return `[已遮蔽:${id}]`; });
-  }
   out = out.replace(DISCORD_WEBHOOK, () => { kinds.add('discord-webhook'); return '[已遮蔽:discord-webhook]'; });
   out = out.replace(URL_SECRET_PARAM, (_m, param) => { kinds.add('url-secret'); return `${param}[已遮蔽:secret]`; });
+  // Labelled values first, so a whole quoted password is masked even when it starts with a token shape.
   out = out.replace(LABELLED_SECRET, (_m, label, _q, value) => {
-    if (/^["'“「]?\[已遮蔽:/.test(value)) return label + value;
+    if (/^\[已遮蔽:[a-z-]+\]$/.test(value)) return label + value;
     kinds.add('labelled-secret');
     return `${label}[已遮蔽:secret]`;
   });
+  for (const { id, re } of SECRET_PATTERNS) {
+    out = out.replace(re, () => { kinds.add(id); return `[已遮蔽:${id}]`; });
+  }
   out = out.replace(TW_ID, () => { kinds.add('tw-id'); return '[已遮蔽:tw-id]'; });
   out = out.replace(CARD, (m) => {
     const digits = m.replace(/\D/g, '');
