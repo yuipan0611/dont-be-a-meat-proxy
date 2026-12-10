@@ -226,7 +226,7 @@ function Board({model, bridge}) {
    aria-label="無限架構白板；拖曳空白平移、滾輪縮放、Shift 拖曳框選"
    ariaLabelConfig={{'controls.zoomIn.ariaLabel':'放大白板','controls.zoomOut.ariaLabel':'縮小白板','controls.fitView.ariaLabel':'適合白板','minimap.ariaLabel':'架構小地圖','node.a11yDescription.default':'按 Enter 展開或收起說明，使用卡片箭頭進入下一頁。'}}>
    <ViewportReady bridge={bridge} pageId={model.pageId}/>
-   <Background gap={20} size={1} color="#393b43"/>
+   <Background gap={20} size={1} color="#cdbba8"/>
    <Controls orientation="horizontal" position="bottom-left" showInteractive={false} fitViewOptions={{...fitOptions,duration:duration()}}>
     {model.fullscreen&&bridge.callbacks.onDraft&&<ControlButton className="rf-draft-open" aria-label="開啟設計草稿" title="設計草稿" onClick={bridge.callbacks.onDraft}><Workflow aria-hidden="true"/></ControlButton>}
     <ControlButton type="button" aria-label="切換小地圖" aria-pressed={showMap} title="小地圖" onClick={()=>setShowMap(value=>!value)}><MapIcon aria-hidden="true"/></ControlButton>
@@ -237,7 +237,7 @@ function Board({model, bridge}) {
      </svg>
     </ControlButton>
    </Controls>
-   {showMap&&<MiniMap position="bottom-right" pannable zoomable nodeStrokeWidth={2} nodeColor={node=>node.type==='boundary'?'#101a25':node.selected?'#59e1c4':'#26394a'} nodeStrokeColor={node=>node.selected?'#59e1c4':'#76b8ff'} maskColor="rgba(20,20,23,.72)"/>}
+   {showMap&&<MiniMap position="bottom-right" pannable zoomable nodeStrokeWidth={2} nodeColor={node=>node.type==='boundary'?'#f3e8dc':node.selected?'#9c412d':'#e4d7c9'} nodeStrokeColor={node=>node.selected?'#9c412d':'#a98c79'} maskColor="rgba(250,245,236,.72)"/>}
    <div className="rf-board-mode nodrag nopan" role="group" aria-label="白板導覽與排版">
     <button type="button" className="rf-page-back" disabled={!model.canGoBack} title={model.backLabel}
       onClick={bridge.callbacks.onBack}><ArrowLeft aria-hidden="true"/>返回</button>

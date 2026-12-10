@@ -1,36 +1,26 @@
 ---
 name: nekonode 架構白板
-description: 從 nekonode 導覽進入的石墨色無限白板，沿著頁面目錄讀懂系統零件和來源。
+description: 從 nekonode 導覽進入的暖紙色無限白板，沿著頁面目錄讀懂系統零件和來源。
 colors:
-  canvas: "#17181b"
-  surface: "#232428"
-  raised: "#2d2e33"
-  text: "#eeedf0"
-  muted: "#b2b3bc"
-  accent: "#6ee7b7"
-  source-accent: "#8bbdff"
-  border: "#38393f"
-  control-border: "#4c4d54"
-  card-surface: "#242529"
-  card-border: "#585962"
-  card-selected: "#302c2b"
-  card-highlight: "#f6b68b"
-  primary-text: "#062317"
-  sidebar: "#202125"
-  tree-hover: "#17222f"
-  tree-current: "#373433"
-  tree-current-text: "#ffe1cc"
-  tree-linked: "#373433"
-  tree-hovered: "#15283a"
-  inspector: "#222327"
-  code-background: "#080d14"
-  code-text: "#dce8f6"
-  code-line-number: "#8ca2b9"
-  command-background: "#101925"
-  command-active: "#1a3534"
-  warning: "#f3c78a"
-  error: "#ffb5c5"
-  error-background: "#301b23"
+  canvas: "#f3e8dc"
+  paper: "#faf5ec"
+  surface: "#fffdf7"
+  raised: "#f3e8dc"
+  text: "#29201c"
+  muted: "#67554a"
+  accent: "#913c2a"
+  primary: "#29201c"
+  primary-text: "#fffdf7"
+  source-accent: "#56517e"
+  border: "#e4d7c9"
+  control-border: "#a98c79"
+  card-surface: "#fffdf7"
+  card-border: "#dfd1c1"
+  card-selected: "#fffaf3"
+  card-highlight: "#c4553b"
+  tree-current: "#f0ded0"
+  tree-current-text: "#672e22"
+  warning: "#815137"
 typography:
   body:
     fontFamily: 'Inter,-apple-system,BlinkMacSystemFont,"Noto Sans TC",sans-serif'
@@ -110,7 +100,7 @@ components:
 
 ## 色彩與字型
 
-畫布、工具和目錄使用石墨灰，VPS 的入口、核心、資料與維運以分區底色和標籤區別。暖橘框標示互動中的卡片和連線，薄荷綠用於教學步驟，藍色用於來源連結與鍵盤焦點。卡片使用 Lucide 的元件圖示和 Simple Icons 的 Discord、GitHub 標誌。元件名稱最多兩行，滑過可讀取完整名稱。
+畫布、工具和目錄使用與介紹頁、登入頁相同的暖紙色（紙 #faf5ec、表面 #fffdf7、墨 #29201c、線 #dfd1c1），主要按鈕用墨色。VPS 的入口、核心、資料與維運以分區底色和標籤區別。陶土色框標示互動中的卡片和連線，也用於教學步驟；靛灰用於來源連結。2026-12 起工作台不再有深色版。卡片使用 Lucide 的元件圖示和 Simple Icons 的 Discord、GitHub 標誌。元件名稱最多兩行，滑過可讀取完整名稱。
 
 Inter 搭配 Geist Mono 顯示 UI 和來源路徑，繁中使用系統字型。字型檔由本站提供。 [字型來源與版本](public/fonts/sources.json)
 
@@ -130,4 +120,4 @@ Inter 搭配 Geist Mono 顯示 UI 和來源路徑，繁中使用系統字型。�
 
 ## 原稿比對
 
-同一瀏覽器和 viewport 下，左側是 YUI 11-18 demo，右側是登入後的 L-12 架構白板。白板保留相同的六張總覽卡與連線、石墨色畫布、目錄及操作位置。品牌、專案導覽與頁面名稱沿用 L-11 和目前專案的配置。 [桌面並排](../docs/ui/l12-compare-desktop.png) · [手機並排](../docs/ui/l12-compare-mobile.png) · [流程全螢幕](../docs/ui/l12-fullscreen.png)
+同一瀏覽器和 viewport 下，左側是 YUI 11-18 demo，右側是登入後的 L-12 架構白板。白板保留相同的六張總覽卡與連線、目錄及操作位置（畫布已改為暖紙色）。品牌、專案導覽與頁面名稱沿用 L-11 和目前專案的配置。 [桌面並排](../docs/ui/l12-compare-desktop.png) · [手機並排](../docs/ui/l12-compare-mobile.png) · [流程全螢幕](../docs/ui/l12-fullscreen.png)
