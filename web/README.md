@@ -38,50 +38,45 @@ node web/scripts/build-preview.mjs   # 產出 web/.generated/preview/（index.ht
 | 部署同步 | `deploy/web/caddy.routes`（改成 `/ /teams /teams/* /join/* /app.js /app.css /fonts/… /ui-licenses.txt /auth/* /api/*`）、`ops/l09_launch.py`（就緒檢查改看 `/app.js`） |
 | 測試 | `web/test/ui-board.test.ts`、`ui-git.test.ts`、`ui-contract.test.ts`、`server.test.mjs`（新增 git-board 與 `/teams` 測試） |
 
-沒有動到：Agent Mail 部署、bot、server/、supabase/ migrations、Discord 登入流程、`/login`、`/chat`。
+沒有動到：Agent Mail 部署、bot、server/、`/login`、`/chat`。
 
-## Git 資料介面
+## 帳號、小組與 Git 白板（真後端）
 
-前端只吃 Hub 的契約（`web/ui/types.ts` 的 `GitBoardPage`）：
+- **資料表**：`supabase/migrations/20261210000000_web_accounts_teams.sql`：`web_accounts`（一個人一筆，`is_admin` = Yui）、`web_identities`（Google／Discord／GitHub 登入身分）、`teams`、`team_members`（每組一位 `owner` = 組長）、`team_invites`（每組一條有效連結，7 天、10 人）。只授權 `service_role`，照既有 RLS 慣例。舊的 `groups`／`members`（Mail 組別與 Discord 名單）沒有改。
+- **登入**：`/auth/google/login`（主要，需要 `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET_FILE`）、`/auth/discord/login`；`/auth/login` 有 Google 就用 Google。任何人都能登入。登入中再按 `?link=1` 會把該登入方式掛到同一個人。`WEB_ADMIN_EMAILS` 列的 Google 驗證信箱登入後成為管理員。
+- **小組 API**：契約寫在 `web/src/teams.mjs` 檔頭。建組的人是組長、只管自己那組；管理員可以管所有小組（`GET /api/teams?all=1`）。加入一定要登入後自己按「加入」；最後一個名額兩人同時按，只有一人進得去（同一交易內計數＋加人）。建組不會開 Agent Mail。
+- **Git 白板**：`web/src/github-git.mjs` 直接讀 GitHub REST API：
 
 ```
-GET /api/git-boards/:boardId/git?offset=N
-GET /api/teams/:teamId/git-boards/:boardId/git?offset=N   ← 團隊版只多 URL 前綴
-→ { commits:[{sha,parents,subject,author,authoredAt,url}], refs:[{name,sha}], tags, nextOffset, total, remote }
+GET /api/git-boards/:boardId/git?offset=N                  ← 個人版：讀 map.repo（本專案）
+GET /api/teams/:teamId/git-boards/:boardId/git?offset=N    ← 團隊版：讀組長在小組設定貼上的 repo
+→ { commits:[{sha,parents,subject,author,authoredAt,url}], refs:[{name,sha}], tags, nextOffset, total, remote, defaultBranch }
 ```
 
-`web/ui/git/contract.ts` 把它轉成畫面用的 snapshot，「載入更早的提交」會依 `nextOffset` 往後接頁並去掉重複。
+  分支以 `refs/heads/*` 回傳（GitHub 上沒有本機／遠端之分），`HEAD` = 預設分支。**暫定**上限：20 個分支、預設分支 300 筆、其他分支各 100 筆，每個 repo 快取 2 分鐘。私人 repo 需要 `GITHUB_TOKEN_FILE` 的 token 讀得到。目前每組只有一張白板，`:boardId` 都讀同一個 repo（暫定）。
+- **Agent Mail 工作回報、本專案的白板（`/api/git-boards/...` 不帶小組）、系統架構與原始碼**仍只給固定 Mail 組別（`WEB_GROUP_ID`）裡、已連 Discord 的有效成員與管理員，每次請求都重新核對；其他人看到空白板和「還沒接上 Agent Mail」提示，其餘回 403。
 
-## MOCK 與猜測（接線時請核對）
+## MOCK 與暫定
 
-**MOCK（正式接線要換掉）**
+**只在本機 demo／預覽**
 
-- `web/scripts/build-git.mjs`：建置時對本機 checkout 跑 `git log` 產生 `.generated/git.json`，形狀與契約相同。
-- `web/src/server.mjs` 的 git-board 路由：只檢查登入成員，回應帶 `X-Hub-Mock: build-snapshot`，用固定快照分頁（每頁 100）。任何 `:teamId`、`:boardId` 都回同一份快照，**沒有**做組別或白板權限檢查。
-- `web/src/demo.mjs`、`web/src/demo-data.mjs`：成員、工作回報、待決定事項全是合成資料。
-- `web/ui/preview.tsx`：靜態預覽用，攔截 `window.fetch` 回假資料（`web/preview/sample-git.json` 是範例 repo 的歷史，作者名已換掉），用 hash 切頁。只給預覽用，正式 `ui/main.tsx` 不會載入。
+- `web/scripts/build-git.mjs`：建置時對本機 checkout 跑 `git log` 產生 `.generated/git.json`；只有沒設定 GitHub 來源（demo）時才用，回應帶 `X-Hub-Mock: build-snapshot`。
+- `web/src/demo.mjs`、`web/src/demo-data.mjs`：成員、工作回報、待決定事項是合成資料；小組用 `teams.mjs` 的記憶體版 store（`seedDemoTeams`）。
+- `web/ui/preview.tsx`：靜態預覽用，攔截 `window.fetch`，小組 API 跑同一份 `createTeamsApi`＋記憶體 store。
 
-**猜測（GUESS，標在程式註解裡）**
+**暫定（之後可改）**
 
-- 團隊前綴 `/api/teams/:teamId`（`TEAM_PREFIX`）。
-- 預設 boardId `main`；UI 路由 `/teams/:teamId`、`/teams/:teamId/boards/:boardId` 或 `?board=`。
-- `refs[].name` 我假設是完整名稱（`refs/heads/x`、`refs/remotes/origin/x`、`HEAD`）；若只給短名，`origin/` 開頭當遠端分支，其餘當本機分支。mock 現在輸出完整名稱並附 `HEAD`。
-- `tags`、`remote` 的形狀（目前 `remote` 接受字串，或帶字串 `url`／`name` 的物件）。
-
-**只在瀏覽器**
-
-- 卡片位置、連線（擋住／參考／下一版）、便利貼、設計版本框、便利貼→提交的虛線引用都存在 localStorage `hub-board:v1`。後端目前是唯讀，換瀏覽器就不見，也不會同步給組員。需要後端存放時，`web/ui/board/model.ts` 的 `BoardState` 就是要存的形狀。
+- 登入 session 存在記憶體，4 小時；服務重啟要重新登入。
+- `refs[].name` 短名 `origin/` 開頭當遠端分支（`parseRef`）。
+- 卡片位置、連線、便利貼、設計版本框仍存在瀏覽器 localStorage（`hub-board:v2:<人>:<組>:<白板>`），不會同步給組員。`web/ui/board/model.ts` 的 `BoardState` 就是要存的形狀。
+- 版本框設計圖只存在這台瀏覽器（IndexedDB），所以 CSP 有 `img-src 'self' blob:`。
 
 **尚未做**
 
-- Google 登入：現在仍是 Discord，單一固定組（`WEB_GROUP_ID`）。
-- 建組、邀請連結、黑貓 QR 的**後端**（Yui／Codex 負責）。前端頁面已做好：`/teams`（你的小組、開一個小組、輸入邀請碼）、`/teams/:id/invite`（複製連結、黑貓 QR、重設連結、組員名單，只有組長看得到）、`/join/:code`（登入後明確按「加入小組」）。未登入時邀請碼先存在 sessionStorage `hub-invite`，登入回來會直接帶到加入頁。
-- **MOCK**：`web/src/mock-teams.mjs` 只在 demo 掛上，回應帶 `X-Hub-Mock: teams`；正式 `createApp` 沒傳 `teams` 時 `/api/teams*`、`/api/invites*` 一律回 501，POST 仍只開放登出。檔頭列了我猜的 API 形狀，請以 Hub 實作為準。建組不會開 Agent Mail。
-- 「接上 Discord／GitHub／Drive」和「Yui 貓整理舊資料」兩個建組步驟還沒做，畫面只留提示。
+- 小組接上 Agent Mail（`teams.group_id` 欄位已留）。
+- 「接上 Discord／GitHub／Drive」與「Yui 貓整理舊資料」兩個建組步驟，畫面只留提示。
+- GitHub 登入（`web_identities` 已允許 `github`）。
 - 批准／退回仍在 Discord，網頁只顯示。
-- 架構掃描（`scan-architecture.mjs`）不讀 `.ts/.tsx`，所以 `web/ui` 不會出現在「系統架構」頁；`architecture-notes.mjs` 還留有舊的 `web/public/explorer.js` 說明條目。
-- **暫定**：版本框的設計圖只存在這台瀏覽器（IndexedDB，`ui/board/images.ts`），用 blob: 網址顯示，所以 CSP 改成 `img-src 'self' blob:`。之後由後端存圖時，換掉 `saveImage`／`loadImage` 即可，CSP 可改回。
-- 已先支援 `feat/dashboard-fields` 的新欄位（`failed` 階段、`blocker`、Issue `stage`），欄位不存在時照舊顯示。
 
 ## 操作
 

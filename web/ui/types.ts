@@ -63,10 +63,18 @@ export interface Overview {
   fetchedAt: string;
 }
 
+export type Provider = 'google' | 'discord' | 'github';
+
 export interface Me {
-  /** Stable member id (members.id); scopes this browser's board storage. */
+  /** Stable account id (web_accounts.id); scopes this browser's board storage. */
   id?: string;
   name: string;
+  /** Yui: can manage every team. */
+  admin?: boolean;
+  /** Sign-ins linked to this person. */
+  providers?: Provider[];
+  /** Sign-ins this Hub offers. */
+  loginProviders?: Provider[];
   demo: boolean;
 }
 
@@ -144,25 +152,36 @@ export interface GitSnapshot {
 export interface GitBoardPage {
   commits: Array<{ sha: string; parents: string[]; subject: string; author: string; authoredAt: string; url?: string | null }>;
   refs: Array<{ name: string; sha: string }>;
-  tags?: Array<{ name: string; sha: string }>; // GUESS: same shape as refs
+  tags?: Array<{ name: string; sha: string }>;
+  /** The repo's default branch (from GitHub). */
+  defaultBranch?: string;
   nextOffset: number | null;
   total: number;
   remote?: unknown; // GUESS: shown only when it is a string or has a string `url`/`name`
 }
 
-/**
- * Teams, members and invites. GUESS until the Hub's self-serve groups land; mocked in web/src/mock-teams.mjs.
- */
+/** Teams, members and invites: contract in web/src/teams.mjs. role 'admin' = Yui looking at a team she is not in. */
 export interface TeamSummary {
   id: string;
   name: string;
-  role: 'owner' | 'member';
+  role: 'owner' | 'member' | 'admin';
   memberCount: number;
+  /** GitHub "owner/name" the team's Git board reads, or null. */
+  repo?: string | null;
+  /** Set when an admin opens a team they are not in. */
+  admin?: boolean;
+}
+
+export interface TeamMember {
+  id: string;
+  name: string;
+  role: 'owner' | 'member';
+  me: boolean;
 }
 
 export interface TeamDetail {
   team: TeamSummary;
-  members: Array<{ name: string; role: 'owner' | 'member' }>;
+  members: TeamMember[];
 }
 
 export interface TeamInvite {
