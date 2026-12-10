@@ -9,6 +9,7 @@ import { escapeDiscord } from '../notify-format.ts';
 import type { TeamStore } from '../store-teams.ts';
 import type { PinStore } from './store-chat.ts';
 import { toIncoming } from './discord-source.ts';
+import { noteIdFor } from '../../../ops/chat-inbox/board-note.ts';
 import type { DiscordMessage } from '../../../ops/memory-bridge/discord-history.ts';
 
 // 訊息選單指令的名稱不能有表情符號。
@@ -32,7 +33,9 @@ export function restShape(m: any): DiscordMessage {
   };
 }
 
-const boardUrl = (webOrigin: string, teamId: string) => new URL(`/teams/${encodeURIComponent(teamId)}/board`, webOrigin).href;
+// noteId 有值時帶 #item=<便利貼 id>，白板打開就移到那張。
+const boardUrl = (webOrigin: string, teamId: string, noteId?: string) =>
+  new URL(`/teams/${encodeURIComponent(teamId)}/board${noteId ? '#item=' + encodeURIComponent(noteId) : ''}`, webOrigin).href;
 const inboxUrl = (webOrigin: string, teamId: string) => new URL(`/teams/${encodeURIComponent(teamId)}/inbox`, webOrigin).href;
 
 export function createPinService({ chat, teams, webOrigin }: { chat: PinStore; teams: TeamStore; webOrigin: string }) {
@@ -49,8 +52,9 @@ export function createPinService({ chat, teams, webOrigin }: { chat: PinStore; t
       const incoming = toIncoming(restShape(message));
       if (!incoming) return { content: '這則訊息沒辦法放上白板（只能收錄組員講的話，bot 和系統訊息不行）。' };
       const r = await chat.pinDiscord({ teamId: team.id, guildId, channelId, message: incoming, accountId: account.accountId });
+      const onBoard = r.status === 'posted' || r.status === 'already';
       const links = { type: 1, components: [
-        { type: 2, style: 5, label: '打開白板', url: boardUrl(webOrigin, team.id) },
+        { type: 2, style: 5, label: '打開白板', url: boardUrl(webOrigin, team.id, onBoard ? noteIdFor(r.itemId) : undefined) },
         { type: 2, style: 5, label: '收件匣（改類型或撤銷）', url: inboxUrl(webOrigin, team.id) },
       ] };
       const name = escapeDiscord(team.name);

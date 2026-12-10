@@ -448,6 +448,11 @@ export function mountBoard(container, {
     scale = next;
     transform();
   }
+  // 收件匣或 Discord 的「到白板看」會帶 #item=<便利貼 id>：直接移到那張並選取它。
+  function linkedItem() {
+    const id = new URLSearchParams(location.hash.slice(1)).get("item");
+    return (id && snapshot.items.find((i) => i.id === id)) || null;
+  }
   function focusPrimaryNote() {
     const notes = snapshot.items.filter((i) => i.type === "note");
     if (!notes.length) return false;
@@ -474,6 +479,8 @@ export function mountBoard(container, {
       focusPrimaryNote();
     }
     render();
+    const linked = firstSnapshot && linkedItem();
+    if (linked) jumpToItem(linked);
     if (firstSnapshot && !outline.hidden) renderViews();
     if (JSON.stringify(data.git) !== oldGit) refreshGit();
   }
@@ -1743,6 +1750,10 @@ export function mountBoard(container, {
     scale = 1;
     transform();
   };
+  addEventListener("hashchange", () => {
+    const item = linkedItem();
+    if (item) jumpToItem(item);
+  });
   const events = new EventSource(`${base}/events`);
   events.onmessage = (e) => {
     try {

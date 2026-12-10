@@ -44,8 +44,9 @@ test('pin posts the message for a team member and links the board and inbox', as
   const { pinned, service } = fakes();
   const r = await service.pin({ ...where, message: djs() });
   assert.match(r.content, /放上「期末\\\*專題」的白板了/);
+  // The board link opens the board on the new note (#item=<note id>).
   assert.deepEqual((r as any).components[0].components.map((b: any) => b.url), [
-    `https://hub.example.test/teams/${TEAM}/board`, `https://hub.example.test/teams/${TEAM}/inbox`,
+    `https://hub.example.test/teams/${TEAM}/board#item=chat-item-1`, `https://hub.example.test/teams/${TEAM}/inbox`,
   ]);
   assert.equal(pinned.length, 1);
   assert.deepEqual([pinned[0].teamId, pinned[0].guildId, pinned[0].channelId, pinned[0].accountId], [TEAM, where.guildId, where.channelId, 'acc-1']);
@@ -61,8 +62,12 @@ test('pin refuses outside a linked channel, for strangers, and for bot messages'
   const bot = fakes();
   assert.match((await bot.service.pin({ ...where, message: djs({ author: { id: '1', username: 'b', bot: true } }) })).content, /只能收錄組員講的話/);
   assert.equal(bot.pinned.length, 0);
-  assert.match((await fakes({ status: 'already' }).service.pin({ ...where, message: djs() })).content, /已經在/);
-  assert.match((await fakes({ status: 'inbox' }).service.pin({ ...where, message: djs() })).content, /收件匣最上面/);
+  const already = await fakes({ status: 'already' }).service.pin({ ...where, message: djs() });
+  assert.match(already.content, /已經在/);
+  assert.equal((already as any).components[0].components[0].url, `https://hub.example.test/teams/${TEAM}/board#item=chat-item-1`);
+  const inbox = await fakes({ status: 'inbox' }).service.pin({ ...where, message: djs() });
+  assert.match(inbox.content, /收件匣最上面/);
+  assert.equal((inbox as any).components[0].components[0].url, `https://hub.example.test/teams/${TEAM}/board`, 'no note yet, so no #item');
 });
 
 test('router sends the pin command to the pin service, privately', async () => {
