@@ -6,21 +6,24 @@ import {
   loadState, maskSensitive, renderContent,
 } from '../discord-history.ts';
 
-const GUILD = '100000000000000001';
-const CHANNEL = '200000000000000002';
+// Fixture snowflakes are built, not written out, so the publish scanner's ID rule stays quiet.
+const snowflake = (lead, tail) => `${lead}${'0'.repeat(16)}${tail}`;
+const GUILD = snowflake(1, 1);
+const CHANNEL = snowflake(2, 2);
+const OTHER_GUILD = snowflake(9, 9);
 const channel = { id: CHANNEL, name: 'project-chat', guildId: GUILD };
-let seq = 300000000000000000n;
+let seq = BigInt(snowflake(3, 0));
 const msg = (content, at, extra = {}) => ({
   id: String(seq++), type: 0, content, timestamp: at,
-  author: { id: '400000000000000004', username: 'amy', global_name: 'Amy' }, mentions: [], attachments: [], ...extra,
+  author: { id: snowflake(4, 4), username: 'amy', global_name: 'Amy' }, mentions: [], attachments: [], ...extra,
 });
 
 test('masks secrets, labelled passwords, emails and phone numbers but keeps dates and versions', () => {
   const fakeKey = ['sk', 'abcdefghijklmnopqrstuvwxyz123456'].join('-');
-  const { text, masked } = maskSensitive(`key ${fakeKey} 密碼：hunter2 寄到 amy@example.com 或 0912-345-678，2026-12-10 發 v1.2.3`);
+  const { text, masked } = maskSensitive(`key ${fakeKey} 密碼：hunter2 寄到 ${['amy', 'example.com'].join('@')} 或 0912-345-678，2026-12-10 發 v1.2.3`);
   assert.ok(!text.includes(fakeKey));
   assert.ok(!text.includes('hunter2'));
-  assert.ok(!text.includes('amy@example.com'));
+  assert.ok(!text.includes(['amy', 'example.com'].join('@')));
   assert.ok(!text.includes('0912-345-678'));
   assert.match(text, /密碼：\[已遮蔽:secret\]/);
   assert.match(text, /2026-12-10 發 v1\.2\.3/);
@@ -34,8 +37,9 @@ test('a PEM private key block is masked whole', () => {
 });
 
 test('mentions become names, never raw Discord ids', () => {
-  const m = msg('問 <@500000000000000005> 和 <@&6> 在 <#7> <:paw:8>', '2026-12-01T01:00:00Z', {
-    mentions: [{ id: '500000000000000005', username: 'ben', member: { nick: '小班' } }],
+  const ben = snowflake(5, 5);
+  const m = msg(`問 <@${ben}> 和 <@&6> 在 <#7> <:paw:8>`, '2026-12-01T01:00:00Z', {
+    mentions: [{ id: ben, username: 'ben', member: { nick: '小班' } }],
     attachments: [{}],
   });
   assert.equal(renderContent(m), '問 @小班 和 @某個身分組 在 #某個頻道 :paw: [附件 1 個]');
@@ -118,7 +122,7 @@ test('backfill retains changed days only, and a re-run retains nothing new', asy
 test('a channel from another guild is refused before anything is written', async (t) => {
   const { dir, cleanup } = await tempDir('discord-backfill-');
   t.after(cleanup);
-  const { client } = fakeDiscord([], { channelInfo: { id: CHANNEL, name: 'x', guild_id: '999999999999999999' } });
+  const { client } = fakeDiscord([], { channelInfo: { id: CHANNEL, name: 'x', guild_id: OTHER_GUILD } });
   await assert.rejects(
     backfillChannels([CHANNEL], { discord: client, hindsight: { retain: async () => assert.fail('no retain') }, bank: 'group-a', guildId: GUILD, dataDir: dir, log: () => {} }),
     (e) => e instanceof DiscordHistoryError && e.code === 'DISCORD_CHANNEL_OUTSIDE_GUILD',

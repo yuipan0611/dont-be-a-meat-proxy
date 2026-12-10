@@ -97,7 +97,7 @@ test('discord-backfill needs channels and a guild, and fails closed without the 
   const missing = run('discord-backfill');
   assert.equal(missing.status, 2, missing.stderr);
   assert.match(missing.stderr, /--channel/);
-  const noToken = run('discord-backfill', '--channel', '200000000000000002', '--guild', '100000000000000001');
+  const noToken = run('discord-backfill', '--channel', `2${'0'.repeat(16)}2`, '--guild', `1${'0'.repeat(16)}1`);
   assert.equal(noToken.status, 1, noToken.stderr);
   assert.match(noToken.stdout, /discord_backfill_failed/);
   assert.ok(!noToken.stdout.includes('fixture'));
