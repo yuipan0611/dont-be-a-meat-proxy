@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { readForm } from '../auth/routes.mjs';
 import { AccountError } from '../auth/store.mjs';
-import { boardPage } from '../git-board-page.mjs';
+import { boardPage, chatInboxPage } from '../git-board-page.mjs';
 import { createGitBoard } from '../../git-board/server.mjs';
 import { agentCreatedPage, directoryPage, invitationCreatedPage, joinPage, settingsPage, teamPage } from './pages.mjs';
 import { tokenDigest, uuid, validInviteCode } from './store.mjs';
@@ -83,15 +83,19 @@ export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
       if (!id) fail(401, '登入已到期。請重新登入。');
       return redirect(res, '/teams/' + id);
     }
-    const [, id, action, inviteId] = /^\/teams\/([0-9a-f-]+)(?:\/(board|invites|agents|members)(?:\/([0-9a-f-]+)\/revoke)?)?$/.exec(path) ?? [];
+    const [, id, action, inviteId] = /^\/teams\/([0-9a-f-]+)(?:\/(board|inbox|invites|agents|members)(?:\/([0-9a-f-]+)\/revoke)?)?$/.exec(path) ?? [];
     if (!uuid.test(id ?? '')) fail(404, '找不到這個小組。');
     const team = await teams.get(token, id);
     if (!team) fail(404, '找不到這個小組。');
     if (action === 'board' && !inviteId && !post) {
       return boardPage(res, head, {
         team, viewScope: tokenDigest(team.id + ':' + team.member_id),
-        canvasPreview: url.searchParams.get('layout') === 'canvas',
+        canvasPreview: url.searchParams.get('layout') === 'canvas', chatInbox: Boolean(chatRoutes),
       });
+    }
+    if (action === 'inbox' && !inviteId && !post) {
+      if (!chatRoutes) fail(404, '找不到這個頁面。');
+      return chatInboxPage(res, head, { team });
     }
     if (!action && !post) {
       const [members, invites, agents] = await Promise.all([

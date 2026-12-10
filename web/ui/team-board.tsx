@@ -4,7 +4,7 @@ import { Logo } from './Logo.tsx';
 import { Board } from './board/Board.tsx';
 import './styles.css';
 
-function TeamBoardPage({ teamId, name, owner }: { teamId: string; name: string; owner: boolean }) {
+function TeamBoardPage({ teamId, name, owner, inbox }: { teamId: string; name: string; owner: boolean; inbox: boolean }) {
   const route = useMemo(() => ({ teamId, boardId: 'main' }), [teamId]);
   const [bg, setBg] = useState<'paper' | 'white'>('paper');
   const teamUrl = `/teams/${encodeURIComponent(teamId)}`;
@@ -14,6 +14,7 @@ function TeamBoardPage({ teamId, name, owner }: { teamId: string; name: string; 
         <Logo size={24} title="Pawprint" />
         <a className="crumb" href="/teams">我的小組</a>
         <span className="spacer" />
+        {inbox ? <a className="btn btn-sm" href={teamUrl + '/inbox'}>聊天收件匣</a> : null}
         <a className="btn btn-sm" href={teamUrl}>成員與邀請</a>
       </header>
       <main className="main">
@@ -37,7 +38,7 @@ const root = document.getElementById('pawprint-team-board');
 if (root?.dataset.team && root.dataset.name) {
   createRoot(root).render(
     <StrictMode>
-      <TeamBoardPage teamId={root.dataset.team} name={root.dataset.name} owner={root.dataset.role === 'owner'} />
+      <TeamBoardPage teamId={root.dataset.team} name={root.dataset.name} owner={root.dataset.role === 'owner'} inbox={root.dataset.inbox === '1'} />
     </StrictMode>,
   );
 }

@@ -117,4 +117,16 @@ test('chat inbox API end to end', { skip }, async t => {
   assert.equal((await json(g.lead, '/discord', { channelId: discordId(3), enabled: true })).status, 404);
   assert.equal((await json(g.lead, '/discord', { channelId: channel, enabled: true })).status, 200);
   assert.equal((await call(g.lead, '/discord')).body.channels[0].enabled, true);
+
+  // The inbox page: members only, and the board links to it.
+  const page = async (who: { raw: string } | null, path: string) => {
+    const r = await fetch(origin + `/teams/${g.id}` + path, { headers: who ? { cookie: 'pawprint_session=' + who.raw } : {}, redirect: 'manual' });
+    return { status: r.status, text: await r.text() };
+  };
+  const inboxPage = await page(g.member, '/inbox');
+  assert.equal(inboxPage.status, 200);
+  assert.match(inboxPage.text, /id="pawprint-chat-inbox" data-team="[0-9a-f-]+"/);
+  assert.notEqual((await page(g.stranger, '/inbox')).status, 200);
+  assert.match((await page(g.member, '/board')).text, /href="\/teams\/[0-9a-f-]+\/inbox">聊天收件匣/);
+  assert.match((await page(g.member, '/board?layout=canvas')).text, /data-inbox="1"/);
 });
