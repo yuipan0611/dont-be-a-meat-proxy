@@ -136,7 +136,6 @@ header:not(.pm-header),.board-shell header:not(.pm-header){background:#fbf8f2;bo
 .source-back.secondary{display:block;margin-bottom:12px}
 
 /* The architecture canvas uses neutral chrome so region colors carry meaning. */
-.board-shell:has(#architecture:not([hidden])){--tech-bg:#f8f5ef;--tech-panel:#f4f2ec;--tech-raised:#f1eee9;--tech-border:#e6e3dd;--tech-muted:#564f4a;--tech-text:#332b27;--tech-control:#dddad5}
 .board-shell :is(.workspace-bar,.workspace-bar .main-tabs,.page-sidebar,.board-directory){background:#f5f3ed}
 .board-shell .page-sidebar,.board-shell .sidebar-footer{border-color:#e6e3dd}
 .board-shell .tree-search,.board-shell #architecture-controls button{background:#f2f0ea;border-color:#e0ddd8;color:#433b36}
@@ -212,3 +211,8 @@ a:hover, .main-tabs button:hover, .tree-row:hover, .tree-row.current, .tree-row.
 .card, .stat, #item-detail { background: var(--tech-panel); border-color: var(--tech-border); }
 .card:hover { background: #fff; border-color: #d2bfab; }
 .board-shell .rf-page-card:is(:hover,.is-highlighted,.is-selected,.is-active) { border-color: #c4553b; background: #fffaf3; }
+/* The logo tile was only needed on the old dark header. */
+.board-shell :is(.preview-header,.pm-header) .pm-mark { background: transparent; width: auto; }
+.board-shell .preview-header, .board-shell .pm-header { background: var(--tech-panel); border-bottom: 1px solid var(--tech-border); }
+body header.preview-header, body .board-shell header:not(.pm-header), body .workspace-bar, body .board-shell .workspace-bar .main-tabs { background: var(--tech-panel); }
+body header.preview-header .pm-mark { background: transparent; width: auto; }
