@@ -49,7 +49,7 @@ export const COMMANDS = Object.freeze([
   },
   {
     name: 'link-team', description: '把這個頻道綁到你的小組（組長用）',
-    options: [{ type: 3, name: 'team', description: '小組代號：Web App 小組頁網址 /teams/ 後面那一串', required: true, max_length: 40 }],
+    options: [{ type: 3, name: 'team', description: '貼 Web App 小組頁的網址，或網址裡 /teams/ 後面那一串', required: true, max_length: 300 }],
   },
   {
     name: 'unlink-team', description: '解除這個頻道和小組的綁定（組長用）',

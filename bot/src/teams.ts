@@ -9,6 +9,12 @@ import { TEAM_ID, type TeamRef, type TeamStore } from './store-teams.ts';
 export const NEED_DISCORD_LINK = '我還不認得你的 Discord 帳號。請先到 Web App 用 Discord 登入一次，並用那個帳號加入小組，再回來試試。';
 const MAX_BUTTONS = 5; // one action row
 
+/** Accepts the bare team id or anything that contains it, such as the whole /teams/<id>/board URL. */
+export function teamIdFrom(input: unknown): string | null {
+  const found = String(input ?? '').match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0]?.toLowerCase();
+  return found && TEAM_ID.test(found) ? found : null;
+}
+
 export function teamBoardUrl(webOrigin: string, teamId: string): string {
   return new URL(`/teams/${encodeURIComponent(teamId)}/board`, webOrigin).href;
 }
@@ -53,8 +59,8 @@ export function createTeamsService({ store, webOrigin }: { store: TeamStore; web
 
   async function link({ guildId, channelId, userId, teamId }: { guildId: string | null; channelId: string | null; userId: string; teamId: string }): Promise<string> {
     if (!guildId || !channelId) return '請在伺服器的頻道裡使用這個指令，私訊裡沒辦法綁定。';
-    const id = String(teamId ?? '').trim().toLowerCase();
-    if (!TEAM_ID.test(id)) return '小組代號的格式不對。請到 Web App 打開小組頁，複製網址裡 `/teams/` 後面那一串（像 `1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed`）。';
+    const id = teamIdFrom(teamId);
+    if (!id) return '小組代號的格式不對。直接貼 Web App 小組頁的整個網址就可以，或貼網址裡 `/teams/` 後面那一串（像 `1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed`）。';
     const team = await store.getTeam(id);
     if (!team) return '找不到這個小組，請確認代號有沒有打錯。';
     const current = await store.teamForChannel(guildId, channelId);

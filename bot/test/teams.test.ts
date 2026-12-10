@@ -101,3 +101,10 @@ test('a link that changed between the check and the write is not overwritten', a
   assert.match(reply, /同時改了/);
   assert.equal(r.teamStore.db.links[0].team_id, 'aaaaaaaa-0000-4000-8000-000000000002');
 });
+
+test('/link-team takes the whole team page URL too, and still refuses text without a team id', async () => {
+  const r = rig();
+  const url = 'https://hub.example.invalid/teams/AAAAAAAA-0000-4000-8000-000000000001/board?layout=canvas';
+  assert.match((await r.run('link-team', { team: url }, { userId: LEAD })).content, /好了！這個頻道現在是「搜尋組」的/);
+  assert.match((await r.run('link-team', { team: '搜尋組' }, { userId: LEAD })).content, /格式不對/);
+});
