@@ -127,4 +127,20 @@ test('worker: one batch per tick, spacing, daily cap and failures', async () => 
   const quiet = fakeStore([msg(1, '[貼圖]', { kind: 'media' })]);
   const noLlm = createChatWorker({ store: quiet, llm: { create: async () => assert.fail('no call for dropped-only batches') }, budget, cfg, log: () => {} });
   assert.deepEqual(await noLlm.tick(), { chat: 'dropped_only', dropped: 1 });
+
+  // A database error while preparing the request still releases the batch, and costs no request.
+  const broken = fakeStore([msg(1, '決定用 Vue 3')]);
+  broken.context = async () => { throw Object.assign(new Error('connection reset'), { code: 'ECONNRESET' }); };
+  let spent = -1;
+  const inner = broken.failBatch;
+  broken.failBatch = async a => { spent = a.llmRequests; return inner(a); };
+  const prep = createChatWorker({ store: broken, llm: { create: async () => assert.fail('no call') }, budget, cfg, log: () => {} });
+  assert.deepEqual(await prep.tick(), { chat: 'failed', error: 'ECONNRESET' });
+  assert.equal(spent, 0);
+  assert.deepEqual(broken.calls, ['begin 1 | ', 'fail ECONNRESET']);
+});
+
+test('long messages go to the model whole', () => {
+  const long = '前言'.repeat(1000) + '最後決定：週五交';
+  assert.equal(forModel(long), long);
 });

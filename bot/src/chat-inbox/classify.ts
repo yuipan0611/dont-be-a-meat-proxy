@@ -59,7 +59,8 @@ const at = (d: Date) => taipei(d).slice(0, 16).replace('T', ' ');
 // 分類不需要 email 和電話，送給 AI 之前拿掉（資料庫裡照 Yui 的決定保留）。
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const PHONE = /(?<!\d)(?:\+?886[-\s]?|0)9\d{2}[-\s]?\d{3}[-\s]?\d{3}(?!\d)|(?<!\d)0\d{1,2}[-\s]?\d{3,4}[-\s]?\d{4}(?!\d)/g;
-export const forModel = (text: string, max = 1200) =>
+// 預設和資料庫上限（8000 字）一樣：整則送出，長訊息後段的決定或任務才不會被漏掉。
+export const forModel = (text: string, max = 8000) =>
   Array.from(text.replace(EMAIL, '[email]').replace(PHONE, '[電話]')).slice(0, max).join('');
 
 export function buildRequest({ model, messages, context, members, sourceLabel, sourceKind, now = new Date() }: {
