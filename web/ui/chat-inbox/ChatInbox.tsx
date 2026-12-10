@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, ty
 import { Logo } from '../Logo.tsx';
 import {
   KIND_LABEL, KINDS, PAGE_SIZE, createChatApi, shortDay, shortWall, sourceName, taipei,
-  type ChatApi, type ChatItem, type ChatKind, type ChatSource, type ChatStatus, type ItemAction, type SourceMessage,
+  type ChatApi, type ChatItem, type ChatKind, type ChatSource, type ChatStatus, type DiscordChannel, type ItemAction, type SourceMessage,
 } from './api.ts';
 
 const TABS: Array<{ status: ChatStatus; label: string; empty: string }> = [
@@ -376,6 +376,7 @@ function SourcesPanel({ api, sources, onChanged, onToast }: {
           </ul>
         )}
       </section>
+      <DiscordCard api={api} onChanged={onChanged} onToast={onToast} />
       <section className="inbox-card">
         <h2>匯入 LINE 聊天記錄</h2>
         <ol className="inbox-steps">
@@ -390,5 +391,55 @@ function SourcesPanel({ api, sources, onChanged, onToast }: {
         <p className="hint">只會留下和專案有關的內容。密碼、金鑰、身分證、卡號會先遮掉。重複上傳同一段不會重複匯入。</p>
       </section>
     </aside>
+  );
+}
+
+/** 已用 /link-team 綁定的 Discord 頻道：管理員可以打開或關掉「讀進收件匣」。 */
+function DiscordCard({ api, onChanged, onToast }: { api: ChatApi; onChanged: () => void; onToast: (t: Toast) => void }) {
+  const [state, setState] = useState<{ canManage: boolean; channels: DiscordChannel[] } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = useCallback(() => api.discord().then(setState).catch(() => setState({ canManage: false, channels: [] })), [api]);
+  useEffect(() => { void load(); }, [load]);
+  async function toggle(c: DiscordChannel) {
+    setBusy(c.channelId);
+    try {
+      await api.setDiscord(c.channelId, !c.enabled);
+      onToast({ text: c.enabled ? '已停止讀取這個頻道。已經整理好的內容會留著。' : '已打開。yui貓會讀最近 3 天的訊息，之後每 5 分鐘看一次。' });
+      await load();
+      onChanged();
+    } catch (err) {
+      onToast({ text: (err as Error).message, error: true });
+    } finally {
+      setBusy(null);
+    }
+  }
+  if (!state) return null;
+  return (
+    <section className="inbox-card">
+      <h2>Discord 頻道</h2>
+      {state.channels.length === 0 ? (
+        <p className="muted">還沒有綁定的頻道。請組長在要讀的 Discord 頻道輸入 <code>/link-team</code>，貼上這一組白板的網址。</p>
+      ) : (
+        <ul className="inbox-sources">
+          {state.channels.map((c, i) => (
+            <li key={c.channelId}>
+              <span className={`inbox-dot ${c.enabled ? '' : 'is-off'}`} aria-hidden="true" />
+              <div>
+                <strong><a href={c.url} target="_blank" rel="noreferrer">{c.label ?? `綁定的頻道 ${i + 1}`}</a></strong>
+                <span className="muted">{c.enabled ? '讀進收件匣中' : '沒有讀取'}</span>
+              </div>
+              {state.canManage ? (
+                <button className="btn btn-sm" disabled={busy === c.channelId} onClick={() => void toggle(c)}>
+                  {c.enabled ? '停止' : '開始讀取'}
+                </button>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="hint">{state.canManage
+        ? '只會讀你打開的頻道。新打開的頻道從最近 3 天開始讀，閒聊會被略過。'
+        : '只有這一組的管理員可以開關頻道。'}</p>
+    </section>
   );
 }

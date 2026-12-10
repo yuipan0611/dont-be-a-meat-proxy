@@ -46,6 +46,8 @@ export interface SourceMessage {
   url: string | null;
 }
 
+export interface DiscordChannel { channelId: string; enabled: boolean; label: string | null; url: string }
+
 export interface UploadResult {
   label: string;
   firstDay: string | null;
@@ -104,6 +106,8 @@ export function createChatApi(teamId: string) {
       headers: { 'Content-Type': 'text/plain; charset=utf-8', ...(label ? { 'X-Chat-Label': encodeURIComponent(label) } : {}) },
       body: text,
     }),
+    discord: () => call<{ canManage: boolean; channels: DiscordChannel[] }>(`${base}/discord`),
+    setDiscord: (channelId: string, enabled: boolean) => call<{ ok: true }>(`${base}/discord`, json({ channelId, enabled })),
     retry: (source: string) => call<{ requeued: number }>(`${base}/sources/${source}/retry`, { method: 'POST' }),
   };
 }

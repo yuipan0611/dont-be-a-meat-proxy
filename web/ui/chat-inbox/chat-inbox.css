@@ -53,6 +53,8 @@
 .inbox-dot { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: var(--ok); }
 .inbox-dot.is-busy { background: var(--busy); }
 .inbox-dot.is-failed { background: var(--accent); }
+.inbox-dot.is-off { background: var(--line-strong); }
+.inbox-card code { font-family: var(--mono); font-size: 12px; padding: 0 4px; border-radius: var(--radius-sm); background: var(--bg-soft); }
 .inbox-steps { margin: 0; padding-left: 20px; font-size: 13px; color: var(--muted); display: flex; flex-direction: column; gap: 2px; }
 .inbox-upload { width: 100%; }
 .inbox-toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px);
