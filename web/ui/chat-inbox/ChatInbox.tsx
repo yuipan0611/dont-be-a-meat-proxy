@@ -30,20 +30,27 @@ export function ChatInboxPage({ teamId, teamName, api: given }: { teamId: string
   const [loadError, setLoadError] = useState('');
   const [toast, setToast] = useState<Toast | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // 每次載入有一個編號；切換分頁後，舊分頁晚回來的結果直接丟掉。
+  const generation = useRef(0);
+  // 分頁位置：最後一次抓到的那一項。卡片被處理掉也不影響「載入更多」。
+  const cursor = useRef<string | null>(null);
   const boardHref = `/teams/${encodeURIComponent(teamId)}/board`;
 
   const load = useCallback(async (status: ChatStatus) => {
+    const mine = ++generation.current;
     setLoading(true);
     setLoadError('');
     try {
       const r = await api.list(status);
+      if (mine !== generation.current) return;
       setItems(r.items);
       setSources(r.sources);
+      cursor.current = r.items.at(-1)?.id ?? null;
       setMore(r.items.length >= PAGE_SIZE);
     } catch (e) {
-      setLoadError((e as Error).message);
+      if (mine === generation.current) setLoadError((e as Error).message);
     } finally {
-      setLoading(false);
+      if (mine === generation.current) setLoading(false);
     }
   }, [api]);
 
@@ -56,14 +63,17 @@ export function ChatInboxPage({ teamId, teamName, api: given }: { teamId: string
   }, [toast]);
 
   async function loadMore() {
-    const last = items[items.length - 1];
-    if (!last) return;
+    const after = cursor.current;
+    if (!after) return;
+    const mine = generation.current;
     try {
-      const r = await api.list(tab, last.createdAt);
+      const r = await api.list(tab, after);
+      if (mine !== generation.current) return;
       setItems(prev => [...prev, ...r.items.filter(i => !prev.some(p => p.id === i.id))]);
+      if (r.items.length) cursor.current = r.items[r.items.length - 1].id;
       setMore(r.items.length >= PAGE_SIZE);
     } catch (e) {
-      setToast({ text: (e as Error).message, error: true });
+      if (mine === generation.current) setToast({ text: (e as Error).message, error: true });
     }
   }
 

@@ -89,9 +89,10 @@ export function createChatApi(teamId: string) {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(value),
   });
   return {
-    list(status: ChatStatus, before?: string) {
+    /** after = 上一頁最後一項的 id。 */
+    list(status: ChatStatus, after?: string) {
       const q = new URLSearchParams({ status });
-      if (before) q.set('before', before);
+      if (after) q.set('after', after);
       return call<{ items: ChatItem[]; sources: ChatSource[] }>(`${base}?${q}`);
     },
     source: (item: string) => call<{ messages: SourceMessage[] }>(`${base}/items/${item}/source`),
