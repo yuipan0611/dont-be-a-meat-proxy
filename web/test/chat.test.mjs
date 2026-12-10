@@ -102,6 +102,17 @@ test('chat receipts count only direct acknowledgments and use the Mail timestamp
   ]);
 });
 
+test('a read receipt from another direct recipient does not mark this conversation read', async () => {
+  const { chat } = await fixture({ receiptRows: {
+    6: [{ recipient: 'PinkRose', kind: 'to', acknowledged: false, acknowledged_at: null },
+      { recipient: 'RedStone', kind: 'to', acknowledged: true, acknowledged_at: at(30) }],
+  } });
+  const { messages } = await chat.thread(me, 'PinkRose');
+  assert.deepEqual(messages.find(m => m.id === '6').status, 'delivered');
+  const list = await chat.conversations(me);
+  assert.equal(list.conversations.find(c => c.peer === 'PinkRose').lastStatus === 'read', false);
+});
+
 test('thread selects the newest 100 matching messages across search pages', async () => {
   const rows = Array.from({ length: 105 }, (_, i) => item(105 - i, 'PinkRose', ['BlueLake']));
   const other = Array.from({ length: 100 }, (_, i) => item(205 - i, 'PinkRose', ['WhiteCloud']));
