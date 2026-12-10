@@ -333,7 +333,7 @@ docker compose -f /opt/neighbor-hub/deploy/compose.yaml -f /opt/neighbor-hub/dep
 > 2. **預設 DRY-RUN**：不加參數只會列印即將清除的清單與釋放磁碟量，絕不刪檔。
 > 3. **顯式確認旗標**：必須明確輸入 `--confirm-purge-data-permanently` 才會實施刪除。
 
-刪除範圍：Mail 資料、`private`、Caddy 設定、HubClock、整個 `/var/lib/neighbor-hub`（各組、記憶、bank-proxy、llm-gateway、所有 release 備份），以及名稱以 `neighbor-hub_` 開頭的 Docker volume（Postgres：Hub、小組、白板、Hindsight）。volume 前綴與實際 compose project 不同時，先用 `docker volume ls` 核對，再以 `--volume-prefix <前綴>` 指定。刪 volume 前要先停掉所有 Hub 容器，否則腳本會停下並回報。
+刪除範圍：Mail 資料、`private`、Caddy 設定、HubClock、整個 `/var/lib/neighbor-hub`（各組、記憶、bank-proxy、llm-gateway、所有 release 備份），以及名稱以 `neighbor-hub` 開頭的 Docker volume（`neighbor-hub_` Mail、`neighbor-hub-db_` Postgres：Hub、小組、白板、Hindsight、`neighbor-hub-memory_`、`neighbor-hub-grp-*`）。先在 dry-run 用 `docker volume ls` 核對清單；有其他前綴時用逗號列出，例如 `--volume-prefix neighbor-hub,other_`。刪 volume 前要先停掉所有 Hub 容器（各 compose project 都要 `down`），否則腳本會停下並回報。Docker 讀不到時腳本會直接停止、不刪任何東西。
 
 ### 5.1 檢查清單（Dry-Run）
 
