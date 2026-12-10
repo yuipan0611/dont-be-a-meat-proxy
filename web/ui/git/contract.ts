@@ -1,29 +1,30 @@
 // Adapts the Hub Git board API (GitBoardPage) to what the cat-arm layout draws.
 import type { GitBoardPage, GitBranch, GitRef, GitSnapshot } from '../types.ts';
+import { boardBase, type BoardRoute } from '../board/hub.ts';
 
-export interface TeamRoute {
-  teamId: string | null;
-  boardId: string;
-}
-
-/** /teams/:teamId[/boards/:boardId] or ?board=:boardId. GUESS: the default board id is "main". */
-export function parseTeamRoute(pathname: string, search: string): TeamRoute {
-  const m = /^\/teams\/([^/]+)(?:\/boards\/([^/]+))?\/?$/.exec(pathname);
-  const q = new URLSearchParams(search).get('board');
-  const clean = (v: string | null | undefined) => (v && /^[\w.-]{1,80}$/.test(v) ? v : null);
-  return { teamId: clean(m?.[1] ? decodeURIComponent(m[1]) : null), boardId: clean(q) ?? clean(m?.[2] ? decodeURIComponent(m[2]) : null) ?? 'main' };
-}
+export type TeamRoute = BoardRoute;
 
 /**
- * Personal boards use /api/git-boards/:boardId/git. The team version only adds a prefix.
- * GUESS until the Hub route is fixed: the prefix is /api/teams/:teamId.
+ * Board pages, matching the Hub's own paths:
+ *   /teams/:teamId/board (also /teams/:teamId)  → team board, always "main" (the Hub serves no other team board)
+ *   /git-boards/:boardId, or / with ?board=      → personal board, default "main"
  */
-export const TEAM_PREFIX = (teamId: string) => `/api/teams/${encodeURIComponent(teamId)}`;
-
-export function gitBoardUrl(route: TeamRoute, offset = 0): string {
-  const base = `${route.teamId ? TEAM_PREFIX(route.teamId) : '/api'}/git-boards/${encodeURIComponent(route.boardId)}/git`;
-  return offset > 0 ? `${base}?offset=${offset}` : base;
+export function parseTeamRoute(pathname: string, search: string): TeamRoute {
+  const clean = (v: string | null | undefined, re = /^[\w-]{1,64}$/) => (v && re.test(v) ? v : null);
+  const decode = (v: string | undefined) => { try { return v === undefined ? undefined : decodeURIComponent(v); } catch { return undefined; } };
+  const team = /^\/teams\/([^/]+)(?:\/board)?\/?$/.exec(pathname);
+  if (team) {
+    const teamId = clean(decode(team[1]), /^[0-9a-f-]{1,64}$/i);
+    if (teamId) return { teamId, boardId: 'main' };
+  }
+  const personal = /^\/git-boards\/([^/]+)\/?$/.exec(pathname);
+  return { teamId: null, boardId: clean(decode(personal?.[1])) ?? clean(new URLSearchParams(search).get('board')) ?? 'main' };
 }
+
+export const gitBoardUrl = (route: TeamRoute, offset = 0): string => {
+  const base = `${boardBase(route)}/git`;
+  return offset > 0 ? `${base}?offset=${offset}` : base;
+};
 
 export function remoteLabel(remote: unknown): string | undefined {
   if (typeof remote === 'string') return remote.replace(/^.*github\.com[/:]/, '').replace(/\.git$/, '');
@@ -50,19 +51,12 @@ export function parseRef(name: string, sha: string): GitRef | null {
   return { kind: 'local', name, sha };
 }
 
-/**
- * One lane per branch tip. A remote-tracking branch shares its local branch's lane when both point at the
- * same commit; when they differ it keeps its own lane ("origin/main") so the divergence is drawn.
- */
+/** One lane per branch name; the local tip wins over the remote-tracking one. */
 export function branchesOf(refs: GitRef[]): GitBranch[] {
   const out = new Map<string, GitBranch>();
-  const usable = refs.filter((r) => (r.kind === 'local' || r.kind === 'remote') && r.name !== 'HEAD');
-  for (const r of usable) if (r.kind === 'local') out.set(r.name, { name: r.name, tip: r.sha });
-  for (const r of usable) {
-    if (r.kind !== 'remote') continue;
-    const local = out.get(r.name);
-    if (!local) out.set(r.name, { name: r.name, tip: r.sha });
-    else if (local.tip !== r.sha) out.set(`${r.remote}/${r.name}`, { name: `${r.remote}/${r.name}`, tip: r.sha });
+  for (const r of refs) {
+    if ((r.kind !== 'local' && r.kind !== 'remote') || r.name === 'HEAD') continue;
+    if (r.kind === 'local' || !out.has(r.name)) out.set(r.name, { name: r.name, tip: r.sha });
   }
   return [...out.values()];
 }
@@ -108,6 +102,7 @@ export function viewSnapshot(snap: GitSnapshot, view: GitView): GitSnapshot {
   const byHash = new Map(snap.commits.map((c) => [c.hash, c]));
   const reach = new Set<string>();
   const stack = refs.filter((r) => r.kind !== 'head' && r.name !== 'HEAD').map((r) => r.sha);
+  if (!view.branch && snap.head) stack.push(snap.head);
   while (stack.length) {
     const h = stack.pop()!;
     if (reach.has(h)) continue;
@@ -124,21 +119,28 @@ export function toGitSnapshot(page: GitBoardPage, previous?: GitSnapshot): GitSn
     ...(previous?.commits ?? []),
     ...page.commits.filter((c) => !seen.has(c.sha)).map((c) => ({ hash: c.sha, parents: c.parents ?? [], subject: c.subject, author: c.author, date: c.authoredAt, url: c.url ?? null })),
   ];
-  const refs = [
-    ...page.refs.map((r) => parseRef(r.name, r.sha)),
+  // The tags collection contains the peeled commit ID for annotated tags.
+  const candidates = [
     ...(page.tags ?? []).map((t): GitRef => ({ kind: 'tag', name: t.name.replace(/^refs\/tags\//, ''), sha: t.sha })),
-  ].filter((r): r is GitRef => r !== null)
-    .filter((r, i, all) => all.findIndex((o) => o.kind === r.kind && o.name === r.name && o.remote === r.remote) === i);
+    ...page.refs.map((r) => parseRef(r.name, r.sha)),
+  ];
+  const unique = new Map<string, GitRef>();
+  for (const ref of candidates) {
+    if (!ref) continue;
+    const key = JSON.stringify([ref.kind, ref.name, ref.remote]);
+    if (!unique.has(key)) unique.set(key, ref);
+  }
+  const refs = [...unique.values()];
   const branches = branchesOf(refs);
   const names = branches.map((b) => b.name);
   return {
     available: true,
     repo: remoteLabel(page.remote) ?? previous?.repo,
-    defaultBranch: page.defaultBranch && names.includes(page.defaultBranch) ? page.defaultBranch : names.includes('main') ? 'main' : names.includes('master') ? 'master' : previous?.defaultBranch,
+    defaultBranch: names.includes('main') ? 'main' : names.includes('master') ? 'master' : undefined,
     branches,
     commits,
     refs,
-    head: refs.find((r) => r.kind === 'head')?.sha,
+    head: page.head ?? refs.find((r) => r.kind === 'head')?.sha,
     nextOffset: page.nextOffset,
     total: page.total,
   };

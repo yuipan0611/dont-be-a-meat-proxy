@@ -1,12 +1,12 @@
 # H-02：把 Mail 接到既有系統 Caddy
 
-操作人：維護者。程式與手冊：codex-senior-swe。依據：[SDS API-01／02／05](../05-sds.md)、VPS 實際盤點與 PM 調整（原始紀錄未公開）、[MVP 工作票](../07-tickets-mvp.md)。本文件的 VPS 指令由 維護者 執行，agent 沒有 SSH 權限。
+操作人：YUI。程式與手冊：codex-senior-swe。依據：[SDS API-01／02／05](../05-sds.md)、[VPS 實際盤點與 PM 調整](vps-inventory.md)、[MVP 工作票](../07-tickets-mvp.md)。本文件的 VPS 指令由 YUI 執行，agent 沒有 SSH 權限。
 
-目標是新增 `https://hub.example.invalid/mcp/`，同時保留 `office.example.invalid` 的既有行為。先啟 `mail-a`，完成驗收後再啟 H-05 HubClock 容器；既有 `/usr/bin/caddy` 繼續服務 80／443。不要重啟 Caddy、重開機、更新系統套件、重設防火牆或改其他服務。
+目標是新增 `https://hub.nekonode.cloud/mcp/`，同時保留 `office.nekonode.cloud` 的既有行為。先啟 `mail-a`，完成驗收後再啟 H-05 HubClock 容器；既有 `/usr/bin/caddy` 繼續服務 80／443。不要重啟 Caddy、重開機、更新系統套件、重設防火牆或改其他服務。
 
 ## 1. 先把 Caddy 版本與原設定貼回 PM
 
-在 維護者 已能金鑰登入的 VPS 視窗執行：
+在 YUI 已能金鑰登入的 VPS 視窗執行：
 
 ```sh
 caddy version
@@ -31,20 +31,20 @@ CADDY_BIN=/usr/bin/caddy python3 -m unittest discover -s ops/test -v
 
 ```sh
 curl --noproxy '*' --connect-timeout 5 --max-time 15 -sS -o /dev/null \
-  -w 'office_before=%{http_code}\n' https://office.example.invalid/
+  -w 'office_before=%{http_code}\n' https://office.nekonode.cloud/
 ```
 
-預期是原服務的回應碼；H-01 曾觀察到 **501**，所以不把原本的 501 當成 H-02 故障，也不一律要求改成 200。維護者 同時確認原本 office 操作能正常進行。部署後用同一請求比對。
+預期是原服務的回應碼；H-01 曾觀察到 **501**，所以不把原本的 501 當成 H-02 故障，也不一律要求改成 200。YUI 同時確認原本 office 操作能正常進行。部署後用同一請求比對。
 
 ## 2. 從 Mac 複製審過的程式，不帶任何秘密
 
-在本 repo 的 Mac 終端機執行。`H02_COMMIT` 換成 PM 已審核的 H-02 commit；需包含這份 runbook、deploy、ops 與 H-03 client。下列 SSH／scp 由 維護者 親自操作，不把私鑰或 passphrase 給 agent。
+在本 repo 的 Mac 終端機執行。`H02_COMMIT` 換成 PM 已審核的 H-02 commit；需包含這份 runbook、deploy、ops 與 H-03 client。下列 SSH／scp 由 YUI 親自操作，不把私鑰或 passphrase 給 agent。
 
 ```sh
 H02_COMMIT='<PM提供的H02交付commit>'
-mkdir -p .hub-local
-git archive "$H02_COMMIT" deploy ops client > .hub-local/h02-code.tar
-scp .hub-local/h02-code.tar root@<VPS_IP>:/root/h02-code.tar
+mkdir -p .local
+git archive "$H02_COMMIT" deploy ops client > .local/h02-code.tar
+scp .local/h02-code.tar root@<VPS_IP>:/root/h02-code.tar
 ```
 
 預期 scp 傳送完成；archive 只含已提交的程式。若 Git 說找不到 commit，先核對 PM 的版本，不改用未審核分支。若主機指紋改變，停止核對，不跳過 SSH 主機驗證。
@@ -162,20 +162,20 @@ sudo systemctl show caddy -p MainPID
 
 預期 reload=0、active，MainPID 與第 1 節相同。這是 graceful reload，不用 `restart`。首次 hub 憑證由 Caddy 處理 Let's Encrypt HTTP-01，需 DNS 正確與 TCP 80／443 可達；不改 office 的 TLS 或全域 issuer。
 
-SDS 的隔離 ACME staging 與實機公共 TLS 證據仍需由 PM／維護者 補齊。本機只驗過 site 的 issuer 語法，不是假造 ACME 簽發；不要在 office 主程序上為測試改全域 staging 或清憑證快取。依第 1 節的實際設定安排隔離驗證後再作正式放行。
+SDS 的隔離 ACME staging 與實機公共 TLS 證據仍需由 PM／YUI 補齊。本機只驗過 site 的 issuer 語法，不是假造 ACME 簽發；不要在 office 主程序上為測試改全域 staging 或清憑證快取。依第 1 節的實際設定安排隔離驗證後再作正式放行。
 
 在 Mac 檢查 office 與 hub：
 
 ```sh
 curl --noproxy '*' --connect-timeout 5 --max-time 15 -sS -o /dev/null \
-  -w 'office_after=%{http_code}\n' https://office.example.invalid/
+  -w 'office_after=%{http_code}\n' https://office.nekonode.cloud/
 curl --noproxy '*' --connect-timeout 5 --max-time 15 -sS -o /dev/null \
-  -w 'hub_no_token=%{http_code}\n' https://hub.example.invalid/health/liveness
+  -w 'hub_no_token=%{http_code}\n' https://hub.nekonode.cloud/health/liveness
 ```
 
 預期 office 與 before 原狀一致，hub 是可信公共 TLS 下的 401。若 TLS 尚未簽好，可等 Caddy 當次簽發後重查並記時間，不能用 `-k`、關閉 client 憑證驗證或把 HTTP 200 當 TLS 通過。office 有退步立即回滾；hub 為 502 表示代理或 Mail 未就緒，先查 loopback health。
 
-## 5. Bootstrap 並把裝置設定放到 維護者 的 Mac
+## 5. Bootstrap 並把裝置設定放到 YUI 的 Mac
 
 在 VPS 執行 Python 3 工具，無須在 VPS 安裝 Node：
 
@@ -186,21 +186,21 @@ sudo python3 ops/bootstrap
 
 預期印出 BlueLake、RedStone，以及 `role HubClock: <canonical name>`，憑證存成三個 600 的 `*.sender.json`。上游不接受 descriptive name `HubClock`；PM 核准它只當邏輯角色，register 不帶 name，由 server 回傳合法名稱。H-05 必須從 `hubclock.sender.json` 讀 `agentName`，不得寫死 HubClock。重跑 bootstrap 保留已儲存的 registration，不輪替已發出的 agent token。
 
-在 Mac 的 repo 根目錄取回驗收所需的四個檔案。這是 維護者 自己的裝置設定，**不交給 agent，不貼聊天，不 commit**；不複製 upstream 的 `mail-a.env`、`tokens.json` 或計時服務 sender 檔。
+在 Mac 的 repo 根目錄取回驗收所需的四個檔案。這是 YUI 自己的裝置設定，**不交給 agent，不貼聊天，不 commit**；不複製 upstream 的 `mail-a.env`、`tokens.json` 或計時服務 sender 檔。
 
 ```sh
-mkdir -p .hub-local/h02-client
-chmod 700 .hub-local/h02-client
+mkdir -p .local/h02-client
+chmod 700 .local/h02-client
 scp root@<VPS_IP>:/var/lib/neighbor-hub/private/mac.env \
   root@<VPS_IP>:/var/lib/neighbor-hub/private/windows.env \
   root@<VPS_IP>:/var/lib/neighbor-hub/private/mac.sender.json \
   root@<VPS_IP>:/var/lib/neighbor-hub/private/windows.sender.json \
-  .hub-local/h02-client/
-chmod 600 .hub-local/h02-client/*.env .hub-local/h02-client/*.sender.json
+  .local/h02-client/
+chmod 600 .local/h02-client/*.env .local/h02-client/*.sender.json
 node --version
 ```
 
-預期 Node ≥22，四份設定在 gitignored `.hub-local`。Mac／Windows 的裝置 bearer 與各 agent 的 sender registration token 是不同用途，不能互換。Windows 正式接入依 H-07 手冊安全放置自己的兩份設定，不把兩裝置的驗收資料當成共享憑證發給組員。
+預期 Node ≥22，四份設定在 gitignored `.local`。Mac／Windows 的裝置 bearer 與各 agent 的 sender registration token 是不同用途，不能互換。Windows 正式接入依 H-07 手冊安全放置自己的兩份設定，不把兩裝置的驗收資料當成共享憑證發給組員。
 
 ## 6. 在 Mac 跑 TC-01、05、10、11
 
@@ -210,7 +210,7 @@ node --version
 
 ```sh
 node ops/verify-h02.mjs unauthorized
-node ops/verify-h02.mjs mcp --credentials-dir .hub-local/h02-client
+node ops/verify-h02.mjs mcp --credentials-dir .local/h02-client
 ```
 
 預期第一行為 `PASS TC-01: 20 unauthorized requests returned 401`。第二個工具實際 initialize、send/read、比對繁中／換行／emoji、查 durable cursor，再送給未知 `win-claud`；預期 `E-RCPT` 且 delivery tail 不增加，最後保存 message ID 與 SHA-256 的 TC-05 checkpoint。HTTP 200 但 MCP `isError` 會失敗，不只看 health。
@@ -245,7 +245,7 @@ fi
 **重啟後先等 health 200 再測**。預期 StartedAt 改變、healthy，並出現 `READY TC-05 after Mail restart: health 200`；上面最多 30 次，每次 curl 最長 1 秒、間隔 1 秒，等待約在 60 秒內結束。若看到 FAIL，先停止並查 Mail，不執行原文讀取或 TC-10；Compose 的 healthy 狀態不能代替這個實際 HTTP 檢查。確認 READY 後才在 Mac 執行：
 
 ```sh
-node ops/verify-h02.mjs persistence --credentials-dir .hub-local/h02-client
+node ops/verify-h02.mjs persistence --credentials-dir .local/h02-client
 ```
 
 預期 `PASS TC-05`，同 ID、原文與 SHA-256 不變。記錄兩次 StartedAt，證明真的重啟；不要只重跑讀取工具就宣稱重啟持久性通過。
@@ -255,7 +255,7 @@ node ops/verify-h02.mjs persistence --credentials-dir .hub-local/h02-client
 先在 Mac 執行，下列程式會 initialize Windows MCP session，停在 READY 等待：
 
 ```sh
-node ops/verify-h02.mjs revoke-session --credentials-dir .hub-local/h02-client
+node ops/verify-h02.mjs revoke-session --credentials-dir .local/h02-client
 ```
 
 看到 READY 後，在 VPS 執行。先記錄 Mail StartedAt，再撤銷：
@@ -283,9 +283,9 @@ sudo python3 ops/issue --device windows
 預期新 token 的 probe 成功，舊 token 仍 401，更新 `windows.env`，不輸出值、不改 Mac 或 sender registration。失敗時不要手動復活舊值；重跑 issue 會使用同一個待核發值。成功後在 Mac 只重取 Windows env，再跑一次 mcp：
 
 ```sh
-scp root@<VPS_IP>:/var/lib/neighbor-hub/private/windows.env .hub-local/h02-client/windows.env
-chmod 600 .hub-local/h02-client/windows.env
-node ops/verify-h02.mjs mcp --credentials-dir .hub-local/h02-client
+scp root@<VPS_IP>:/var/lib/neighbor-hub/private/windows.env .local/h02-client/windows.env
+chmod 600 .local/h02-client/windows.env
+node ops/verify-h02.mjs mcp --credentials-dir .local/h02-client
 ```
 
 最後再做第 4 節的 office 原狀比對，將去秘密的 PASS 行、StartedAt、MainPID、HTTP 回應碼與實機 Caddy 版本交給 PM。
@@ -380,7 +380,7 @@ sudo systemctl is-active caddy
 | loopback 200，hub 502 | 查系統 Caddy 讀取權限、匯入路徑與 upstream；不公開 backend 排錯 |
 | office 原狀改變 | 立即第 7 節回滾，不把原本 501 擅改成 200 |
 
-本機已驗 Compose、官方 amd64 image、私密 token 工具、原生 MCP、H-03 8 個整合測試與隔離 HTTP Caddy。**尚未執行** VPS 的 import／systemd reload、實機公共 TLS／ACME、真 office 原狀比對、Mac 對 VPS backend 的外部不可達驗證。這些由 維護者 照本手冊收齊，未跑就保留未執行。
+本機已驗 Compose、官方 amd64 image、私密 token 工具、原生 MCP、H-03 8 個整合測試與隔離 HTTP Caddy。**尚未執行** VPS 的 import／systemd reload、實機公共 TLS／ACME、真 office 原狀比對、Mac 對 VPS backend 的外部不可達驗證。這些由 YUI 照本手冊收齊，未跑就保留未執行。
 
 H-05 的計時規則依其單元／整合測試，本手冊補容器部署與 standby 驗證；H-06 的備份／還原排程仍須另行部署，不能由 health／收發測試冒充。原文、token registry、sender registry、HubClock 狀態與 Caddy 設定必須納入 H-06 備份，恢復入口前先套用最新撤銷紀錄。
 

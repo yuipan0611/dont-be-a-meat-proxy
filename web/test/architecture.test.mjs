@@ -1,8 +1,9 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {build,extractFunctions} from '../scripts/build-architecture.mjs';
-import {extractGo,extractCompose,extractTables,sourceRoots} from '../scripts/scan-architecture.mjs';
+import {extractGo,extractCompose,extractTables} from '../scripts/scan-architecture.mjs';
 import {readFile} from 'node:fs/promises';
+import {blockedPath} from '../scripts/map-files.mjs';
 import {resolve} from 'node:path';
 import {root} from '../scripts/build-architecture.mjs';
 test('AST extracts exact nested function ranges; comments/strings do not create symbols',()=>{
@@ -32,15 +33,15 @@ test('SQL scanner records table columns, human comments and source locations',()
 });
 test('whole-repository snapshot has valid source ranges and no dangling architecture references',async()=>{
  const map=await build(),atlas=map.atlas;
- assert.deepEqual(atlas.coverage.roots,sourceRoots);for(const sourceRoot of sourceRoots)assert(atlas.coverage.byRoot[sourceRoot]>0,sourceRoot);
+ assert.deepEqual(atlas.coverage.roots,['client','ops','server','bot','project-management','web','deploy','supabase']);for(const sourceRoot of atlas.coverage.roots)assert(atlas.coverage.byRoot[sourceRoot]>0,sourceRoot);
  assert(Object.keys(map.symbols).length>300);assert(atlas.services.length>=12);assert(atlas.tables.some(t=>t.name==='devices'));assert(atlas.tables.some(t=>t.name==='decisions'));
  const files=new Map();
  for(const[id,s]of Object.entries(map.symbols)){
-  assert.equal(id,s.id);assert.match(s.fileHash,/^[a-f0-9]{64}$/);assert(s.endLine>=s.startLine);assert.doesNotMatch(s.path,/(?:^|\/)(?:private|\.local|\.hub-local|test|tests|spikes)(?:\/|$)|(?:^|\/)\.env(?:\.|$)|\.(?:key|pem|token|password|secret)$/);
+  assert.equal(id,s.id);assert.match(s.fileHash,/^[a-f0-9]{64}$/);assert(s.endLine>=s.startLine);assert(!blockedPath(s.path)&&!/(?:^|\/)(?:tests?|spikes)(?:\/|$)/.test(s.path));
   if(!files.has(s.path))files.set(s.path,(await readFile(resolve(root,s.path),'utf8')).split('\n'));
   const range=files.get(s.path).slice(s.startLine-1,s.endLine).join('\n');assert(range.includes(s.code),id);
  }
- for(const required of ['client/mail-client.mjs#createMailClient.sendItem','client/hub-hook.mjs#modeSend','ops/lifecycle/lifecycle.mjs#createLifecycle.onChoice','ops/token_applier.py#PsqlDb.export','server/validator/validator.go#validator.ServeHTTP','bot/src/store-pg.ts#createPgStore'])assert(map.symbols[required],required);
+ for(const required of ['client/mail-client.mjs#createMailClient.sendItem','client/hub-hook.mjs#modeSend','ops/lifecycle/lifecycle.mjs#createLifecycle.onChoice','ops/token_applier.py#PsqlDb.export','server/validator/validator.go#validator.ServeHTTP','bot/src/store-pg.ts#createPgStore','project-management/decision-store.mjs#createDecisionStore.deliverDecision'])assert(map.symbols[required],required);
  const serviceIds=new Set(atlas.services.map(s=>s.id));
  for(const module of atlas.modules){assert(serviceIds.has(module.serviceId),module.path);for(const id of module.symbolIds)assert(map.symbols[id],id);}
  for(const edge of atlas.connections){assert(serviceIds.has(edge.from));assert(serviceIds.has(edge.to));}

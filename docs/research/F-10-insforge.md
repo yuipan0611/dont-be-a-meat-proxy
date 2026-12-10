@@ -1,7 +1,7 @@
 # F-10 可行性評估報告：InsForge 適用性調研（feasibility）
 
 - **報告負責**：agy-junior-swe-1（Antigravity）
-- **審查人**：PM-Emily（Claude）｜**決策人**：維護者
+- **審查人**：PM-Emily（Claude）｜**決策人**：YUI
 - **完成日期**：2026-11-17
 - **狀態**：完成；PM 審查 2026-11-17
 - **PM 審查註記**：已親自核對 schedules 最小間隔 1 分鐘（pg_cron）與免費方案 500 MB／1 GB／5 GB、閒置 1 週暫停、Pro 25 USD／月，屬實。「8 GB VPS 必崩潰」為誇大：7 GB 是 S3 五組全開的預估，MVP 只用約 1.9 GB；正確說法是「會吃掉 S3 所需的餘裕」。結論 (b) 採納。
@@ -15,13 +15,13 @@
 - **調研背景與原則**：
   - MVP 架構已核准（Caddy ＋ mcp_agent_mail_rust ＋ HubClock 計時；上線批次追加 Hindsight ＋ Discord bot）。
   - VPS 規格為 Hostinger 2 vCPU／8 GB RAM／100 GB NVMe，五組全開預估已占用約 7 GB，記憶體餘裕極為吃緊。
-  - 本報告嚴格遵守「不建議推翻已核准架構」之原則，聚焦回答：「**InsForge 能否取代我們自己要寫的膠水程式？**」以及「**能否供組員團隊專題使用？**」。
+  - 本報告嚴格遵守「不建議推翻已核准架構」之原則，聚焦回答：「**InsForge 能否取代我們自己要寫的膠水程式？**」以及「**能否供組員期末專題使用？**」。
 
 ---
 
 ## 摘要與結論（Executive Summary）
 
-1. **結論三選一：強烈推薦 (b)「只推薦給組員做團隊專題」，絕不納入主系統。**
+1. **結論三選一：強烈推薦 (b)「只推薦給組員做期末專題」，絕不納入主系統。**
 2. **對主系統自寫膠水無替代價值（省 0 行膠水程式）**：
    - **計時（HubClock）**：需求為 15 秒循環之 MCP 事件輪詢與逾時回信；InsForge 排程走 `pg_cron`，最小解析度為 1 分鐘且僅發送 HTTP 請求，完全不支援 Agent Mail MCP 協議，**省 0 行**。
    - **裝置 Token 發放／撤銷**：需求為每裝置一 Token 配合 Caddy 靜態 Allowlist 即刻 401 撤銷；InsForge 是使用者層級無狀態 JWT，無法即時與 Caddy 聯動，**省 0 行**。
@@ -32,8 +32,8 @@
    - 官方文件載明測試最低需 2–4 GB RAM，生產推薦 8 GB RAM。Hostinger 8 GB VPS 在五組滿載（預估 7 GB）下若再部署 InsForge，必觸發 Linux OOM Killer 當機。
 4. **重大安全破口（MCP 具備刪庫刪表能力）**：
    - InsForge 官方 MCP Server 提供之 `run-raw-sql` 工具直接綁定 `project_admin`（甚至 root）權限，無唯讀模式與白名單保護，Agent 可任意執行 `DROP TABLE`、`DELETE` 或 `TRUNCATE`，在多 Agent 自主協同環境下極度危險。
-5. **極度適合組員團隊專題**：
-   - 身為專為 AI Coding Agent（Cursor、Claude Code）打造的開源 Supabase 替代品，其免費雲端版或本機 Docker 開發極度便捷，能大幅加速組員團隊專題的前後端整合。
+5. **極度適合組員期末專題**：
+   - 身為專為 AI Coding Agent（Cursor、Claude Code）打造的開源 Supabase 替代品，其免費雲端版或本機 Docker 開發極度便捷，能大幅加速組員期末專題的前後端整合。
 
 ---
 
@@ -65,7 +65,7 @@
    - **測試規格**：`CX23`（**2 vCPU, 4 GB RAM**, 40 GB 磁碟）。
    - **生產規格**：`CX33`（**4 vCPU, 8 GB RAM**, 80 GB 磁碟）。
 3. **對現有 VPS 負載之評估**：
-   - 維護者 既有的 Hostinger VPS 規格為 **2 vCPU / 8 GB RAM**（系統可用總量約 7,629 MiB）。
+   - YUI 既有的 Hostinger VPS 規格為 **2 vCPU / 8 GB RAM**（系統可用總量約 7,629 MiB）。
    - 依據 `docs/04-sad.md` 資源預算表，上線批次在五組滿載時（5 組 Agent Mail + Hindsight + Caddy + Discord bot + SQLite + Host ops 計時），記憶體預算已高達約 **7 GB**。
    - 若在同一台 VPS 額外啟動 InsForge 4 個容器，光啟動與底層依賴（Node.js、Deno、PostgREST、Postgres）至少再吃掉 **1.5 GB 至 2 GB RAM**，伺服器總消耗將突破 8.5 GB 以上，必定觸發 Linux OOM Killer 導致核心服務中斷。
 
@@ -123,7 +123,7 @@ flowchart TD
 
 ### 2.2 裝置 token 發放／撤銷（auth？能否配合 Caddy）
 - **自寫膠水需求（`docs/04-sad.md` §14, 64）**：
-  - 依 維護者 定案為「每裝置一 Token」，撤銷時僅影響該台特定裝置。
+  - 依 YUI 定案為「每裝置一 Token」，撤銷時僅影響該台特定裝置。
   - Caddy 在 TLS 入口（80/443）驗證 Bearer Token，撤銷時直接更新本地清單並執行 `caddy reload`，實現 sub-millisecond 等級的立即 401 拒絕。
 - **InsForge 規格（[authentication/overview.mdx](https://github.com/InsForge/InsForge/blob/main/docs/core-concepts/authentication/overview.mdx)，查詢日期：2026-11-17）**：
   - 專為終端使用者設計（以 `auth.users` 表為基礎，支援 Email、OAuth、Magic Link），簽發具時效的非對稱/對稱 JWT。
@@ -192,9 +192,9 @@ InsForge 官方提供開源 MCP Server（GitHub：[`InsForge/insforge-mcp`](http
 
 ---
 
-## 四、團隊專題用途評估：雲端免費方案限制與自架成本
+## 四、期末專題用途評估：雲端免費方案限制與自架成本
 
-若將 InsForge 推薦給組員作為「團隊專題 App」的後端平台，其規格與成本評估如下：
+若將 InsForge 推薦給組員作為「期末專題 App」的後端平台，其規格與成本評估如下：
 
 ### 4.1 雲端託管方案（InsForge Cloud）
 
@@ -213,7 +213,7 @@ InsForge 官方提供開源 MCP Server（GitHub：[`InsForge/insforge-mcp`](http
 | **休眠機制** | ⚠️ **專案在不活動 1 週後自動暫停** | 不休眠 |
 
 > [!WARNING]
-> **個人專題關鍵痛點**：免費版在「不活動 1 週後自動暫停（pause after 1 week of inactivity）」。若專案展示日前組員一週未碰，Demo 現場會因專案冷卻暫停而無法存取，必須手動登入後台重啟。此外 500 MB DB / 1 GB 儲存僅適合小型原型展示。
+> **學生專題關鍵痛點**：免費版在「不活動 1 週後自動暫停（pause after 1 week of inactivity）」。若期末發表日前組員一週未碰，Demo 現場會因專案冷卻暫停而無法存取，必須手動登入後台重啟。此外 500 MB DB / 1 GB 儲存僅適合小型原型展示。
 
 ### 4.2 自架成本（Self-hosted Cost）
 
@@ -227,8 +227,8 @@ InsForge 官方提供開源 MCP Server（GitHub：[`InsForge/insforge-mcp`](http
      - **Hetzner CX23**（2 vCPU / 4 GB RAM / 40 GB NVMe）：約 **4.50 USD / 月**（性價比最高）。
      - **Hostinger KVM 2**（2 vCPU / 8 GB RAM）：約 **7.99 USD / 月**。
      - **Vultr vc2-2c-4gb**（2 vCPU / 4 GB RAM）：約 **20.00 USD / 月**。
-4. **團隊專題推薦度**：**極高**。
-   - InsForge 自帶強大的 TypeScript/Swift/Kotlin SDK、PostgREST 即時 API 與認證模組，並能透過 MCP 讓 Cursor 等 AI 編輯器全自動完成資料庫建表與 CRUD，對個人短時間內交付專案結束 App 專題極有助益。
+4. **期末專題推薦度**：**極高**。
+   - InsForge 自帶強大的 TypeScript/Swift/Kotlin SDK、PostgREST 即時 API 與認證模組，並能透過 MCP 讓 Cursor 等 AI 編輯器全自動完成資料庫建表與 CRUD，對學生短時間內交付期末 App 專題極有助益。
 
 ---
 
@@ -237,7 +237,7 @@ InsForge 官方提供開源 MCP Server（GitHub：[`InsForge/insforge-mcp`](http
 ### 5.1 結論三選一
 
 - **[ ] (a) 現在納入上線批次**：不可行（增加無效複雜度、無法節省自寫膠水、導致 8 GB VPS 當機）。
-- **[x] (b) 只推薦給組員做團隊專題**：**唯一合理選擇**。
+- **[x] (b) 只推薦給組員做期末專題**：**唯一合理選擇**。
 - **[ ] (c) 不用**：過於浪費其為 AI Agent 設計的全端優勢。
 
 ### 5.2 決策理由彙整
@@ -248,8 +248,8 @@ InsForge 官方提供開源 MCP Server（GitHub：[`InsForge/insforge-mcp`](http
    VPS 僅有 8 GB RAM，核准架構的五組 Agent Mail ＋ Hindsight 記憶層已佔用 7 GB。InsForge 自架官方基準需 2–8 GB，強行塞入必導致 OOM 當機，嚴重違反系統可用性要求。
 3. **安全權限邊界過寬**：
    InsForge MCP 賦予 Agent 執行任意 Raw SQL 之權限（含 `DROP TABLE`、`TRUNCATE`），且缺乏唯讀模式與權限防護，引入將成為多 Agent 協同環境下的高危定時炸彈。
-4. **組員團隊專題的絕佳利器**：
-   雖然不適合放上本次 VPS 作為基礎架構，但 InsForge 是極為出色的開源 Supabase 替代品，且天然支援 Cursor 與 MCP。推薦組員於團隊專題採用 InsForge 雲端免費版或個人電腦本機自架，能極大化加速 App 開發效率。
+4. **組員期末專題的絕佳利器**：
+   雖然不適合放上本次 VPS 作為基礎架構，但 InsForge 是極為出色的開源 Supabase 替代品，且天然支援 Cursor 與 MCP。推薦組員於期末專題採用 InsForge 雲端免費版或個人電腦本機自架，能極大化加速 App 開發效率。
 
 ---
 

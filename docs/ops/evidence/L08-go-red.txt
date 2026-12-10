@@ -1,0 +1,17 @@
+--- FAIL: TestGroupProjectBoundary (0.02s)
+    group_test.go:14: foreign human_key accepted
+    group_test.go:14: foreign human_key accepted
+    group_test.go:14: foreign human_key accepted
+    group_test.go:14: foreign project_key accepted
+    group_test.go:14: foreign project_key accepted
+    group_test.go:14: foreign project_key accepted
+    group_test.go:14: foreign project_a accepted
+    group_test.go:14: foreign project_a accepted
+    group_test.go:14: foreign project_a accepted
+    group_test.go:14: foreign project_b accepted
+    group_test.go:14: foreign project_b accepted
+    group_test.go:14: foreign project_b accepted
+    group_test.go:17: foreign project reached mail
+FAIL
+FAIL	neighbor-hub/validator	0.019s
+FAIL

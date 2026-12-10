@@ -1,14 +1,12 @@
 <!doctype html>
-<html lang="zh-Hant">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hub 團隊看板</title>
-<link rel="stylesheet" href="/app.css">
-<script src="/app.js" type="module"></script>
-</head>
-<body>
-<div id="root"></div>
-<noscript>這個看板需要開啟 JavaScript。</noscript>
-</body>
-</html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>nekonode · 架構白板</title><meta name="hub-map-mode" content="hosted"><link rel="icon" href="./brand/nekonode-app-icon.svg"><link rel="stylesheet" href="./pm.css"><script defer src="./pm.js"></script><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="./board.css"><link rel="stylesheet" href="./tech.css"><script src="./app.js" type="module"></script></head>
+<body><a class="skip" href="#main">跳到主要內容</a>
+<!-- preview-header --><header class="preview-header"><a class="brand" href="./" aria-label="nekonode 首頁"><span class="pm-mark"><img src="./brand/nekonode-round-face.svg" alt="" width="28" height="20"></span><span>nekonode<span class="brand-sub">架構白板</span></span></a><a class="agent-entry" id="agent-entry" href="/for-agents">For Agents</a></header><!-- /preview-header -->
+<main id="main">
+<div id="workspace" hidden>
+<div class="heading"><div><h1 id="project-name"></h1><p id="project-description" class="muted"></p></div><button id="refresh" class="secondary">更新工作回報</button></div>
+<div class="workspace-bar"><nav class="main-tabs" aria-label="白板工作區"><button data-tab="architecture" aria-current="page">探索架構</button><button data-tab="git-board">Git 白板</button><button data-tab="overview">工作總覽</button><button data-tab="activity">交接與紀錄</button></nav><a id="open-git-board" href="/git-boards/main" target="_blank" rel="noopener" hidden aria-label="在新分頁開啟 Git 白板"><span>在新分頁開啟</span> ↗</a><div id="architecture-controls" role="group" aria-label="白板工具" hidden></div></div>
+<div id="status" role="status" aria-live="polite"></div><section id="overview" hidden></section><section id="architecture" aria-label="多層架構工作台"></section>
+<section id="git-board" hidden aria-label="Git 白板"><iframe id="git-board-frame" title="Git Graph 協作白板"></iframe></section>
+<section id="activity" hidden><div class="section-title"><div><h2>工作回報與交接</h2><p class="muted">最近 100 筆紀錄。這些是有時間戳記的回報，並非即時監控。</p></div><label>篩選 <select id="filter"><option value="all">全部工作</option><option value="in_progress">正在處理</option><option value="blocked">遇到阻塞</option><option value="handoff">已交接</option><option value="completed">回報完成</option></select></label></div><div class="activity-layout"><div id="activity-list"></div><aside id="item-detail" aria-label="工作詳情"></aside></div></section>
+<footer><div>架構與原始碼：建置時快照<small id="work-sources"> · 工作紀錄：Agent Mail / GitHub</small></div><span id="updated"></span></footer></div><div id="fatal" role="alert" hidden></div></main></body></html>

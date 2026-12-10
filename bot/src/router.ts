@@ -23,7 +23,7 @@ const NO_MENTIONS = { parse: [] };
 
 export const COMMANDS = Object.freeze([
   {
-    name: 'connect', description: '取得這台裝置接上 Hub 的設定（只有你看得到）',
+    name: 'connect', description: '取得這台裝置接上 nekonode 的設定（只有你看得到）',
     options: [
       { type: 3, name: 'platform', description: '裝置平台', required: true, choices: [
         { name: 'Mac', value: 'macos' }, { name: 'Windows', value: 'windows' }, { name: 'Linux', value: 'linux' }] },
@@ -49,13 +49,13 @@ export const COMMANDS = Object.freeze([
   },
   {
     name: 'link-team', description: '把這個頻道綁到你的小組（組長用）',
-    options: [{ type: 3, name: 'team', description: '小組代號，例：team-abc123（Web App 小組頁網址裡）', required: true, max_length: 20 }],
+    options: [{ type: 3, name: 'team', description: '小組代號：Web App 小組頁網址 /teams/ 後面那一串', required: true, max_length: 40 }],
   },
   {
     name: 'unlink-team', description: '解除這個頻道和小組的綁定（組長用）',
   },
   {
-    name: 'task', description: '建立 GitHub Issue 任務並同步至 Hub',
+    name: 'task', description: '建立 GitHub Issue 任務並同步至 nekonode',
     options: [
       { type: 3, name: 'title', description: '任務標題', required: true, max_length: 200 },
       { type: 3, name: 'repo', description: 'GitHub repo（例：owner/repo，預設為專案 repo）', required: false, max_length: 100 },
@@ -167,12 +167,13 @@ export function createRouter({ store, connect, assistant, decisions = null, task
       }
     }
     try {
-      const member = ix.guildId ? await store.findMemberByDiscord(String(ix.guildId), String(ix.user.id)) : null;
+      const userId = String(ix.user.id);
+      const actorId = 'discord:' + userId;
+      const member = ix.guildId ? await store.findMemberByDiscord(String(ix.guildId), userId) : null;
       if (!member) {
-        await store.audit({ groupId: null, actorType: 'member', actorId: String(ix.user.id), action: `discord.${ix.commandName}.denied`, requestId: String(ix.id), details: { reason: 'not_member' } });
+        await store.audit({ groupId: null, actorType: 'member', actorId, action: `discord.${ix.commandName}.denied`, requestId: String(ix.id), details: { reason: 'not_member' } });
         return reply(NOT_MEMBER);
       }
-      const actorId = String(ix.user.id);
       const requestId = String(ix.id);
       if (ix.commandName === 'connect') {
         const r = await connect.connect({ member, platform: ix.options.getString('platform'), label: ix.options.getString('device'), requestId, actorId });
@@ -197,7 +198,7 @@ export function createRouter({ store, connect, assistant, decisions = null, task
         await reply(first);
         for (const part of more) await ix.followUp({ content: part, flags: EPHEMERAL, allowedMentions: NO_MENTIONS });
         if (ix.options.getBoolean('public') === true && r.kind === 'answer') {
-          for (const part of splitMessage(`<@${actorId}> 選擇公開的 /status 回答：\n${r.text}`)) {
+          for (const part of splitMessage(`<@${userId}> 選擇公開的 /status 回答：\n${r.text}`)) {
             await ix.followUp({ content: part, allowedMentions: NO_MENTIONS });
           }
         }
@@ -211,7 +212,7 @@ export function createRouter({ store, connect, assistant, decisions = null, task
         if (!taskService) return reply('建任務功能還沒設定好，請找 operator。');
         const staged = taskService.stageTask({
           member,
-          creatorDiscordId: actorId,
+          creatorDiscordId: userId,
           guildId: ix.guildId,
           title,
           repo,

@@ -4926,7 +4926,7 @@
         "fileHash": "3fd009dc1f31db46cf414924d5b2a72010a3b07d0adadfa4d6cd4ac35201c936"
       },
       {
-        "path": "ops/templates/invalid.example.hub-weekly-backup.plist",
+        "path": "ops/templates/cloud.nekonode.hub-weekly-backup.plist",
         "language": "configuration",
         "category": "documentation-or-manifest",
         "serviceId": "ops"
@@ -5875,7 +5875,7 @@
       },
       {
         "serviceId": "gateway",
-        "route": "https://hub.example.invalid",
+        "route": "https://hub.nekonode.cloud",
         "method": "HTTPS",
         "description": "對外 TLS 網域；實際可用狀態需部署驗證。",
         "path": "deploy/caddy/hub.caddy",
@@ -17812,7 +17812,7 @@
       "startLine": 38,
       "endLine": 111,
       "params": [
-        "{\n  token,\n  tokenFile,\n  defaultRepo = 'example-org/dont-be-a-meat-proxy',\n  baseUrl = 'https://api.github.com',\n  fetch = globalThis.fetch,\n} = {}"
+        "{\n  token,\n  tokenFile,\n  defaultRepo = 'yuipan0611/dont-be-a-meat-proxy',\n  baseUrl = 'https://api.github.com',\n  fetch = globalThis.fetch,\n} = {}"
       ],
       "fileHash": "1c59070dae6655fca5fbd3975e3f60ab16f5151babb1456c5954d88bd0de5003",
       "language": "javascript",
@@ -17820,7 +17820,7 @@
       "title": "createGitHubClient",
       "description": "GitHub 任務接頭中的「createGitHubClient」函式。驗證 repo 與憑證後建立 Issue。",
       "why": "使用者不用一直盯著每台 AI 工作站。",
-      "input": "{\n  token,\n  tokenFile,\n  defaultRepo = 'example-org/dont-be-a-meat-proxy',\n  baseUrl = 'https://api.github.com',\n  fetch = globalThis.fetch,\n} = {}",
+      "input": "{\n  token,\n  tokenFile,\n  defaultRepo = 'yuipan0611/dont-be-a-meat-proxy',\n  baseUrl = 'https://api.github.com',\n  fetch = globalThis.fetch,\n} = {}",
       "output": "請看下方原始碼的 return／回傳值及副作用。模組輸出：GitHub Issue URL 或錯誤",
       "errors": "私人訊息失敗會留下待送狀態；權限與組別仍須檢查。",
       "sources": [
@@ -19473,7 +19473,7 @@
       "startLine": 50,
       "endLine": 184,
       "params": [
-        "{\n  store,\n  github,\n  mailClient,\n  defaultRepo = 'example-org/dont-be-a-meat-proxy',\n  log = () => {},\n}"
+        "{\n  store,\n  github,\n  mailClient,\n  defaultRepo = 'yuipan0611/dont-be-a-meat-proxy',\n  log = () => {},\n}"
       ],
       "fileHash": "54100f3d1fb3e7664aec143e643bfc34dc9831dc365e087e3ab38c707a23b2dd",
       "language": "javascript",
@@ -19481,7 +19481,7 @@
       "title": "createTaskService",
       "description": "建立任務前確認中的「createTaskService」函式。先顯示 GitHub 任務預覽，確認後才建立 Issue 並保存紀錄。",
       "why": "使用者不用一直盯著每台 AI 工作站。",
-      "input": "{\n  store,\n  github,\n  mailClient,\n  defaultRepo = 'example-org/dont-be-a-meat-proxy',\n  log = () => {},\n}",
+      "input": "{\n  store,\n  github,\n  mailClient,\n  defaultRepo = 'yuipan0611/dont-be-a-meat-proxy',\n  log = () => {},\n}",
       "output": "請看下方原始碼的 return／回傳值及副作用。模組輸出：GitHub Issue／Mail 任務紀錄",
       "errors": "私人訊息失敗會留下待送狀態；權限與組別仍須檢查。",
       "sources": [

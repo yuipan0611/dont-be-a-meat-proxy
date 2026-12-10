@@ -85,7 +85,7 @@ export function GitTree({ layout, geo, badges, head, selectedBranch, selectedCom
         const merge = c.parents.length > 1;
         const on = selectedCommit === c.hash;
         return (
-          <div key={c.hash} data-node-id={`commit:${c.hash}`} role="button" tabIndex={-1}
+          <div key={c.hash} data-commit-row={c.hash} role="button" tabIndex={-1}
             className={`git-row ${merge ? 'merge' : ''} ${on ? 'on' : ''} ${dropTarget === `commit:${c.hash}` ? 'drop-target' : ''}`}
             style={{ left: geo.tableX, top: geo.rowY(c.row) - ROW_H / 2, width: TABLE_W, height: ROW_H, gridTemplateColumns: `${COLS.desc}px ${COLS.date}px ${COLS.author}px ${COLS.hash}px` }}
             onPointerDown={(e) => e.stopPropagation()} onClick={() => onPickCommit(c)}>

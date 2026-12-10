@@ -6,7 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { deviceCredentials, openSession } from './verify-h02.mjs';
 import { createMailClient } from '../client/mail-client.mjs';
 
-const {values}=parseArgs({options:{url:{type:'string',default:'https://hub.example.invalid/mcp/'},'credentials-dir':{type:'string'}}});
+const {values}=parseArgs({options:{url:{type:'string',default:'https://hub.nekonode.cloud/mcp/'},'credentials-dir':{type:'string'}}});
 assert.ok(values['credentials-dir'],'--credentials-dir is required; no tokens in argv');
 const c=await deviceCredentials(values['credentials-dir']);
 const s=await openSession(values.url,c.mac.token);
@@ -20,7 +20,7 @@ try{
  assert.equal((await reader.readMessage(receipt.message_id)).message.body_md,legal);
  const initial=(await reader.fetchEvents({after:0})).tailCursor;
  const fake='ghp_'+'A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8';
- for(const body of ['文'.repeat(20001),fake,JSON.stringify({v:1,text:'😀'.repeat(20001)}),String.raw`{"v":1,"text":"\u0067hp_` + `A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"}`]) {
+ for(const body of ['文'.repeat(20001),fake,JSON.stringify({v:1,text:'😀'.repeat(20001)}),String.raw`{"v":1,"text":"\u0067hp_A1b2C3d4E5f6G7h8I9j0K1l2M3n4O5p6Q7r8"}`]) {
   const r=await send(body);const rpc=JSON.parse(r.text);
   assert.equal(rpc.error?.code,-32007,'raw MCP was not blocked');
   assert.ok(!r.text.includes(fake),'secret echoed in rejection');

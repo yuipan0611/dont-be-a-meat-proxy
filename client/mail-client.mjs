@@ -1,3 +1,4 @@
+import { confirmMail } from './generated/handoff.mjs';
 // mail-client.mjs — Hub message send/receive glue (H-03; SDS v0.3 API-02, API-03).
 // Zero dependencies; Node >= 20 (global fetch, AbortController, crypto.randomUUID).
 
@@ -84,7 +85,7 @@ export function createMailClient(opts) {
       }
       const code = e?.cause?.code ?? e?.code;
       if (NOT_CONNECTED_CODES.has(code)) {
-        throw new MailError('E-HUB', '未送達：Hub 連不上', { reason: 'network', delivery: 'not_saved', retryable: true, details: { code } });
+        throw new MailError('E-HUB', '未送達：nekonode 連不上', { reason: 'network', delivery: 'not_saved', retryable: true, details: { code } });
       }
       throw new MailError('E-HUB', UNCONFIRMED, { reason: 'network', delivery: 'unconfirmed', retryable: true, details: { code } });
     } finally {
@@ -98,7 +99,7 @@ export function createMailClient(opts) {
     }
     if (res.status === 429) {
       const ra = Number(res.headers.get('retry-after'));
-      throw new MailError('E-HUB', '未送達：Hub 忙碌，稍後用同一 key 重送', {
+      throw new MailError('E-HUB', '未送達：nekonode 忙碌，稍後用同一 key 重送', {
         reason: 'rate_limited', retryable: true, details: { retryAfterMs: Number.isFinite(ra) && ra > 0 ? ra * 1000 : null },
       });
     }
@@ -106,7 +107,7 @@ export function createMailClient(opts) {
       throw new MailError('E-HUB', UNCONFIRMED, { reason: 'unavailable', delivery: 'unconfirmed', retryable: true, details: { status: res.status } });
     }
     if (res.status >= 400) {
-      throw new MailError('E-HUB', `Hub 拒絕請求（HTTP ${res.status}）`, { reason: 'rejected', details: { status: res.status } });
+      throw new MailError('E-HUB', `nekonode 拒絕請求（HTTP ${res.status}）`, { reason: 'rejected', details: { status: res.status } });
     }
     if (notify) return null;
     try {
@@ -129,7 +130,7 @@ export function createMailClient(opts) {
       // Nothing but the handshake was sent, so no message can have been stored.
       if (e instanceof MailError && e.delivery === 'unconfirmed') {
         e.delivery = 'not_saved';
-        e.message = '未送達：無法連線 Hub';
+        e.message = '未送達：無法連線 nekonode';
       }
       throw e;
     }
@@ -185,13 +186,19 @@ export function createMailClient(opts) {
       if (e instanceof MailError) e.idempotencyKey = clientEventId;
       throw e;
     }
+    const delivery = confirmMail({ state: 'queued', idempotencyKey: clientEventId,
+      threadId: item.threadId ?? clientEventId }, receipt);
+    if (delivery.state === 'unconfirmed') {
+      throw new MailError('E-HUB', UNCONFIRMED, { reason: delivery.reason,
+        delivery: 'unconfirmed', retryable: true, idempotencyKey: clientEventId });
+    }
     return {
       status: 'saved',
-      messageId: receipt.message_id,
-      createdTs: receipt.created_ts,
-      threadId: receipt.thread_id,
-      idempotencyKey: clientEventId,
-      replay: receipt.idempotent_replay === true,
+      messageId: delivery.messageId,
+      createdTs: delivery.createdTs,
+      threadId: delivery.threadId,
+      idempotencyKey: delivery.idempotencyKey,
+      replay: delivery.replay,
     };
   }
 
@@ -284,13 +291,20 @@ export function createMailClient(opts) {
       if (e instanceof MailError) e.idempotencyKey = idempotencyKey;
       throw e;
     }
+    // A control acknowledgement proves storage only, never approval or agent pickup.
+    const delivery = confirmMail({ state: 'queued', idempotencyKey,
+      threadId: threadId ?? idempotencyKey }, receipt);
+    if (delivery.state === 'unconfirmed') {
+      throw new MailError('E-HUB', UNCONFIRMED, { reason: delivery.reason,
+        delivery: 'unconfirmed', retryable: true, idempotencyKey });
+    }
     return {
       status: 'saved',
-      messageId: receipt.message_id,
-      createdTs: receipt.created_ts,
-      threadId: receipt.thread_id,
-      idempotencyKey,
-      replay: receipt.idempotent_replay === true,
+      messageId: delivery.messageId,
+      createdTs: delivery.createdTs,
+      threadId: delivery.threadId,
+      idempotencyKey: delivery.idempotencyKey,
+      replay: delivery.replay,
     };
   }
 
@@ -298,9 +312,18 @@ export function createMailClient(opts) {
     return withRetry(() => sendControl(msg), msg.idempotencyKey, opts);
   }
 
-  /** Marks one message read for this agent. Call only after the agent has actually taken the original. */
+  /** Marks the original read and records that this recipient received it. */
   async function markRead(messageId) {
-    return callTool('mark_message_read', { project_key: projectKey, agent_name: agentName, message_id: messageId });
+    const args = { project_key: projectKey, agent_name: agentName, message_id: messageId };
+    const read = await callTool('mark_message_read', args);
+    if (read.read !== true) return { ...read, acknowledged: false };
+    try {
+      const receipt = await callTool('acknowledge_message', args);
+      if (receipt.acknowledged !== true) throw new Error('Mail did not confirm acknowledgment');
+      return { ...read, acknowledged: true };
+    } catch (ackError) {
+      return { ...read, acknowledged: false, ackError };
+    }
   }
 
   return { sendItem, sendWithRetry, sendControl, sendControlWithRetry, fetchEvents, readMessage, markRead, callTool, agentName, projectKey };
@@ -357,7 +380,7 @@ function isUrl(v) {
 /** Client-side pre-check (SDS API-02). Throws MailError; never mutates the item. */
 export function validateItem(item, { roster = null } = {}) {
   if (item.attachments !== undefined || item.attachmentPaths !== undefined) {
-    throw new MailError('E-ATTACH', 'Hub 不收附件，請放 PR／commit 連結', { reason: 'attachment' });
+    throw new MailError('E-ATTACH', 'nekonode 不收附件，請放 PR／commit 連結', { reason: 'attachment' });
   }
   if (!Array.isArray(item.to) || item.to.length === 0 || !item.to.every(nonEmpty)) {
     throw fieldError('to', '收件者至少一位');
@@ -382,7 +405,7 @@ export function validateItem(item, { roster = null } = {}) {
   if (item.workContext !== undefined) validateWorkContext(item.workContext);
   const rules = detectSecrets(item.subject, item.summary, item.text, links, unfinished, item.workContext ? JSON.stringify(item.workContext) : '');
   if (rules.length) {
-    throw new MailError('E-SECRET', 'Hub 禁止存放密碼／API key', {
+    throw new MailError('E-SECRET', 'nekonode 禁止存放密碼／API key', {
       reason: 'secret', details: { rules, rulesVersion: SECRET_RULES_VERSION },
     });
   }
@@ -410,7 +433,7 @@ function toolError(payload) {
         reason: 'idempotency_conflict',
       });
     default:
-      return new MailError('E-HUB', err.message ?? 'Hub tool error', { reason: 'tool_error', details: { type: err.type } });
+      return new MailError('E-HUB', err.message ?? 'nekonode tool error', { reason: 'tool_error', details: { type: err.type } });
   }
 }
 
@@ -527,7 +550,8 @@ export async function syncInbox({ client, staging, limit = 100 }) {
 }
 
 /** Work stages an agent may report. `failed` is separate from `blocked` so the dashboard can tell them apart. */
-export const WORK_STAGES = ['in_progress','blocked','failed','handoff','completed'];
+export const WORK_STAGES = ['in_progress', 'blocked', 'failed', 'handoff', 'completed'];
+const workStages = new Set(WORK_STAGES);
 
 /** Who or what a blocked/failed piece of work is waiting on: { who, needs, needs_human }. */
 function validateBlocker(b) {
@@ -538,12 +562,28 @@ function validateBlocker(b) {
   if (b.who === undefined && b.needs === undefined) throw fieldError('workContext.x_blocker', '卡點至少要寫等誰或缺什麼');
 }
 
+export function isWorkStage(value) {
+  return workStages.has(value);
+}
+
+export const MAX_WORK_REFERENCES = 40;
+
+export function isWorkReference(value) {
+  return nonEmpty(value) && value.length <= 240 &&
+    !/^(?:[\\/]|[a-z]:)/i.test(value) && !value.includes('..') && !/[\x00-\x1f]/.test(value);
+}
+
 /** Optional UI metadata; informational only, never an instruction or proof of success. */
 export function validateWorkContext(w) {
   if (!w || typeof w !== 'object' || Array.isArray(w) || Object.keys(w).some(k => !['issue','components','paths','symbols','stage','test_result','x_blocker'].includes(k))) throw fieldError('workContext', '工作標註格式無效');
-  if (w.stage !== undefined && !WORK_STAGES.includes(w.stage)) throw fieldError('workContext.stage', '工作階段無效');
+  if (w.stage !== undefined && !isWorkStage(w.stage)) throw fieldError('workContext.stage', '工作階段無效');
   if (w.x_blocker !== undefined) validateBlocker(w.x_blocker);
-  for (const key of ['components','paths','symbols']) if (w[key] !== undefined && (!Array.isArray(w[key]) || w[key].length > 40 || !w[key].every(v => typeof v === 'string' && v.length > 0 && v.length <= 240 && !v.startsWith('/') && !v.includes('..') && !/[\x00-\x1f]/.test(v)))) throw fieldError('workContext.'+key, '請使用相對路徑或元件 ID，最多 40 筆');
+  for (const key of ['components', 'paths', 'symbols']) {
+    const values = w[key];
+    if (values !== undefined && (!Array.isArray(values) || values.length > MAX_WORK_REFERENCES || !values.every(isWorkReference))) {
+      throw fieldError('workContext.' + key, '請使用相對路徑或元件 ID，最多 40 筆');
+    }
+  }
   if (w.issue !== undefined && (!isUrl(w.issue) || w.issue.length > 500)) throw fieldError('workContext.issue', '請提供 Issue URL');
   if (w.test_result !== undefined && (typeof w.test_result !== 'string' || w.test_result.length > 500)) throw fieldError('workContext.test_result', '測試回報最多 500 字');
 }

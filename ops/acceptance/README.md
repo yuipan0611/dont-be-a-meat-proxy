@@ -1,6 +1,6 @@
 # S1 驗收工具（P-2）
 
-這些工具給 維護者 在部署後的 **VPS 本機 checkout** 執行。程式撰寫與測試不需要 VPS、Discord 或真 token；執行本文件的 live 命令才會讀指定的私密檔、查部署服務／建立固定測試 Mail。沒有 SSH 或 Discord 自動登入功能。
+這些工具給 YUI 在部署後的 **VPS 本機 checkout** 執行。程式撰寫與測試不需要 VPS、Discord 或真 token；執行本文件的 live 命令才會讀指定的私密檔、查部署服務／建立固定測試 Mail。沒有 SSH 或 Discord 自動登入功能。
 
 入口為 `tc-14.mjs`、`tc-16.mjs`～`tc-21.mjs`，Node ≥22，零新增套件。先看 [各 TC 清單](../../docs/evidence/S1/TC-16/checklist.md)。TC-15 已有實體驗收，不在此次腳本範圍。
 
@@ -12,7 +12,7 @@
 4. bearer 檔接受單一 token，或 `HUB_TOKEN=…`／`HTTP_BEARER_TOKEN=…`；私密檔限 0600 或 0400。**設定只放路徑，token 不放 argv／JSON 範本／Git／聊天。**TC-16 的 old/other/fresh 指向三份保留的設定檔及各自非秘密 token ID；其中 other 的檔案不因重發而覆寫。
 5. 填正確的 `memoryCompose`（與正式部署完全相同的 Compose 檔及 env-file 參數），僅 TC-17 額度切換用到。它只重建 `llm-gateway`，不改 env-file、不重建 DB／Mail／Hindsight，不清 ledger、不猜測刪 lock。額度切換期間所有 LLM consumers 共用零額度；先完成 TC-21 indexing，再測 TC-17 的 zero gate。
 6. `bridgeStateFile` 是該組 bridge 的現行 state 路徑，`receiptDir` 只讀 helper receipts，絕不掃 credentials 目錄。TC-14 額外設定第二組、真 TLS host、B 私有 marker 與獨立 /data volume；用 group A 的 bot 容器驗 DB／決策邊界。B 必須已有至少一位 member 與一筆 decision fixture。
-7. 複製 [observations.example.json](observations.example.json) 到 Git 外。維護者 在看過畫面後填該 TC 的 `ok`、操作者、UTC、**已遮罩截圖檔名或訊息 ID 參照**；未看過維持 `null`。只記判斷及參照，不貼 ephemeral／DM 回覆原文。原始 `/connect` 截圖不能存證，先完全遮住 token／設定行／OAuth code。
+7. 複製 [observations.example.json](observations.example.json) 到 Git 外。YUI 在看過畫面後填該 TC 的 `ok`、操作者、UTC、**已遮罩截圖檔名或訊息 ID 參照**；未看過維持 `null`。只記判斷及參照，不貼 ephemeral／DM 回覆原文。原始 `/connect` 截圖不能存證，先完全遮住 token／設定行／OAuth code。
 
 `deploymentCommit` 會和 VPS checkout HEAD 核對，每次 capture 另記容器 image ID。這表示「操作者宣告的部署 commit + checkout + image IDs」；映像沒有 source revision label 時，不能單憑 checkout 推論映像一定由該 commit 建置，PM 應保留 L09 建置對照證據。
 
@@ -22,7 +22,7 @@
 # 只顯示說明：不查 Docker、不讀 credential、不連網
 node ops/acceptance/tc-17.mjs --help
 
-# 在 維護者 完成清單中該階段的動作後，自動收集證據
+# 在 YUI 完成清單中該階段的動作後，自動收集證據
 node ops/acceptance/tc-17.mjs --config /private/acceptance/s1.json --live --step answered
 
 # 自動建立固定繁中交接，保存 Mail ID、時間及 SHA256；不把原文寫入證據
@@ -48,9 +48,9 @@ seed 先持久化發送 intent，再送一次；已有 label 就拒絕重送，�
 ```sh
 node ops/acceptance/tc-17.mjs --config /private/acceptance/s1.json --live --step baseline
 node ops/acceptance/tc-17.mjs --config /private/acceptance/s1.json --live --quota 0 --allow-recreate
-# gateway ready 後取 quotaBefore，維護者 問一次，再取 quotaAfter
+# gateway ready 後取 quotaBefore，YUI 問一次，再取 quotaAfter
 node ops/acceptance/tc-17.mjs --config /private/acceptance/s1.json --live --step quotaBefore
-# 維護者: /status 問「現在做到哪」
+# YUI: /status 問「現在做到哪」
 node ops/acceptance/tc-17.mjs --config /private/acceptance/s1.json --live --step quotaAfter
 # 不論成功或失敗都要恢復，原上限取本輪 baseline，不寫死 500
 node ops/acceptance/tc-17.mjs --config /private/acceptance/s1.json --live --quota restore --allow-recreate

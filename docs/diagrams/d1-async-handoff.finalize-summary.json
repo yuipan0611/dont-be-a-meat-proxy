@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D1-async-handoff.workflow.json",
+    "sha256": "dc874c48bb81f00afe661080105ea3e9950611fc794f039d9b27f32c56f40f76",
+    "bytes": 5399
+  },
+  "artifact": {
+    "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
+    "sha256": "055c0e28b8366aa008818f997627f763ded452dd799c850d546f82cfbe3cfe08",
+    "bytes": 831766
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d1-async-handoff.finalize.json",
+    "summaryReceipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d1-async-handoff.finalize-summary.json",
+    "browserCheckReceipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d1-async-handoff.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-16T05:48:42.941Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1956,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

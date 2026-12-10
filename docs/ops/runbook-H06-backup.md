@@ -1,23 +1,23 @@
 # Hub 備份、還原演練與到期刪除操作手冊（H-06）
 
-- 負責：agy-junior-swe-1（H-06）｜審查：PM-Emily、維護者｜狀態：**已對齊 H-02 正式部署結構並通過端到端演練**
+- 負責：agy-junior-swe-1（H-06）｜審查：PM-Emily、YUI｜狀態：**已對齊 H-02 正式部署結構並通過端到端演練**
 - 上游：`docs/ops/runbook-H02-deploy.md`、`docs/05-sds.md`（v0.3）、`docs/04-sad.md`、`docs/03-srs.md`（§4.4）、`docs/ops/vps-inventory.md`
 - 核心事實（VPS 現況）：Ubuntu 26.04.1 LTS、Docker 29.9.1、系統 Caddy（`/etc/caddy`）、UFW 僅開放 22/80/443、可用磁碟空間約 76 GB。
-- 維護者 決策定案：
+- YUI 決策定案：
   1. **每日備份**：VPS 本機滾動保留 7 天（7-day rolling rotation）。
-  2. **每週加密拉回**：由 維護者 的 Mac 主動 pull（金鑰只在 Mac 本機，VPS 不存放任何加密私鑰或 Mac SSH 憑證）。
+  2. **每週加密拉回**：由 YUI 的 Mac 主動 pull（金鑰只在 Mac 本機，VPS 不存放任何加密私鑰或 Mac SSH 憑證）。
   3. **到期刪除**：所有專案資料保留至 2027-03-31（Asia/Taipei）後刪除；預設為 dry-run，需明確參數才執行真刪除。
 
 ---
 
 ## 0. VPS 前置依賴安裝
 
-備份腳本需要 `sqlite3` CLI 以執行一致性在線備份快照（`.backup` 指令，確保 WAL 完整性）。
+備份腳本使用 `sqlite3` CLI 驗證 SQLite 快照。Agent Mail 原生快照模式另需 Python 3 解析驗證資料。
 
 在 VPS 上執行：
 
 ```bash
-sudo apt update && sudo apt install -y sqlite3
+sudo apt update && sudo apt install -y sqlite3 python3
 ```
 
 **檢查指令**：
@@ -46,23 +46,29 @@ sqlite3 --version
 | `HUB_CLOCK_DIR` | `/var/lib/neighbor-hub/hubclock` | HubClock 狀態目錄（存放 `hubclock-state.json`、cursor、outbox） | 目錄 `0700`、檔案 `0600` |
 | `BACKUP_DIR` | `/var/lib/neighbor-hub/backups` | 本地備份封裝目錄（滾動保留 7 天，與 H-02 之 `pre-h02.path` 共存不衝突） | 目錄 `0700`、檔案 `0600` |
 | `RETENTION_DAYS` | `7` | 保留天數 | 正整數 |
+| `HUB_MAIL_BACKUP_MODE` | `sqlite` | Agent Mail FrankenSQLite 部署請設 `native`，詳見 §2.4 | 從 Mail volume 讀取 `.bak` 與 `.bak.meta.json` |
 
 ---
 
 ## 2. VPS 每日備份
 
-備份程式 `/opt/neighbor-hub/ops/backup` 採用 SQLite 官方在線備份 API（`.backup` 命令），在不停止 mail-a 服務的情況下獲取交易一致的資料庫快照（確保 WAL 頁面完整性），並同時備份：
+備份程式 `/opt/neighbor-hub/ops/backup` 在 `sqlite` 模式使用 SQLite 官方在線備份 API（`.backup`）。正式機的 Agent Mail 使用 FrankenSQLite，部署 §2.4 後由 `native` 模式採用 Mail 自動發佈的 `mail.sqlite3.bak`。腳本比對複本與發佈資訊的 SHA-256、大小及時間，並在複本執行完整 `PRAGMA integrity_check`。
+
+備份包含：
+
 - mail-a 資料庫 `mail.sqlite3` 與 storage root `archive/`
 - Caddy 配置片段：`/etc/caddy/hub.caddy` 與私密認證 `/etc/caddy/hub-private/auth.caddy`
 - 私密憑證與 token 檔：`/var/lib/neighbor-hub/private/`（`tokens.json`、`mail-a.env`、`mac.env`、`windows.env`、`mac.sender.json`、`windows.sender.json`、`hubclock.sender.json`）
 - HubClock 狀態檔：`/var/lib/neighbor-hub/hubclock/hubclock-state.json`（保留 cursor、outbox、requests、processed，排除臨時 lock 檔）
+- 已啟用的 PostgreSQL `hub` 與 Hindsight dump，及現有的 LLM 用量紀錄
 - 自動生成 `manifest.json`（記錄備份時間、各檔案 SHA256、SQLite `PRAGMA integrity_check` 結果與資料庫筆數）
 
 ### 2.1 手動執行與單次驗證（VPS）
 
 ```bash
-# 以 root 或具備 volume 存取權限的使用者執行
-sudo /opt/neighbor-hub/ops/backup
+# 使用 systemd 已設定的 Mail 模式與資料庫備份選項
+sudo systemctl start hub-backup.service
+sudo journalctl -u hub-backup.service -n 35 --no-pager
 ```
 
 **預期輸出**：
@@ -71,7 +77,7 @@ sudo /opt/neighbor-hub/ops/backup
 [2026-11-17T03:15:00Z] Starting backup hub-backup-20261117-031500Z...
 [2026-11-17T03:15:00Z] Source data: /var/lib/docker/volumes/neighbor-hub_mail_a_data/_data
 [2026-11-17T03:15:00Z] Backup destination: /var/lib/neighbor-hub/backups
-[2026-11-17T03:15:00Z] Creating consistent SQLite snapshot of mail.sqlite3...
+[2026-11-17T03:15:00Z] Copying Agent Mail's verified snapshot...
 [2026-11-17T03:15:00Z] SQLite backup verified ok (hash: 413d6668..., messages: 42)
 [2026-11-17T03:15:00Z] Copying storage root archive/...
 [2026-11-17T03:15:00Z] Copying Caddy snippet from /etc/caddy/hub.caddy...
@@ -82,9 +88,10 @@ sudo /opt/neighbor-hub/ops/backup
 [2026-11-17T03:15:01Z] Creating archive /var/lib/neighbor-hub/backups/hub-backup-20261117-031500Z.tar.gz...
 [2026-11-17T03:15:01Z] Backup created successfully: /var/lib/neighbor-hub/backups/hub-backup-20261117-031500Z.tar.gz (SHA256: d6c5a375...)
 [2026-11-17T03:15:01Z] Enforcing 7-day backup retention policy...
-[2026-11-17T03:15:01Z] Backup complete. Retained: 7 backups. Rotated out: 1 old backups.
+[2026-11-17T03:15:01Z] Backup status: complete. Retained: 7 backups. Rotated out: 1 old backups.
 === Hub Backup Receipt ===
 Backup ID:    hub-backup-20261117-031500Z
+Status:       complete (Mail=ok PostgreSQL=ok Hindsight=ok)
 Archive:      /var/lib/neighbor-hub/backups/hub-backup-20261117-031500Z.tar.gz
 Checksum:     d6c5a375889f6c8424e8dd7ab79f4cb291283e0cc90462d6e66d7cfbbbc8e240
 DB SHA256:    413d6668fb3e6d6a27876d13b35237bf7a511cb4fa2eb5f8e7ba531db0c24c5a
@@ -95,6 +102,8 @@ Retained:     7 (Rolling 7 days)
 產出檔案說明：
 - `/var/lib/neighbor-hub/backups/hub-backup-YYYYMMDD-HHMMSSZ.tar.gz`（權限 `0600`）
 - `/var/lib/neighbor-hub/backups/hub-backup-YYYYMMDD-HHMMSSZ.tar.gz.sha256`（權限 `0600`）
+
+若 Mail、PostgreSQL 或 Hindsight 任一段失敗，腳本仍執行其他資料庫備份段，將通過檢查的產物保存為 `hub-backup-YYYYMMDD-HHMMSSZ.tar.gz.partial`，附 SHA-256 並以非零狀態結束。請依日誌與 manifest 的分段狀態判讀。部分備份執行時只輪替舊的部分備份，正常執行時會輪替兩類。每週 pull 只取完整封裝，`ops/restore` 會拒絕部分封裝。需要部分封裝中的 dump 時，先核對封裝及 dump 的 SHA-256，再於隔離環境用 `pg_restore --list` 驗證後復原個別資料庫。
 
 ---
 
@@ -127,11 +136,37 @@ sudo cp /opt/neighbor-hub/ops/templates/cron-backup /etc/cron.d/hub-backup
 sudo chmod 644 /etc/cron.d/hub-backup
 ```
 
+在 FrankenSQLite 部署中，使用 cron 時也要設定 `HUB_MAIL_BACKUP_MODE=native`。
+
+### 2.4 P-12 切換正式機至 Mail 原生快照
+
+2026-11-18 03:16 UTC 的完整備份通過。2026-11-19 02:31 UTC，mail-a 的完整檢查在私有複本上確認第 129–143 頁均為從未寫入的零頁，且標準 SQLite 檢查沒有其他錯誤。當天 03:17 與 12:01 的 Hub 備份由標準 SQLite `.backup` 複製了這 15 頁，因同一組 `never used` 回報提早結束，兩個已啟用的 PostgreSQL dump 當次都沒有執行。舊腳本在退出時清理了失敗快照。這組未引用頁面最早見於最後一次 Hub 成功快照與首次 Mail 診斷之間，現有記錄無法定位到單一寫入、VACUUM 或 WAL checkpoint。 [Agent Mail 上游頁面查證實作](https://github.com/Dicklesworthstone/mcp_agent_mail_rust/blob/7d94ecf55dfa6a1ca157ee5ad7cf4dbfb1dd5b4d/crates/mcp-agent-mail-db/src/never_written_pages.rs)
+
+11:31 UTC 的 Mail 原生複本通過 `quick_check`、`integrity_check`、SHA-256 與外鍵檢查。舊版完整快照中的 90 則訊息均保留。新版快照的 92 則訊息與當時 Mail API 的完整 ID 集、標題和原文一致。Mail 的發布流程以 FrankenSQLite 匯出交易一致的私有映像，再用標準 SQLite 複製及驗證該映像。 [Agent Mail 上游快照實作](https://github.com/Dicklesworthstone/mcp_agent_mail_rust/blob/7d94ecf55dfa6a1ca157ee5ad7cf4dbfb1dd5b4d/crates/mcp-agent-mail-db/src/pool.rs#L5277-L5293)
+
+PM 部署時，先保留最後完整封裝與舊腳本，並確認 `sqlite3`、`python3` 及 Mail 自動發佈的 `.bak` 與 `.bak.meta.json` 可用。待備份 unit 閒置，部署 P-12 提交中的 `ops/backup`、`ops/restore`，以 `sudo systemctl edit hub-backup.service` 新增下列設定，保留現有 PostgreSQL 與 Hindsight 的 drop-in。
+
+```ini
+[Service]
+Environment="HUB_MAIL_BACKUP_MODE=native"
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl start hub-backup.service
+sudo systemctl show hub-backup.service -p Result -p ExecMainStatus
+sudo journalctl -u hub-backup.service -n 40 --no-pager
+```
+
+驗收檢查 `Result=success`、`Mail=ok PostgreSQL=ok Hindsight=ok` 與新完整封裝。以收據中的 `Archive` 路徑，從其目錄執行 `sha256sum -c <封裝檔名>.sha256`，再執行 `ops/restore --backup <完整封裝> --verify-only`。將兩個 dump 各自從 tar 串流至 `ops/postgres verify-dump`，比對 manifest 的 SHA-256。檢查下一次 timer 例行執行也成功。此切換只需更新備份腳本及備份 unit 設定。
+
+Mail 原生快照約每小時更新，備份接受兩小時內發佈的快照。Mail 資料庫的時間點以 manifest 的 `snapshot_created_us` 為準，可能早於同一封裝中的 archive 或其他服務資料。若碰到快照輪替造成 hash 或大小不符，確認最新一對檔案完成發佈後重跑備份。若原生快照已過期或完整性檢查失敗，先保留最後完整封裝與當日部分封裝，在隔離環境以原生快照、Mail archive 及 API 資料核對差異。任何正式機還原須先在隔離環境驗證，避免回退有效訊息、投遞游標及重送去重狀態。
+
 ---
 
 ## 3. Mac 每週加密拉回（PULL 模式）
 
-由 維護者 的 Mac 主動連線 VPS 拉回最新備份，並在 Mac 本機立即使用 `age`（或 `gpg`）加密保存。
+由 YUI 的 Mac 主動連線 VPS 拉回最新備份，並在 Mac 本機立即使用 `age`（或 `gpg`）加密保存。
 
 > [!IMPORTANT]
 > **安全防禦設計**：
@@ -173,19 +208,19 @@ cat ~/.config/hub-backup/recipient.txt
 ```text
 [2026-11-17T04:00:00Z] Encryption tool selected: age
 [2026-11-17T04:00:00Z] Target VPS: root@<VPS_IP>:22
-[2026-11-17T04:00:00Z] Local backup destination: <LOCAL_HOME>/Backups/neighbor-hub
+[2026-11-17T04:00:00Z] Local backup destination: ~/Backups/neighbor-hub
 [2026-11-17T04:00:00Z] Querying latest remote backup on VPS...
 [2026-11-17T04:00:01Z] Latest remote backup identified: hub-backup-20261117-031500Z.tar.gz
 [2026-11-17T04:00:01Z] Downloading hub-backup-20261117-031500Z.tar.gz via scp...
 [2026-11-17T04:00:03Z] Downloaded archive SHA256: d6c5a375889f6c8424e8dd7ab79f4cb291283e0cc90462d6e66d7cfbbbc8e240
 [2026-11-17T04:00:03Z] Checksum verified ok.
-[2026-11-17T04:00:03Z] Encrypting with age -> <LOCAL_HOME>/Backups/neighbor-hub/hub-backup-20261117-031500Z.tar.gz.age...
-[2026-11-17T04:00:04Z] Encrypted backup saved: <LOCAL_HOME>/Backups/neighbor-hub/hub-backup-20261117-031500Z.tar.gz.age (mode 0600)
+[2026-11-17T04:00:03Z] Encrypting with age -> ~/Backups/neighbor-hub/hub-backup-20261117-031500Z.tar.gz.age...
+[2026-11-17T04:00:04Z] Encrypted backup saved: ~/Backups/neighbor-hub/hub-backup-20261117-031500Z.tar.gz.age (mode 0600)
 [2026-11-17T04:00:04Z] Enforcing local weekly retention (keeping 12 most recent encrypted backups)...
 === Hub Weekly Pull Receipt ===
 Remote Source:  root@<VPS_IP>:/var/lib/neighbor-hub/backups/hub-backup-20261117-031500Z.tar.gz
 Archive SHA256: d6c5a375889f6c8424e8dd7ab79f4cb291283e0cc90462d6e66d7cfbbbc8e240
-Encrypted File: <LOCAL_HOME>/Backups/neighbor-hub/hub-backup-20261117-031500Z.tar.gz.age
+Encrypted File: ~/Backups/neighbor-hub/hub-backup-20261117-031500Z.tar.gz.age
 Tool Used:      age
 Local Retained: 1 (Weekly rotation policy: 12 weeks)
 Status:         PULL_AND_ENCRYPT_SUCCEEDED
@@ -195,13 +230,14 @@ Status:         PULL_AND_ENCRYPT_SUCCEEDED
 
 ```bash
 # 1. 複製 plist 到使用者 LaunchAgents
-sed -e "s#__REPO__#$PWD#g" -e "s#__HOME__#$HOME#g" ops/templates/invalid.example.hub-weekly-backup.plist > ~/Library/LaunchAgents/invalid.example.hub-weekly-backup.plist   # 在 repo 根目錄執行
+VPS_HOST=<VPS 的主機名稱或 IP>
+sed -e "s#__REPO__#$PWD#g" -e "s#__HOME__#$HOME#g" -e "s#__VPS_HOST__#$VPS_HOST#g" ops/templates/cloud.nekonode.hub-weekly-backup.plist > ~/Library/LaunchAgents/cloud.nekonode.hub-weekly-backup.plist   # 在 repo 根目錄執行
 
 # 2. 載入排程
-launchctl load ~/Library/LaunchAgents/invalid.example.hub-weekly-backup.plist
+launchctl load ~/Library/LaunchAgents/cloud.nekonode.hub-weekly-backup.plist
 
 # 3. 檢查狀態
-launchctl list | grep invalid.example.hub-weekly-backup
+launchctl list | grep cloud.nekonode.hub-weekly-backup
 ```
 
 ---
@@ -278,6 +314,16 @@ docker compose -f /opt/neighbor-hub/deploy/compose.yaml -f /opt/neighbor-hub/dep
 
 ---
 
+## 4.9 學期結束關站（2027 年 1 月底）
+
+關站和刪除是兩件事：1 月底先停止服務，資料照 SRS 保留到 2027-03-31，4 月 1 日起再做第 5 節的刪除。
+
+1. 在 Discord 公告關站時間，提醒組員自行匯出白板或需要的紀錄。
+2. 最後做一次備份並拉回 Mac（第 2.1、3.2 節），確認備份檔可以讀（第 4 節的 `--verify-only`）。
+3. 依部署時留下的 release 目錄（`/var/lib/neighbor-hub/backups/<release>/hubcompose.sh`）執行 `down`，**不要加 `-v`**，資料 volume 要留到 3/31。
+4. 把 Caddy 的 Hub 站點改成一頁「已關站」說明，或移除 `import hub.caddy` 後 `caddy reload`。
+5. 在 Discord Developer Portal 停用或刪除 bot，並撤銷 OAuth client（Google、GitHub、Discord）。
+
 ## 5. 到期刪除程序（2027-03-31 後）
 
 依據 SRS §4.4，所有專案資料保存至 2027-03-31（Asia/Taipei）後刪除。
@@ -287,6 +333,8 @@ docker compose -f /opt/neighbor-hub/deploy/compose.yaml -f /opt/neighbor-hub/dep
 > 1. **時間硬防線**：在 **2027-04-01 00:00:00（Asia/Taipei）** 之前，腳本直接拒絕執行並報錯退出（除非帶有測試專用 override）。
 > 2. **預設 DRY-RUN**：不加參數只會列印即將清除的清單與釋放磁碟量，絕不刪檔。
 > 3. **顯式確認旗標**：必須明確輸入 `--confirm-purge-data-permanently` 才會實施刪除。
+
+刪除範圍：Mail 資料、`private`、Caddy 設定、HubClock、整個 `/var/lib/neighbor-hub`（各組、記憶、bank-proxy、llm-gateway、所有 release 備份），以及名稱以 `neighbor-hub` 開頭的 Docker volume（`neighbor-hub_` Mail、`neighbor-hub-db_` Postgres：Hub、小組、白板、Hindsight、`neighbor-hub-memory_`、`neighbor-hub-grp-*`）。先在 dry-run 用 `docker volume ls` 核對清單；有其他前綴時用逗號列出，例如 `--volume-prefix neighbor-hub,other_`。刪 volume 前要先停掉所有 Hub 容器（各 compose project 都要 `down`），否則腳本會停下並回報。Docker 讀不到時腳本會直接停止、不刪任何東西。
 
 ### 5.1 檢查清單（Dry-Run）
 
@@ -339,6 +387,6 @@ sudo /opt/neighbor-hub/ops/purge --confirm-purge-data-permanently
 | `boundary check failed ... Purge is NOT permitted before 2027-04-01` | 系統時間尚未超過 2027-03-31 | 依 SRS 4.4 不得提前清除資料。若為開發測試，加入 `--ignore-date-for-testing` |
 | `Target data directory ... is not empty` | 還原目標目錄內已有檔案 | 確認舊資料已處置後，加上 `--force` 參數覆蓋 |
 | `Archive checksum mismatch` | 備份 tarball 在傳輸中損壞或被改動 | 重新從 VPS 拉取；檢查 VPS 本地 `.sha256` 檔比對雜湊 |
-| `SQLite integrity check failed` | 資料庫檔案損壞或異常中斷 | 檢查來源 `mail.sqlite3`；若 WAL 模式異常，執行 `sqlite3 mail.sqlite3 "PRAGMA wal_checkpoint(TRUNCATE);"` 後重新備份 |
+| `SQLite integrity check failed` | 複本有孤兒頁，或複本資料結構受損 | 依 §2.4 查 Mail 日誌、保留封裝及驗證原生複本。在隔離複本上診斷，交由 PM 核准正式機復原 |
 | `Permission denied`（SSH pull） | Mac SSH 金鑰無 VPS 登入權限 | 檢查 `~/.ssh/config`，確認 `ssh -p 22 root@<VPS_IP>` 能成功連線 |
 | `Neither 'age' nor 'gpg' is installed` | Mac 缺少加密工具 | 執行 `brew install age` 或 `brew install gnupg` |

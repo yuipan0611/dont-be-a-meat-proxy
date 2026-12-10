@@ -1,0 +1,52 @@
+✖ L08 + L05: decision queries and mutations stay in their bound group (1814.027292ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2829.594083
+
+✖ failing tests:
+
+test at bot/test/integration/pg-mail.test.mjs:153:1
+✖ L08 + L05: decision queries and mutations stay in their bound group (1814.027292ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + {
+  +   author_agent: 'B',
+  +   confirmed_at: null,
+  +   confirmed_by: null,
+  +   confirmed_by_discord_id: null,
+  +   confirmed_by_name: null,
+  +   created_at: '2026-01-01T00:00:00.000000Z',
+  +   decision_reason: null,
+  +   discord_message_id: null,
+  +   draft_id: 'dec_private',
+  +   draft_mail_id: 201,
+  +   group_id: 'grp-test2',
+  +   id: '1',
+  +   reminder_sent: false,
+  +   reminder_sent_at: null,
+  +   status: 'draft',
+  +   subject: '',
+  +   summary: '',
+  +   text: 'private',
+  +   updated_at: '2026-11-17T13:50:58.259888Z',
+  +   version: 1
+  + }
+  - null
+
+      at TestContext.<anonymous> (file://~/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-L08/bot/test/integration/pg-mail.test.mjs:159:9)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { id: '1', group_id: 'grp-test2', draft_mail_id: 201, draft_id: 'dec_private', author_agent: 'B', subject: '', summary: '', text: 'private', status: 'draft', version: 1, confirmed_by: null, confirmed_by_discord_id: null, confirmed_by_name: null, confirmed_at: null, decision_reason: null, discord_message_id: null, reminder_sent: false, reminder_sent_at: null, created_at: '2026-01-01T00:00:00.000000Z', updated_at: '2026-11-17T13:50:58.259888Z' },
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

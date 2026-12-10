@@ -1,0 +1,124 @@
+import { randomUUID } from 'node:crypto';
+import { escapeHtml } from '../auth/pages.mjs';
+import { renderInviteQrSvg } from './invite-qr.mjs';
+import { onboardingPage, onboardingProviderClass } from '../onboarding-page.mjs';
+import {
+  renderAgentConnect, renderTeamHome, renderTeamInvite, renderTeamJoin, renderTeamOnboardingHead,
+} from '../team-onboarding.mjs';
+
+const e = escapeHtml;
+const time = value => new Intl.DateTimeFormat('zh-TW', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Taipei',
+}).format(value);
+const roleName = role => role === 'owner' ? '管理員' : '組員';
+const action = (path, label, fields = '', primary = false) => `<form method="post" action="${path}">
+  ${fields}<button class="pw-button${primary ? ' pw-primary' : ''}" type="submit">${e(label)}</button></form>`;
+
+const teamStyles = '<link rel="stylesheet" href="/pawprint-team.css">';
+const nav = account => `<a href="/teams">我的小組</a><a href="/">Hub 工作台</a>
+  ${account ? action('/teams/logout', '登出') : ''}`;
+
+function teamDocument(res, title, content, { assets, bodyClass, status = 200, head = false }) {
+  res.setHeader('Referrer-Policy', 'strict-origin');
+  res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(head ? undefined : `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(title)} · Pawprint</title>
+  <link rel="icon" href="/brand/pawprint-cat.svg">${assets}</head><body class="${bodyClass}">
+  ${content}
+  <footer class="pw-footer"><a href="/privacy">隱私權政策</a></footer></body></html>`);
+}
+
+export function teamPage(res, title, markup, { account, status, head } = {}) {
+  const content = `<header class="pw-header"><a class="pw-brand" href="/teams"><img src="/brand/pawprint-cat.svg" width="36" height="36" alt="">Pawprint</a>
+  <nav aria-label="工作區"><a href="/teams">我的小組</a><a href="/">Hub 工作台</a></nav>
+  ${account ? action('/teams/logout', '登出') : ''}</header>
+  <main class="pw-main"><h1>${e(title)}</h1>${markup}</main>`;
+  return teamDocument(res, title, content, { assets: teamStyles, bodyClass: 'pw', status, head });
+}
+
+function teamOnboardingPage(res, title, content, head = false) {
+  return teamDocument(res, title, content, { assets: teamStyles + renderTeamOnboardingHead(), bodyClass: 'pp-page', head });
+}
+
+export function directoryPage(res, { account, teams, auth, head, cancelled, renamed }) {
+  if (!account) {
+    const controls = `${cancelled ? '<p class="pp-notice" role="status">已取消登入。你可以再試一次。</p>' : ''}
+      ${auth.teamLoginLinks(undefined, onboardingProviderClass)}
+      <p class="pp-links"><a href="/privacy">隱私權政策</a></p>`;
+    return onboardingPage(res, { mode: 'team', controls, head });
+  }
+  const cards = teams.map(team => `<li><a href="/teams/${team.id}"><strong>${e(team.name)}</strong><span>${roleName(team.role)}</span></a></li>`).join('');
+  return teamPage(res, '我的小組', `<div class="pw-grid">
+    <section class="pw-panel"><h2>工作空間</h2>
+      ${cards ? `<ul class="pw-teams">${cards}</ul>` : '<p>建立第一個小組，或開啟組員分享的邀請連結。</p>'}
+    </section><section class="pw-panel"><h2>建立小組</h2>
+      ${action('/teams', '建立小組', `<input type="hidden" name="request" value="${randomUUID()}">
+      <label>小組名稱 <input name="name" required maxlength="80" autocomplete="off"></label>`, true)}
+    </section><section class="pw-panel"><h2>你的名字</h2>
+      <p>組員在成員名單和白板上看到的名字。</p>
+      ${renamed ? '<p role="status">已更新名字。</p>' : ''}
+      ${action('/teams/name', '儲存名字', `<label>名字 <input name="name" required maxlength="40" autocomplete="nickname" value="${e(account.display_name)}"></label>`)}
+    </section></div>`, { account, head });
+}
+
+export function settingsPage(res, { account, team, members, invites, agents, head, joined }) {
+  const base = '/teams/' + team.id;
+  const isOwner = team.role === 'owner';
+  const ownerControls = isOwner ? `<h3>邀請成員</h3>
+      <p>邀請有效 7 天。持有連結的人登入後可選擇加入這一組。</p>
+      ${action(base + '/invites', '建立邀請連結與 QR Code', '', true)}
+      ${invites.length ? `<ul class="pw-roster">${invites.map(invite => `<li>
+        <span>${e(time(invite.expires_at))} 到期</span>
+        ${action(base + '/invites/' + invite.id + '/revoke', '撤銷')}</li>`).join('')}</ul>` : ''}` : '';
+  return teamOnboardingPage(res, team.name, renderTeamHome({
+    team,
+    members: members.map(member => ({
+      name: member.display_name,
+      roleText: roleName(member.role),
+      isYou: member.id === team.member_id,
+      managementHtml: isOwner && member.role === 'member' ? `<details><summary>管理</summary>
+        <p>移除會同時停止這位組員的 Agent 存取。</p>${action(base + '/members/' + member.id + '/revoke', '確認移除')}</details>` : '',
+    })),
+    agents: agents.map(agent => ({
+      name: agent.name,
+      ownerName: agent.owner_name,
+      mine: !isOwner && agent.manageable,
+      status: new Date(agent.expires_at).getTime() <= Date.now() ? 'expired' : 'active',
+      expiresText: time(agent.expires_at),
+      managementHtml: agent.manageable ? action(base + '/agents/' + agent.id + '/revoke', '停用') : '',
+    })),
+    agentForm: { action: base + '/agents', title: '替你的 Agent 取名' },
+    boardHref: base + '/board',
+    switchTeamHref: '/teams',
+    ownerControls,
+    justJoined: joined,
+    nav: nav(account),
+  }), head);
+}
+
+export function agentCreatedPage(res, { account, team, name, agentToken, expiresAt, endpoint }) {
+  const backHref = '/teams/' + team.id;
+  return teamOnboardingPage(res, '連接 ' + name, renderAgentConnect({
+    team, agent: { name }, apiUrl: endpoint, token: agentToken, expiresText: time(expiresAt),
+    backHref, boardHref: backHref + '/board', nav: nav(account),
+  }));
+}
+
+export function invitationCreatedPage(res, { account, team, url, expiresAt }) {
+  const { svg } = renderInviteQrSvg(url);
+  return teamOnboardingPage(res, '邀請加入 ' + team.name, renderTeamInvite({
+    team: { name: team.name, expiresText: time(expiresAt) }, qrHtml: svg, inviteUrl: url,
+    backHref: '/teams/' + team.id, nav: nav(account),
+  }));
+}
+
+export function joinPage(res, { account, invite, code, auth, head, cancelled }) {
+  const notice = cancelled ? '<p role="status">已取消登入。你可以再試一次。</p>' : '';
+  return teamOnboardingPage(res, '加入 ' + invite.name, renderTeamJoin({
+    team: { name: invite.name, expiresText: time(invite.expires_at) },
+    account: account ? { name: account.display_name } : null,
+    loginControls: account ? '' : notice + auth.teamLoginLinks(code, onboardingProviderClass),
+    joinControls: account ? notice + action('/j/' + code, '確認加入小組', '', true) : '',
+    nav: nav(account),
+  }), head);
+}

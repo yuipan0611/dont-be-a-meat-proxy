@@ -9,7 +9,7 @@ import { createInterface } from 'node:readline/promises';
 import { createMailClient } from '../client/mail-client.mjs';
 
 const PROJECT = '/data/projects/group-a';
-const DEFAULT_URL = 'https://hub.example.invalid/mcp/';
+const DEFAULT_URL = 'https://hub.nekonode.cloud/mcp/';
 const sha = (text) => createHash('sha256').update(text).digest('hex');
 
 export async function privateText(path) {
@@ -135,11 +135,11 @@ async function cli() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: { url: { type: 'string', default: DEFAULT_URL },
-      'credentials-dir': { type: 'string', default: '.hub-local/h02-client' } },
+      'credentials-dir': { type: 'string', default: '.local/h02-client' } },
   });
   const [command] = positionals;
   const url = new URL(values.url);
-  assert.ok((url.protocol === 'https:' && url.hostname === 'hub.example.invalid') ||
+  assert.ok((url.protocol === 'https:' && url.hostname === 'hub.nekonode.cloud') ||
     (url.protocol === 'http:' && url.hostname === '127.0.0.1'), 'Only the Hub or loopback test URL is allowed');
   const dir = resolve(values['credentials-dir']);
   if (command === 'unauthorized') return unauthorized(url.href);

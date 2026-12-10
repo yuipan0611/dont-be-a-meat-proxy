@@ -56,7 +56,9 @@ services:
 
   bank-proxy:
     image: neighbor-bank-proxy:${HUB_BANKPROXY_TAG:-l02}
-    build: ../../ops/bank-proxy
+    build:
+      context: ../..
+      dockerfile: ops/bank-proxy/Dockerfile
     user: "${HUB_BANKPROXY_UID:-10002}:${HUB_BANKPROXY_GID:-10002}"
     environment:
       HUB_GROUP_ID: ${HUB_GROUP_ID:?set HUB_GROUP_ID}
@@ -97,7 +99,7 @@ services:
     init: true
     environment:
       GEMINI_PROFILE_DIR: /home/gemini
-      LLM_BACKEND: ${HUB_LLM_BACKEND:-groq-api} # 維護者 decision; combine compose.groq.yaml for the private key
+      LLM_BACKEND: ${HUB_LLM_BACKEND:-groq-api} # YUI decision; combine compose.groq.yaml for the private key
       LLM_MODEL: ${HUB_LLM_MODEL:-hub-llm}
       LLM_UPSTREAM_MODEL: ${HUB_LLM_UPSTREAM_MODEL:-openai/gpt-oss-120b}
       GROQ_API_KEY_FILE: /run/secrets/groq_api_key

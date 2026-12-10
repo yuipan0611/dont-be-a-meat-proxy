@@ -14,4 +14,4 @@ Mail/Caddy/validator acceptance and all three existing MCP integration suites.
 `L07_REGRESSION=0` requests only core acceptance, including the operator probe,
 maximum-length latency and a HubClock tick; it explicitly omits existing suites.
 The harness uses isolated Docker resources and leaves private diagnostics under
-`.hub-local/l07/`, never in Git.
+`.local/l07/`, never in Git.

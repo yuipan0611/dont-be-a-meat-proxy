@@ -1,0 +1,44 @@
+✔ start: an unread handoff is shown verbatim with its ID before the first instruction (7.078125ms)
+✔ start: with no unread it says so explicitly and still lists recent handoffs (AC-03.2) (1.253833ms)
+✔ start: Hub unreachable says it cannot fetch, never "no new items" (AC-03.4, TC-04) (0.899875ms)
+✔ start: missing HUB_TOKEN is reported as "cannot fetch", not as an empty inbox (0.284083ms)
+✔ start: unread items are listed oldest first (1.977542ms)
+✔ start: an item shown in full is read afterwards — not new in the next session, and marked read on the Hub (AC-03.3) (2.662541ms)
+✔ start: recent handoffs are the newest N=5, newest first (3.581625ms)
+✔ start: an over-long original is clipped, stays unread, and points to `read` (2.343292ms)
+✔ start: after a kill -9 session it says so, names the last saved checkpoint, and reports session.closed (CLI-03) (3.162708ms)
+✔ start: a crashed session with no checkpoint is reported without inventing a summary (1.99ms)
+✔ start: another session of this agent that is still running is not called crashed (1.377459ms)
+✔ watch: a new message wakes Claude with a short notice (ID + summary + how to read), not the full text (17.89125ms)
+✔ watch: polls every 15 s, so a message is seen within one poll interval (24.279542ms)
+✔ watch: a message already announced in this session does not wake it again (67.187083ms)
+✔ watch: only one watcher per session — a second one exits 0 at once while the first is alive (23.29075ms)
+✔ watch: when its Claude process is gone it exits 0 without reading the Hub (F-09 orphan fix) (17.754416ms)
+✔ watch: re-parenting alone (ppid changed) also counts as orphaned (16.644ms)
+✔ watch: expires itself after 55 min with a re-arm notice — before the 3600 s hook timeout in the template (494.968416ms)
+✔ watch: a revoked token wakes Claude once, then later watchers stay quiet instead of looping (2.835208ms)
+✔ watch: an unreachable Hub wakes Claude once after ~1 min and keeps retrying, then delivers when it is back (71.094625ms)
+✔ checkpoint: saves a handoff to the peer agent, marked as written by the agent, and says "已保存 #ID" (1.575667ms)
+✔ checkpoint while the Hub is down says "未送達", keeps it, and a later stop resends it exactly once (AC-02.4, AC-04.2) (1.936042ms)
+✔ a timed-out send stays "保存結果未確認" and the resend reuses the same key, so the Hub keeps one message (1.641792ms)
+✔ send: an unknown recipient or a secret is rejected locally and nothing is queued (1.046583ms)
+✔ stop: work changed without a checkpoint → asks once; not again for the same state or when stop_hook_active (1.208542ms)
+✔ stop: no block after a checkpoint covers the current work, and none for a mail-only wake turn (2.137042ms)
+✔ end: reports session.closed to the clock agent, closes the session, and the next start sees a clean exit (2.113583ms)
+✔ end: with the Hub down, session.closed waits in the journal and the next start resends and reports it (2.205583ms)
+✔ end: stops this session's watcher (15.920208ms)
+✔ read: prints the original verbatim, marks it read on the Hub, and it leaves the inbox (1.286083ms)
+✔ a question or action request CCs the configured HubClock; handoffs and checkpoints do not (2.100292ms)
+✔ replyTo answers in the root thread to the asker, and records the answer with an `answer` control (not a CC) (3.678292ms)
+✔ presented / choice / session.closed use the exact H-05 control shape and fixed keys (3.000208ms)
+✔ choice is refused before the request is staged locally, and with anything but approve|reject (0.920959ms)
+✔ with clock_agent unset (template placeholder) nothing is sent to a guessed name, and start warns (1.561292ms)
+✔ the shipped hub-client.json template loads: per-OS agents, N = 5, 15 s polling, clock name left for H-02 (0.627042ms)
+ℹ tests 36
+ℹ suites 0
+ℹ pass 36
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 880.029292

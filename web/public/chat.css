@@ -1,0 +1,152 @@
+/* L-14 nekonode 聊天頁：像聊天 App，不像工程工具。手機優先，電腦上左右兩欄。 */
+:root{
+  --paper:#f5f2ec;--surface:#fff;--ink:#23211e;--muted:#857e74;--line:#e7e1d7;--soft:#efeae2;
+  --mine:#c4ecbb;--mine-ink:#1d2a1b;--theirs:#fff;--theirs-ink:#23211e;
+  --ok:#1f9d55;--ok-soft:#e3f5e8;--sending:#8a8378;--bad:#c8402f;--bad-soft:#fbe7e3;
+  --accent:#1f9d55;--focus:#2d7ff9;--shadow:0 1px 2px rgba(40,32,20,.08);
+  --r-bubble:18px;--avatar:46px;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{--paper:#18191c;--surface:#222327;--ink:#ecebe8;--muted:#9c978f;--line:#34353a;--soft:#2a2b30;
+    --mine:#2f5a37;--mine-ink:#e9f6ea;--theirs:#2b2c31;--theirs-ink:#ecebe8;
+    --ok:#4cc77b;--ok-soft:#1d3527;--sending:#a19b92;--bad:#ff8a78;--bad-soft:#3b2421;--shadow:none;color-scheme:dark}
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body.chat-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased;overscroll-behavior:none}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+img{display:block}
+
+/* ---- 版面 ---- */
+.chat-app{height:100dvh;display:grid;grid-template-columns:1fr;overflow:hidden}
+.chat-pane{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--paper)}
+.chat-app[data-view="list"] .chat-thread,.chat-app[data-view="thread"] .chat-list{display:none}
+@media (min-width:860px){
+  .chat-app{grid-template-columns:minmax(300px,360px) 1fr}
+  .chat-app[data-view] .chat-list,.chat-app[data-view] .chat-thread{display:flex}
+  .chat-list{border-right:1px solid var(--line);background:var(--surface)}
+  .chat-back{display:none!important}
+}
+
+/* ---- 頂列 ---- */
+.chat-bar{display:flex;align-items:center;gap:10px;min-height:58px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px;background:var(--surface);border-bottom:1px solid var(--line);flex:none}
+.chat-bar h1{font-size:21px;margin:0;font-weight:700;letter-spacing:.02em}
+.chat-home{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:var(--soft)}
+.chat-home img{filter:none}
+@media (prefers-color-scheme:dark){.chat-home img{filter:invert(1)}}
+.chat-me{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.chat-me img{width:32px;height:32px;border-radius:50%;background:var(--soft)}
+.chat-back{display:grid;place-items:center;width:40px;height:40px;margin-left:-6px;border:0;border-radius:12px;background:transparent;cursor:pointer}
+.chat-back svg,.chat-send svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.chat-peer{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.chat-peer strong{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-peer small{font-size:12px;color:var(--muted)}
+.chat-banner{margin:0;padding:10px 16px;background:var(--bad-soft);color:var(--bad);font-size:14px}
+
+/* ---- 頭像 ---- */
+.chat-avatar{width:var(--avatar);height:var(--avatar);border-radius:50%;background:var(--soft);object-fit:cover;flex:none;border:1px solid var(--line)}
+.chat-avatar.is-small{width:36px;height:36px}
+
+/* ---- 聊天清單 ---- */
+.chat-rows{list-style:none;margin:0;padding:6px 0 calc(12px + env(safe-area-inset-bottom));overflow-y:auto;flex:1}
+.chat-loading,.chat-empty{padding:40px 24px;text-align:center;color:var(--muted)}
+.chat-empty img{margin:0 auto 12px;width:96px;height:96px}
+.chat-row{display:flex;align-items:center;gap:12px;width:100%;min-height:72px;padding:10px 16px;border:0;background:transparent;text-align:left;cursor:pointer}
+.chat-row:hover{background:var(--soft)}
+.chat-row[aria-current="true"]{background:var(--ok-soft)}
+.chat-row-main{flex:1;min-width:0}
+.chat-row-top{display:flex;align-items:baseline;gap:8px}
+.chat-row-name{font-weight:650;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-row-code{font-size:11px;color:var(--muted);flex:none}
+.chat-row-time{margin-left:auto;font-size:12px;color:var(--muted);flex:none}
+.chat-row-bottom{display:flex;align-items:center;gap:8px;margin-top:2px}
+.chat-row-last{flex:1;min-width:0;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chat-row-last .is-status{color:var(--ok);font-weight:600}
+.chat-row-new .chat-row-last{color:var(--ink);font-weight:600}
+.chat-dot{width:11px;height:11px;border-radius:50%;background:var(--ok);flex:none;box-shadow:0 0 0 3px var(--ok-soft)}
+.chat-section{padding:14px 16px 4px;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+
+/* ---- 對話 ---- */
+.chat-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:12px 12px 8px}
+.chat-messages{list-style:none;margin:0 auto;padding:0;max-width:760px;display:flex;flex-direction:column;gap:2px}
+.chat-day{align-self:center;margin:14px 0 8px;padding:3px 12px;border-radius:999px;background:var(--soft);color:var(--muted);font-size:12px}
+.chat-new{display:flex;align-items:center;gap:10px;margin:12px 0 6px;color:var(--ok);font-size:12px;font-weight:600}
+.chat-new::before,.chat-new::after{content:"";flex:1;height:1px;background:currentColor;opacity:.4}
+.chat-hello{margin:auto;padding:40px 16px;text-align:center;color:var(--muted)}
+.chat-hello img{margin:0 auto 12px;width:112px;height:112px}
+
+.chat-msg{display:flex;align-items:flex-end;gap:8px;margin-top:2px}
+.chat-msg.is-first{margin-top:10px}
+.chat-msg.is-mine{flex-direction:row-reverse}
+.chat-msg .chat-avatar{width:36px;height:36px;align-self:flex-start}
+.chat-msg.is-follow .chat-avatar{visibility:hidden}
+.chat-col{display:flex;flex-direction:column;max-width:min(78%,520px);min-width:0}
+.chat-msg.is-mine .chat-col{align-items:flex-end}
+.chat-author{font-size:12px;color:var(--muted);margin:0 0 3px 4px}
+.chat-row-inline{display:flex;align-items:flex-end;gap:6px}
+.chat-msg.is-mine .chat-row-inline{flex-direction:row-reverse}
+.chat-bubble{padding:9px 13px;border-radius:var(--r-bubble);background:var(--theirs);color:var(--theirs-ink);box-shadow:var(--shadow);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;font-size:15.5px}
+.chat-msg.is-first:not(.is-mine) .chat-bubble{border-top-left-radius:6px}
+.chat-msg.is-mine .chat-bubble{background:var(--mine);color:var(--mine-ink);border-color:transparent}
+.chat-msg.is-mine.is-first .chat-bubble{border-top-right-radius:6px}
+.chat-kind{display:inline-block;margin:0 0 4px;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:650;background:var(--soft);color:var(--muted)}
+.chat-msg.is-mine .chat-kind{background:rgba(255,255,255,.55);color:inherit}
+.chat-meta{display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:11px;color:var(--muted);white-space:nowrap;padding-bottom:2px}
+.chat-msg:not(.is-mine) .chat-meta{align-items:flex-start}
+
+/* 狀態「燈號」：一眼看懂送到了沒 */
+.chat-status{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:650;line-height:1.5}
+.chat-status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.chat-status.is-delivered,.chat-status.is-read{color:var(--ok);background:var(--ok-soft)}
+.chat-status.is-read::before{width:auto;height:auto;border-radius:0;background:none;content:"✓✓";font-size:11px}
+.chat-status.is-delivered::before{width:auto;height:auto;border-radius:0;background:none;content:"✓";font-size:11px}
+.chat-status.is-sending{color:var(--sending);background:var(--soft)}
+.chat-status.is-sending::before{display:none}
+.chat-status.is-failed{color:var(--bad);background:var(--bad-soft);border:0;cursor:pointer}
+.chat-status.is-failed::before{content:"!";width:auto;height:auto;background:none;font-weight:800}
+.chat-msg.is-failed .chat-bubble{opacity:.75}
+
+/* 傳送中：自己的貓咪在旁邊走路（8 格走路圖） */
+.chat-walker{width:30px;height:28px;background-repeat:no-repeat;background-size:240px 28px;background-position:0 0;animation:chat-walk .8s steps(8) infinite;flex:none}
+@keyframes chat-walk{to{background-position:-240px 0}}
+@media (prefers-reduced-motion:reduce){.chat-walker{animation:none}}
+
+/* ---- 跳到最新 ---- */
+.chat-jump{position:absolute;right:16px;bottom:calc(86px + env(safe-area-inset-bottom));padding:8px 14px;border-radius:999px;border:0;background:var(--ok);color:#fff;font-weight:650;box-shadow:0 4px 14px rgba(0,0,0,.18);cursor:pointer}
+.chat-thread{position:relative}
+
+/* ---- 輸入列 ---- */
+.chat-composer{display:flex;align-items:flex-end;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);flex:none}
+.chat-composer textarea{flex:1;min-height:44px;max-height:132px;resize:none;padding:11px 16px;border-radius:22px;border:1px solid var(--line);background:var(--paper);color:var(--ink);font:inherit;font-size:16px;line-height:1.35}
+.chat-composer textarea::placeholder{color:var(--muted)}
+.chat-send{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:var(--accent);color:#fff;cursor:pointer;flex:none;transition:transform .12s}
+.chat-send:disabled{background:var(--soft);color:var(--muted);cursor:default}
+.chat-send:not(:disabled):active{transform:scale(.92)}
+.chat-noscript{padding:24px}
+
+/* ---- 細節調整 ---- */
+/* 像 LINE：自己的訊息不顯示自己的頭像，泡泡可以更寬 */
+.chat-msg.is-mine>.chat-avatar{display:none}
+.chat-msg.is-mine .chat-col{max-width:min(82%,560px)}
+/* 白貓、灰貓在淺色背景上也要看得清楚 */
+.chat-avatar,.chat-me img{background:#e6dfd2}
+@media (prefers-color-scheme:dark){.chat-avatar,.chat-me img{background:#3a3b40}}
+/* 輸入框聚焦：柔和的綠色光暈，不用粗藍框 */
+.chat-composer textarea:focus,.chat-composer textarea:focus-visible{outline:none;border-color:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+/* 類型小標籤自己一行，不用多一個換行 */
+.chat-kind{display:table;margin-bottom:5px}
+@media (prefers-color-scheme:dark){.chat-msg:not(.is-mine) .chat-kind{background:#3a3b40;color:#cfcac2}}
+
+/* Keep each cat avatar and give the conversation the same warm paper as the workspace. */
+body.chat-body {
+  color-scheme: light;
+  --paper: #f8f0e5; --surface: #fffdf7; --ink: #29201c; --muted: #67554a;
+  --line: #e4d7c9; --soft: #f0e5d9;
+  --mine: #f2ded0; --mine-ink: #3b281f; --theirs: #fffdf7; --theirs-ink: #29201c;
+  --accent: #91412d; --focus: #91412d; --ok: #46593a; --ok-soft: #e7ead7;
+  --shadow: 0 1px 2px #38271514;
+}
+.chat-body .chat-home img { filter: none; }
+.chat-body .chat-row[aria-current="true"] { background: #f2dfd1; }

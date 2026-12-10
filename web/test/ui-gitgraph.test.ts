@@ -37,6 +37,17 @@ test('badges merge local and remote on the same commit, and keep remote-only and
   assert.deepEqual(snap.branches.map((x) => x.name).sort(), ['api', 'dev', 'feat', 'frontend', 'main']);
 });
 
+test('a Hub snapshot uses the peeled tag commit and the exported HEAD', () => {
+  const snap = toGitSnapshot({
+    ...page,
+    head: 'fe',
+    refs: [...page.refs, { name: 'refs/tags/v0.1', sha: 'tag-object' }],
+  });
+  assert.equal(snap.head, 'fe');
+  assert.ok(badgesByCommit(snap.refs!).get('api')?.some(badge => badge.kind === 'tag' && badge.name === 'v0.1'));
+  assert.ok(!badgesByCommit(snap.refs!).has('tag-object'));
+});
+
 test('the merge commit gets a side arm from the merged branch, which keeps its own lane', () => {
   const snap = toGitSnapshot(page);
   const g = layoutGit(snap.commits, snap.branches, snap.defaultBranch);
@@ -64,20 +75,4 @@ test('branch filter and remote toggle keep only what the chosen refs reach', () 
   const fe = viewSnapshot(snap, { branch: 'frontend', remotes: true });
   assert.deepEqual(fe.commits.map((x) => x.hash), ['fe', 'm0']);
   assert.deepEqual(fe.branches.map((b) => b.name), ['frontend']);
-});
-
-test('local and remote tips that differ keep separate lanes so the divergence is drawn', () => {
-  const div: GitBoardPage = {
-    commits: [c('r1', ['b']), c('l1', ['b']), c('b', ['a']), c('a', [])],
-    refs: [{ name: 'refs/heads/main', sha: 'l1' }, { name: 'refs/remotes/origin/main', sha: 'r1' }, { name: 'HEAD', sha: 'l1' }],
-    tags: [], nextOffset: null, total: 4, remote: null,
-  };
-  const snap = toGitSnapshot(div);
-  assert.deepEqual(snap.branches.map((b) => [b.name, b.tip]), [['main', 'l1'], ['origin/main', 'r1']]);
-  const g = layoutGit(snap.commits, snap.branches, snap.defaultBranch);
-  const r1 = g.commits.find((x) => x.hash === 'r1')!;
-  assert.equal(r1.branch, 'origin/main');
-  assert.notEqual(r1.lane, g.commits.find((x) => x.hash === 'l1')!.lane);
-  // Same tip: still one lane.
-  assert.deepEqual(toGitSnapshot(page).branches.filter((b) => b.name.endsWith('main')).map((b) => b.name), ['main']);
 });

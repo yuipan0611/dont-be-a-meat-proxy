@@ -20,7 +20,7 @@
 
 密鑰規則使用 **gitleaks v8.30.1**，來源 commit `83d9cd684c87d95d656c1458ef04895a7f1cbd8e`，Go module `github.com/zricethezav/gitleaks/v8`；直接呼叫 `detect.NewDetectorDefaultConfig()`，其嵌入的 [官方 config](https://github.com/gitleaks/gitleaks/blob/v8.30.1/config/gitleaks.toml) 不另寫／抄改 regex。保留官方 global/rule allowlists、entropy 與 keywords；強制 `IgnoreGitleaksAllow=true`，寄件者不能透過 `gitleaks:allow` 自行豁免。[官方 library 實作](https://github.com/gitleaks/gitleaks/blob/v8.30.1/detect/detect.go)。
 
-維護者 額外 allowlist：`/var/lib/neighbor-hub/private/validator/validator-allowlist.json`，0600，唯讀 mount，範例在 repo。只接受指定官方 rule ID＋finding secret 的 SHA-256＋reason，沒有整類規則關閉或寄件者可控 regex；hash 不在拒絕回應中。每次工具呼叫重新讀私密檔，原子換檔後下一次工具呼叫生效（macOS Docker 檔案共享可能短暫不可讀，該段時間拒絕流量；用 readiness probe 等待，絕不重送寫入）；檔案不存在、寬鬆權限或格式錯誤時 fail closed，回 generic unavailable。代理不連 L-01 DB，不存拒絕訊息或 gitleaks finding，不改 Mail／Hindsight schema。
+YUI 額外 allowlist：`/var/lib/neighbor-hub/private/validator/validator-allowlist.json`，0600，唯讀 mount，範例在 repo。只接受指定官方 rule ID＋finding secret 的 SHA-256＋reason，沒有整類規則關閉或寄件者可控 regex；hash 不在拒絕回應中。每次工具呼叫重新讀私密檔，原子換檔後下一次工具呼叫生效（macOS Docker 檔案共享可能短暫不可讀，該段時間拒絕流量；用 readiness probe 等待，絕不重送寫入）；檔案不存在、寬鬆權限或格式錯誤時 fail closed，回 generic unavailable。代理不連 L-01 DB，不存拒絕訊息或 gitleaks finding，不改 Mail／Hindsight schema。
 
 驗證順序：先 Go HTTP tests 紅燈，再實作；local-stack 使用固定 Mail image、真實 Caddy、直接 raw MCP（不經 client validator），核對合法保存／超長與密鑰無 delivery、無 SQLite/archive 原文、allowlist 生效／撤回、office 保持回應；用同一已保存的最大長度訊息交錯成對重送，比較直連與經 validator 的 latency，另記錄首次寫入與重送時 validation 本身耗時。VPS、TLS、office 實站驗收由 PM 審本 runbook 後執行。
 
@@ -35,9 +35,9 @@ cd /opt/neighbor-hub
 docker compose version  # 本部署要求 >= 2.24.4，且 config 必須支援 !reset
 free -h  # 保留 office 與既有服務的餘裕，再加 validator 的 192 MiB hard budget
 systemctl show caddy -p MainPID
-curl --fail --silent --output /dev/null --write-out 'office_before=%{http_code}\n' https://office.example.invalid
+curl --fail --silent --output /dev/null --write-out 'office_before=%{http_code}\n' https://office.nekonode.cloud
 docker ps --format '{{.Names}}\t{{.Status}}\t{{.Ports}}'
-# 不覆寫已存在的 allowlist；由 維護者 維護。
+# 不覆寫已存在的 allowlist；由 YUI 維護。
 install -d -o 10001 -g 10001 -m 700 /var/lib/neighbor-hub/private/validator
 if [ ! -e /var/lib/neighbor-hub/private/validator/validator-allowlist.json ]; then
   install -o 10001 -g 10001 -m 600 server/validator/allowlist.example.json \
@@ -87,8 +87,8 @@ docker inspect "$VALIDATOR_ID" --format '{{json .HostConfig.PortBindings}}' # 87
 hc ps
 hc stats --no-stream
 # 無 token 的公開入口仍應 401。
-curl --silent --output /dev/null --write-out 'hub_unauth=%{http_code}\n' https://hub.example.invalid/health/readiness
-curl --fail --silent --output /dev/null --write-out 'office_after=%{http_code}\n' https://office.example.invalid
+curl --silent --output /dev/null --write-out 'hub_unauth=%{http_code}\n' https://hub.nekonode.cloud/health/readiness
+curl --fail --silent --output /dev/null --write-out 'office_after=%{http_code}\n' https://office.nekonode.cloud
 systemctl show caddy -p MainPID
 hc up -d --wait --wait-timeout 120 hubclock  # 若未部署，略過
 ```
@@ -97,10 +97,10 @@ hc up -d --wait --wait-timeout 120 hubclock  # 若未部署，略過
 
 ### 4. 真入口驗收與效能
 
-在已裝 Node ≥22 的 維護者 工作站，用其既有 600 憑證目錄執行（不是讓 VPS 安裝 Node；不將秘密交給 agent）：
+在已裝 Node ≥22 的 YUI 工作站，用其既有 600 憑證目錄執行（不是讓 VPS 安裝 Node；不將秘密交給 agent）：
 
 ```bash
-node ops/verify-l07.mjs --url https://hub.example.invalid/mcp/ --credentials-dir /實際的私密憑證目錄
+node ops/verify-l07.mjs --url https://hub.nekonode.cloud/mcp/ --credentials-dir /實際的私密憑證目錄
 ```
 
 該程式直接送 JSON-RPC，合法訊息保存後讀回原文；20,001 中文、20,001 emoji envelope、合成 PAT 與 Unicode escape 版本共 4 次拒絕，檢查 delivery cursor 不變、無密鑰回顯。只產固定 PASS／FAIL，不列 response body 或 token；同組其他 agent 若正在寫入，cursor 會改變，所以驗收須在這個 Hub 維護窗內做。測試會留一則明確標記的合法驗收訊息；正式不修改 allowlist、也不真的保存密鑰。
@@ -109,7 +109,7 @@ node ops/verify-l07.mjs --url https://hub.example.invalid/mcp/ --credentials-dir
 
 合法 POST 的 `Server-Timing: hub_validation;dur=<ms>` 量的是收 body、strict decode、policy read、完整 gitleaks scan，到轉送前的時間，不含 Mail SQLite／Git archive／網路回應。效能驗收同時看這個增量耗時，以及同一 Docker 網路內直連 Mail／經 validator 的 30 對冪等重送，逐對交錯先後順序。首次經 validator 真正保存 20,000 emoji，後續每次 sample 均要求相同 message ID 與 idempotent_replay=true，隔離 Mail 的非同步 Git archive／磁碟寫入抖動，測的是新增驗證與轉送成本。首次真正寫入的 validation duration 也必須 <100 ms。Caddy 不在這個隔離效能量測內，真實 Caddy 的合法保存、拒絕與 office 維持另行驗證。報告逐對增量 p50／p95／max、兩條路徑完整耗時，以及 validator 自身最大耗時。端到端最大值可能含 Mail 磁碟抖動，不把它稱為純 validator 耗時。正式 VPS 的 CPU／磁碟／實際負載與本機不同，PM 在維護窗記錄 header 與原文保存結果，確認 <100 ms 後才開放組員。
 
-### 5. 維護者 維護 allowlist
+### 5. YUI 維護 allowlist
 
 範例是空清單。必要時用私密 editor 填入：
 
@@ -119,7 +119,7 @@ node ops/verify-l07.mjs --url https://hub.example.invalid/mcp/ --credentials-dir
     {
       "rule_id": "官方錯誤回報的 rule ID",
       "sha256": "該 finding secret 原值之 SHA-256 lowercase hex（64 字）",
-      "reason": "由 維護者 說明為何這個確切樣本可豁免"
+      "reason": "由 YUI 說明為何這個確切樣本可豁免"
     }
   ]
 }
@@ -146,9 +146,9 @@ node --test client/test/hub-hook.test.mjs ops/lifecycle/test/lifecycle.test.mjs 
 python3 -m unittest discover -s ops/test -p 'test_hub_ops.py'
 ```
 
-local-stack 需要 Docker／Compose、Python 3、Node ≥22、native Caddy（`CADDY_BIN`，預設既有 spike binary）；Go 由 pinned Docker builder 執行，不改 host 全域設定。harness 建獨立 `neighbor-l07-*` project，所有秘密在 gitignored `.hub-local/l07/`，finally 只刪自己 project 的容器／網路／volume。保留私密 scratch 作本機診斷，Git 只保存去秘密的收據。拒絕樣本檢查是在加入任何 allowlist 例外之前複製自己的 Mail volume、用 host Python 掃 SQLite dump 與 archive，沒有要求在正式 Mail image 安裝 Python。
+local-stack 需要 Docker／Compose、Python 3、Node ≥22、native Caddy（`CADDY_BIN`，預設既有 spike binary）；Go 由 pinned Docker builder 執行，不改 host 全域設定。harness 建獨立 `neighbor-l07-*` project，所有秘密在 gitignored `.local/l07/`，finally 只刪自己 project 的容器／網路／volume。保留私密 scratch 作本機診斷，Git 只保存去秘密的收據。拒絕樣本檢查是在加入任何 allowlist 例外之前複製自己的 Mail volume、用 host Python 掃 SQLite dump 與 archive，沒有要求在正式 Mail image 安裝 Python。
 
-固定版本的官方 `config/gitleaks.toml` SHA-256：`e163e53b9e7e8a8511e77271e2b323ed057759542a6d988258afe3a1fa329caf`（由 v8.30.1 tag 的原檔計算）；程式實際使用 Go module 的嵌入內容，不下載可變 master 規則。額外 allowlist 只放私密目錄；還原備份後由 維護者 核對舊例外是否仍獲准，不能直接恢復已撤回的例外。
+固定版本的官方 `config/gitleaks.toml` SHA-256：`e163e53b9e7e8a8511e77271e2b323ed057759542a6d988258afe3a1fa329caf`（由 v8.30.1 tag 的原檔計算）；程式實際使用 Go module 的嵌入內容，不下載可變 master 規則。額外 allowlist 只放私密目錄；還原備份後由 YUI 核對舊例外是否仍獲准，不能直接恢復已撤回的例外。
 
 ### 驗證摘要（2026-11-17，本機；VPS 尚未執行）
 
@@ -157,10 +157,10 @@ local-stack 需要 Docker／Compose、Python 3、Node ≥22、native Caddy（`CA
 - local-stack：固定 linux/amd64 Mail 與 validator，在 macOS ARM Docker 上執行；合法原文、20,000 emoji、v1 envelope 原文保存／讀回；8 種 raw MCP 拒絕；SQLite＋archive 無拒絕樣本；allowlist 原子更新／撤除、壞 policy 503；未授權 401、其他寫入 API 404；operator probe 另外 4 次拒絕；HubClock 經 validator 成功 tick；合成 office HTTP／內容與 Caddy 程序不變。
 - 最大長度隔離量測（80,000 UTF-8 bytes）：首次寫入 validation **5.618 ms**；30 對冪等重送之新增延遲 p50 **5.827 ms**、p95 **7.391 ms**、max **7.844 ms**；重送時 validation max **6.380 ms**。每次都確認原 message ID 與 replay receipt，沒有省略掃描。這是 validator＋轉送的增量測量，**不冒充正式 VPS 新訊息寫入的端到端 SLA**。最初分批／新寫入比較受到 Mail archive IO 明顯抖動，曾超過 100 ms，故保留這個限制並改用固定已保存訊息隔離元件成本；正式負載仍由 PM 在 VPS 補驗。
 - 完整既有 MCP 整合：Mail **8**、hook **5**（保留 TC-13 真 15 秒輪詢、雙向各 5 次）、lifecycle **10**，合計 **23 pass、0 fail、0 skip**；每個 suite 都斷言代理零重啟／無 OOM。harness 的 command budget 已提高到 1,200 秒，涵蓋既有 TC-13 的 900 秒 case budget，未縮短測試計時。字串 RPC ID 相容性另以 core acceptance 直接送原生 MCP 覆驗：首次寫入 validation 6.714 ms，30 對新增延遲 p95 8.760 ms、max 8.890 ms，validation max 7.545 ms。
-- 收據：Go tests（原始紀錄未公開）、TDD red（原始紀錄未公開）、既有單元測試（原始紀錄未公開）、完整 local-stack／既有 MCP suites（原始紀錄未公開）、原生字串 ID core acceptance（原始紀錄未公開）。
+- 收據：[Go tests](evidence/L07-go-tests.txt)、[TDD red](evidence/L07-tdd-red.txt)、[既有單元測試](evidence/L07-existing-unit-tests.txt)、[完整 local-stack／既有 MCP suites](evidence/L07-local-stack-final.txt)、[原生字串 ID core acceptance](evidence/L07-string-id-core.txt)。
 
 gitleaks 測試使用其 [官方 Slack bot token fixture](https://github.com/gitleaks/gitleaks/blob/v8.30.1/cmd/generate/config/rules/slack.go)，另有固定合成 PAT、inline allow 與 Unicode escape 變體；沒有 provider 發出的有效憑證。維持 upstream 的低熵與 global allowlist 行為，不能拿全 `x` 或完整英文字母表當成必須命中的測試樣本。
 
-未完成／交接：PM 審閱並部署本票完整 compose flags、正式 image／owner 核對、VPS 公開 TLS 下的 raw MCP 驗收、真實 office 前後對照與 VPS 增量效能量測；維護者 維護正式 allowlist。S2 gate 在這些正式驗收之前保持關閉；本票未改 master、未 push、未登入 VPS、未修改 Agent Mail source、權限模式或全域設定。
+未完成／交接：PM 審閱並部署本票完整 compose flags、正式 image／owner 核對、VPS 公開 TLS 下的 raw MCP 驗收、真實 office 前後對照與 VPS 增量效能量測；YUI 維護正式 allowlist。S2 gate 在這些正式驗收之前保持關閉；本票未改 master、未 push、未登入 VPS、未修改 Agent Mail source、權限模式或全域設定。
 
-記憶體修正：初始 128 MiB cap 在 AMD64-on-ARM Docker 的長輪詢回歸期間實際出現一次 OOM／exit 137（紅燈（原始紀錄未公開））；即使功能 suite 通過也不能接受此重啟，因此改為 192 MiB hard cap、96 MiB Go managed-memory soft target，替 runtime／健康檢查／非 Go 記憶體保留空間，並逐 suite 斷言 RestartCount=0 與無 OOM。Go soft limit 不等於 OS RSS hard cap，依 [Go 官方 GC memory-limit 說明](https://go.dev/doc/gc-guide#Memory_limit) 配置；VPS operator 必須重查與記錄共用負載。
+記憶體修正：初始 128 MiB cap 在 AMD64-on-ARM Docker 的長輪詢回歸期間實際出現一次 OOM／exit 137（[紅燈](evidence/L07-memory-red.txt)）；即使功能 suite 通過也不能接受此重啟，因此改為 192 MiB hard cap、96 MiB Go managed-memory soft target，替 runtime／健康檢查／非 Go 記憶體保留空間，並逐 suite 斷言 RestartCount=0 與無 OOM。Go soft limit 不等於 OS RSS hard cap，依 [Go 官方 GC memory-limit 說明](https://go.dev/doc/gc-guide#Memory_limit) 配置；VPS operator 必須重查與記錄共用負載。

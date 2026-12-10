@@ -1,0 +1,501 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import test from 'node:test';
+import pg from 'pg';
+import { createApp } from '../../src/server.mjs';
+import { createTeamStore } from '../../src/teams/store.mjs';
+
+const image = process.env.PAWPRINT_TEST_PG_IMAGE || 'postgres:17';
+const migration = new URL('../../../supabase/migrations/20261209000000_pawprint_teams.sql', import.meta.url);
+const connectMigration = new URL('../../../supabase/migrations/20261209000100_pawprint_database_connect.sql', import.meta.url);
+const namesMigration = new URL('../../../supabase/migrations/20261210000400_pawprint_account_names.sql', import.meta.url);
+const gitExporter = fileURLToPath(new URL('../../git-board/bin/git-board-export.mjs', import.meta.url));
+const goodCredentials = [41, 42, 43];
+const invitationUrl = html => html.match(/<textarea id="pt-invite-url"[^>]*>([^<]+)<\/textarea>/)[1];
+const agentCredential = html => html.match(/<textarea id="pt-agent-token"[^>]*>(paw_[A-Za-z0-9_-]{43})<\/textarea>/)[1];
+const fakeProvider = async (url, config) => {
+  const path = new URL(url).pathname;
+  if (path.endsWith('/access_token')) {
+    const subject = Number(config.body.get('code'));
+    return goodCredentials.includes(subject) ? Response.json({ access_token: 'test-' + subject }) : new Response('', { status: 400 });
+  }
+  if (path === '/user') {
+    const id = Number(config.headers.Authorization.split('-').at(-1));
+    if (goodCredentials.includes(id)) return Response.json({ id, login: 'Fixture' + id });
+  }
+  return new Response('', { status: 404 });
+};
+
+async function fixture(t) {
+  const container = 'pawprint-teams-test-' + randomBytes(5).toString('hex');
+  const password = randomBytes(18).toString('hex');
+  const docker = (args, input) => execFileSync('docker', args, { encoding: 'utf8', input, timeout: 30_000 });
+  docker(['run', '--detach', '--rm', '--name', container, '-p', '127.0.0.1::5432', '-e', 'POSTGRES_PASSWORD=' + password, image]);
+  let admin, appPool, legacy, app;
+  t.after(async () => {
+    try {
+      if (app?.listening) await new Promise(resolve => { app.close(resolve); app.closeAllConnections(); });
+      await Promise.all([appPool?.end(), legacy?.end(), admin?.end()]);
+    } finally {
+      spawnSync('docker', ['rm', '-f', container], { stdio: 'ignore' });
+    }
+  });
+  for (let attempt = 0; ; attempt++) {
+    if (spawnSync('docker', ['exec', container, 'pg_isready', '-h', '127.0.0.1'], { stdio: 'ignore' }).status === 0) break;
+    if (attempt === 40) throw Error('Fixture PostgreSQL did not start');
+    await sleep(250);
+  }
+  const port = Number(docker(['port', container, '5432/tcp']).trim().split(':').at(-1));
+  admin = new pg.Pool({ host: '127.0.0.1', port, user: 'postgres', password, database: 'postgres' });
+  await admin.query(`create role hub_web nologin;
+    create role legacy_web login password '${password}';
+    grant hub_web to legacy_web;
+    revoke connect on database postgres from public;
+    grant connect on database postgres to legacy_web;
+    create table public.legacy_private(value text);
+    grant select on public.legacy_private to hub_web;
+    insert into public.legacy_private values ('legacy stays scoped');`);
+  await admin.query(await readFile(migration, 'utf8'));
+  await admin.query(await readFile(connectMigration, 'utf8'));
+  await admin.query(await readFile(namesMigration, 'utf8'));
+  await admin.query(`create role hub_pawprint_workbench login password '${password}';
+    grant hub_pawprint_web to hub_pawprint_workbench;`);
+  const poolFor = user => new pg.Pool({ host: '127.0.0.1', port, user, password, database: 'postgres' });
+  appPool = poolFor('hub_pawprint_workbench');
+  legacy = poolFor('legacy_web');
+  app = createServer();
+  app.listen(0, '127.0.0.1');
+  await once(app, 'listening');
+  const root = 'http://127.0.0.1:' + app.address().port;
+  const origin = root;
+  const routes = createApp({
+    groupId: 'group-a', origin, accounts: {}, map: {}, data: {}, teams: createTeamStore(appPool),
+    providerConfig: { github: { clientId: 'fixture', clientSecret: 'fixture-only' } }, fetchImpl: fakeProvider,
+  });
+  app.on('request', routes.listeners('request')[0]);
+  const req = (path, config = {}) => fetch(root + path, { redirect: 'manual', ...config });
+  async function login(subject, path = '/auth/team-login/github') {
+    const first = await req(path);
+    assert.equal(first.status, 302);
+    const oauthCookie = first.headers.getSetCookie()[0].split(';')[0];
+    const state = new URL(first.headers.get('location')).searchParams.get('state');
+    const response = await req('/auth/callback/github?code=' + subject + '&state=' + state, { headers: { cookie: oauthCookie } });
+    assert.equal(response.status, 302);
+    const cookie = response.headers.getSetCookie().find(line => line.startsWith('pawprint_session='));
+    assert.match(cookie, /; HttpOnly; SameSite=Lax; Max-Age=14400; Secure$/);
+    return { cookie: cookie.split(';')[0], target: response.headers.get('location') };
+  }
+  const post = (path, session, fields = {}, customOrigin = origin) => req(path, {
+    method: 'POST',
+    headers: { cookie: session.cookie, origin: customOrigin }, body: new URLSearchParams(fields),
+  });
+  const json = (path, session, value, headers = {}) => req(path, {
+    method: 'POST',
+    headers: { cookie: session?.cookie ?? '', 'content-type': 'application/json', origin, ...headers },
+    body: JSON.stringify(value),
+  });
+  async function newTeam(session, name) {
+    const response = await post('/teams', session, { name, request: randomUUID() });
+    assert.equal(response.status, 303);
+    return response.headers.get('location');
+  }
+  return { admin, appPool, legacy, req, post, login, json, newTeam, root, origin };
+}
+
+test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard writes and revocation', async t => {
+  const f = await fixture(t);
+  await assert.rejects(f.legacy.query('select * from pawprint_team.accounts'), error => error.code === '42501');
+  await assert.rejects(f.appPool.query('select * from public.legacy_private'), error => error.code === '42501');
+  await assert.rejects(f.appPool.query('select * from pawprint_team.accounts'), error => error.code === '42501');
+  await assert.rejects(f.appPool.query('select pawprint_team.account_for($1)', ['x']), error => error.code === '42501');
+  assert.match(await (await f.req('/')).text(), /href="\/teams"/);
+  assert.equal((await f.req('/teams', { method: 'POST', headers: { origin: f.origin } })).status, 401);
+
+  const owner = await f.login(41);
+  const group = await f.newTeam(owner, '<北側工作台>');
+  const groupId = group.split('/').at(-1);
+  const main = '/api' + group + '/git-boards/main';
+  let page = await f.req(group, { headers: owner });
+  assert.match(await page.text(), /&lt;北側工作台&gt;/);
+  assert.equal((await f.req(main, { headers: owner })).status, 200);
+  const created = await f.post(group + '/invites', owner);
+  assert.equal(created.status, 200);
+  const invitation = await created.text();
+  const url = invitationUrl(invitation);
+  const join = new URL(url).pathname;
+  assert.match(invitation, /<svg[\s>]/);
+  assert.match(join, /^\/j\/[A-Za-z0-9_-]{22}$/);
+  if (process.env.PAWPRINT_QR_TEST_DIR) {
+    await writeFile(process.env.PAWPRINT_QR_TEST_DIR + '/invite.svg', invitation.match(/<svg[\s\S]*?<\/svg>/)[0], { mode: 0o600 });
+    await writeFile(process.env.PAWPRINT_QR_TEST_DIR + '/invite-url.txt', url, { mode: 0o600 });
+  }
+  const landing = await f.req(join);
+  const joinHtml = await landing.text();
+  const loginHref = joinHtml.match(/href="(\/auth\/team-login\/github\?join=[A-Za-z0-9_-]+)"/)[1];
+  assert.doesNotMatch(joinHtml, /<button[^>]*>確認加入小組<\/button>/);
+  const member = await f.login(42, loginHref);
+  assert.equal(member.target, join);
+  assert.equal((await f.req(main, { headers: member })).status, 404, 'OAuth callback does not enroll a member');
+  assert.equal((await f.req(group + '/board?layout=canvas', { headers: member })).status, 404);
+  assert.equal((await f.post(join, member, {}, 'https://other.example')).status, 403);
+  assert.match(await (await f.req(join, { headers: member })).text(), /<button[^>]*>確認加入小組<\/button>/);
+  const retries = await Promise.all([f.post(join, member), f.post(join, member)]);
+  for (const retry of retries) assert.equal(retry.headers.get('location'), group + '?joined=1');
+  assert.equal((await f.admin.query('select count(*)::int as n from pawprint_team.members where team_id=$1', [groupId])).rows[0].n, 2);
+  assert.match(await (await f.req(group + '?joined=1', { headers: member })).text(), /替 Agent 取名/);
+  assert.equal((await f.req(group + '/board', { headers: member })).status, 200);
+  const preview = await f.req(group + '/board?layout=canvas', { headers: member });
+  assert.equal(preview.status, 200);
+  assert.match(await preview.text(), /data-name="&lt;北側工作台&gt;" data-role="member"/);
+  assert.equal((await f.post(group + '/invites', member)).status, 403);
+
+  const stranger = await f.login(43);
+  const second = await f.newTeam(stranger, '另一組');
+  assert.equal((await f.req('/api' + second + '/git-boards/main', { headers: owner })).status, 404);
+  assert.equal((await f.req(main, { headers: stranger })).status, 404);
+  const memberPage = await (await f.req(group, { headers: member })).text();
+  assert.match(memberPage, /建立 Agent/);
+  assert.doesNotMatch(memberPage, /建立邀請連結與 QR Code/);
+  assert.equal((await f.post(group + '/agents', member, { name: 'HubBot' })).status, 400);
+  const registered = await f.post(group + '/agents', member, { name: 'CalicoQA' });
+  assert.equal(registered.status, 200);
+  const token = agentCredential(await registered.text());
+  const credentials = { authorization: 'Bearer ' + token };
+  assert.equal((await f.post(group + '/agents', owner, { name: 'calicoqa' })).status, 409);
+  assert.equal((await f.post(second + '/agents', stranger, { name: 'CalicoQA' })).status, 200);
+  assert.equal((await f.req('/api' + second + '/git-boards/main', { headers: credentials })).status, 401);
+  assert.equal((await f.req(group + '/agents', {
+    method: 'POST', headers: { ...credentials, origin: f.origin }, body: new URLSearchParams({ name: 'OtherAgent' }),
+  })).status, 401);
+  assert.equal((await f.post(group + '/invites', { cookie: '' })).status, 401);
+  assert.equal((await f.req(main, { headers: credentials })).status, 200);
+  const note = { id: 'agent-handoff', type: 'note', text: '驗收完成' };
+  const createdNote = await f.json(main + '/ops', null, {
+    opId: randomUUID(), baseRevision: 0, kind: 'upsert', item: note,
+  }, credentials);
+  assert.equal(createdNote.status, 200);
+  const response = await f.json(main + '/ops', null, {
+    opId: randomUUID(), baseRevision: 1, kind: 'reply', id: note.id, body: '分支已驗證',
+    authorName: 'Fixture41', authorId: 'pretend-owner',
+  }, credentials);
+  assert.equal(response.status, 200);
+  const result = await response.json();
+  assert.equal(result.items[0].replies[0].authorName, 'Agent · CalicoQA');
+  assert.match(result.items[0].replies[0].authorId, /^agent:/);
+  assert.equal((await f.json(main + '/git/sync', member, {}, credentials)).status, 403);
+  assert.equal((await f.json(main + '/git/sync', member, {}, {})).status, 403);
+  const ownerRead = await f.req(main, { headers: owner });
+  assert.equal((await ownerRead.json()).items[0].replies[0].authorName, 'Agent · CalicoQA');
+  assert.equal((await f.json(main + '/ops', owner, {
+    opId: randomUUID(), baseRevision: result.revision, kind: 'upsert', item: { ...note, id: 'owner-note' },
+  })).status, 200);
+  assert.equal((await f.json(main + '/ops', null, {
+    opId: randomUUID(), baseRevision: result.revision + 1, kind: 'delete', id: 'owner-note', expectedVersion: 1,
+  }, credentials)).status, 403);
+
+  const settings = await (await f.req(group, { headers: owner })).text();
+  const revokeAgent = settings.match(/action="(\/teams\/[^/]+\/agents\/[^/]+\/revoke)"/)[1];
+  const revokeInvite = settings.match(/action="(\/teams\/[^/]+\/invites\/[^/]+\/revoke)"/)[1];
+  assert.equal((await f.post(revokeAgent, stranger)).status, 404);
+  assert.equal((await f.post(join, stranger)).status, 303);
+  assert.equal((await f.post(revokeAgent, stranger)).status, 404, 'an invited peer cannot revoke another member’s credential');
+  assert.equal((await f.req(main, { headers: credentials })).status, 200);
+  assert.equal((await f.post(revokeAgent, owner)).status, 303);
+  assert.equal((await f.req(main, { headers: credentials })).status, 401);
+  assert.equal((await f.post(revokeInvite, member)).status, 403);
+  assert.equal((await f.post(revokeInvite, owner)).status, 303);
+  assert.equal((await f.req(join)).status, 404);
+  assert.equal((await f.req(main, { headers: member })).status, 200);
+  const secondAgent = await f.post(group + '/agents', member, { name: 'OrangeDev' });
+  assert.equal(secondAgent.status, 200);
+  const secondToken = agentCredential(await secondAgent.text());
+  const remove = settings.match(/action="(\/teams\/[^/]+\/members\/[^/]+\/revoke)"/)[1];
+  const beforeRemove = await (await f.post(group + '/invites', owner)).text();
+  const beforeJoin = new URL(invitationUrl(beforeRemove)).pathname;
+  assert.equal((await f.post(remove, member)).status, 403);
+  assert.equal((await f.post(remove, owner)).status, 303);
+  assert.equal((await f.req(main, { headers: { authorization: 'Bearer ' + secondToken } })).status, 401);
+  assert.equal((await f.req(main, { headers: member })).status, 404);
+  assert.equal((await f.post(beforeJoin, member)).status, 404);
+  const afterRemove = await (await f.post(group + '/invites', owner)).text();
+  const afterJoin = new URL(invitationUrl(afterRemove)).pathname;
+  assert.equal((await f.post(afterJoin, member)).status, 303);
+  assert.equal((await f.req(main, { headers: { authorization: 'Bearer ' + secondToken } })).status, 401);
+  assert.equal((await f.post('/teams/logout', member)).status, 303);
+  assert.equal((await f.req(main, { headers: member })).status, 401);
+});
+
+test('a member picks the name teammates see and a later sign-in keeps it', async t => {
+  const f = await fixture(t);
+  const first = await f.login(42);
+  assert.match(await (await f.req('/teams', { headers: first })).text(), /value="Fixture42"/);
+  assert.equal((await f.post('/teams/name', first, { name: '  ' })).status, 400);
+  assert.equal((await f.post('/teams/name', first, { name: 'x'.repeat(41) })).status, 400);
+  const saved = await f.post('/teams/name', first, { name: '小明' });
+  assert.equal(saved.status, 303);
+  assert.equal(saved.headers.get('location'), '/teams?renamed=1');
+  assert.equal((await f.post('/teams/name', first, { name: '小明' }, 'https://evil.example')).status, 403);
+  const again = await f.login(42);
+  const html = await (await f.req('/teams', { headers: again })).text();
+  assert.match(html, /value="小明"/);
+});
+
+test('desktop owner and mobile member complete team invitation, Agent setup and live Git import', {
+  skip: !process.env.PAWPRINT_BROWSER && 'set PAWPRINT_BROWSER=1 to run the browser flow',
+}, async t => {
+  const f = await fixture(t);
+  const repository = await mkdtemp(join(tmpdir(), 'pawprint-git-'));
+  t.after(() => rm(repository, { recursive: true, force: true }));
+  const git = (...args) => execFileSync('git', [
+    '-C', repository, '-c', 'user.name=Pawprint Test', '-c', 'user.email=pawprint@example.test',
+    '-c', 'commit.gpgsign=false', '-c', 'core.hooksPath=/dev/null', ...args,
+  ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+  git('init', '-q', '-b', 'main');
+  git('commit', '-q', '--allow-empty', '-m', '建立共用白板');
+  git('switch', '-q', '-c', 'review');
+  git('commit', '-q', '--allow-empty', '-m', '準備交接驗收');
+  const reviewHead = git('rev-parse', 'HEAD');
+  git('switch', '-q', 'main');
+  git('commit', '-q', '--allow-empty', '-m', '更新工作說明');
+  const mainHead = git('rev-parse', 'HEAD');
+  git('tag', '-a', 'fixture-v1', '-m', '邀請流程驗收');
+  git('update-ref', 'refs/remotes/origin/review', reviewHead);
+  const snapshotPath = join(repository, 'git-snapshot.json');
+  execFileSync(process.execPath, [gitExporter, repository, snapshotPath], { stdio: 'pipe' });
+  const gitSnapshot = await readFile(snapshotPath, 'utf8');
+  const { chromium, devices } = await import('playwright');
+  const browser = await chromium.launch({ channel: process.env.PAWPRINT_CHROME_CHANNEL || 'chrome' });
+  t.after(() => browser.close());
+  const desktop = await browser.newContext();
+  const mobile = await browser.newContext(devices['iPhone 13']);
+  await mobile.addInitScript(() => {
+    window.clipboardWrites = [];
+    window.rejectClipboard = false;
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        async writeText(value) {
+          if (window.rejectClipboard) throw new DOMException('Clipboard disabled in fixture', 'NotAllowedError');
+          window.clipboardWrites.push(value);
+        },
+      },
+    });
+  });
+  const owner = await desktop.newPage();
+  const member = await mobile.newPage();
+  owner.setDefaultTimeout(8000);
+  member.setDefaultTimeout(8000);
+  async function useLocalGithub(context, id) {
+    await context.route(url => url.origin === f.origin && url.pathname === '/auth/team-login/github', async route => {
+      const start = await route.fetch({ maxRedirects: 0 });
+      assert.equal(start.status(), 302);
+      const headers = start.headers();
+      const authorization = new URL(headers.location);
+      assert.equal(authorization.origin + authorization.pathname, 'https://github.com/login/oauth/authorize');
+      const callback = new URL(authorization.searchParams.get('redirect_uri'));
+      assert.equal(callback.origin, f.origin);
+      callback.searchParams.set('state', authorization.searchParams.get('state'));
+      callback.searchParams.set('code', String(id));
+      await route.fulfill({ response: start, headers: { ...headers, location: callback.href } });
+    });
+  }
+  await useLocalGithub(desktop, 41);
+  await useLocalGithub(mobile, 42);
+
+  await owner.goto(f.root + '/welcome');
+  await owner.getByRole('link', { name: '建立或加入小組' }).click();
+  await owner.getByRole('link', { name: /GitHub/ }).click();
+  await owner.getByRole('heading', { name: '我的小組' }).waitFor({ timeout: 3000 });
+  await owner.getByLabel('小組名稱').fill('夥伴工作室');
+  await owner.getByRole('button', { name: '建立小組', exact: true }).click();
+  const teamPath = new URL(owner.url()).pathname;
+  await owner.getByRole('heading', { name: '夥伴工作室' }).waitFor();
+  await owner.getByRole('button', { name: '建立邀請連結與 QR Code' }).click();
+  const qr = owner.getByRole('figure', { name: '小組邀請 QR Code' }).locator('svg');
+  await qr.waitFor();
+  const invitation = await owner.getByLabel(/邀請(?:網址|連結)/).inputValue();
+  const desktopViewport = owner.viewportSize();
+  await owner.setViewportSize({ width: 320, height: 740 });
+  const qrBounds = await qr.boundingBox();
+  assert.equal(await owner.evaluate(() => document.documentElement.scrollWidth), 320);
+  assert.ok(qrBounds && qrBounds.width >= 192 && qrBounds.x >= 0 && qrBounds.x + qrBounds.width <= 320,
+    'the official QR is fully visible at a scannable size on a narrow screen');
+  if (process.env.PAWPRINT_QR_TEST_DIR) {
+    await writeFile(process.env.PAWPRINT_QR_TEST_DIR + '/browser-invite-mobile.png', await qr.screenshot(), { mode: 0o600 });
+  }
+  await owner.setViewportSize(desktopViewport);
+  if (process.env.PAWPRINT_QR_TEST_DIR) {
+    const screenshot = await qr.screenshot();
+    await writeFile(process.env.PAWPRINT_QR_TEST_DIR + '/browser-invite.png', screenshot, { mode: 0o600 });
+    await writeFile(process.env.PAWPRINT_QR_TEST_DIR + '/browser-invite-url.txt', invitation, { mode: 0o600 });
+  }
+
+  await member.goto(invitation);
+  assert.equal(await member.getByRole('button', { name: '確認加入小組' }).count(), 0);
+  await member.getByRole('link', { name: /GitHub/ }).click();
+  await member.getByRole('button', { name: '確認加入小組' }).waitFor();
+  assert.equal(member.url(), invitation);
+  const statusBeforeJoining = await member.evaluate(async path => (await fetch(path)).status, '/api' + teamPath + '/git-boards/main');
+  assert.equal(statusBeforeJoining, 404);
+  await member.getByRole('button', { name: '確認加入小組' }).click();
+  await member.getByRole('link', { name: /替 Agent 取名/ }).click();
+  const agentName = member.getByLabel('Agent 名稱', { exact: true });
+  const descriptionIds = (await agentName.getAttribute('aria-describedby'))?.split(/\s+/) ?? [];
+  const nameDescription = await member.evaluate(ids => ids.map(id => document.getElementById(id)?.textContent).join(' '), descriptionIds);
+  assert.match(nameDescription, /3\s*[–到-]\s*32/);
+  assert.match(nameDescription, /英文字母開頭/);
+  assert.match(nameDescription, /組內.*重名/);
+  assert.equal(await member.getByRole('button', { name: /建立邀請/ }).count(), 0);
+  await agentName.fill('CalicoQA');
+  await member.getByRole('button', { name: '建立 Agent' }).click();
+  await member.getByRole('heading', { name: '連接 CalicoQA' }).waitFor();
+  const originalViewport = member.viewportSize();
+  await member.setViewportSize({ width: 320, height: 740 });
+  const endpoint = await member.getByLabel('白板 API 網址').inputValue();
+  const credential = await member.getByLabel(/Agent 憑證/).inputValue();
+  assert.match(endpoint, /\/api\/teams\/.+\/git-boards\/main$/);
+  assert.ok(/^paw_[A-Za-z0-9_-]{43}$/.test(credential), 'a new Agent receives a credential');
+  assert.equal(await member.evaluate(() => document.documentElement.scrollWidth), 320);
+  const urlLayout = await member.getByLabel('白板 API 網址').evaluate(field => {
+    const value = field.value;
+    field.value = value.replace(location.origin, 'https://hub.nekonode.cloud');
+    field.style.setProperty('field-sizing', 'fixed');
+    const readableWithoutScrolling = field.scrollHeight <= field.clientHeight;
+    field.value = value;
+    field.style.removeProperty('field-sizing');
+    return readableWithoutScrolling;
+  });
+  assert.ok(urlLayout, 'the production URL stays readable even without automatic field sizing');
+  const copyRequests = [];
+  const noteCopyRequest = request => copyRequests.push(request.method());
+  member.on('request', noteCopyRequest);
+  await member.getByRole('button', { name: /複製.*白板 API 網址/ }).click();
+  await member.getByRole('button', { name: /複製.*憑證/ }).click();
+  const copiedCorrectly = await member.evaluate(({ endpoint, credential }) =>
+    window.clipboardWrites.length === 2 && window.clipboardWrites[0] === endpoint && window.clipboardWrites[1] === credential,
+  { endpoint, credential });
+  assert.ok(copiedCorrectly, 'each copy button copies its own full field');
+  const samplesAreSafe = await member.locator('pre').evaluateAll((samples, secret) =>
+    samples.length > 0 && samples.every(sample => !sample.textContent.includes(secret)), credential);
+  assert.ok(samplesAreSafe, 'examples exist and never embed the credential');
+  await member.evaluate(() => { window.rejectClipboard = true; });
+  await member.getByRole('button', { name: /複製.*白板 API 網址/ }).click();
+  const manuallySelected = await member.getByLabel('白板 API 網址').evaluate(field =>
+    document.activeElement === field && field.selectionStart === 0 && field.selectionEnd === field.value.length);
+  assert.ok(manuallySelected, 'manual fallback fully selects the URL');
+  assert.ok(copyRequests.every(method => method === 'GET'), 'copying fields does not send data to the backend');
+  member.off('request', noteCopyRequest);
+  await member.setViewportSize(originalViewport);
+  assert.equal((await fetch(endpoint, { headers: { authorization: 'Bearer ' + credential } })).status, 200);
+  await member.getByRole('link', { name: '回到小組' }).click();
+  assert.ok(!(await member.locator('main').textContent()).includes(credential), 'the credential is only displayed on creation');
+  assert.equal(await member.getByRole('button', { name: '停用', exact: true }).count(), 1);
+  await member.getByRole('link', { name: '開啟白板' }).click();
+  assert.equal(new URL(member.url()).pathname, teamPath + '/board');
+  await member.getByRole('button', { name: 'Git 歷史', exact: true }).click();
+  await member.getByText('管理員匯入 Git 快照後，這裡會顯示分支與提交。').waitFor();
+  assert.equal(await member.getByRole('button', { name: '匯入 Git 快照' }).count(), 0);
+  assert.equal(await member.getByRole('button', { name: '同步 Git', exact: true }).count(), 0);
+
+  await owner.getByRole('link', { name: '回到小組' }).click();
+  assert.equal(await owner.getByRole('button', { name: '停用', exact: true }).count(), 1);
+  assert.equal(await owner.getByRole('button', { name: '撤銷', exact: true }).count(), 1);
+  await owner.getByRole('link', { name: '開啟白板' }).click();
+  await owner.getByRole('button', { name: 'Git 歷史', exact: true }).click();
+  await owner.getByText('先在本機匯出 Git 快照，再選擇 JSON 檔匯入。').waitFor();
+  assert.equal(await owner.getByRole('button', { name: '同步 Git', exact: true }).count(), 0);
+  const [filePicker] = await Promise.all([
+    owner.waitForEvent('filechooser'),
+    owner.getByRole('button', { name: '匯入 Git 快照' }).click(),
+  ]);
+  await filePicker.setFiles(snapshotPath);
+  await owner.getByText('Git 快照已匯入', { exact: true }).waitFor();
+  await owner.getByRole('button', { name: '追蹤分支 review' }).waitFor();
+  await member.getByRole('button', { name: '追蹤分支 main' }).waitFor();
+  await member.getByRole('button', { name: '追蹤分支 review' }).waitFor();
+  await member.getByRole('button', { name: '準備交接驗收 · ' + reviewHead.slice(0, 8) }).waitFor();
+
+  const readGit = await fetch(endpoint + '/git', { headers: { authorization: 'Bearer ' + credential } });
+  assert.equal(readGit.status, 200);
+  const history = await readGit.json();
+  assert.equal(history.total, 3);
+  assert.equal(history.head, mainHead);
+  assert.ok(history.tags.some(tag => tag.name === 'fixture-v1' && tag.annotated && tag.sha === mainHead));
+  assert.ok(history.refs.some(ref => ref.name === 'refs/heads/review' && ref.sha === reviewHead));
+  const deniedUpload = await member.evaluate(async ({ endpoint, snapshot }) => {
+    const response = await fetch(endpoint + '/git/sync', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: snapshot,
+    });
+    return response.status;
+  }, { endpoint, snapshot: gitSnapshot });
+  assert.equal(deniedUpload, 403);
+
+  const frontendErrors = [];
+  for (const page of [owner, member]) {
+    page.on('pageerror', error => frontendErrors.push(error.message));
+    await page.getByRole('link', { name: '試用新版畫布' }).click();
+    assert.equal(new URL(page.url()).searchParams.get('layout'), 'canvas');
+    await page.getByRole('heading', { name: '夥伴工作室' }).waitFor();
+    await page.getByRole('button', { name: '搜尋白板', exact: true }).waitFor();
+    await page.getByRole('button', { name: /目前所在/ }).waitFor();
+    await page.getByTitle('標籤 fixture-v1').waitFor();
+  }
+  const importButton = owner.getByRole('button', { name: '匯入 Git 快照', exact: true });
+  await importButton.waitFor();
+  assert.equal(await member.getByRole('button', { name: '匯入 Git 快照' }).count(), 0);
+  git('commit', '-q', '--allow-empty', '-m', '新版畫布匯入驗收');
+  const updatedSnapshot = join(repository, 'updated-git-snapshot.json');
+  execFileSync(process.execPath, [gitExporter, repository, updatedSnapshot], { stdio: 'pipe' });
+  const newPicker = owner.waitForEvent('filechooser');
+  await importButton.click();
+  await (await newPicker).setFiles(updatedSnapshot);
+  await owner.getByText('Git 快照已匯入。', { exact: true }).waitFor();
+  await member.getByRole('button', { name: /提交 .*新版畫布匯入驗收/ }).waitFor();
+
+  await owner.getByRole('button', { name: '新增便貼', exact: true }).click();
+  const noteInput = owner.getByRole('textbox', { name: '便貼內容' });
+  await noteInput.fill('雙瀏覽器驗收便貼');
+  await owner.getByRole('heading', { name: '夥伴工作室' }).click();
+  for (const page of [owner, member]) {
+    await page.getByRole('button', { name: '搜尋白板', exact: true }).click();
+    const search = page.getByRole('searchbox', { name: '搜尋白板' });
+    await search.fill('雙瀏覽器驗收便貼');
+    await page.getByRole('button', { name: /便貼.*雙瀏覽器驗收便貼/ }).click();
+    await page.getByRole('button', { name: '討論', exact: true }).click();
+  }
+  await member.getByRole('textbox', { name: '新增回覆' }).fill('組員已看到匯入的 Git 樹');
+  await member.getByRole('button', { name: '送出回覆', exact: true }).click();
+  const reply = owner.getByRole('list', { name: '討論回覆' }).getByText('組員已看到匯入的 Git 樹');
+  await reply.waitFor();
+  await owner.getByRole('complementary', { name: '物件討論' }).getByRole('button', { name: '關閉' }).click();
+  const previewImage = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/kWQAAAAASUVORK5CYII=', 'base64');
+  for (let version = 1; version <= 3; version++) {
+    const button = version === 1 ? '新增設計' : '加下一版…';
+    const chooseDesign = owner.waitForEvent('filechooser');
+    await owner.getByRole('button', { name: button, exact: true }).click();
+    await (await chooseDesign).setFiles({ name: `畫布草圖 ${version}.png`, mimeType: 'image/png', buffer: previewImage });
+    const designName = `設計 V${version}：畫布草圖 ${version}`;
+    await member.getByLabel(designName).waitFor();
+    if (version < 3) {
+      await owner.getByRole('button', { name: '搜尋白板', exact: true }).click();
+      await owner.getByRole('searchbox', { name: '搜尋白板' }).fill(`畫布草圖 ${version}`);
+      await owner.getByRole('button', { name: new RegExp(`設計版本.*畫布草圖 ${version}`) }).click();
+    }
+  }
+  assert.equal(await member.locator('.world [data-relation=version]').count(), 2);
+  assert.deepEqual(frontendErrors, []);
+  await member.getByRole('link', { name: '標準白板' }).click();
+  assert.equal(new URL(member.url()).search, '');
+  await member.getByRole('button', { name: 'Git 歷史', exact: true }).waitFor();
+
+  await owner.goto(f.root + teamPath);
+  await owner.getByText('Fixture42', { exact: true }).first().waitFor();
+  await owner.getByRole('list', { name: '組內 Agent' }).getByText('CalicoQA', { exact: true }).waitFor();
+});

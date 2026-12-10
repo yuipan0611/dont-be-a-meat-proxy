@@ -2,7 +2,7 @@
   "schema_version": 2,
   "diagram_type": "workflow",
   "meta": {
-    "title": "D4 /connect 與撤銷（上線；MVP 由 維護者 手動發 token）",
+    "title": "D4 /connect 與撤銷（上線；MVP 由 YUI 手動發 token）",
     "locale": "zh-TW",
     "quality_profile": "showcase",
     "output": "docs/diagrams/D4-connect-revoke.html"
@@ -22,7 +22,7 @@
   "nodes": [
     { "id": "cmd", "lane": "member", "col": 0, "type": "external", "label": "打 /connect", "sublabel": "slash 指令" },
     { "id": "revoke", "lane": "member", "col": 4, "type": "external", "label": "撤銷某份設定", "sublabel": "指令名稱待定" },
-    { "id": "check", "lane": "bot", "col": 1, "type": "security", "label": "是成員？", "sublabel": "S1 名單＝維護者" },
+    { "id": "check", "lane": "bot", "col": 1, "type": "security", "label": "是成員？", "sublabel": "S1 名單＝YUI" },
     { "id": "issue", "lane": "bot", "col": 2, "type": "backend", "label": "產生個人 token", "sublabel": "每人或每裝置待對齊" },
     { "id": "reply", "lane": "bot", "col": 3, "type": "frontend", "label": "只給本人的回覆", "sublabel": "一行設定＋保存告知" },
     { "id": "reload", "lane": "caddy", "col": 2, "type": "security", "label": "加入 allowlist", "sublabel": "caddy reload" },
@@ -46,7 +46,7 @@
     { "id": "c10", "from": "remove", "to": "r401", "label": "生效", "variant": "security" }
   ],
   "cards": [
-    { "dot": "cyan", "title": "批次與驗收", "items": ["MVP：維護者 手動編輯 Caddyfile＋reload（同一套 Caddy 邏輯）", "上線：Discord /connect、撤銷、重發", "驗收：AC-12.1～12.5；撤銷＝F-01b E5 的 401"] },
+    { "dot": "cyan", "title": "批次與驗收", "items": ["MVP：YUI 手動編輯 Caddyfile＋reload（同一套 Caddy 邏輯）", "上線：Discord /connect、撤銷、重發", "驗收：AC-12.1～12.5；撤銷＝F-01b E5 的 401"] },
     { "dot": "rose", "title": "缺口（見 README）", "items": ["GAP-12 token 是每人一份還是每裝置一份", "GAP-13 Caddy 只換成組共用 token，Agent Mail 不知道是誰", "GAP-14 token 明文在 Caddyfile、撤銷指令名稱未定", "GAP-15 Codex／VS Code 不是一行指令"] }
   ]
 }

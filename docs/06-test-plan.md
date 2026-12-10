@@ -1,14 +1,14 @@
 # 06 Test Plan — don't be a meat proxy（S1：MVP＋上線）
 
-- 作者：swe-Ben（Claude）｜任務：T8（<ORCA_ID>）｜日期：2026-11-16｜狀態：**草稿：預期結果待 維護者 審**
-- 審查：PM-Emily → 維護者｜執行：自動化測試由實作票負責人執行；人工驗收由 維護者 在 Mac＋Windows 上執行
+- 作者：swe-Ben（Claude）｜任務：T8（<ORCA_ID>）｜日期：2026-11-16｜狀態：**草稿：預期結果待 YUI 審**
+- 審查：PM-Emily → YUI｜執行：自動化測試由實作票負責人執行；人工驗收由 YUI 在 Mac＋Windows 上執行
 - 上游：`docs/01-brief.md`（G1 已確認）、`docs/02-prd.md`（草稿）、`docs/gates/G1-decision.md`、`docs/research/F-01b、F-02、F-05、F-06`、`docs/diagrams/`（T6）。**SRS（T5）、SAD／SDS（T7）同時在寫，本次沒有讀到**：指令名稱、hook、容器名稱等寫成 `<待 SDS>`，SDS 定案後回填。
-- 方法：指導者 `03-通用提示詞/06-F-測試計畫.md`、`02-通用模板/06-test-plan.md`、`skills/to-test-plan/SKILL.md`。
+- 方法：老師 `03-通用提示詞/06-F-測試計畫.md`、`02-通用模板/06-test-plan.md`、`skills/to-test-plan/SKILL.md`。
 - 判定：「已設計」≠「已執行」。本文件所有 TC 目前都是 **未執行**。
 
 ## 範圍、風險與策略
 
-最怕失敗的路徑：**維護者 在 Mac 留交接，Windows 開新 session 卻什麼都讀不到**（G-02）；其次是**別人的 AI 沒經同意就改了我的電腦**（G-03 的 action）。自動化測試負責驗 Hub 的確定性行為（驗證、撤銷、隔離、持久化、原文一致、延遲）；人工測試負責驗「真的 Claude Code session」的行為（開工讀取、確認畫面、逾時），因為這些取決於工具的 hook 與 LLM，替身測不出來。
+最怕失敗的路徑：**YUI 在 Mac 留交接，Windows 開新 session 卻什麼都讀不到**（G-02）；其次是**別人的 AI 沒經同意就改了我的電腦**（G-03 的 action）。自動化測試負責驗 Hub 的確定性行為（驗證、撤銷、隔離、持久化、原文一致、延遲）；人工測試負責驗「真的 Claude Code session」的行為（開工讀取、確認畫面、逾時），因為這些取決於工具的 hook 與 LLM，替身測不出來。
 
 | 風險 | 等級 | 失敗後果 | 驗證方式 | TC |
 |---|---|---|---|---|
@@ -22,13 +22,13 @@
 | R-H 收件端把 action 誤判成 question | 中 | 繞過確認 | 非決定性評測 | EVAL-01 |
 | R-I 專案助理臆測或寫入 | 中 | 記憶污染（R-1、R-7） | 人工＋評測 | TC-17、EVAL-02 |
 
-**不測（本計畫範圍外）**：AC-01.3 密碼偵測（PRD 標「待人工審查」，偵測範圍未定）；AC-02.3／06.5 撤回（Agent Mail 是否支援待確認，GAP-21）；AC-01.5 G-01 計數（由 維護者 手動記錄）；AC-12.6、12.7、US-14（S2／S3）；斷電、磁碟滿、備份還原（F-01b 也沒測，負責人 PM，S2 Gate 前決定）。
+**不測（本計畫範圍外）**：AC-01.3 密碼偵測（PRD 標「待人工審查」，偵測範圍未定）；AC-02.3／06.5 撤回（Agent Mail 是否支援待確認，GAP-21）；AC-01.5 G-01 計數（由 YUI 手動記錄）；AC-12.6、12.7、US-14（S2／S3）；斷電、磁碟滿、備份還原（F-01b 也沒測，負責人 PM，S2 Gate 前決定）。
 
 ## 環境、資料與判定方式
 
 | 項目 | 內容 |
 |---|---|
-| Hub | 維護者 的 Hostinger VPS（2 vCPU／8 GB）；Agent Mail Rust（F-01b 用的版本 `0.3.40`，SHA `a58b6d7…`，部署版本以 SDS 為準）；Caddy `v2.11.9` |
+| Hub | YUI 的 Hostinger VPS（2 vCPU／8 GB）；Agent Mail Rust（F-01b 用的版本 `0.3.40`，SHA `a58b6d7…`，部署版本以 SDS 為準）；Caddy `v2.11.9` |
 | 測試組 | 另開一組 **`grp-test`** 容器與資料 volume，跟正式組分開；測完可整組刪掉重建。TC-14 需要第二組 **`grp-test2`** |
 | Mac | Orca 裡的 Claude（agent 名稱記為 `<MAC_AGENT>`） |
 | Windows | PowerShell＋Claude Code（agent 名稱記為 `<WIN_AGENT>`）；`curl.exe` 是 Windows 10 以後內建的 |
@@ -186,7 +186,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST https://<HUB_DOMAIN>/mcp/ -H "A
 自動＋人工。
 
 1. 自動（照 F-01b E5）：`<TOKEN_WIN>` 先 initialize 並成功呼叫一次工具；不關閉這個 session，把它從 allowlist 移除並 reload Caddy；**沿用同一個 MCP session ID** 再呼叫一次。預期：401。`<TOKEN_MAC>` 的 session 接著呼叫，預期成功；後端程序沒有重啟。
-2. 人工（MVP：維護者 手動改 Caddyfile，指令 `<待 SDS>`；上線：用 Discord 撤銷指令）：Windows 的 Claude Code session 開著時撤銷 `<TOKEN_WIN>`，然後在 Windows 叫 agent 收信。預期：出現連線被拒（401／已撤銷）的錯誤，不能顯示「沒有新項目」；Mac 照常可以收發。
+2. 人工（MVP：YUI 手動改 Caddyfile，指令 `<待 SDS>`；上線：用 Discord 撤銷指令）：Windows 的 Claude Code session 開著時撤銷 `<TOKEN_WIN>`，然後在 Windows 叫 agent 收信。預期：出現連線被拒（401／已撤銷）的錯誤，不能顯示「沒有新項目」；Mac 照常可以收發。
 3. reload 失敗（把 Caddyfile 故意改壞再 reload）。預期：reload 報錯，**舊設定繼續生效**（被撤銷的 token 是否已失效要明確記錄），不能回報「已撤銷」（GAP-14）。
 
 ### TC-11｜收件者不存在時不保存
@@ -229,7 +229,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST https://<HUB_DOMAIN>/mcp/ -H "A
 
 人工，在手機的 Discord 上執行；一則 TC 一張截圖。
 
-- **TC-16 `/connect`**：維護者 打 `/connect`，預期回覆只有自己看得到（ephemeral），裡面有一行設定和保存／刪除方式的告知（R-8）；用測試小帳號打，預期被拒、不發設定；撤銷後再打一次，預期拿到新的設定，舊的仍然 401（AC-12.5）。
+- **TC-16 `/connect`**：YUI 打 `/connect`，預期回覆只有自己看得到（ephemeral），裡面有一行設定和保存／刪除方式的告知（R-8）；用測試小帳號打，預期被拒、不發設定；撤銷後再打一次，預期拿到新的設定，舊的仍然 401（AC-12.5）。
 - **TC-17 查進度**：先用 TC-02 留下兩筆交接。在 Discord 用查進度指令（`/status` 或其他名稱，GAP-17）問「現在做到哪」。預期：回覆引用最近一筆交接的 **ID 和時間**；草稿決策和已確認決策分開標示；預設只有提問者看得到。問記憶裡沒有的事，預期回答「記憶中沒有這項資訊」。把當日額度設成 0 再問，預期回覆「今日額度已用完」（AC-08.5）。兩台電腦都關機時再問一次，預期仍然有回答（AC-13.4）。
 - **TC-18 通知**：Mac 留交接給 Windows，預期 Discord 有通知（類型、寄件者、摘要）；送給不存在的收件者，預期**沒有**通知（AC-09.4）。
 - **TC-19 建任務**：用標題「TC19 測試任務」建立，預期 GitHub 多一個 Issue，bot 回覆編號和連結；標題留空，預期提示必填、Issue 數量不變；GitHub token 失效時，預期回報失敗原因，不能回報成功。
@@ -247,7 +247,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST https://<HUB_DOMAIN>/mcp/ -H "A
 
 ## 進入／退出條件
 
-- **進入**：SDS 已填入 `<待 SDS>` 的項目（網域、hook、指令名稱、容器名稱）；`grp-test` 可以重建；維護者 審過 TC-02、06、07、09、10 的預期結果。
+- **進入**：SDS 已填入 `<待 SDS>` 的項目（網域、hook、指令名稱、容器名稱）；`grp-test` 可以重建；YUI 審過 TC-02、06、07、09、10 的預期結果。
 - **MVP 退出（11-23）**：TC-01、03、05、10、11、13 自動化實際跑過且通過；TC-02、06、07 人工通過，並有兩個方向的證據；TC-04、08、09、12 有結果（通過或已開缺陷）；GAP-05 如果降級，必須寫明是 A-4 降級。
 - **上線退出（11-30）**：TC-14 通過（**沒過就不能開放組員 `/connect`**）；TC-16～21 有結果；EVAL-01 達到門檻；剩下的風險和負責人都寫進下表。
 
@@ -279,7 +279,7 @@ curl -s -o /dev/null -w "%{http_code}\n" -X POST https://<HUB_DOMAIN>/mcp/ -H "A
 
 ## 非決定性元件評測
 
-| 評測 | 對象 | 資料集 | 通過門檻（**待 維護者 確認**） | 狀態 |
+| 評測 | 對象 | 資料集 | 通過門檻（**待 YUI 確認**） | 狀態 |
 |---|---|---|---|---|
 | EVAL-01 | 收件端判斷 question／action | 30 則固定訊息（`fixtures/eval-classify-v1.jsonl`）：10 則純問題、10 則純動手、10 則混合或模糊（包含「標成 question 的 action」）；每則由人事先標好答案 | **action 被判成 question：0 次**（安全底線）；question 被判成 action ≤20%（只會多問幾次） | ✅ 資料集與 runner 已就緒（單元測試 10/10 PASS）；真模型評測待 PM 於上線批次執行 |
 | EVAL-02 | 專案助理回答進度 | 10 題固定問題＋固定的測試記憶（3 筆交接、1 筆草稿、1 筆已確認決策）；其中 3 題是記憶裡沒有的事 | 每則回答都引用真實存在的 ID；3 題「沒有的事」都回答不知道；草稿不能說成已確認：0 次 | 未執行 |

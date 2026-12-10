@@ -156,10 +156,10 @@ test('missing executable releases reservation and readyz distinguishes liveness 
 
 test('OpenAI JSON-schema response shape usable by Hindsight client validation; model invalid JSON is an error', async (t) => {
   const r = await rig(t);
-  const body = { ...msg({ response: '{"facts":[{"text":"登入由 維護者 執行。"}]}' }), response_format: { type: 'json_schema', json_schema: { name: 'Extraction', strict: false, schema: { type: 'object', properties: { facts: { type: 'array' } } } } } };
+  const body = { ...msg({ response: '{"facts":[{"text":"登入由 YUI 執行。"}]}' }), response_format: { type: 'json_schema', json_schema: { name: 'Extraction', strict: false, schema: { type: 'object', properties: { facts: { type: 'array' } } } } } };
   const result = await r.request(body, { path: '/v1/chat/completions', auth: 'test-hindsight-key' });
   assert.equal(result.status, 200);
-  assert.equal(JSON.parse(result.data.choices[0].message.content).facts[0].text, '登入由 維護者 執行。');
+  assert.equal(JSON.parse(result.data.choices[0].message.content).facts[0].text, '登入由 YUI 執行。');
   assert.equal(result.data.choices[0].finish_reason, 'stop');
   assert.deepEqual(result.data.usage, { prompt_tokens: 8, completion_tokens: 9, total_tokens: 17 });
   const bad = await r.request({ ...body, messages: msg({ response: 'invalid' }).messages }, { path: '/v1/chat/completions' });

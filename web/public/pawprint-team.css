@@ -1,0 +1,37 @@
+:root { color-scheme: light; --paper: #faf5ec; --ink: #29201c; --muted: #67554a; --line: #dfd1c1; --clay: #9c412d; --surface: #fffdf7; }
+*, *::before, *::after { box-sizing: border-box; }
+.pw { margin: 0; color: var(--ink); background: var(--paper); font: 16px/1.6 system-ui, "PingFang TC", sans-serif; }
+.pw a { color: #803523; text-underline-offset: .2em; }
+.pw :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
+.pw-header { min-height: 68px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem 1.25rem; padding: .65rem max(1rem, calc((100% - 1100px)/2)); border-bottom: 1px solid var(--line); background: var(--surface); }
+.pw-header nav { display: flex; flex-wrap: wrap; gap: 1rem; }
+.pw-header nav a { font-size: .91rem; }
+.pw a.pw-brand { gap: .6rem; display: inline-flex; align-items: center; font-weight: 770; font-size: 1.18rem; text-decoration: none; color: var(--ink); }
+.pw-main, .pw-footer { width: min(calc(100% - 32px), 1100px); margin-inline: auto; }
+.pw-main { padding: 2.4rem 0 3rem; min-height: 63vh; }
+.pw h1 { margin: 0 0 1.25rem; line-height: 1.25; font-size: clamp(1.8rem, 4vw, 3rem); overflow-wrap: anywhere; }
+.pw h2 { margin: 0 0 .75rem; font-size: 1.24rem; }
+.pw p { margin: .45rem 0 1rem; color: var(--muted); }
+.pw-grid { display: grid; gap: 1rem; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.pw-panel { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: clamp(1rem, 3vw, 1.6rem); }
+.pw-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .65rem 1rem; margin-bottom: 1rem; }
+.pw form { margin: 0; }
+.pw-button { display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: .45rem .85rem; border-radius: 8px; border: 1px solid var(--line); color: var(--ink); background: var(--surface); cursor: pointer; text-decoration: none; font: inherit; font-weight: 650; }
+.pw a.pw-primary, .pw-primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+.pw-button:hover { border-color: var(--clay); }
+.pw label { display: block; margin: 0 0 .8rem; font-weight: 570; }
+.pw input { display: block; width: 100%; min-width: 0; margin-top: .3rem; padding: .55rem .65rem; background: #fffcf6; color: var(--ink); border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+.pw-teams, .pw-roster { margin: 0; padding: 0; list-style: none; }
+.pw-teams li, .pw-roster li { border-bottom: 1px solid var(--line); }
+.pw-roster li, .pw-teams a { min-height: 54px; display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .5rem 0; }
+.pw-teams span, .pw-roster span { flex-shrink: 0; color: var(--muted); font-size: .91rem; }
+.pw-teams strong, .pw-roster strong { overflow-wrap: anywhere; }
+.pw-invite { display: grid; grid-template-columns: minmax(180px, 272px) minmax(0, 1fr); gap: 1.5rem; align-items: center; }
+.pw-invite figure { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
+.pw-invite svg { display: block; width: 100%; height: auto; }
+.pw-sign-in { max-width: 620px; }
+.pw-footer { border-top: 1px solid var(--line); font-size: .9rem; padding: 1.1rem 0 2rem; }
+@media (max-width: 650px) { .pw-grid, .pw-invite { grid-template-columns: 1fr; } .pw-invite figure { max-width: 245px; } }
+
+.pw-joined { background: #ecefdf; border: 1px solid #cdd5bc; border-radius: 8px; padding: .66rem .85rem; }
+.pw-roster details { max-width: 195px; font-size: .88rem; }

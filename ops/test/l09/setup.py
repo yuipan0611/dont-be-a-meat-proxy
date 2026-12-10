@@ -80,11 +80,11 @@ subprocess.run([str(root/'ops/render-caddy'),'--state-dir',str(P),'--prepare-onl
 (c/'hub.caddy').write_text('http://127.0.0.1:8088 {\n import /etc/caddy/hub-private/auth.caddy\n}\n')
 subprocess.Popen(['runuser','-u','caddy','--','caddy','run','--config',str(c/'Caddyfile'),'--adapter','caddyfile'],stdout=open('/tmp/l09-caddy.log','w'),stderr=subprocess.STDOUT)
 config=Path('/etc/neighbor-hub/l09.env'); config.parent.mkdir(parents=True,exist_ok=True)
-config.write_text('HUB_DISCORD_GUILD_ID=12345678\x39012345678\nHUB_DISCORD_APPLICATION_ID=12345678\x39012345679\nL09_OWNER_DISCORD_ID=12345678\x39012345680\nHUB_WEB_MAP_FILE=/opt/neighbor-hub/web/architecture.json\nHUB_LLM_BACKEND=groq-api\nHUB_LLM_UPSTREAM_MODEL=openai/gpt-oss-120b\nHUB_PUBLIC_URL=http://127.0.0.1:8088\nL09_OFFICE_URL=http://127.0.0.1:8089\nHUB_PG_PLATFORM='+os.environ['TEST_PLATFORM']+'\nHUB_HS_PLATFORM='+os.environ['TEST_PLATFORM']+'\nHUB_VALIDATOR_PLATFORM='+os.environ['TEST_PLATFORM']+'\n')
+config.write_text('HUB_DISCORD_GUILD_ID=123456789012345678\nHUB_DISCORD_APPLICATION_ID=123456789012345679\nL09_OWNER_DISCORD_ID=123456789012345680\nHUB_WEB_MAP_FILE=/opt/neighbor-hub/web/architecture.json\nHUB_LLM_BACKEND=groq-api\nHUB_LLM_UPSTREAM_MODEL=openai/gpt-oss-120b\nHUB_PUBLIC_URL=http://127.0.0.1:8088\nL09_OFFICE_URL=http://127.0.0.1:8089\nHUB_PG_PLATFORM='+os.environ['TEST_PLATFORM']+'\nHUB_HS_PLATFORM='+os.environ['TEST_PLATFORM']+'\nHUB_VALIDATOR_PLATFORM='+os.environ['TEST_PLATFORM']+'\n')
 config.chmod(0o600)
 # Web validates an HTTPS origin; Caddy test transport is plain HTTP on a different port.
 # Preserve this one env override in fake checkout only.
-p=root/'deploy/web/compose.web.yaml'; p.write_text(p.read_text().replace('${HUB_WEB_ORIGIN:-https://hub.example.invalid}','https://hub.example.invalid'))
+p=root/'deploy/web/compose.web.yaml'; p.write_text(p.read_text().replace('${HUB_WEB_ORIGIN:-https://hub.nekonode.cloud}','https://hub.nekonode.cloud'))
 # Wait for the real Caddy socket before invoking production preflight (avoid a fixture startup race).
 import time
 import urllib.request

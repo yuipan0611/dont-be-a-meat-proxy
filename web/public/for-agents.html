@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="用 WebMCP 探索 nekonode 架構白板，或把接入文件交給你的 coding agent。">
+  <title>For Agents · nekonode 架構白板</title>
+  <link rel="icon" href="/brand/nekonode-app-icon.svg">
+  <link rel="stylesheet" href="/pm.css">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/tech.css">
+  <script src="/for-agents.js" type="module"></script>
+</head>
+<body>
+  <a class="skip" href="#main">跳到主要內容</a>
+  <header>
+    <a class="brand" href="/architecture"><span class="pm-mark"><img src="/brand/nekonode-round-face.svg" alt="" width="28" height="20"></span>nekonode<span class="brand-sub">架構白板</span></a>
+    <a class="agent-entry" href="/for-agents" aria-current="page">For Agents</a>
+  </header>
+  <main id="main" class="agent-guide">
+    <div class="agent-intro">
+      <h1>For Agents</h1>
+      <p>讓 AI 找到 nekonode 的流程、引用架構來源，並帶你打開同一張白板。</p>
+    </div>
+    <div class="agent-paths">
+      <section aria-labelledby="browser-heading">
+        <h2 id="browser-heading">在瀏覽器裡探索</h2>
+        <p id="browser-status" role="status">WebMCP 工具在架構白板分頁提供。</p>
+        <p id="browser-prompt" class="agent-prompt">請說明 Mac 的交接怎麼到 Windows，指出交接在哪裡保存、Windows 怎麼取得，並打開對應的流程白板。</p>
+        <div class="agent-links">
+          <a class="button" href="/architecture#page=flow%3Ahandoff">開啟流程白板</a>
+          <button type="button" class="secondary" data-copy="browser-prompt" hidden>複製範例提示</button>
+        </div>
+      </section>
+      <section aria-labelledby="coding-heading">
+        <h2 id="coding-heading">讓 coding agent 讀懂專案</h2>
+        <p>把接入文件交給 Codex、Claude Code 或其他可讀取文件的工具。</p>
+        <p id="coding-prompt" class="agent-prompt">請讀取 nekonode 的 For Agents 文件，說明目前可使用的能力、登入條件和一個可試的工作流程。</p>
+        <div class="agent-links">
+          <button type="button" class="secondary" data-copy="coding-prompt" hidden>複製接入提示</button>
+          <a href="/for-agents.md">Markdown</a>
+          <a href="/llms.txt">llms.txt</a>
+        </div>
+      </section>
+    </div>
+    <p id="copy-status" role="status"></p>
+    <section class="agent-tools" aria-labelledby="tools-heading">
+      <h2 id="tools-heading">WebMCP 工具</h2>
+      <dl id="tool-list"></dl>
+      <noscript><p>工具契約可在 <a href="/for-agents.md">Markdown 接入文件</a>閱讀。</p></noscript>
+    </section>
+  </main>
+</body>
+</html>

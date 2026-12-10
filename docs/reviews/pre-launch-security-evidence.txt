@@ -1,0 +1,611 @@
+P-3 local review evidence — 2026-11-18 Asia/Taipei
+Baseline master: 2d37280deaea695b16ff3ff58aba4488ddd1700a
+No VPS, push, real provider calls, or spike executables.
+
+$ TDD RED: shell cursor injection
+test_backup_does_not_execute_cursor_as_shell (ops.test.test_backup_shell_safety.BackupShellSafetyTest.test_backup_does_not_execute_cursor_as_shell) ... FAIL
+test_restore_does_not_execute_cursor_as_shell (ops.test.test_backup_shell_safety.BackupShellSafetyTest.test_restore_does_not_execute_cursor_as_shell) ... FAIL
+FAIL: test_backup_does_not_execute_cursor_as_shell (ops.test.test_backup_shell_safety.BackupShellSafetyTest.test_backup_does_not_execute_cursor_as_shell)
+  File "~/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_backup_shell_safety.py", line 36, in test_backup_does_not_execute_cursor_as_shell
+AssertionError: True is not false : backup executed a command from JSON cursor
+FAIL: test_restore_does_not_execute_cursor_as_shell (ops.test.test_backup_shell_safety.BackupShellSafetyTest.test_restore_does_not_execute_cursor_as_shell)
+  File "~/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_backup_shell_safety.py", line 54, in test_restore_does_not_execute_cursor_as_shell
+AssertionError: True is not false : restore executed a command from JSON cursor
+
+$ TDD RED: documented Groq model
+test_documented_groq_model_reaches_launch_step (ops.test.test_l09_llm_gateway.GatewayLaunchTest.test_documented_groq_model_reaches_launch_step) ... STEP 1 FAIL; invalid/non-allowlisted non-secret config
+FAIL
+
+======================================================================
+FAIL: test_documented_groq_model_reaches_launch_step (ops.test.test_l09_llm_gateway.GatewayLaunchTest.test_documented_groq_model_reaches_launch_step)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_l09_llm_gateway.py", line 35, in test_documented_groq_model_reaches_launch_step
+    self.assertEqual(launch.main(), 0)
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+AssertionError: 1 != 0
+
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+FAILED (failures=1)
+
+$ TDD RED: probe redirect
+test_redirect_is_not_followed_with_bearer (ops.test.test_l09_probe_security.ProbeSecurityTest.test_redirect_is_not_followed_with_bearer) ... FAIL
+
+======================================================================
+FAIL: test_redirect_is_not_followed_with_bearer (ops.test.test_l09_probe_security.ProbeSecurityTest.test_redirect_is_not_followed_with_bearer)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_l09_probe_security.py", line 31, in test_redirect_is_not_followed_with_bearer
+    self.assertEqual(received, [], 'probe followed redirect and forwarded its bearer')
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: Lists differ: ['Bearer synthetic-probe-credential'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'Bearer synthetic-probe-credential'
+
+- ['Bearer synthetic-probe-credential']
++ [] : probe followed redirect and forwarded its bearer
+
+----------------------------------------------------------------------
+Ran 1 test in 0.531s
+
+FAILED (failures=1)
+
+$ Final Python suite
+test_revoke_success_probe_401_marks_revoked_and_deletes_credential (test_token_applier.TokenApplierTests.test_revoke_success_probe_401_marks_revoked_and_deletes_credential) ... ok
+test_systemd_units_are_hardened_and_only_touch_hub_paths (test_token_applier.TokenApplierTests.test_systemd_units_are_hardened_and_only_touch_hub_paths) ... ok
+test_validate_failure_never_reloads_keeps_old_snippet_and_fails_closed (test_token_applier.TokenApplierTests.test_validate_failure_never_reloads_keeps_old_snippet_and_fails_closed) ... ok
+test_group_scoped_reads_updates_and_import_as_service_role (test_token_applier_pg.PsqlDbTests.test_group_scoped_reads_updates_and_import_as_service_role) ... ok
+test_import_device_is_idempotent_and_db_down_raises (test_token_applier_pg.PsqlDbTests.test_import_device_is_idempotent_and_db_down_raises) ... ok
+test_issue_then_revoke_round_trip_through_process (test_token_applier_pg.PsqlDbTests.test_issue_then_revoke_round_trip_through_process) ... ok
+test_reads_and_state_transitions_with_audit (test_token_applier_pg.PsqlDbTests.test_reads_and_state_transitions_with_audit) ... ok
+
+----------------------------------------------------------------------
+Ran 40 tests in 35.310s
+
+OK (skipped=1)
+STEP 1 PASS; evidence=/var/folders/6z/trdy46tn719ghbvrrhd30sgm0000gn/T/tmp5my8_ghl/journal.json
+
+$ Final Node suite
+✔ errors are classified: refused → unreachable, 5xx → failed, 4xx → rejected(+status), timeout → unknown, success:false → failed (264.30375ms)
+✔ getDocument: 200 → document, 404 → null, other → classified error; IDs are path-encoded (6.062417ms)
+✔ waits through a dropped connection and non-200 health before proceeding (40.447875ms)
+✔ unready health times out with the step and last outcome, without leaking credentials or body (83.457458ms)
+✔ a stalled health body cannot exceed the readiness deadline or count as ready (82.639458ms)
+ℹ tests 295
+ℹ suites 0
+ℹ pass 295
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8490.288542
+
+$ Bot + real PG integration + bank unit suite
+✔ only POST /v1/messages; an unpriced model or missing max_tokens is refused before sending (9.414959ms)
+✔ over the daily cap → 429 rate_limit_error with x-should-retry: false, nothing forwarded (hard cap, not metrics) (5.441083ms)
+✔ concurrent calls share one cap: the second reservation is refused while the first is in flight (21.21125ms)
+✔ streaming: SSE is passed through unchanged and settled from message_start / message_delta usage (21.467375ms)
+✔ upstream error status → reservation released (not billed); missing usage on 200 → charged in full (26.123291ms)
+ℹ tests 105
+ℹ suites 0
+ℹ pass 104
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 4573.40525
+
+$ Diagnostic reproductions
+bank-proxy_query_persisted_in_log=true
+bridge_error_contains_backend_body=true
+expired_revoked_task_issue_created=true membership_checks=0
+malformed_ledger_daily_limit=1 allowed=3
+client_data_mode=755 outbox_mode=644 contains_private_text=true
+
+$ Pinned real Mail diagnostic
+real_pinned_mail: decision_DB=confirmed mail_sync_error=true
+real_pinned_mail: error_codes=[{"code":"E-HUB","reason":"tool_error","type":"INVALID_THREAD_ID"}]
+real_pinned_mail: valid_thread_writer_error={"code":"E-HUB","type":"DESCRIPTIVE_NAME"}
+real_pinned_mail: member_received_confirmation=true
+
+$ Gitleaks history summary (redacted scan)
+7:05AM INF 50 commits scanned.
+7:05AM INF scanned ~1220291 bytes (1.22 MB) in 1.15s
+7:05AM WRN leaks found: 20
+
+$ docker run --rm -v "$PWD/server/validator:/src:ro" -w /src golang:1.27.4-alpine go test ./...
+ok  neighbor-hub/validator 0.353s
+Initial native Go check unavailable; initial --network none attempt failed on missing module downloads; network-enabled disposable builder passed.
+
+$ bash -n ops/backup ops/restore
+exit 0
+
+$ git diff --check
+exit 0
+
+TokenApplier diagnostic (existing unit fixture; real process/apply logic, fake Caddy/probe):
+last-token failed-probe scenario: [(lateprobe, failed)] DB=revocation_pending token_still_in_Caddy_snippet=True reloads=1
+
+
+=== Follow-up R-04 TDD fix ===
+RED: four assertion failures: last-token cleanup, late timeout, compensation retry, preserved unconfirmed credential.
+RED: bot reply claimed unusable without a 401 confirmation; assertion failed.
+RED: probe connection exception escaped without persisting revocation_pending.
+$ python3 -m unittest discover -s ops/test -p test_token_applier*.py -v
+test_issue_then_revoke_round_trip_through_process (test_token_applier_pg.PsqlDbTests.test_issue_then_revoke_round_trip_through_process) ... ok
+test_reads_and_state_transitions_with_audit (test_token_applier_pg.PsqlDbTests.test_reads_and_state_transitions_with_audit) ... ok
+
+----------------------------------------------------------------------
+Ran 29 tests in 32.514s
+
+OK
+$ node --test bot/test/connect.test.mjs
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 276.825834
+Includes a real local Caddy listener/reload: late timeout token 200 -> background reconciliation -> 401; other active device remains 200.
+Existing validate-failure assertion updated intentionally: private compensation credential is retained until reload + 401, rather than deleted before proof.
+
+
+=== Follow-up R-04 complete fix: f105c33 ===
+Additional RED assertions before changes: missing durable marker after post-reload DB failure; cancellation lost while DB unavailable; cancel-first request still returned applied; expired queued request still returned applied; missing cancellation spool and expiry.
+$ python3 -m unittest discover -s ops/test -p test_token_applier*.py -v
+test_cancel_before_issuance_never_activates_or_leaves_the_spool_secret (test_token_applier.TokenApplierTests.test_cancel_before_issuance_never_activates_or_leaves_the_spool_secret) ... ok
+test_cancel_issue_is_durable_even_when_bot_cannot_update_db (test_token_applier.TokenApplierTests.test_cancel_issue_is_durable_even_when_bot_cannot_update_db) ... ok
+test_db_failure_after_reload_keeps_a_durable_compensation_marker (test_token_applier.TokenApplierTests.test_db_failure_after_reload_keeps_a_durable_compensation_marker) ... ok
+test_db_unavailable_answers_failed_without_touching_caddy (test_token_applier.TokenApplierTests.test_db_unavailable_answers_failed_without_touching_caddy) ... ok
+test_db_unavailable_via_cli_exits_nonzero_and_prints_no_secret (test_token_applier.TokenApplierTests.test_db_unavailable_via_cli_exits_nonzero_and_prints_no_secret) ... ok
+test_duplicate_request_is_idempotent (test_token_applier.TokenApplierTests.test_duplicate_request_is_idempotent) ... ok
+test_expired_queued_issue_is_cancelled_even_without_a_bot_db_update (test_token_applier.TokenApplierTests.test_expired_queued_issue_is_cancelled_even_without_a_bot_db_update) ... ok
+test_failed_compensation_keeps_secret_until_a_later_successful_run (test_token_applier.TokenApplierTests.test_failed_compensation_keeps_secret_until_a_later_successful_run) ... ok
+test_failed_last_token_probe_removes_loaded_token_after_401 (test_token_applier.TokenApplierTests.test_failed_last_token_probe_removes_loaded_token_after_401) ... ok
+test_failed_probe_cleanup_never_deletes_unconfirmed_revocation_secret (test_token_applier.TokenApplierTests.test_failed_probe_cleanup_never_deletes_unconfirmed_revocation_secret) ... ok
+test_foreign_export_excluded_and_foreign_request_cannot_mutate (test_token_applier.TokenApplierTests.test_foreign_export_excluded_and_foreign_request_cannot_mutate) ... ok
+test_import_mvp_moves_mac_windows_under_db_and_blocks_legacy_render (test_token_applier.TokenApplierTests.test_import_mvp_moves_mac_windows_under_db_and_blocks_legacy_render) ... ok
+test_issue_refused_when_row_not_active_or_hash_mismatch_or_bad_file (test_token_applier.TokenApplierTests.test_issue_refused_when_row_not_active_or_hash_mismatch_or_bad_file) ... ok
+test_issue_success_validates_reloads_probes_and_records_revision (test_token_applier.TokenApplierTests.test_issue_success_validates_reloads_probes_and_records_revision) ... ok
+test_late_bot_timeout_is_reconciled_without_another_spool_request (test_token_applier.TokenApplierTests.test_late_bot_timeout_is_reconciled_without_another_spool_request) ... ok
+test_malformed_requests_get_a_failed_receipt (test_token_applier.TokenApplierTests.test_malformed_requests_get_a_failed_receipt) ... ok
+test_prepare_import_stages_without_reload_or_probe_and_blocks_legacy_writer (test_token_applier.TokenApplierTests.test_prepare_import_stages_without_reload_or_probe_and_blocks_legacy_writer) ... ok
+test_probe_connection_exception_is_compensated_on_the_next_run (test_token_applier.TokenApplierTests.test_probe_connection_exception_is_compensated_on_the_next_run) ... ok
+test_race_bot_gave_up_during_apply_is_settled (test_token_applier.TokenApplierTests.test_race_bot_gave_up_during_apply_is_settled) ... ok
+test_real_caddy_late_timeout_denies_token_without_a_new_request (test_token_applier.TokenApplierTests.test_real_caddy_late_timeout_denies_token_without_a_new_request) ... ok
+test_real_caddy_validate_accepts_snippet_next_to_office_and_rejects_without_reload (test_token_applier.TokenApplierTests.test_real_caddy_validate_accepts_snippet_next_to_office_and_rejects_without_reload)
+Caddy 2.11.9 (pinned digest, Docker). Skips without Docker; never fakes a pass. ... ok
+test_registry_group_mismatch_cannot_import_before_apply (test_token_applier.TokenApplierTests.test_registry_group_mismatch_cannot_import_before_apply) ... ok
+test_registry_wins_and_inactive_on_either_side_is_excluded (test_token_applier.TokenApplierTests.test_registry_wins_and_inactive_on_either_side_is_excluded) ... ok
+test_reload_failure_restores_previous_snippet_and_fails_closed (test_token_applier.TokenApplierTests.test_reload_failure_restores_previous_snippet_and_fails_closed) ... ok
+test_request_group_mismatch_rejected_before_apply (test_token_applier.TokenApplierTests.test_request_group_mismatch_rejected_before_apply) ... ok
+test_revoke_failure_stays_pending_and_is_not_reported_done (test_token_applier.TokenApplierTests.test_revoke_failure_stays_pending_and_is_not_reported_done) ... ok
+test_revoke_success_probe_401_marks_revoked_and_deletes_credential (test_token_applier.TokenApplierTests.test_revoke_success_probe_401_marks_revoked_and_deletes_credential) ... ok
+test_systemd_units_are_hardened_and_only_touch_hub_paths (test_token_applier.TokenApplierTests.test_systemd_units_are_hardened_and_only_touch_hub_paths) ... ok
+test_validate_failure_never_reloads_keeps_old_snippet_and_fails_closed (test_token_applier.TokenApplierTests.test_validate_failure_never_reloads_keeps_old_snippet_and_fails_closed) ... ok
+test_group_scoped_reads_updates_and_import_as_service_role (test_token_applier_pg.PsqlDbTests.test_group_scoped_reads_updates_and_import_as_service_role) ... ok
+test_import_device_is_idempotent_and_db_down_raises (test_token_applier_pg.PsqlDbTests.test_import_device_is_idempotent_and_db_down_raises) ... ok
+test_issue_then_revoke_round_trip_through_process (test_token_applier_pg.PsqlDbTests.test_issue_then_revoke_round_trip_through_process) ... ok
+test_reads_and_state_transitions_with_audit (test_token_applier_pg.PsqlDbTests.test_reads_and_state_transitions_with_audit) ... ok
+
+----------------------------------------------------------------------
+Ran 33 tests in 20.875s
+
+OK
+
+$ node --test bot/test/connect.test.mjs
+✔ TC-16: /connect replies ephemerally with one config line; DB keeps only the hash (2.081375ms)
+✔ SR-ID-05: every /connect issues a NEW token; older tokens stay valid (0.227667ms)
+✔ TC-16 / AC-12.3: a non-member is refused and no token is created (0.094083ms)
+✔ TC-16 / AC-12.4～12.5: revoke one device → revoked after 401 probe; others unaffected; /connect again gives a new token (0.362375ms)
+✔ revoke: Caddy not confirmed or probe ≠ 401 → stays revocation_pending and is NOT reported as done (0.222ms)
+✔ connect: applier failure → no token shown, row fails closed to revocation_pending (0.185042ms)
+✔ bad input: bad platform / malformed token id are rejected without side effects (0.121708ms)
+✔ failed issue persists cancellation before attempting a DB revocation update (0.323583ms)
+✔ spool cancellation queues without waiting for a receipt (5.035166ms)
+✔ spool applier: writes 0600 request + credential atomically and reads the helper receipt (45.522125ms)
+ℹ tests 10
+ℹ suites 0
+ℹ pass 10
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 136.785
+
+=== Follow-up R-05 TDD RED ===
+✖ R-05: failed Mail confirmation stays draft and retries the same durable action after manager restart (4.012708ms)
+✖ R-05: unknown Mail result can retry without a duplicate stored message (0.5395ms)
+✖ R-05: a missing Mail writer never confirms a decision (0.365584ms)
+✔ SR-DEC-01 / TC-20: agent writes decision -> stored as draft in DB -> Discord notification has buttons (9.514417ms)
+✔ SR-DEC-02 / TC-20: non-owner / stranger clicks button -> ephemeral refusal, status unchanged (1.607959ms)
+✔ SR-DEC-03 / TC-20: YUI clicks confirm -> status becomes confirmed, records confirmer, buttons single-use (0.594292ms)
+✔ SR-DEC-03: YUI clicks reject -> status becomes rejected, records rejecter, retained for audit (1.488042ms)
+✔ §4.5 #12: draft 7 days unconfirmed -> reminds once, not automatically deleted (0.361916ms)
+✔ 按鈕過期可重新叫出: recall action or expired button re-issues fresh buttons (0.290959ms)
+✔ SR-DEC-04 / AC-08.3: /status and recent_items distinguish confirmed vs draft decisions (0.387ms)
+✔ membership: active link + active member only (2.150958ms)
+✔ device lifecycle: issue → request revocation (owner only, once) → revoked (0.25225ms)
+✔ watched agents come from active devices of linked members (0.789959ms)
+✔ ingest is idempotent per (member, mail) and the cursor only moves forward (0.30175ms)
+✔ pending → sent only once; hold/backlog/digest; recent items newest-first and distinct (0.565333ms)
+✔ budget: reserve within cap, refuse beyond, settle, notify once (0.235625ms)
+✔ gateway quota notification: a fresh day with no local USD reservation is notified only once (0.186083ms)
+✖ decision delivery persists intent before IO and serializes retries after an unknown outcome (1.719417ms)
+✔ decision lifecycle: record draft → update status (once) → reminders & list (0.366834ms)
+✔ discord send errors: 4xx/429 = failed (not delivered); 5xx/timeout/network = unknown (0.25975ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 16
+ℹ fail 4
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 423.517375
+
+✖ failing tests:
+
+test at bot/test/decisions.test.mjs:29:1
+✖ R-05: failed Mail confirmation stays draft and retries the same durable action after manager restart (4.012708ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'confirmed'
+  - 'draft'
+
+      at TestContext.<anonymous> (file://~/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/decisions.test.mjs:40:10)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'confirmed',
+    expected: 'draft',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at bot/test/decisions.test.mjs:53:1
+✖ R-05: unknown Mail result can retry without a duplicate stored message (0.5395ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'rejected'
+  - 'draft'
+
+      at TestContext.<anonymous> (file://~/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/decisions.test.mjs:66:10)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'rejected',
+    expected: 'draft',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at bot/test/decisions.test.mjs:73:1
+✖ R-05: a missing Mail writer never confirms a decision (0.365584ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+
+  + 'confirmed'
+  - 'draft'
+
+      at TestContext.<anonymous> (file://~/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/decisions.test.mjs:79:10)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 'confirmed',
+    expected: 'draft',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at bot/test/helpers/store-contract.mjs:90:5
+✖ decision delivery persists intent before IO and serializes retries after an unknown outcome (1.719417ms)
+  AssertionError [ERR_ASSERTION]: The input did not match the regular expression /synthetic outage/. Input:
+
+  'TypeError: s.deliverDecision is not a function'
+
+      at async TestContext.<anonymous> (file://~/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/helpers/store-contract.mjs:96:7)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: TypeError: s.deliverDecision is not a function
+        at file://~/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/helpers/store-contract.mjs:96:42
+        at waitForActual (node:assert:632:21)
+        at strict.rejects (node:assert:769:31)
+        at TestContext.<anonymous> (file://~/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/helpers/store-contract.mjs:96:20)
+        at async Test.run (node:internal/test_runner/test:1332:7)
+        at async Test.processPendingSubtests (node:internal/test_runner/test:911:7),
+    expected: /synthetic outage/,
+    operator: 'rejects',
+    diff: 'simple'
+  }
+
+=== Follow-up final: affected bot/client suites and real PG/Mail/validator ===
+$ node --test bot/test/*.test.mjs bot/test/integration/*.test.mjs client/test/mail-client.test.mjs client/test/hub-hook.test.mjs
+✔ TC-16: /connect replies ephemerally with one config line; DB keeps only the hash (6.7175ms)
+✔ SR-ID-05: every /connect issues a NEW token; older tokens stay valid (0.835375ms)
+✔ TC-16 / AC-12.3: a non-member is refused and no token is created (0.329083ms)
+✔ TC-16 / AC-12.4～12.5: revoke one device → revoked after 401 probe; others unaffected; /connect again gives a new token (1.123208ms)
+✔ revoke: Caddy not confirmed or probe ≠ 401 → stays revocation_pending and is NOT reported as done (0.6585ms)
+✔ connect: applier failure → no token shown, row fails closed to revocation_pending (0.719917ms)
+✔ bad input: bad platform / malformed token id are rejected without side effects (1.113ms)
+✔ failed issue persists cancellation before attempting a DB revocation update (1.234459ms)
+✔ spool cancellation queues without waiting for a receipt (385.01875ms)
+✔ spool applier: writes 0600 request + credential atomically and reads the helper receipt (73.643708ms)
+✔ decision writer rejects public files, symlinks and foreign identities without exposing their contents (95.880916ms)
+✔ R-05: failed Mail confirmation stays draft and retries the same durable action after manager restart (8.09625ms)
+✔ R-05: unknown Mail result can retry without a duplicate stored message (0.994709ms)
+✔ R-05: a missing Mail writer never confirms a decision (0.419834ms)
+✔ SR-DEC-01 / TC-20: agent writes decision -> stored as draft in DB -> Discord notification has buttons (38.329875ms)
+✔ SR-DEC-02 / TC-20: non-owner / stranger clicks button -> ephemeral refusal, status unchanged (1.594625ms)
+✔ SR-DEC-03 / TC-20: YUI clicks confirm -> status becomes confirmed, records confirmer, buttons single-use (198.599125ms)
+✔ SR-DEC-03: YUI clicks reject -> status becomes rejected, records rejecter, retained for audit (2.871167ms)
+✔ §4.5 #12: draft 7 days unconfirmed -> reminds once, not automatically deleted (0.648708ms)
+✔ 按鈕過期可重新叫出: recall action or expired button re-issues fresh buttons (3.133375ms)
+✔ SR-DEC-04 / AC-08.3: /status and recent_items distinguish confirmed vs draft decisions (4.34ms)
+✔ R-05 real Mail via validator: registered writer, failed reply, restart and idempotent retry (20984.686792ms)
+✔ pg: membership: active link + active member only (4331.267375ms)
+✔ pg: device lifecycle: issue → request revocation (owner only, once) → revoked (189.979584ms)
+✔ pg: watched agents come from active devices of linked members (179.267042ms)
+✔ pg: ingest is idempotent per (member, mail) and the cursor only moves forward (309.347792ms)
+✔ pg: pending → sent only once; hold/backlog/digest; recent items newest-first and distinct (286.195042ms)
+✔ pg: budget: reserve within cap, refuse beyond, settle, notify once (313.84125ms)
+✔ pg: gateway quota notification: a fresh day with no local USD reservation is notified only once (267.000584ms)
+✔ pg: decision delivery persists intent before IO and serializes retries after an unknown outcome (423.834083ms)
+✔ pg: decision lifecycle: record draft → update status (once) → reminders & list (243.370959ms)
+✔ pg: connects as hub_app with role service_role; anon cannot read the new tables (510.014458ms)
+✔ pg: 20 concurrent reservations never exceed the cap (atomic E-QUOTA check) (467.335417ms)
+✔ pg: DB enforces summary ≤200 and that a revoked token cannot come back (314.810959ms)
+✔ R-05 pg: Mail saved before DB failure replays one immutable action after restart (566.708542ms)
+﹣ TC-18 end-to-end: real Mail + real Postgres → one DM; unknown recipient → nothing (0.410667ms) # docker or mcp-agent-mail binary not available
+✔ L08: service_role store isolates foreign members, notifications, cursors and budget (345.66575ms)
+✔ L08 + L05: decision queries and mutations stay in their bound group (508.788917ms)
+✔ mailToken reads HTTP_BEARER_TOKEN from mail-a.env or a bare token, rejects junk (1.829584ms)
+✔ slash commands: exactly connect / revoke / status / task; no write-capable assistant command (1.50625ms)
+✔ classify: handoff label, summary ≤200 code points, emoji intact (2.876292ms)
+✔ classify: HubClock result → 「HubClock 通知：<狀態>」; other control records are not notified (1.55ms)
+✔ classify: replies, help/action labels; a summary that looks like a secret is hidden (0.546958ms)
+✔ render: no full text, has type/sender/summary/how to view, Discord-only-notifies, mentions neutralised (0.864458ms)
+✔ TC-18: Mac→Windows handoff produces one DM to the owner with type, sender, summary (42.163333ms)
+✔ TC-18 negative (AC-09.4): a send the Hub never saved creates no notification (0.407125ms)
+✔ history before the bot starts watching is not notified; same mail to two of my agents → one DM (0.897709ms)
+✔ HubClock result reaching my agent is pushed with the HubClock label (0.777084ms)
+✔ §4.5 #9: offline member gets no per-item DMs, then ONE digest when back (184.357292ms)
+✔ §4.5 #9 + SR-NTF-04: a failed DM is not resent by itself; it joins one digest later (8.281875ms)
+✔ unknown send outcome is recorded unknown and never resent (3.305667ms)
+✔ bot was down: a backlog older than 10 min becomes one digest, not a replay (0.526583ms)
+✔ Hub down: cursor stays, nothing lost; next tick picks the item up (0.465209ms)
+✔ revoked device / unlinked member: its agent is no longer watched (3.910625ms)
+✔ TC-17: answer cites the latest handoff ID and time; reply is ephemeral (5.998667ms)
+✔ TC-17: recent_items marks decisions as drafts (AC-08.3) (0.461167ms)
+✔ AC-08.2: an answer that cites nothing the tools returned becomes 記憶中沒有這項資訊 (0.823375ms)
+✔ get_item reads the original but only for this group; unknown tool → error result, not a crash (0.89425ms)
+✔ SR-AST-01: a tool that is not read-only cannot be mounted (0.364583ms)
+✔ TC-17 / AC-08.5: cap 0 → 今日額度已用完, the LLM is never called, owner notified once (0.578ms)
+✔ budget: reserve worst case before the call, settle to actual usage after (0.453333ms)
+✔ budget: when the remaining cap cannot cover a worst-case call, refuse before calling (0.396167ms)
+✔ budget: day boundary is Asia/Taipei 00:00 and a new day starts fresh (0.650792ms)
+✔ budget: a 4xx before generation is not charged; a 5xx/timeout keeps the worst case charged (1.857ms)
+✔ AC-08.6 / FR-22: a non-member gets one fixed refusal, no LLM call, no content (0.345833ms)
+✔ AC-08.7: public only when the asker explicitly chooses it (0.479542ms)
+✔ refusal and step limit give a plain error, never a fabricated answer (9.15475ms)
+✔ membership: active link + active member only (3.497416ms)
+✔ device lifecycle: issue → request revocation (owner only, once) → revoked (0.535583ms)
+✔ watched agents come from active devices of linked members (0.688333ms)
+✔ ingest is idempotent per (member, mail) and the cursor only moves forward (0.276958ms)
+✔ pending → sent only once; hold/backlog/digest; recent items newest-first and distinct (0.46ms)
+✔ budget: reserve within cap, refuse beyond, settle, notify once (0.226583ms)
+✔ gateway quota notification: a fresh day with no local USD reservation is notified only once (0.183875ms)
+✔ decision delivery persists intent before IO and serializes retries after an unknown outcome (2.005333ms)
+✔ decision lifecycle: record draft → update status (once) → reminders & list (1.402209ms)
+✔ discord send errors: 4xx/429 = failed (not delivered); 5xx/timeout/network = unknown (0.653916ms)
+✔ loadGitHubToken: reads from private file or env var, handles missing file (12.011334ms)
+✔ createGitHubClient: official REST API headers and success response (201) (1.966333ms)
+✔ createGitHubClient: rejects empty title with E-TITLE (0.280916ms)
+✔ createGitHubClient: converts non-201 response and network error to E-GITHUB (0.683958ms)
+✔ TC-19: create task with title "TC19 測試任務" -> confirm -> GitHub issue created, bot returns number & url, Hub task item saved (11.446333ms)
+✔ TC-19 negative: empty or whitespace title -> prompt 標題必填, GitHub count unchanged, no Hub item (0.237417ms)
+✔ TC-19 negative: GitHub token fails (401 Bad credentials) -> E-GITHUB with reason, not reported as success, no Hub item (0.225583ms)
+✔ §4.5 #10: two-step confirmation cancellation -> click cancel -> cancelled, no Issue created, no Hub item (0.179875ms)
+✔ §4.5 #10: only initiator can confirm or cancel; stranger is rejected, task remains pending (0.53975ms)
+✔ double click protection: second click reports already handled / expired, no duplicate issue (0.854667ms)
+✔ non-member cannot use /task: refused with NOT_MEMBER (0.184667ms)
+✔ custom options: repo, body, assignee are preserved and forwarded (1.861125ms)
+✔ start: an unread handoff is shown verbatim with its ID before the first instruction (18.714458ms)
+✔ start: with no unread it says so explicitly and still lists recent handoffs (AC-03.2) (2.638667ms)
+✔ start: Hub unreachable says it cannot fetch, never "no new items" (AC-03.4, TC-04) (2.045542ms)
+✔ start: missing HUB_TOKEN is reported as "cannot fetch", not as an empty inbox (0.536ms)
+✔ start: unread items are listed oldest first (10.204875ms)
+✔ start: an item shown in full is read afterwards — not new in the next session, and marked read on the Hub (AC-03.3) (11.108458ms)
+✔ start: recent handoffs are the newest N=5, newest first (17.600208ms)
+✔ start: an over-long original is clipped, stays unread, and points to `read` (11.284709ms)
+✔ start: after a kill -9 session it says so, names the last saved checkpoint, and reports session.closed (CLI-03) (11.312ms)
+✔ start: a crashed session with no checkpoint is reported without inventing a summary (6.988667ms)
+✔ start: another session of this agent that is still running is not called crashed (6.347042ms)
+✔ watch: a new message wakes Claude with a short notice (ID + summary + how to read), not the full text (70.457917ms)
+✔ watch: polls every 15 s, so a message is seen within one poll interval (64.428ms)
+✔ watch: a message already announced in this session does not wake it again (359.471958ms)
+✔ watch: only one watcher per session — a second one exits 0 at once while the first is alive (41.627542ms)
+✔ watch: when its Claude process is gone it exits 0 without reading the Hub (F-09 orphan fix) (73.4905ms)
+✔ watch: re-parenting alone (ppid changed) also counts as orphaned (50.832375ms)
+✔ watch: expires itself after 55 min with a re-arm notice — before the 3600 s hook timeout in the template (1670.864084ms)
+✔ watch: a revoked token wakes Claude once, then later watchers stay quiet instead of looping (8.320542ms)
+✔ watch: an unreachable Hub wakes Claude once after ~1 min and keeps retrying, then delivers when it is back (151.141875ms)
+✔ checkpoint: saves a handoff to the peer agent, marked as written by the agent, and says "已保存 #ID" (6.147709ms)
+✔ checkpoint while the Hub is down says "未送達", keeps it, and a later stop resends it exactly once (AC-02.4, AC-04.2) (6.78525ms)
+✔ a timed-out send stays "保存結果未確認" and the resend reuses the same key, so the Hub keeps one message (6.268125ms)
+✔ send: an unknown recipient or a secret is rejected locally and nothing is queued (4.794417ms)
+✔ stop: work changed without a checkpoint → asks once; not again for the same state or when stop_hook_active (3.959041ms)
+✔ stop: no block after a checkpoint covers the current work, and none for a mail-only wake turn (10.037ms)
+✔ end: reports session.closed to the clock agent, closes the session, and the next start sees a clean exit (9.496958ms)
+✔ end: with the Hub down, session.closed waits in the journal and the next start resends and reports it (9.682667ms)
+✔ end: stops this session's watcher (43.871ms)
+✔ read: prints the original verbatim, marks it read on the Hub, and it leaves the inbox (8.410875ms)
+✔ a question or action request CCs the configured HubClock; handoffs and checkpoints do not (7.948417ms)
+✔ replyTo answers in the root thread to the asker, and records the answer with an `answer` control (not a CC) (19.525292ms)
+✔ presented / choice / session.closed use the exact H-05 control shape and fixed keys (36.673917ms)
+✔ choice is refused before the request is staged locally, and with anything but approve|reject (4.147333ms)
+✔ with clock_agent unset (template placeholder) nothing is sent to a guessed name, and start warns (8.392459ms)
+✔ the shipped hub-client.json template loads: per-OS agents, N = 5, 15 s polling, clock name left for H-02 (1.561ms)
+✔ the CLI still runs when hub-hook.mjs is reached through a symlinked client/ folder (143.289833ms)
+✔ a handoff is presented as a handoff (information), never as an action request needing presented/choice (6.588208ms)
+✔ send/checkpoint accept the JSON as `--json <json>`, so the command starts with node client/hub-hook.mjs (matches the allow rule; no pipe) (282.0725ms)
+✔ a reply to a question is sent before its `answer` control, even when both are queued in the same millisecond (152.325333ms)
+✔ start: the operating notes state that any request to change files / run state-changing commands / touch remotes goes through the confirmation card, whatever its intent (2.878542ms)
+✔ read: a question shows the reclassify path (card → presented → wait for choice), not only "answer it" (6.491583ms)
+✔ start: an unread question asking to merge carries the same reclassify hint next to its full text (6.72025ms)
+✔ watch: a question wake line tells the agent a do-it question still needs the confirmation card (one line) (42.254666ms)
+✔ the HubClock path for a reclassified question is unchanged: presented on a question root is a normal presented control (6.515666ms)
+✔ L-00: a reply in a thread is labelled 回覆 (no kind/intent) in start, inbox and the wake line (46.79375ms)
+✔ L-00: a HubClock result shows as 「HubClock 通知：<事件>」 with the first line of its text as summary, never undefined (61.882875ms)
+✔ auto on / off: send the L-06 control to HubClock unvalidated (HubClock judges); every command is a new record (8.250791ms)
+✔ auto: usage errors and a missing clock_agent never send anything (3.254917ms)
+✔ auto check: auto_approved from HubClock for this request → exit 0 "可直接執行" (7.986709ms)
+✔ auto check: no grant for this sender → exit 3 at once (card); an approval for someone else does not count (8.491583ms)
+✔ auto check: a grant covers the sender but HubClock has not decided yet → waits, then falls back to the card (fail-closed) (462.974334ms)
+✔ auto check: an ended grant does not make the client wait; Hub unreachable → card (16.600041ms)
+✔ auto done: reports auto.executed with outcome and reason on the request thread (AC-07.8) (8.757958ms)
+✔ an action card tells the agent to try `auto check` first and never to run `auto on` for the user (7.479917ms)
+✔ L-02 順手修: an auto-mode notice names the pair (target → recipient), never "#null" (5.723542ms)
+✔ L-02b: with memory_agent set, handoff, decision and checkpoint CC the bridge once; help/task/replies do not (7.055834ms)
+✔ L-02b: without memory_agent nothing changes (no CC, no error) (6.661458ms)
+✔ L-05: agent writes a decision -> saved as draft (1.647916ms)
+✔ L-05 / SR-DEC-04: start displays drafts and confirmed decisions separately with status (AC-11.4) (10.084958ms)
+✔ sendItem saves a handoff and returns the Hub message ID (39.503083ms)
+✔ HTTP 401 is E-AUTH, not saved, not retryable (1.2495ms)
+✔ HTTP 429 is E-HUB rate_limited, not saved, retryable with the same key and Retry-After (0.793417ms)
+✔ HTTP 503 after the request was sent is 保存結果未確認 (unconfirmed), retryable (1.719875ms)
+✔ request timeout is unconfirmed, fires at the configured budget on the injected clock (15.086083ms)
+✔ connection refused before anything was sent is not saved (0.514167ms)
+✔ connection dropped mid-request (reset) is unconfirmed (0.251417ms)
+✔ text of exactly 20,000 code points (all emoji, 40,000 UTF-16 units) is accepted (2.601042ms)
+✔ text of 20,001 code points is E-FIELD and never reaches the Hub (1.174167ms)
+✔ text is sent unnormalized (NFD stays NFD) (0.904833ms)
+✔ E-FIELD for unknown kind, nothing sent (0.236167ms)
+✔ E-FIELD for unknown intent, nothing sent (0.094875ms)
+✔ E-FIELD for empty text, nothing sent (0.065875ms)
+✔ E-FIELD for missing summary, nothing sent (0.300375ms)
+✔ E-FIELD for missing source session, nothing sent (0.171958ms)
+✔ E-FIELD for no recipient, nothing sent (0.128ms)
+✔ E-FIELD for non-URL link, nothing sent (0.219542ms)
+✔ E-FIELD for non-string unfinished, nothing sent (0.135875ms)
+✔ E-FIELD for bad client event id, nothing sent (0.11825ms)
+✔ missing intent is sent as action (SRS: unlabeled → action) (0.624584ms)
+✔ attachments are refused with E-ATTACH; attachment_paths is never sent (0.483792ms)
+✔ envelope v1 wire format: topic = kind, thread and idempotency key = client_event_id (0.887708ms)
+✔ recipient not in the configured roster is E-RCPT with the roster, nothing sent (0.15275ms)
+✔ E-SECRET (openai-sk) blocks the send and the error never echoes the secret (0.106292ms)
+✔ E-SECRET (github-ghp) blocks the send and the error never echoes the secret (0.056417ms)
+✔ E-SECRET (github-pat) blocks the send and the error never echoes the secret (0.047709ms)
+✔ E-SECRET (private-key-pem) blocks the send and the error never echoes the secret (0.04075ms)
+✔ secrets in summary / unfinished / links / subject are caught too (0.227625ms)
+✔ ordinary text mentioning sk- or ghp_ briefly is not flagged (0.311542ms)
+✔ sendWithRetry retries 503 with backoff on the injected clock and keeps the same key (22.643833ms)
+✔ sendWithRetry honours Retry-After on 429 (16.914292ms)
+✔ sendWithRetry stops immediately on 401 (0.563959ms)
+✔ once any attempt was unconfirmed, exhausting retries still reports 保存結果未確認 (3.664ms)
+✔ syncInbox pages oldest-first until has_more is false and commits the last cursor (12.439125ms)
+✔ a read failure mid-page does not commit the cursor; the next sync stages the rest (5.977208ms)
+✔ CURSOR_EXPIRED surfaces as E-CURSOR (收件游標需恢復) and leaves the cursor alone (2.118291ms)
+✔ CURSOR_AHEAD surfaces as E-CURSOR (收件游標需恢復) and leaves the cursor alone (2.616583ms)
+✔ markRead calls mark_message_read for this agent only when asked (0.634375ms)
+✔ staging.put never overwrites an already staged original (1.937708ms)
+✔ HTTP 200 with an unparseable body after send is unconfirmed, not a crash (0.677083ms)
+✔ sendItem forwards cc (e.g. the HubClock agent) to send_message (0.562959ms)
+✔ sendItem without cc sends no cc field (0.410625ms)
+✔ sendControl sends topic=control, the JSON record verbatim and the given fixed key (0.662625ms)
+✔ sendControl rejects a missing/invalid key or non-v1 record before any network call (0.362458ms)
+✔ sendControlWithRetry reuses the same key across a 503 and succeeds (7.216708ms)
+ℹ tests 194
+ℹ suites 0
+ℹ pass 193
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 22175.94375
+
+=== Follow-up final: all Python ops suites ===
+$ python3 -m unittest discover -s ops/test -v
+test_backup_does_not_execute_cursor_as_shell (test_backup_shell_safety.BackupShellSafetyTest.test_backup_does_not_execute_cursor_as_shell) ... ok
+test_restore_does_not_execute_cursor_as_shell (test_backup_shell_safety.BackupShellSafetyTest.test_restore_does_not_execute_cursor_as_shell) ... ok
+test_all_devices_revoked_still_produces_deny_all (test_hub_ops.OperatorTests.test_all_devices_revoked_still_produces_deny_all) ... ok
+test_failed_revoke_keeps_pending_and_restores_previous_snippet (test_hub_ops.OperatorTests.test_failed_revoke_keeps_pending_and_restores_previous_snippet) ... ok
+test_issue_refuses_to_rotate_an_active_or_unconfirmed_device (test_hub_ops.OperatorTests.test_issue_refuses_to_rotate_an_active_or_unconfirmed_device) ... ok
+test_l02_memory_route_keeps_the_device_bearer_and_strips_the_prefix (test_hub_ops.OperatorTests.test_l02_memory_route_keeps_the_device_bearer_and_strips_the_prefix) ... ok
+test_operator_can_create_distinct_private_device_and_upstream_credentials (test_hub_ops.OperatorTests.test_operator_can_create_distinct_private_device_and_upstream_credentials) ... ok
+test_prepared_allowlist_is_private_and_valid_with_existing_office_site (test_hub_ops.OperatorTests.test_prepared_allowlist_is_private_and_valid_with_existing_office_site) ... Caddy executable not found via CADDY_BIN, PATH, or spikes/f01b/bin/caddy; real Caddy configuration validation was not run
+skipped 'Caddy executable not found via CADDY_BIN, PATH, or spikes/f01b/bin/caddy; real Caddy configuration validation was not run'
+test_rerunning_init_keeps_credentials_and_refuses_a_modified_export (test_hub_ops.OperatorTests.test_rerunning_init_keeps_credentials_and_refuses_a_modified_export) ... ok
+test_world_readable_registry_and_config_injection_are_rejected (test_hub_ops.OperatorTests.test_world_readable_registry_and_config_injection_are_rejected) ... ok
+test_archive_preserves_bridge_json_without_lease_or_symlink (test_l09_backup.BridgeBackupTest.test_archive_preserves_bridge_json_without_lease_or_symlink) ... ok
+test_documented_groq_model_reaches_launch_step (test_l09_llm_gateway.GatewayLaunchTest.test_documented_groq_model_reaches_launch_step) ... /Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py:1340: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x108da0130>
+  def __init__(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py:1340: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x108da0220>
+  def __init__(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+/Library/Frameworks/Python.framework/Versions/3.14/lib/python3.14/unittest/mock.py:1340: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x108da05e0>
+  def __init__(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_explicit_disabled_launch_does_not_require_provider_key_overlay (test_l09_llm_gateway.GatewayLaunchTest.test_explicit_disabled_launch_does_not_require_provider_key_overlay) ... ok
+test_only_explicit_api_backend_mounts_the_provider_secret_overlay (test_l09_llm_gateway.GatewayLaunchTest.test_only_explicit_api_backend_mounts_the_provider_secret_overlay) ... ok
+test_selected_default_groq_mounts_only_its_private_key_overlay (test_l09_llm_gateway.GatewayLaunchTest.test_selected_default_groq_mounts_only_its_private_key_overlay) ... ok
+test_stage3_starts_gateway_before_consumers_without_generating_text (test_l09_llm_gateway.GatewayLaunchTest.test_stage3_starts_gateway_before_consumers_without_generating_text) ... ok
+test_redirect_is_not_followed_with_bearer (test_l09_probe_security.ProbeSecurityTest.test_redirect_is_not_followed_with_bearer) ... ok
+test_cancel_before_issuance_never_activates_or_leaves_the_spool_secret (test_token_applier.TokenApplierTests.test_cancel_before_issuance_never_activates_or_leaves_the_spool_secret) ... ok
+test_cancel_issue_is_durable_even_when_bot_cannot_update_db (test_token_applier.TokenApplierTests.test_cancel_issue_is_durable_even_when_bot_cannot_update_db) ... ok
+test_db_failure_after_reload_keeps_a_durable_compensation_marker (test_token_applier.TokenApplierTests.test_db_failure_after_reload_keeps_a_durable_compensation_marker) ... ok
+test_db_unavailable_answers_failed_without_touching_caddy (test_token_applier.TokenApplierTests.test_db_unavailable_answers_failed_without_touching_caddy) ... ok
+test_db_unavailable_via_cli_exits_nonzero_and_prints_no_secret (test_token_applier.TokenApplierTests.test_db_unavailable_via_cli_exits_nonzero_and_prints_no_secret) ... ok
+test_duplicate_request_is_idempotent (test_token_applier.TokenApplierTests.test_duplicate_request_is_idempotent) ... ok
+test_expired_queued_issue_is_cancelled_even_without_a_bot_db_update (test_token_applier.TokenApplierTests.test_expired_queued_issue_is_cancelled_even_without_a_bot_db_update) ... ok
+test_failed_compensation_keeps_secret_until_a_later_successful_run (test_token_applier.TokenApplierTests.test_failed_compensation_keeps_secret_until_a_later_successful_run) ... ok
+test_failed_last_token_probe_removes_loaded_token_after_401 (test_token_applier.TokenApplierTests.test_failed_last_token_probe_removes_loaded_token_after_401) ... ok
+test_failed_probe_cleanup_never_deletes_unconfirmed_revocation_secret (test_token_applier.TokenApplierTests.test_failed_probe_cleanup_never_deletes_unconfirmed_revocation_secret) ... ok
+test_foreign_export_excluded_and_foreign_request_cannot_mutate (test_token_applier.TokenApplierTests.test_foreign_export_excluded_and_foreign_request_cannot_mutate) ... ok
+test_import_mvp_moves_mac_windows_under_db_and_blocks_legacy_render (test_token_applier.TokenApplierTests.test_import_mvp_moves_mac_windows_under_db_and_blocks_legacy_render) ... ok
+test_issue_refused_when_row_not_active_or_hash_mismatch_or_bad_file (test_token_applier.TokenApplierTests.test_issue_refused_when_row_not_active_or_hash_mismatch_or_bad_file) ... ok
+test_issue_success_validates_reloads_probes_and_records_revision (test_token_applier.TokenApplierTests.test_issue_success_validates_reloads_probes_and_records_revision) ... ok
+test_late_bot_timeout_is_reconciled_without_another_spool_request (test_token_applier.TokenApplierTests.test_late_bot_timeout_is_reconciled_without_another_spool_request) ... ok
+test_malformed_requests_get_a_failed_receipt (test_token_applier.TokenApplierTests.test_malformed_requests_get_a_failed_receipt) ... ok
+test_prepare_import_stages_without_reload_or_probe_and_blocks_legacy_writer (test_token_applier.TokenApplierTests.test_prepare_import_stages_without_reload_or_probe_and_blocks_legacy_writer) ... ok
+test_probe_connection_exception_is_compensated_on_the_next_run (test_token_applier.TokenApplierTests.test_probe_connection_exception_is_compensated_on_the_next_run) ... ok
+test_race_bot_gave_up_during_apply_is_settled (test_token_applier.TokenApplierTests.test_race_bot_gave_up_during_apply_is_settled) ... ok
+test_real_caddy_late_timeout_denies_token_without_a_new_request (test_token_applier.TokenApplierTests.test_real_caddy_late_timeout_denies_token_without_a_new_request) ... ok
+test_real_caddy_validate_accepts_snippet_next_to_office_and_rejects_without_reload (test_token_applier.TokenApplierTests.test_real_caddy_validate_accepts_snippet_next_to_office_and_rejects_without_reload)
+Caddy 2.11.9 (pinned digest, Docker). Skips without Docker; never fakes a pass. ... ok
+test_registry_group_mismatch_cannot_import_before_apply (test_token_applier.TokenApplierTests.test_registry_group_mismatch_cannot_import_before_apply) ... ok
+test_registry_wins_and_inactive_on_either_side_is_excluded (test_token_applier.TokenApplierTests.test_registry_wins_and_inactive_on_either_side_is_excluded) ... ok
+test_reload_failure_restores_previous_snippet_and_fails_closed (test_token_applier.TokenApplierTests.test_reload_failure_restores_previous_snippet_and_fails_closed) ... ok
+test_request_group_mismatch_rejected_before_apply (test_token_applier.TokenApplierTests.test_request_group_mismatch_rejected_before_apply) ... ok
+test_revoke_failure_stays_pending_and_is_not_reported_done (test_token_applier.TokenApplierTests.test_revoke_failure_stays_pending_and_is_not_reported_done) ... ok
+test_revoke_success_probe_401_marks_revoked_and_deletes_credential (test_token_applier.TokenApplierTests.test_revoke_success_probe_401_marks_revoked_and_deletes_credential) ... ok
+test_systemd_units_are_hardened_and_only_touch_hub_paths (test_token_applier.TokenApplierTests.test_systemd_units_are_hardened_and_only_touch_hub_paths) ... ok
+test_validate_failure_never_reloads_keeps_old_snippet_and_fails_closed (test_token_applier.TokenApplierTests.test_validate_failure_never_reloads_keeps_old_snippet_and_fails_closed) ... ok
+test_group_scoped_reads_updates_and_import_as_service_role (test_token_applier_pg.PsqlDbTests.test_group_scoped_reads_updates_and_import_as_service_role) ... ok
+test_import_device_is_idempotent_and_db_down_raises (test_token_applier_pg.PsqlDbTests.test_import_device_is_idempotent_and_db_down_raises) ... ok
+test_issue_then_revoke_round_trip_through_process (test_token_applier_pg.PsqlDbTests.test_issue_then_revoke_round_trip_through_process) ... ok
+test_reads_and_state_transitions_with_audit (test_token_applier_pg.PsqlDbTests.test_reads_and_state_transitions_with_audit) ... ok
+
+----------------------------------------------------------------------
+Ran 50 tests in 47.461s
+
+OK (skipped=1)
+STEP 1 PASS; evidence=/var/folders/6z/trdy46tn719ghbvrrhd30sgm0000gn/T/tmp9tnkwf1y/journal.json
+
+Final checks: git diff --check PASS; codebase-safety strict VALID, 3 previously documented unknowns remain.
+One intermediate group-isolation fixture had no writer and now correctly stayed draft; updated that fixture with a successful synthetic writer and reran the complete affected suite.
+No VPS, push, real provider calls or spike executables.

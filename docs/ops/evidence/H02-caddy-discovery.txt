@@ -1,0 +1,77 @@
+Caddy discovery regression, 2026-11-17
+Missing scenario: unset CADDY_BIN, no caddy on PATH, spike temporarily renamed and restored in finally.
+Explicit and PATH scenarios use that same real Caddy executable while the spike path is absent.
+
+=== spike fallback ===
+python3 -m unittest discover -s ops/test -v
+test_all_devices_revoked_still_produces_deny_all (test_hub_ops.OperatorTests.test_all_devices_revoked_still_produces_deny_all) ... ok
+test_failed_revoke_keeps_pending_and_restores_previous_snippet (test_hub_ops.OperatorTests.test_failed_revoke_keeps_pending_and_restores_previous_snippet) ... ok
+test_issue_refuses_to_rotate_an_active_or_unconfirmed_device (test_hub_ops.OperatorTests.test_issue_refuses_to_rotate_an_active_or_unconfirmed_device) ... ok
+test_operator_can_create_distinct_private_device_and_upstream_credentials (test_hub_ops.OperatorTests.test_operator_can_create_distinct_private_device_and_upstream_credentials) ... ok
+test_prepared_allowlist_is_private_and_valid_with_existing_office_site (test_hub_ops.OperatorTests.test_prepared_allowlist_is_private_and_valid_with_existing_office_site) ... ok
+test_rerunning_init_keeps_credentials_and_refuses_a_modified_export (test_hub_ops.OperatorTests.test_rerunning_init_keeps_credentials_and_refuses_a_modified_export) ... ok
+test_world_readable_registry_and_config_injection_are_rejected (test_hub_ops.OperatorTests.test_world_readable_registry_and_config_injection_are_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 1.140s
+
+OK
+exit=0
+
+=== missing (main-checkout simulation) ===
+python3 -m unittest discover -s ops/test -v
+test_all_devices_revoked_still_produces_deny_all (test_hub_ops.OperatorTests.test_all_devices_revoked_still_produces_deny_all) ... ok
+test_failed_revoke_keeps_pending_and_restores_previous_snippet (test_hub_ops.OperatorTests.test_failed_revoke_keeps_pending_and_restores_previous_snippet) ... ok
+test_issue_refuses_to_rotate_an_active_or_unconfirmed_device (test_hub_ops.OperatorTests.test_issue_refuses_to_rotate_an_active_or_unconfirmed_device) ... ok
+test_operator_can_create_distinct_private_device_and_upstream_credentials (test_hub_ops.OperatorTests.test_operator_can_create_distinct_private_device_and_upstream_credentials) ... ok
+test_prepared_allowlist_is_private_and_valid_with_existing_office_site (test_hub_ops.OperatorTests.test_prepared_allowlist_is_private_and_valid_with_existing_office_site) ... skipped 'Caddy executable not found via CADDY_BIN, PATH, or spikes/f01b/bin/caddy; real Caddy configuration validation was not run'
+test_rerunning_init_keeps_credentials_and_refuses_a_modified_export (test_hub_ops.OperatorTests.test_rerunning_init_keeps_credentials_and_refuses_a_modified_export) ... ok
+test_world_readable_registry_and_config_injection_are_rejected (test_hub_ops.OperatorTests.test_world_readable_registry_and_config_injection_are_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.659s
+
+OK (skipped=1)
+exit=0
+
+=== CADDY_BIN explicit executable ===
+python3 -m unittest discover -s ops/test -v
+test_all_devices_revoked_still_produces_deny_all (test_hub_ops.OperatorTests.test_all_devices_revoked_still_produces_deny_all) ... ok
+test_failed_revoke_keeps_pending_and_restores_previous_snippet (test_hub_ops.OperatorTests.test_failed_revoke_keeps_pending_and_restores_previous_snippet) ... ok
+test_issue_refuses_to_rotate_an_active_or_unconfirmed_device (test_hub_ops.OperatorTests.test_issue_refuses_to_rotate_an_active_or_unconfirmed_device) ... ok
+test_operator_can_create_distinct_private_device_and_upstream_credentials (test_hub_ops.OperatorTests.test_operator_can_create_distinct_private_device_and_upstream_credentials) ... ok
+test_prepared_allowlist_is_private_and_valid_with_existing_office_site (test_hub_ops.OperatorTests.test_prepared_allowlist_is_private_and_valid_with_existing_office_site) ... ok
+test_rerunning_init_keeps_credentials_and_refuses_a_modified_export (test_hub_ops.OperatorTests.test_rerunning_init_keeps_credentials_and_refuses_a_modified_export) ... ok
+test_world_readable_registry_and_config_injection_are_rejected (test_hub_ops.OperatorTests.test_world_readable_registry_and_config_injection_are_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.779s
+
+OK
+exit=0
+
+=== PATH executable ===
+python3 -m unittest discover -s ops/test -v
+test_all_devices_revoked_still_produces_deny_all (test_hub_ops.OperatorTests.test_all_devices_revoked_still_produces_deny_all) ... ok
+test_failed_revoke_keeps_pending_and_restores_previous_snippet (test_hub_ops.OperatorTests.test_failed_revoke_keeps_pending_and_restores_previous_snippet) ... ok
+test_issue_refuses_to_rotate_an_active_or_unconfirmed_device (test_hub_ops.OperatorTests.test_issue_refuses_to_rotate_an_active_or_unconfirmed_device) ... ok
+test_operator_can_create_distinct_private_device_and_upstream_credentials (test_hub_ops.OperatorTests.test_operator_can_create_distinct_private_device_and_upstream_credentials) ... ok
+test_prepared_allowlist_is_private_and_valid_with_existing_office_site (test_hub_ops.OperatorTests.test_prepared_allowlist_is_private_and_valid_with_existing_office_site) ... ok
+test_rerunning_init_keeps_credentials_and_refuses_a_modified_export (test_hub_ops.OperatorTests.test_rerunning_init_keeps_credentials_and_refuses_a_modified_export) ... ok
+test_world_readable_registry_and_config_injection_are_rejected (test_hub_ops.OperatorTests.test_world_readable_registry_and_config_injection_are_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.785s
+
+OK
+exit=0
+
+=== missing, default verbosity (PM exact command; skip reason must print) ===
+python3 -m unittest discover -s ops/test
+....Caddy executable not found via CADDY_BIN, PATH, or spikes/f01b/bin/caddy; real Caddy configuration validation was not run
+s..
+----------------------------------------------------------------------
+Ran 7 tests in 0.661s
+
+OK (skipped=1)
+exit=0

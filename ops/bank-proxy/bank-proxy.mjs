@@ -20,6 +20,7 @@
 import http from 'node:http';
 import https from 'node:https';
 import { createHash } from 'node:crypto';
+import { readBoundedJSON, summaryBytes, validMapSummary } from '../../web/scripts/map-summary.mjs';
 
 export const READ_TOOLS = Object.freeze(new Set(['recall', 'list_memories', 'get_memory', 'get_document']));
 const MAX_BODY = 2 * 1024 * 1024;
@@ -79,7 +80,7 @@ function rewriteToolsList(buf, contentType) {
  * @param {string} o.upstreamUrl   http://hindsight:8888 (internal network only)
  * @param {string} o.upstreamKey   Hindsight tenant API key (secret file)
  */
-export function createBankProxy({ registry, upstreamUrl, upstreamKey, groupId = 'group-a', log = () => {} }) {
+export function createBankProxy({ registry, upstreamUrl, upstreamKey, groupId = 'group-a', mapDraft, log = () => {} }) {
   if (!/^[a-z][a-z0-9-]{1,62}$/.test(groupId)) throw new Error('invalid group_id');
   const upstream = new URL(upstreamUrl);
   const transport = upstream.protocol === 'https:' ? https : http;
@@ -95,6 +96,22 @@ export function createBankProxy({ registry, upstreamUrl, upstreamKey, groupId = 
       return plain(res, 503, 'token registry unavailable');
     }
     if (!dev || dev.groupId !== groupId) return plain(res, 401, 'invalid or revoked token');
+
+    if (mapDraft && req.url === '/map-draft') {
+      if (req.method !== 'POST') return plain(res, 405, 'method not allowed');
+      let summary;
+      try { summary = await readBoundedJSON(req, summaryBytes); }
+      catch (error) {
+        req.resume();
+        return plain(res, error.status === 413 ? 413 : 400, 'invalid map summary');
+      }
+      if (!validMapSummary(summary)) return plain(res, 400, 'invalid map summary');
+      let copy;
+      try { copy = await mapDraft(summary); }
+      catch { return plain(res, 502, 'map draft gateway unavailable'); }
+      res.writeHead(200, { 'content-type': 'application/json', 'cache-control': 'no-store' });
+      return res.end(JSON.stringify(copy));
+    }
 
     const m = BANK_PATH.exec(req.url);
     if (!m || m[1] !== dev.bankId) {

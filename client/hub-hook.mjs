@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// H-04 hub-hook: Claude Code hook glue for the Hub (SDS CLI-02 / CLI-03). Mail I/O goes only
+// H-04 hub-hook: Claude Code hook glue for the nekonode (SDS CLI-02 / CLI-03). Mail I/O goes only
 // through mail-client.mjs (H-03); this file adds the session lifecycle around it.
 //
 // Hook modes (wired in .claude/settings.json):
 //   start  SessionStart        unread items + recent N handoffs into context; crash notice; resend pending
-//   watch  SessionStart/Stop   asyncRewake watcher: poll Hub, exit 2 with a short notice on new mail
+//   watch  SessionStart/Stop   asyncRewake watcher: poll nekonode, exit 2 with a short notice on new mail
 //   stop   Stop                resend pending; ask once for a checkpoint when the work changed
 //   end    SessionEnd          report session.closed, flush pending, stop the watcher
 // Agent commands (run by the agent through Bash):
@@ -30,7 +30,7 @@ export const DEFAULTS = Object.freeze({
   endBudgetMs: 4_000, // hook timeout is 5 s
   fullTextLimit: 4_000, // code points of original text inlined per item at start
   contextTextBudget: 12_000,
-  unreachableNotifyAfter: 4, // consecutive failed polls before one "Hub unreachable" wake
+  unreachableNotifyAfter: 4, // consecutive failed polls before one "nekonode unreachable" wake
   autoCheckWaitMs: 30_000, // L-06: how long `auto check` waits for HubClock's decision when a grant covers the sender
   autoCheckPollMs: 5_000,
 });
@@ -50,7 +50,7 @@ const LEGACY_COMMAND = 'node client/hub-hook.mjs';
 export function defaultDataRoot(env, platform, home) {
   if (platform === 'darwin') return join(home, 'Library', 'Application Support', 'hub-client');
   if (platform === 'win32') return join(env.LOCALAPPDATA || join(home, 'AppData', 'Local'), 'hub-client');
-  return join(env.XDG_DATA_HOME || join(home, '.hub-local', 'share'), 'hub-client');
+  return join(env.XDG_DATA_HOME || join(home, '.local', 'share'), 'hub-client');
 }
 
 export function loadConfig({ env, platform = process.platform, home = homedir() }) {
@@ -81,7 +81,7 @@ export function loadConfig({ env, platform = process.platform, home = homedir() 
   const rawMemory = (!installed && env.HUB_MEMORY_AGENT) || file.memory_agent;
   const memoryAgent = typeof rawMemory === 'string' && rawMemory && !rawMemory.startsWith('<') ? rawMemory : null;
   return {
-    projectDir, agent, dataDir, senderToken, clockAgent, command: installed ? 'hub hook' : LEGACY_COMMAND,
+    projectDir, agent, dataDir, senderToken, clockAgent, command: installed ? 'nekonode hook' : LEGACY_COMMAND,
     groupId: file.group_id,
     projectKey: file.project_key,
     url: (!installed && env.HUB_MAIL_URL) || file.hub_mail_url,
@@ -225,14 +225,22 @@ function wakeLine(m, command) {
   // A question can still be a do-it request (FR-15 / AC-05.2): the recipient decides, so say so before it answers.
   const hint = env?.intent === 'question' && env.kind !== 'handoff' && env.client_event_id === m.thread_id
     ? '（提問；要你改檔／跑會改狀態的指令／碰遠端就當動作請求：先確認卡→presented）' : '';
-  return `Hub 新訊息 #${m.id}（不是錯誤）：來自 ${m.from}｜${what}｜${clip(oneLine(m.subject), 40)}｜${summary}。原文：${command} read ${m.id}${hint}`;
+  return `nekonode 新訊息 #${m.id}（不是錯誤）：來自 ${m.from}｜${what}｜${clip(oneLine(m.subject), 40)}｜${summary}。原文：${command} read ${m.id}${hint}`;
 }
 
 function describeError(e) {
   if (!(e instanceof MailError)) return `內部錯誤：${e?.message ?? e}`;
-  if (e.code === 'E-AUTH') return 'Hub 授權失敗（裝置 token 錯誤或已撤銷）';
+  if (e.code === 'E-AUTH') return 'nekonode 授權失敗（裝置 token 錯誤或已撤銷）';
   if (e.code === 'E-CURSOR') return '收件游標需恢復（不得當成沒有新信，請通知 operator）';
   return `${e.message}（${e.reason ?? e.code}）`;
+}
+
+async function markReceived({ client, j, clock }, id, budget) {
+  const result = await withBudget(client.markRead(id), budget, clock);
+  if (result?.ackError) {
+    const { reason, code } = result.ackError;
+    j.log({ t: clock.now(), ev: 'acknowledge-failed', id, error: reason ?? code ?? 'unconfirmed' });
+  }
 }
 
 function deliveryText(e) {
@@ -350,7 +358,7 @@ function lockPath(j, sid) { return join(j.dir, 'locks', `watch-${safe(sid)}.lock
 async function modeStart(ctx, input) {
   const { cfg, j, client, clock, deps } = ctx;
   const sid = input.session_id ?? 'unknown';
-  const out = [`【Hub 開工】agent ${cfg.agent}｜專案 ${cfg.groupId}｜${new Date(clock.now()).toISOString()}`];
+  const out = [`【nekonode 開工】agent ${cfg.agent}｜專案 ${cfg.groupId}｜${new Date(clock.now()).toISOString()}`];
   const deadline = clock.now() + DEFAULTS.startBudgetMs;
   const left = () => Math.max(1, deadline - clock.now());
 
@@ -453,7 +461,7 @@ async function modeStart(ctx, input) {
         if (confirmed.length) {
           out.push('已確認決策（正式）：');
           for (const d of confirmed) {
-            out.push(`- #${d.id}｜${d.createdTs}｜${d.from}｜${d.subject}｜${d.summary}（確認者：${d.decidedBy ?? '維護者'}，時間：${d.decidedAt ?? ''}）`);
+            out.push(`- #${d.id}｜${d.createdTs}｜${d.from}｜${d.subject}｜${d.summary}（確認者：${d.decidedBy ?? 'YUI'}，時間：${d.decidedAt ?? ''}）`);
           }
         } else {
           out.push('已確認決策（正式）：（目前沒有已確認決策）');
@@ -475,7 +483,7 @@ async function modeStart(ctx, input) {
   // 5. What the agent can do; and what it just received counts as read.
   if (!cfg.clockAgent) out.push('⚠ HubClock 名稱未設定（hub-client.json 的 clock_agent）：question 24 小時、action 30 分鐘計時與 session 結束上報都不會生效。');
   out.push(
-    `Hub 操作（在專案根目錄執行；JSON 用 \`--json '…'\` 傳入，指令要以 ${cfg.command} 開頭，不要用 printf／echo 管線）：`,
+    `nekonode 操作（在專案根目錄執行；JSON 用 \`--json '…'\` 傳入，指令要以 ${cfg.command} 開頭，不要用 printf／echo 管線）：`,
     `- 讀原文並標已讀：\`${cfg.command} read <ID>\`；列新項目：\`${cfg.command} inbox\``,
     `- 寄給別的 agent（${cfg.handoffTo.join('、') || '無'}）：\`${cfg.command} send --json \'<JSON>\'\`，JSON 例：` +
       '{"to":["<agent>"],"subject":"…","kind":"handoff|help|decision|task","intent":"question|action","summary":"…","text":"原文，一字不改","links":[],"unfinished":[]}',
@@ -490,13 +498,13 @@ async function modeStart(ctx, input) {
   if (shownFully.length) {
     j.addSeen(shownFully);
     for (const id of shownFully) {
-      try { await withBudget(client.markRead(id), Math.min(left(), 3_000), clock); } catch (e) { j.log({ t: clock.now(), ev: 'markRead-failed', id, error: describeError(e) }); }
+      try { await markReceived(ctx, id, Math.min(left(), 3_000)); } catch (e) { j.log({ t: clock.now(), ev: 'markRead-failed', id, error: describeError(e) }); }
     }
   }
 
   const prev = j.session(sid);
   const systemMessage = !cfg.memoryAgent && !prev?.memoryAgentWarned
-    ? 'Hub：請在 hub-client.json 設定 memory_agent，讓新的交接與決策同步到記憶庫。'
+    ? 'nekonode：請在 hub-client.json 設定 memory_agent，讓新的交接與決策同步到記憶庫。'
     : undefined;
   j.saveSession({
     ...(prev ?? {}), sid, state: 'open', startDone: true, claudePid: deps.ppid(),
@@ -557,17 +565,17 @@ async function modeWatch(ctx, input) {
         if (e instanceof MailError && (e.code === 'E-AUTH' || e.code === 'E-CURSOR')) {
           session.authFailed = true;
           j.saveSession(session);
-          return { exitCode: 2, stderr: `Hub 收信已停止：${describeError(e)}。請告知使用者；在修好之前不會再收到新訊息。` };
+          return { exitCode: 2, stderr: `nekonode 收信已停止：${describeError(e)}。請告知使用者；在修好之前不會再收到新訊息。` };
         }
         if (failures === DEFAULTS.unreachableNotifyAfter && !session.unreachableNotified) {
           session.unreachableNotified = true;
           j.saveSession(session);
-          return { exitCode: 2, stderr: `Hub 暫時連不上（${describeError(e)}），收信會自動重試；這段期間的新訊息之後才會到。` };
+          return { exitCode: 2, stderr: `nekonode 暫時連不上（${describeError(e)}），收信會自動重試；這段期間的新訊息之後才會到。` };
         }
       }
       if (clock.now() - started >= maxMs) {
         j.log({ t: clock.now(), ev: 'watch-expire', sid });
-        return { exitCode: 2, stderr: 'Hub 收信 watcher 例行重新掛載（不是錯誤，不需要處理，簡短回覆「ok」即可）。' };
+        return { exitCode: 2, stderr: 'nekonode 收信 watcher 例行重新掛載（不是錯誤，不需要處理，簡短回覆「ok」即可）。' };
       }
       await clock.sleep(cfg.pollMs);
     }
@@ -616,7 +624,7 @@ async function modeStop(ctx, input) {
       }),
     };
   }
-  return notes.length ? { stdout: JSON.stringify({ systemMessage: `Hub：${notes.join('；')}` }) } : {};
+  return notes.length ? { stdout: JSON.stringify({ systemMessage: `nekonode：${notes.join('；')}` }) } : {};
 }
 
 async function modeEnd(ctx, input) {
@@ -636,7 +644,7 @@ async function modeEnd(ctx, input) {
   const bad = results.filter((r) => !r.messageId);
   j.log({ t: clock.now(), ev: 'end', sid, sent: results.length - bad.length, pending: bad.length });
   // SessionEnd output is only shown to the user (if at all); the next `start` reports anything left.
-  return bad.length ? { stderr: `Hub：結束時有 ${bad.length} 則未送出，下次開工會自動補送並提示。` } : {};
+  return bad.length ? { stderr: `nekonode：結束時有 ${bad.length} 則未送出，下次開工會自動補送並提示。` } : {};
 }
 
 async function modeRead(ctx, args) {
@@ -656,7 +664,7 @@ async function modeRead(ctx, args) {
   const f = formatFull(staged.message, { command: ctx.cfg.command });
   j.addSeen([id]);
   let note = '';
-  try { await withBudget(client.markRead(id), 10_000, clock); } catch (e) { note = `\n（Hub 已讀標記未成功：${describeError(e)}；本機已記為已讀）`; }
+  try { await markReceived(ctx, id, 10_000); } catch (e) { note = `\n（nekonode 已讀標記未成功：${describeError(e)}；本機已記為已讀）`; }
   return { stdout: f.text + note + '\n' };
 }
 
@@ -665,8 +673,8 @@ async function modeInbox(ctx) {
   try { await syncAndList(ctx, 10_000); } catch (e) { err = e; }
   const ids = await unseen(ctx);
   const lines = [];
-  if (err) lines.push(`⚠ 無法連上 Hub：${describeError(err)}；以下只來自本機暫存。`);
-  if (!ids.length) lines.push(err ? '本機暫存沒有未讀項目（不代表 Hub 上沒有）。' : '沒有給你的新項目。');
+  if (err) lines.push(`⚠ 無法連上 nekonode：${describeError(err)}；以下只來自本機暫存。`);
+  if (!ids.length) lines.push(err ? '本機暫存沒有未讀項目（不代表 nekonode 上沒有）。' : '沒有給你的新項目。');
   for (const id of ids) {
     const m = (await ctx.staging.get(id)).message;
     lines.push(`- ${header(m, parseEnvelope(m))}｜${ctx.cfg.command} read ${id}`);
@@ -850,7 +858,7 @@ async function modeAuto(ctx, args) {
     try { await syncAndList(ctx, 10_000); } catch (e) { syncErr = e; }
     const rs = await stagedClockResults(ctx);
     if (approved(rs)) return ok;
-    if (syncErr) return card(`連不上 Hub：${describeError(syncErr)}`);
+    if (syncErr) return card(`連不上 nekonode：${describeError(syncErr)}`);
     if (!grantCovers(rs, cfg.agent, root.from, t)) return card(`沒有對 ${root.from} 生效中的 auto mode`);
     if (clock.now() >= deadline) return card('HubClock 尚未核准');
     await clock.sleep(DEFAULTS.autoCheckPollMs);
@@ -882,7 +890,7 @@ export async function runHook(mode, { input = {}, args = [], env = process.env, 
     cfg = loadConfig({ env, platform: deps.platform, home: deps.home });
   } catch (e) {
     if (!(e instanceof ConfigError)) throw e;
-    const msg = `Hub 未設定：${e.message}。無法取得交接與專案現況（這不代表沒有新項目）。`;
+    const msg = `nekonode 未設定：${e.message}。無法取得交接與專案現況（這不代表沒有新項目）。`;
     if (mode === 'start') return done({ stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: msg } }) });
     if (mode === 'watch' || mode === 'stop' || mode === 'end') return done({}); // stay quiet: start already said it
     return done({ exitCode: 1, stderr: msg });
@@ -911,8 +919,8 @@ export async function runHook(mode, { input = {}, args = [], env = process.env, 
     }
   } catch (e) {
     j.log({ t: deps.clock.now(), ev: 'error', mode, error: String(e?.stack ?? e) });
-    if (mode === 'start') return done({ stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: `⚠ Hub 開工失敗：${describeError(e)}。無法取得交接與專案現況（這不代表沒有新項目）。` } }) });
-    return done({ exitCode: mode === 'watch' || mode === 'stop' || mode === 'end' ? 0 : 1, stderr: `Hub：${describeError(e)}` });
+    if (mode === 'start') return done({ stdout: JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: `⚠ nekonode 開工失敗：${describeError(e)}。無法取得交接與專案現況（這不代表沒有新項目）。` } }) });
+    return done({ exitCode: mode === 'watch' || mode === 'stop' || mode === 'end' ? 0 : 1, stderr: `nekonode：${describeError(e)}` });
   }
 }
 

@@ -1,16 +1,16 @@
-# H-01：準備既有 VPS 與 hub.example.invalid
+# H-01：準備既有 VPS 與 hub.nekonode.cloud
 
-日期：2026-11-17。負責：Codex 寫手冊，維護者 執行 VPS 指令，PM 收錄證據。期限：11-19；MVP 驗收：11-23。
+日期：2026-11-17。負責：Codex 寫手冊，YUI 執行 VPS 指令，PM 收錄證據。期限：11-19；MVP 驗收：11-23。
 
 依據：[SAD v0.3](../04-sad.md)、[SDS v0.3 API-01](../05-sds.md)、[H-01／H-02](../07-tickets-mvp.md)、[G2+G3 核准](../gates/G2G3-review.md)與 [F-08 第一部分 §2、§3](../research/F-08-hostinger-vscode.md)。有差異時，以核准決策與 SDS 為準。沿用既有 VPS，不使用 F-08 的重灌範本建議。
 
-完成後應取得既有服務清單、可用的 Docker 與 Compose 版本、SSH 登入證據、防火牆規則，以及 `hub.example.invalid` 指向 VPS 的 DNS 查詢結果。Caddy、Mail、token 與憑證在 H-02 才部署。
+完成後應取得既有服務清單、可用的 Docker 與 Compose 版本、SSH 登入證據、防火牆規則，以及 `hub.nekonode.cloud` 指向 VPS 的 DNS 查詢結果。Caddy、Mail、token 與憑證在 H-02 才部署。
 
-追加分工：維護者 已授權 PM 透過 Hostinger 官方 MCP 查詢帳戶資料、只新增 `hub` A 記錄與 22／80／443 放行規則。此 worker 沒有暴露 Hostinger MCP 工具，PM 已接手這部分；下方 hPanel 步驟供 維護者 手動備援。執行前先看 PM 收據，避免重複新增。VPS 內的 Docker、ss、UFW 盤點仍由 維護者 操作。
+追加分工：YUI 已授權 PM 透過 Hostinger 官方 MCP 查詢帳戶資料、只新增 `hub` A 記錄與 22／80／443 放行規則。此 worker 沒有暴露 Hostinger MCP 工具，PM 已接手這部分；下方 hPanel 步驟供 YUI 手動備援。執行前先看 PM 收據，避免重複新增。VPS 內的 Docker、ss、UFW 盤點仍由 YUI 操作。
 
 ## 1. 準備兩個終端機並確認金鑰登入
 
-本手冊的「Mac」指 維護者 自己的 Terminal；「VPS」指 SSH 登入後的終端機。以下 shell 區塊可整段複製，先把引號內的 `<…>` 換成自己的值。畫面上的密碼、私鑰、token 都不貼回來，也不交給 agent。
+本手冊的「Mac」指 YUI 自己的 Terminal；「VPS」指 SSH 登入後的終端機。以下 shell 區塊可整段複製，先把引號內的 `<…>` 換成自己的值。畫面上的密碼、私鑰、token 都不貼回來，也不交給 agent。
 
 1. 登入 hPanel，開 **VPS**，選擇原有的 2 vCPU／8 GB／100 GB 主機。
 2. 在主機概覽記下公網 IPv4、主機識別、目前 OS 範本與狀態。使用 VPS 的 IP，不使用網站共享主機的 IP。
@@ -74,7 +74,7 @@ docker ps -a --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'
 常見錯誤：
 
 - `docker: command not found`：Docker 未安裝，走 §3。
-- `permission denied … docker.sock`：不能判成未安裝。維護者 有 sudo 權限時，用下面命令重查；sudo 密碼只在自己的終端輸入。不把帳號加入 docker 群組來繞過這次盤點。
+- `permission denied … docker.sock`：不能判成未安裝。YUI 有 sudo 權限時，用下面命令重查；sudo 密碼只在自己的終端輸入。不把帳號加入 docker 群組來繞過這次盤點。
 - `Cannot connect to the Docker daemon`：可能是服務未啟動或 Docker context 指錯，不直接啟動或重啟服務，走 §3。
 - `docker: 'compose' is not a docker command`：Compose plugin 缺少，走 §3。
 
@@ -110,13 +110,13 @@ SAD 的 MVP 規劃預留約 1,920 MiB，包含 OS／維運及備份餘裕；這�
 
 ### 2.4 把輸出貼回 PM
 
-用 vps-inventory.md（原始紀錄未公開） 的空白模板，每組指令一個區塊，記時間、在哪裡執行、原始輸出及錯誤。可以貼給 PM，由 PM 更新版本管理裡的檔案。主機名稱與公網 IP 可列入本專案盤點，秘密不貼；若輸出意外含秘密，先改成 `<REDACTED>`，並註明遮蔽欄位。
+用 [vps-inventory.md](vps-inventory.md) 的空白模板，每組指令一個區塊，記時間、在哪裡執行、原始輸出及錯誤。可以貼給 PM，由 PM 更新版本管理裡的檔案。主機名稱與公網 IP 可列入本專案盤點，秘密不貼；若輸出意外含秘密，先改成 `<REDACTED>`，並註明遮蔽欄位。
 
-預期：缺少命令或權限問題也有紀錄，不用把所有格子填成成功。此文件交付時，模板仍是「待 維護者 執行」，沒有冒充已完成 VPS 盤點。
+預期：缺少命令或權限問題也有紀錄，不用把所有格子填成成功。此文件交付時，模板仍是「待 YUI 執行」，沒有冒充已完成 VPS 盤點。
 
 ## 3. 遇到衝突，先選保留既有服務的路
 
-此節列處理選項，H-01 不直接安裝、升級、停機或更換代理。把選項及影響交給 PM／維護者 決定，再由後續部署票給出適用於實際 OS 的指令。
+此節列處理選項，H-01 不直接安裝、升級、停機或更換代理。把選項及影響交給 PM／YUI 決定，再由後續部署票給出適用於實際 OS 的指令。
 
 | 盤點結果 | 建議與其他選項 | 此時可複製的唯讀查詢與預期結果 |
 |---|---|---|
@@ -178,10 +178,10 @@ sudo ufw status verbose
 sudo ufw status numbered
 ```
 
-若 UFW 已 active，且 §2 已確認新增 80／443 不與既有明確 deny 規則衝突，維護者 可在自己的 VPS 新增下列規則。這不修改 SSH 規則或預設 policy。
+若 UFW 已 active，且 §2 已確認新增 80／443 不與既有明確 deny 規則衝突，YUI 可在自己的 VPS 新增下列規則。這不修改 SSH 規則或預設 policy。
 
 ```sh
-# 僅在上述條件成立時，由 維護者 在 VPS 執行。
+# 僅在上述條件成立時，由 YUI 在 VPS 執行。
 sudo ufw allow 80/tcp comment 'Hub HTTP-01'
 sudo ufw allow 443/tcp comment 'Hub HTTPS'
 sudo ufw status numbered
@@ -195,7 +195,7 @@ Docker 的 host port 發布可能繞過 UFW，所以 H-02 必須從 Compose 就�
 
 先看 PM 的 MCP 收據與 DNS 清單。只新增尚不存在的 `hub` A 記錄；若 hub 已有任何記錄，先停下回報 PM，核對是否已由 PM 完成，或與既有用途衝突。不得覆寫、刪除既有 DNS，尤其不動 MX、TXT、根網域或其他子網域。
 
-1. 在 hPanel 開 **Domains → DNS → 選 example.invalid**。不同版面可從網域的 **Manage → DNS / Nameservers → DNS records** 進入。
+1. 在 hPanel 開 **Domains → DNS → 選 nekonode.cloud**。不同版面可從網域的 **Manage → DNS / Nameservers → DNS records** 進入。
 2. 核對這個 domain 的實際 nameservers 確實由 Hostinger 託管；若不是，停止並回報 PM，不改 nameservers。新增前搜尋 `hub`，記下是否已有 A、AAAA、CNAME 或其他同名記錄。
 3. 在 **Manage DNS records** 填下列值，按 **Add Record**。
 
@@ -208,7 +208,7 @@ TTL: 300
 
 4. 重新載入列表，預期只多一筆 `A | hub | <VPS_IPV4> | 300`；核對既有記錄還在，留存時間與收據。
 
-本票採 TTL **300 秒**，方便初次部署驗證；這是本案授權值，Hostinger 預設常為 14400。TTL 不保證五分鐘全球一致，舊的正向或負向快取仍可能存在。若介面拒絕 300，保留原錯誤交 PM，不自行換值。Name 只填 `hub`，不是 `@`、網址或 `hub.example.invalid.example.invalid`。不新增 AAAA；IPv6 可達性尚未驗證。[Hostinger DNS 入口與新增流程](https://www.hostinger.com/support/1583249-how-to-manage-dns-records-at-hostinger/)、[A 記錄欄位](https://www.hostinger.com/support/4468886-how-to-manage-a-records-at-hostinger/)。
+本票採 TTL **300 秒**，方便初次部署驗證；這是本案授權值，Hostinger 預設常為 14400。TTL 不保證五分鐘全球一致，舊的正向或負向快取仍可能存在。若介面拒絕 300，保留原錯誤交 PM，不自行換值。Name 只填 `hub`，不是 `@`、網址或 `hub.nekonode.cloud.nekonode.cloud`。不新增 AAAA；IPv6 可達性尚未驗證。[Hostinger DNS 入口與新增流程](https://www.hostinger.com/support/1583249-how-to-manage-dns-records-at-hostinger/)、[A 記錄欄位](https://www.hostinger.com/support/4468886-how-to-manage-a-records-at-hostinger/)。
 
 常見錯誤：IP 欄填了 `https://` 或 port 會失敗，改成純 IPv4；已有 CNAME／其他記錄則回報 PM；查詢仍是舊 IP 先看 §6，不能靠刪除其他子網域排查。
 
@@ -219,11 +219,11 @@ TTL: 300
 ```sh
 # 在 Mac 執行，不需要 SSH 或 token。
 date -u '+%Y-%m-%dT%H:%M:%SZ'
-dig +short hub.example.invalid
-dig +short A hub.example.invalid @1.1.1.1
-dig +short A hub.example.invalid @8.8.8.8
-dig hub.example.invalid A +noall +comments +answer
-dig +short AAAA hub.example.invalid
+dig +short hub.nekonode.cloud
+dig +short A hub.nekonode.cloud @1.1.1.1
+dig +short A hub.nekonode.cloud @8.8.8.8
+dig hub.nekonode.cloud A +noall +comments +answer
+dig +short AAAA hub.nekonode.cloud
 ```
 
 預期前三次都只回一行 `<VPS 公網 IPv4>`，與 hPanel 主機 IP 相同。下方是文件示範 IP，不能填進真實 DNS：
@@ -232,7 +232,7 @@ dig +short AAAA hub.example.invalid
 203.0.113.10
 ```
 
-完整 A 查詢應有 `status: NOERROR` 及 `hub.example.invalid. … IN A <VPS_IPV4>`。AAAA 預期空白；若已存在則回報 PM，不自行刪除。各地解析一致仍不是 TLS 或 MCP 驗收。
+完整 A 查詢應有 `status: NOERROR` 及 `hub.nekonode.cloud. … IN A <VPS_IPV4>`。AAAA 預期空白；若已存在則回報 PM，不自行刪除。各地解析一致仍不是 TLS 或 MCP 驗收。
 
 | 實際結果 | 判讀與下一步 |
 |---|---|
@@ -246,13 +246,13 @@ dig +short AAAA hub.example.invalid
 
 ```sh
 # 在 Mac 執行；不修改 nameservers。
-dig +short NS example.invalid
+dig +short NS nekonode.cloud
 ```
 
 ```sh
 # 在 Mac 執行；換成上一段實際查到的其中一台 NS。
 H01_AUTH_NS='<權威NS名稱>'
-dig @"$H01_AUTH_NS" hub.example.invalid A +noall +comments +answer
+dig @"$H01_AUTH_NS" hub.nekonode.cloud A +noall +comments +answer
 ```
 
 預期權威回覆為正確 A；若權威已正確而其他 resolver 舊值未消失，等快取更新後再查，記錄時間與結果。若查不到 NS，回報 PM。Hostinger 提醒 DNS 傳播可能需到 24 小時；不要持續刪加記錄。[官方 DNS 傳播說明](https://www.hostinger.com/support/1583249-how-to-manage-dns-records-at-hostinger/)。
@@ -262,8 +262,8 @@ dig @"$H01_AUTH_NS" hub.example.invalid A +noall +comments +answer
 先確認 DNS 已對到 VPS，再執行。`-I` 只讀 response headers；加上時間限制，避免一直等待。不帶 token、不加 `-k`、不自動跟隨跳轉。
 
 ```sh
-# 在 Mac 執行；就是 curl -I http://hub.example.invalid 的限時版本。
-curl --noproxy '*' --connect-timeout 5 --max-time 10 -I http://hub.example.invalid
+# 在 Mac 執行；就是 curl -I http://hub.nekonode.cloud 的限時版本。
+curl --noproxy '*' --connect-timeout 5 --max-time 10 -I http://hub.nekonode.cloud
 printf 'curl_exit=%s\n' "$?"
 ```
 
@@ -278,17 +278,17 @@ printf 'curl_exit=%s\n' "$?"
 
 ## 7. 把結果交給 PM，確認 H-01 是否可結案
 
-完成 盤點模板（原始紀錄未公開）的輸出區塊，讓 PM 核對：
+完成 [盤點模板](vps-inventory.md)的輸出區塊，讓 PM 核對：
 
 - 公鑰限定的新 SSH 連線成功，實際 port／來源限制有紀錄。
 - OS、Docker Client／Server、Compose、既有容器、監聽 port、RAM、磁碟與 UFW 都有結果或原始錯誤。
 - 80／443 衝突及 Docker 安裝／升級需求已列負責人與處理方式。
 - Hostinger 防火牆含需要的規則且 active，保留既有規則與服務；未能驗通的 port 標「待 H-02」。
-- DNS 新增操作有 PM 的 MCP 回應或 hPanel 收據，`dig +short hub.example.invalid` 實值等於 VPS IPv4，HTTP 現況有紀錄。
+- DNS 新增操作有 PM 的 MCP 回應或 hPanel 收據，`dig +short hub.nekonode.cloud` 實值等於 VPS IPv4，HTTP 現況有紀錄。
 
 有阻擋 H-02 的事項就標「受阻」，不要把文件完成寫成 VPS 或 H-01 實際驗收完成。
 
-## 8. H-02 時 維護者 需要做的事，這次只列清單
+## 8. H-02 時 YUI 需要做的事，這次只列清單
 
 - 確認 H-01 盤點與入口衝突已處理，約定可能影響既有服務的維護時段。
 - 依 H-02 指令備份既有相關資料，核對現有快照狀態；本票不建立、刪除或還原快照。

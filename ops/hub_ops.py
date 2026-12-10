@@ -109,7 +109,7 @@ def init_secrets(state, group_id='group-a'):
             save_state(state, data)
         files = {'mail-a.env': 'HTTP_BEARER_TOKEN=' + data['upstream'] + '\n'}
         for key, device in data['devices'].items():
-            files[key + '.env'] = 'HUB_MAIL_URL=https://hub.example.invalid/mcp/\nHUB_TOKEN=' + device['token'] + '\n'
+            files[key + '.env'] = 'HUB_MAIL_URL=https://hub.nekonode.cloud/mcp/\nHUB_TOKEN=' + device['token'] + '\n'
         for name, content in files.items():
             path = state / name
             if path.exists():
@@ -337,7 +337,7 @@ def issue(args):
             raise RuntimeError('Replacement unconfirmed: old credential was not rejected')
         # On a crash before save_state, re-running issue reuses the same pending token.
         atomic_write(args.state_dir / (args.device + '.env'),
-                     'HUB_MAIL_URL=https://hub.example.invalid/mcp/\nHUB_TOKEN=' + fresh['token'] + '\n')
+                     'HUB_MAIL_URL=https://hub.nekonode.cloud/mcp/\nHUB_TOKEN=' + fresh['token'] + '\n')
         save_state(args.state_dir, candidate)
     print('Issued replacement for ' + args.device + '; old credential stays rejected; fetch the new private export')
 
@@ -359,7 +359,7 @@ def main(command):
         parser.add_argument('--caddy-bin', default='/usr/bin/caddy')
         parser.add_argument('--reload-mode', choices=['systemd', 'caddy'], default='systemd')
         parser.add_argument('--admin', default='127.0.0.1:2019')
-        parser.add_argument('--probe-url', default='https://hub.example.invalid/health/liveness')
+        parser.add_argument('--probe-url', default='https://hub.nekonode.cloud/health/liveness')
         parser.add_argument('--prepare-only', action='store_true')
         if command in {'revoke', 'issue'}:
             parser.add_argument('--device', choices=['mac', 'windows'], required=True)

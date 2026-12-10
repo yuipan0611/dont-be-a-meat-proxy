@@ -7,14 +7,14 @@ const ORIGIN = 'https://hub.example.org';
 const G = '10000000000000001';
 const ev = (over = {}) => ({
   eventId: 7, linkId: 'l1', guildId: '10000000000000001', channelId: '20000000000000001',
-  teamId: 'team-abc123', teamName: '貓爪組', kind: 'member_joined', actorName: '小明', repo: null,
+  teamId: 'aaaaaaaa-0000-4000-8000-000000000001', teamName: '貓爪組', kind: 'member_joined', actorName: '小明', repo: null,
   createdAt: new Date(), attempts: 0, ...over,
 });
 
 test('member joined: names the person and the team, with the team board button', () => {
   const p = renderTeamEvent(ev(), { webOrigin: ORIGIN });
   assert.match(p.content, /^「貓爪組」來了新夥伴：小明！/);
-  assert.equal(p.components[0].components[0].url, 'https://hub.example.org/teams/team-abc123');
+  assert.equal(p.components[0].components[0].url, 'https://hub.example.org/teams/aaaaaaaa-0000-4000-8000-000000000001/board');
   assert.equal(p.components[0].components[0].label, '打開白板');
 });
 

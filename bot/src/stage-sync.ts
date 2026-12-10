@@ -11,8 +11,9 @@
 //   an AI report of "done" is not acceptance, a person closes it.
 // - A person who edits the label by hand is overwritten by the next newer report; to change a state,
 //   send a report (or a Discord command), not a label edit.
-// - Applied Mail ids are remembered in memory only. After a restart the newest report per Issue is
-//   re-checked once against GitHub, which is idempotent.
+// - Applied Mail ids are a per-Issue high-water mark. With `marks` (the database) it survives restarts,
+//   so an older report left in a quieter topic can never roll a label back after the newer one has
+//   dropped out of its topic's window. Without `marks` it lives in memory only (tests).
 
 import { noopLog } from './types.ts';
 
@@ -43,9 +44,16 @@ export function latestStageByIssue(messages, repo) {
   return latest;
 }
 
-export function createStageSync({ mail, github, repo, projectKey, limit = 30, log = noopLog }) {
-  const applied = new Map(); // issue number -> mail id already synced
+export interface StageMarks {
+  stageMarks(repo: string): Promise<Map<number, number>>;
+  setStageMark(repo: string, issueNumber: number, mailId: number): Promise<void>;
+}
+
+export function createStageSync({ mail, github, repo, projectKey, limit = 30, marks = null as StageMarks | null, log = noopLog }) {
+  let applied: Map<number, number> | null = marks ? null : new Map(); // issue number -> mail id already synced
   async function tick() {
+    // Read the persisted marks once; afterwards this process keeps them current itself.
+    if (!applied) applied = await marks!.stageMarks(repo);
     const messages: any[] = [];
     for (const topic of TOPICS) {
       const r = await mail.callTool('fetch_topic', { project_key: projectKey, topic_name: topic, limit, include_bodies: true });
@@ -57,9 +65,10 @@ export function createStageSync({ mail, github, repo, projectKey, limit = 30, lo
     for (const [number, { mailId, stage }] of latestStageByIssue(messages, repo)) {
       // High-water mark: a report can drop out of one topic's window while an older one stays in a
       // quieter topic, so never apply anything at or below what was already applied.
-      if (applied.has(number) && mailId <= applied.get(number)) continue;
+      if (applied.has(number) && mailId <= applied.get(number)!) continue;
       try {
         const r = await github.setStageLabel({ repo, number, label: STAGE_LABELS[stage], allLabels: Object.values(STAGE_LABELS) });
+        if (marks) await marks.setStageMark(repo, number, mailId);
         applied.set(number, mailId);
         if (r.changed) { changed += 1; log({ ev: 'stage.sync', issue: number, mail: mailId, stage }); }
       } catch (e) {

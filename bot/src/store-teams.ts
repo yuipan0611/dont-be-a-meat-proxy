@@ -1,7 +1,10 @@
-// store-teams.ts — the bot's view of self-serve teams (web_accounts / teams / team_members) and the
-// Discord channel links (team_discord_links). Separate from store-pg.ts, which is bound to one Agent
-// Mail group; teams are not group-scoped. A person is found by their linked Discord identity
-// (web_identities provider = 'discord'); someone who never linked Discord in the Web App is unknown.
+// store-teams.ts — the bot's view of Pawprint self-serve teams (pawprint_team.accounts / teams / members)
+// and the Discord channel links (team_discord_links). Separate from store-pg.ts, which is bound to one
+// Agent Mail group; teams are not group-scoped. A person is found by their Discord sign-in
+// (pawprint_team.accounts provider = 'discord'); someone who never signed in to the Web App with
+// Discord is unknown. Pawprint accounts are one per sign-in provider (no linking yet), so a team owner
+// who signed in with Google must also sign in with Discord and join the team before /link-team works.
+// No Web App admin role exists in pawprint_team yet: isAdmin is always false (provisional).
 
 import type pg from 'pg';
 
@@ -36,6 +39,7 @@ export interface TeamStore {
   markTeamEvent(eventId: number, linkId: string, outcome: TeamEventOutcome): Promise<void>;
 }
 
+// Pawprint teams only record joins and leaves today; owner_changed / repo_* stay for when the Web App gains them.
 export type TeamEventKind = 'member_joined' | 'member_left' | 'owner_changed' | 'repo_linked' | 'repo_unlinked';
 /** One team event still to be posted in one linked channel. */
 export interface PendingTeamEvent {
@@ -47,7 +51,8 @@ export type TeamEventOutcome = { state: 'sent'; messageId: string } | { state: '
 /** A failed post is tried again up to this many times; sent / unknown never again (a maybe-posted message is not repeated). */
 export const TEAM_EVENT_MAX_ATTEMPTS = 3;
 
-export const TEAM_ID = /^team-[a-z0-9]{6,12}$/;
+/** Pawprint team ids are UUIDs (the part after /teams/ in the Web App address). */
+export const TEAM_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SNOWFLAKE = /^[0-9]{5,25}$/;
 
 export function createPgTeamStore({ pool }: { pool: pg.Pool }): TeamStore {
@@ -56,32 +61,31 @@ export function createPgTeamStore({ pool }: { pool: pg.Pool }): TeamStore {
     async accountByDiscord(discordUserId) {
       if (!SNOWFLAKE.test(discordUserId)) return null;
       const r = await q(
-        `select a.id, a.display_name, a.is_admin from public.web_identities i join public.web_accounts a on a.id = i.account_id
-          where i.provider = 'discord' and i.subject = $1`, [discordUserId]);
+        `select a.id, a.display_name from pawprint_team.accounts a where a.provider = 'discord' and a.subject = $1`, [discordUserId]);
       const a = r.rows[0];
-      return a ? { accountId: a.id, displayName: a.display_name, isAdmin: a.is_admin === true } : null;
+      return a ? { accountId: a.id, displayName: a.display_name, isAdmin: false } : null;
     },
     async teamRole(teamId, accountId) {
-      const r = await q(`select role from public.team_members where team_id = $1 and account_id = $2 and status = 'active'`, [teamId, accountId]);
+      const r = await q(`select role from pawprint_team.members where team_id = $1 and account_id = $2`, [teamId, accountId]);
       return r.rows[0]?.role ?? null;
     },
     async getTeam(teamId) {
       if (!TEAM_ID.test(teamId)) return null;
-      const r = await q(`select id, name from public.teams where id = $1`, [teamId]);
+      const r = await q(`select id, name from pawprint_team.teams where id = $1`, [teamId.toLowerCase()]);
       return r.rows[0] ?? null;
     },
     async teamForChannel(guildId, channelId) {
       const r = await q(
-        `select t.id, t.name from public.team_discord_links l join public.teams t on t.id = l.team_id
+        `select t.id, t.name from public.team_discord_links l join pawprint_team.teams t on t.id = l.team_id
           where l.guild_id = $1 and l.channel_id = $2`, [guildId, channelId]);
       return r.rows[0] ?? null;
     },
     async teamsForDiscordUser(discordUserId) {
       const r = await q(
-        `select t.id, t.name from public.web_identities i
-           join public.team_members m on m.account_id = i.account_id and m.status = 'active'
-           join public.teams t on t.id = m.team_id
-          where i.provider = 'discord' and i.subject = $1
+        `select t.id, t.name from pawprint_team.accounts a
+           join pawprint_team.members m on m.account_id = a.id
+           join pawprint_team.teams t on t.id = m.team_id
+          where a.provider = 'discord' and a.subject = $1
           order by t.name, t.id`, [discordUserId]);
       return r.rows;
     },
@@ -102,11 +106,11 @@ export function createPgTeamStore({ pool }: { pool: pg.Pool }): TeamStore {
     async pendingTeamEvents(limit, guildId) {
       const r = await q(
         `select e.id as event_id, l.id as link_id, l.guild_id, l.channel_id, t.id as team_id, t.name as team_name,
-                e.kind, a.display_name as actor_name, e.repo, e.created_at, coalesce(d.attempts, 0) as attempts
+                e.kind, a.display_name as actor_name, e.created_at, coalesce(d.attempts, 0) as attempts
            from public.team_events e
            join public.team_discord_links l on l.team_id = e.team_id and e.created_at >= l.linked_at
-           join public.teams t on t.id = e.team_id
-           left join public.web_accounts a on a.id = e.account_id
+           join pawprint_team.teams t on t.id = e.team_id
+           left join pawprint_team.accounts a on a.id = e.account_id
            left join public.team_event_deliveries d on d.event_id = e.id and d.link_id = l.id
           where l.guild_id = $3 and e.created_at > now() - interval '1 day'
             and (d.event_id is null or (d.state = 'failed' and d.attempts < $2))
@@ -115,7 +119,7 @@ export function createPgTeamStore({ pool }: { pool: pg.Pool }): TeamStore {
       return r.rows.map((x) => ({
         eventId: Number(x.event_id), linkId: x.link_id, guildId: x.guild_id, channelId: x.channel_id,
         teamId: x.team_id, teamName: x.team_name, kind: x.kind, actorName: x.actor_name ?? null,
-        repo: x.repo ?? null, createdAt: x.created_at, attempts: Number(x.attempts),
+        repo: null, createdAt: x.created_at, attempts: Number(x.attempts),
       }));
     },
     async claimTeamEvent(eventId, linkId) {

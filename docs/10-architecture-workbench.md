@@ -1,6 +1,6 @@
 # 架構工作台第二版｜PM 交付
 
-2026-11-17，維護者 已確認並要求實作；11-30 目標。工作區 `<LOCAL_HOME>/orca/workspaces/don't be a meat proxy/codex-senior-swe`，未 commit／push、未連 VPS。此文件補充 docs/09，第二版仍需 PM 整合與正式環境驗收。
+2026-11-17，YUI 已確認並要求實作；11-30 目標。工作區 `~/orca/workspaces/don't be a meat proxy/codex-senior-swe`，未 commit／push、未連 VPS。此文件補充 docs/09，第二版仍需 PM 整合與正式環境驗收。
 
 ## 已確認方向
 
@@ -31,4 +31,4 @@
 
 ## 第三版取代狀態（2026-11-17）
 
-維護者 判定第二版過於簡陋；本文件保留作歷史。現在以 [第三版系統圖譜交付](11-architecture-atlas.md) 為準：全庫模型、拆開 Caddy／validator、三條流程教學與五層實際內容，核心範圍不再限於 3 檔／17 函式。第二版提及的小地圖／雙指縮放／scope hash 不再是第三版承諾；第三版採明確層級導覽與新的 level/service/module/selected hash。
+YUI 判定第二版過於簡陋；本文件保留作歷史。現在以 [第三版系統圖譜交付](11-architecture-atlas.md) 為準：全庫模型、拆開 Caddy／validator、三條流程教學與五層實際內容，核心範圍不再限於 3 檔／17 函式。第二版提及的小地圖／雙指縮放／scope hash 不再是第三版承諾；第三版採明確層級導覽與新的 level/service/module/selected hash。

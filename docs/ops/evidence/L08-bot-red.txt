@@ -1,0 +1,36 @@
+✖ L08: service_role store isolates foreign members, notifications, cursors and budget (1636.283166ms)
+ℹ tests 1
+ℹ suites 0
+ℹ pass 0
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2502.503416
+
+✖ failing tests:
+
+test at bot/test/integration/pg-mail.test.mjs:131:1
+✖ L08: service_role store isolates foreign members, notifications, cursors and budget (1636.283166ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  + actual - expected
+  
+  + {
+  +   displayName: 'B',
+  +   groupId: 'group-b',
+  +   memberId: '00000000-0000-4000-8000-0000000000b1',
+  +   role: 'owner'
+  + }
+  - null
+  
+      at TestContext.<anonymous> (file://~/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-L08/bot/test/integration/pg-mail.test.mjs:139:9)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async Test.run (node:internal/test_runner/test:1332:7)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: { memberId: '00000000-0000-4000-8000-0000000000b1', groupId: 'group-b', displayName: 'B', role: 'owner' },
+    expected: null,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }

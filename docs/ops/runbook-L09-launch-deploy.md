@@ -2,7 +2,7 @@
 
 部署程序起始基線：master `0cc8934`，2026-11-17；P-1 重驗基線：master `e93e18e`；P-1b 合併後重驗基線：master `0256ff5`（含 P-2/P-3），2026-11-18。此票整合部署程序；本機 Docker 假 VPS 演練不代表 `<VPS_IP>`、真 Discord、Groq、OAuth 或 Windows 已驗收。正式結果逐項寫入 [delivery-S1](../delivery-S1.md)。Codex 未登入 VPS、未 push、未修改 master。
 
-**F-11b 接線更新（2026-11-18）**：維護者 已選 Groq API，預設 `groq-api`／`openai/gpt-oss-120b`；bot／Hindsight／EVAL 只連共用 gateway，不再要求 Anthropic 或 Google 登入。Groq key 只掛 gateway，內部 consumers 使用各自的 gateway key。查證與資料保留限制見 [Groq](../research/F-11-gemini-subscription-backend.md#groq)。F-11b 單元／Compose／image 檢查見 收據（原始紀錄未公開）；目前 master 的完整 L09 重驗結果、失敗與每步 exit code 見 P-1 演練證據（原始紀錄未公開）。**真 key 與正式 LLM 驗收仍待 PM**，gateway liveness 不代表模型 readiness。
+**F-11b 接線更新（2026-11-18）**：YUI 已選 Groq API，預設 `groq-api`／`openai/gpt-oss-120b`；bot／Hindsight／EVAL 只連共用 gateway，不再要求 Anthropic 或 Google 登入。Groq key 只掛 gateway，內部 consumers 使用各自的 gateway key。查證與資料保留限制見 [Groq](../research/F-11-gemini-subscription-backend.md#groq)。F-11b 單元／Compose／image 檢查見 [收據](../research/F-11b-validation.txt)；目前 master 的完整 L09 重驗結果、失敗與每步 exit code 見 [P-1 演練證據](evidence/L09-rehearsal-2.md)。**真 key 與正式 LLM 驗收仍待 PM**，gateway liveness 不代表模型 readiness。
 
 部署順序固定為 **1 備份 → 2 schema/私密副本 → 3 建置及新服務 → 4 validator 維護窗 → 5 一次 Caddy 切換 → 6 consumers/排程 → 7 技術檢查 → 人工驗收**。不要再交錯執行舊 runbook 的 reload／render-caddy 指令。
 
@@ -21,7 +21,7 @@ ssh root@<VPS_IP> 'chown root:root /var/lib/neighbor-hub/private/discord.token /
 
 SCP 完成到 chmod 之間視為封閉準備期，不啟動服務。來源檔需 Mac owner-only；不要 `cat`、`echo`、`set -x` 或把秘密放 argv/env_file、Git、驗收收據。來源保留 root:root 600；腳本建立 bot／web／bank-proxy uid 10002 的 0400 專用副本、Hindsight uid 1000 的 0400 副本及 bridge 原有 ops UID 的 0600 副本，不輪替既有值。副本與來源不一致就停下查原因，不覆蓋。F-11 gateway uid/gid 10004 的內部 key 副本為 0600，profile／request state 目錄 0700；bot 只得到自己的內部 gateway key。Groq 的 root:root 0600 來源 `private/groq.key` 必須先就位；step 2 複製為 `private/llm-gateway/groq.key`（10004:10004、0600），Compose Groq overlay 唯讀掛到 gateway 的 `/run/secrets/groq_api_key`。bot／Hindsight／EVAL 不掛 provider key，`GROQ_API_KEY_FILE` 指向該掛載檔。API key 不需 OAuth refresh；撤銷／輪替後 provider 401/403 會讓 gateway 狀態成為 `auth_required`，bot 的 owner 通知每次故障只發一次，恢復後才重設。
 
-UI 還需要 **Discord OAuth client secret**（不同於 bot token），PM 由 Developer Portal 以同等私密方式放到 `private/discord-client.secret`（root:root 600）。加精確 redirect `https://hub.example.invalid/auth/callback`、identify scope；不變更 Gateway/Interactions Endpoint。先準備 Application ID、guild ID、維護者 user ID、核對過的架構 map（可用 `/opt/neighbor-hub/web/architecture.json`）。UID 1000、10002、10004 不應對應不受信任的 VPS 登入使用者；有衝突先停下規劃 UID，不讓秘密暴露給它們。
+UI 還需要 **Discord OAuth client secret**（不同於 bot token），PM 由 Developer Portal 以同等私密方式放到 `private/discord-client.secret`（root:root 600）。加精確 redirect `https://hub.nekonode.cloud/auth/callback`、identify scope；不變更 Gateway/Interactions Endpoint。先準備 Application ID、guild ID、YUI user ID、核對過的架構 map（可用 `/opt/neighbor-hub/web/architecture.json`）。UID 1000、10002、10004 不應對應不受信任的 VPS 登入使用者；有衝突先停下規劃 UID，不讓秘密暴露給它們。
 
 **GitHub token 尚無**：bot/web 目錄不可有 github.token；本次清除繼承的 GITHUB_TOKEN/PAT，web GITHUB_TOKEN_FILE 留空以啟動 UI，bot 仍指向缺少的檔案，`/task` 確認後回 E-GITHUB 且不發 API／不新增 Hub task。TC-19 正向維持待驗；不可填假 PAT。取得正式最小權限 token 後另做受控接線與 TC-19，不需要再次部署本輪。
 
@@ -91,9 +91,9 @@ systemctl list-units --all 'hub-token-applier*' --no-pager
 
 再次 migrate 必須全 SKIP、ledger=9。checksum 漂移會拒絕，業務 migration batch 有 transaction/advisory lock；不要編輯已套檔。R-05 bot 版本依賴第 9 檔，必須先 migrate 再啟動。
 
-建立/核對 group-a、維護者 active owner、唯一 active Discord link，設 bank_id=group-a；不 seed 測試成員。建立專用秘密與 state 目錄（不同 container 只 mount 自己必要檔案），空 validator policy 不覆寫既有 維護者 allowlist。`ops/postgres hindsight-init` 在同一 L-01 cluster 建 hindsight database／hindsight_app、vector，保留密碼，驗 `hindsight_app→hub`、`hub_app→hindsight`、PUBLIC→hindsight 的 CONNECT 都是 false。
+建立/核對 group-a、YUI active owner、唯一 active Discord link，設 bank_id=group-a；不 seed 測試成員。建立專用秘密與 state 目錄（不同 container 只 mount 自己必要檔案），空 validator policy 不覆寫既有 YUI allowlist。`ops/postgres hindsight-init` 在同一 L-01 cluster 建 hindsight database／hindsight_app、vector，保留密碼，驗 `hindsight_app→hub`、`hub_app→hindsight`、PUBLIC→hindsight 的 CONNECT 都是 false。
 
-預期：各 APPLY/SKIP、`migrations_total=9`、`secrets_and_db=...cross DB CONNECT denied`、三個原容器不變、STEP 2 PASS。
+預期：各 APPLY/SKIP、`migrations_total` 與 checkout 的 SQL 檔數量一致（含 L-10 時為 10）、`secrets_and_db=...cross DB CONNECT denied`、三個原容器不變、STEP 2 PASS。
 
 失敗回復：留 schema、audit、秘密與 volume，先修正前置後重跑此段；不要把 pending/revoked 裝置改 active。migration 失敗先查 checksum／SQL，優先 forward migration；若確需資料回復，停止本輪新 DB consumers，走 [L-01 §5](runbook-L01-postgres.md) 隔離 restore／改名程序，重新核對所有已撤銷 token，絕不直接 pg_restore --clean 正式 hub。
 
@@ -135,7 +135,7 @@ docker run --rm --network neighbor-hub-memory_llm-net --user 0:0 \
 
 L-07 `ports: !reset []` 必須從 raw Mail 移除 host 8765，且設定 CONVERT_IMAGES=false；Docker 不能原地更改 PortBindings，因此 **mail-a 需重建一次**（同 volume）。HubClock 的 HUBCLOCK_MAIL_URL 改成 validator:8766，環境變更因此 **hubclock 需重建一次**（同 state/sender）；先 stop clock，up mail-a/validator 完成後再 up clock。這是本輪僅有的兩個原容器例外；其他段落必須沿用它們新的 StartedAt。PG 不重建、Caddy 此段不 reload，office 保持 200。
 
-預期：Mail PortBindings={}／null，validator 只有 `8766/tcp→127.0.0.1:8765`，帶 upstream credential 的 validator `/health/readiness` 200；保存新的 mail/clock IDs+StartedAt、PG 不變、STEP 4 PASS。真正寫入驗收另由 PM 工作站跑 `node ops/verify-l07.mjs --url https://hub.example.invalid/mcp/ --credentials-dir <私密目錄>`，保留合法原文與拒絕／<100ms 證據。
+預期：Mail PortBindings={}／null，validator 只有 `8766/tcp→127.0.0.1:8765`，帶 upstream credential 的 validator `/health/readiness` 200；保存新的 mail/clock IDs+StartedAt、PG 不變、STEP 4 PASS。真正寫入驗收另由 PM 工作站跑 `node ops/verify-l07.mjs --url https://hub.nekonode.cloud/mcp/ --credentials-dir <私密目錄>`，保留合法原文與拒絕／<100ms 證據。
 
 失敗回復：預設保持 fail-closed，修 policy／validator 後 `up -d --no-deps --wait validator`。若連維護窗都不能完成，停止 clock，依部署前完整 flags 恢復 Mail 原 loopback mapping，再恢復原 clock；這是**另一次故障回復重建**，需記原因且 S2 gate 保持關閉。不得讓 raw Mail／validator 同時搶 port，也不得用只含 base Compose 的 up 無意移除 validator。
 
@@ -174,7 +174,7 @@ flock /var/lib/neighbor-hub/applier-lock/global.lock /opt/neighbor-hub/ops/token
   --group-id group-a --state /var/lib/neighbor-hub/private \
   --token-dir /var/lib/neighbor-hub/private/tokens-db --spool /var/lib/neighbor-hub/token-spool \
   --output /etc/caddy/hub-private/group-a/auth.caddy --upstream 127.0.0.1:8765 \
-  --memory-upstream 127.0.0.1:8780 --probe-url https://hub.example.invalid/health/liveness
+  --memory-upstream 127.0.0.1:8780 --probe-url https://hub.nekonode.cloud/health/liveness
 ```
 
 不可省略 --output；舊預設 `/etc/caddy/hub-private/auth.caddy` 在本輪之後已不是 active import。
@@ -191,7 +191,7 @@ PM 接著記 `free -h`、`docker stats --no-stream`，在 retain 與 web 十人�
 
 實際 owning runbook：[L-01](runbook-L01-postgres.md)、[L-02](runbook-L02-memory.md)、[L-02b](L02b-memory-bridge.md)、[L-03/L-03b](runbook-L03-discord.md)、[L-04](L04-task-github.md)、[L-07](L07-validator.md)、[L-08](L08-group-isolation.md)、[UI](runbook-UI-guide.md)、[架構工作台](../10-architecture-workbench.md)。本文件是這一輪的唯一順序，舊文的 schema=5、web port=8780、各自 reload 與 legacy render-caddy 指令不適用本輪。
 
-本機重現：`bash ops/test/l09-dry-run.sh`；最新收據見 L09-rehearsal-2.md（原始紀錄未公開），F-11 前的歷史收據保留於 L09-launch-dry-run.txt（原始紀錄未公開）。假的僅是 VPS 的 systemd adapter、Discord provider 及 Hindsight provider fixture（不花 LLM 費用）；gateway 使用真正 `groq-api` adapter 與合成 key，未呼叫 Groq。真 Docker Compose／PG migrations+restore／Caddy validate+reload／Mail／validator／bank-proxy／web 與 Linux owner/mode 確實執行。validator、bank-proxy、web 先在外層 Docker 從本次 source 建置再載入假 VPS（避開巢狀 Go/npm/apk 網路問題），不是替身實作；gateway 演練用 Dockerfile.test 省略歷史 CLI 安裝，Groq adapter 仍為正式來源，不能當成正式 gateway image 建置驗收。正式 VPS 的 build/download 可用性仍待 PM。fixture 範圍與未驗項必須與輸出一起保存，不可宣稱真服務驗收。
+本機重現：`bash ops/test/l09-dry-run.sh`；最新收據見 [L09-rehearsal-2.md](evidence/L09-rehearsal-2.md)，F-11 前的歷史收據保留於 [L09-launch-dry-run.txt](evidence/L09-launch-dry-run.txt)。假的僅是 VPS 的 systemd adapter、Discord provider 及 Hindsight provider fixture（不花 LLM 費用）；gateway 使用真正 `groq-api` adapter 與合成 key，未呼叫 Groq。真 Docker Compose／PG migrations+restore／Caddy validate+reload／Mail／validator／bank-proxy／web 與 Linux owner/mode 確實執行。validator、bank-proxy、web 先在外層 Docker 從本次 source 建置再載入假 VPS（避開巢狀 Go/npm/apk 網路問題），不是替身實作；gateway 演練用 Dockerfile.test 省略歷史 CLI 安裝，Groq adapter 仍為正式來源，不能當成正式 gateway image 建置驗收。正式 VPS 的 build/download 可用性仍待 PM。fixture 範圍與未驗項必須與輸出一起保存，不可宣稱真服務驗收。
 
 ## P-3 後續安全修正的部署契約
 

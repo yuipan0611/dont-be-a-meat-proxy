@@ -38,8 +38,16 @@ export class FakeClock {
   }
 }
 
+// Code under test also does real fs/promises work (inbox staging, journal) on the thread pool. Fake time
+// must not move on while that I/O is still in flight, or a timeout or poll on the fake clock overtakes I/O
+// that is instant in real time and timing tests flake on slow runners. So wait until no fs request is open.
+const fsInFlight = () => process.getActiveResourcesInfo().some((r) => r.startsWith('FSReq') || r === 'CloseReq');
 export async function flush() {
-  for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+  for (let round = 0; round < 2000; round++) {
+    for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
+    if (!fsInFlight()) return;
+    await new Promise((r) => setTimeout(r, 1));
+  }
 }
 
 /** Builds an MCP-style tools/call success body. */

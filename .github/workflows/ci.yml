@@ -18,6 +18,7 @@ jobs:
       matrix:
         include:
           - suite: client
+            package: client
             command: node --test client/test/*.test.mjs
           - suite: bot
             package: bot

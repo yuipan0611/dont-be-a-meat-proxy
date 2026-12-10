@@ -1,16 +1,5 @@
 export type Stage = 'in_progress' | 'blocked' | 'failed' | 'handoff' | 'completed' | 'unreported';
 
-/** What a blocked report waits on (from work_context.x_blocker; branch feat/dashboard-fields). */
-export interface Blocker {
-  who: string | null;
-  needs: string | null;
-  needsHuman: boolean;
-}
-
-/** Issue progress from a single stage/* label, or GitHub's close reason (branch feat/dashboard-fields). */
-/** `reported_done` = an agent labelled it stage/completed but the issue is still open (a person closes it). */
-export type IssueStage = 'open' | 'in_progress' | 'blocked' | 'failed' | 'handoff' | 'reported_done' | 'completed' | 'canceled';
-
 export interface WorkItem {
   id: string;
   subject: string;
@@ -21,8 +10,6 @@ export interface WorkItem {
   text: string;
   unfinished: string[];
   stage: Stage;
-  /** Optional until feat/dashboard-fields is merged. */
-  blocker?: Blocker | null;
   components: string[];
   paths: string[];
   links: string[];
@@ -36,8 +23,6 @@ export interface Issue {
   state: string;
   url: string | null;
   assignees: string[];
-  /** Optional until feat/dashboard-fields is merged. */
-  stage?: IssueStage;
 }
 
 export interface SourceState {
@@ -46,35 +31,15 @@ export interface SourceState {
   updatedAt: string | null;
 }
 
-/** A decision draft waiting in Hub (public.decisions, status draft); confirmed or rejected in Discord. */
-export interface DecisionDraft {
-  id: string;
-  author: string;
-  subject: string;
-  summary: string;
-  createdAt: string;
-}
-
 export interface Overview {
   items: WorkItem[];
   issues: Issue[];
-  decisions?: DecisionDraft[];
-  sources: { mail: SourceState; github: SourceState; decisions?: SourceState };
+  sources: { mail: SourceState; github: SourceState };
   fetchedAt: string;
 }
 
-export type Provider = 'google' | 'discord' | 'github';
-
 export interface Me {
-  /** Stable account id (web_accounts.id); scopes this browser's board storage. */
-  id?: string;
   name: string;
-  /** Yui: can manage every team. */
-  admin?: boolean;
-  /** Sign-ins linked to this person. */
-  providers?: Provider[];
-  /** Sign-ins this Hub offers. */
-  loginProviders?: Provider[];
   demo: boolean;
 }
 
@@ -145,57 +110,16 @@ export interface GitSnapshot {
 }
 
 /**
- * Wire contract of the Hub Git board API, as given by Yui on 2026-12-09:
- *   GET /api/git-boards/:boardId/git            (personal)
- *   GET <team prefix>/api/git-boards/:boardId/git (team; see gitBoardUrl)
+ * GET <board base>/git?offset=&limit=&includeLinked=1 — gitPage() in the Hub's git-board/api/git-cache.mjs.
+ * Board base: /api/git-boards/:boardId (personal) or /api/teams/:teamId/git-boards/main (team).
  */
 export interface GitBoardPage {
   commits: Array<{ sha: string; parents: string[]; subject: string; author: string; authoredAt: string; url?: string | null }>;
   refs: Array<{ name: string; sha: string }>;
-  tags?: Array<{ name: string; sha: string }>;
-  /** The repo's default branch (from GitHub). */
-  defaultBranch?: string;
+  tags?: Array<{ name: string; sha: string; annotated?: boolean }>;
+  head?: string;
   nextOffset: number | null;
   total: number;
-  remote?: unknown; // GUESS: shown only when it is a string or has a string `url`/`name`
-}
-
-/** Teams, members and invites: contract in web/src/teams.mjs. role 'admin' = Yui looking at a team she is not in. */
-export interface TeamSummary {
-  id: string;
-  name: string;
-  role: 'owner' | 'member' | 'admin';
-  memberCount: number;
-  /** GitHub "owner/name" the team's Git board reads, or null. */
-  repo?: string | null;
-  /** Set when an admin opens a team they are not in. */
-  admin?: boolean;
-}
-
-export interface TeamMember {
-  id: string;
-  name: string;
-  role: 'owner' | 'member';
-  me: boolean;
-}
-
-export interface TeamDetail {
-  team: TeamSummary;
-  members: TeamMember[];
-}
-
-export interface TeamInvite {
-  code: string;
-  url: string;
-  expiresAt: string;
-  maxUses: number;
-  uses: number;
-}
-
-export interface InvitePreview {
-  team: { id: string; name: string };
-  inviter: string;
-  expiresAt: string;
-  usesLeft: number;
-  alreadyMember: boolean;
+  remote?: unknown; // the Hub sends an https://github.com/owner/repo string or null
+  lastSyncAt?: string | null;
 }

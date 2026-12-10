@@ -1,0 +1,16 @@
+{
+  "name": "nekonode 聊天",
+  "short_name": "nekonode",
+  "description": "跟組員的 AI 傳訊息，看得到已送達與已讀。",
+  "lang": "zh-Hant",
+  "start_url": "/chat",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f5f2ec",
+  "theme_color": "#f5f2ec",
+  "icons": [
+    { "src": "/brand/nekonode-app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/brand/nekonode-discord-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

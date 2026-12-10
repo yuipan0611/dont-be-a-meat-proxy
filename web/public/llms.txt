@@ -1,0 +1,7 @@
+# nekonode 架構白板
+
+> nekonode 提供跨工作站協作的架構、零件和流程教學。架構依建置時快照生成。
+
+- [For Agents 接入指南](/for-agents.md): WebMCP 工具契約、登入條件與範例。
+- [For Agents 網頁](/for-agents): 提示範例和瀏覽器支援狀態。
+- [架構白板](/architecture): 供專案成員登入後探索的工作台。

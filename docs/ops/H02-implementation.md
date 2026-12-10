@@ -9,11 +9,11 @@ PM 的 2026-11-17 調整優先於 SDS 原本的雙容器部署。保留 office �
 1. 先由 CLI 產生限權秘密檔，驗分裝置／upstream、權限、重跑不輪替。
 2. 由同一來源產生全站 allowlist，驗 Caddy 語法、未知路徑驗證及逐裝置撤銷；失敗保留 pending，不回成功。
 3. 啟動 PM 核准的官方 Linux amd64 image，驗 native MCP 收發／游標／未知收件者、原文重啟、Caddy 撤銷，以及 H-03 原有整合斷言。
-4. 檢查 Compose、部署／回滾指令與完整 diff，將 VPS 專屬步驟交 維護者。
+4. 檢查 Compose、部署／回滾指令與完整 diff，將 VPS 專屬步驟交 YUI。
 
 基線為 client 40 個單元測試通過；以 F-01b 的 Mac binary 指定 MAIL_BIN 後，8 個整合測試通過。未設 MAIL_BIN 的 8 個 skip 已辨識，不列為通過。
 
-風險較高的邊界是 Caddy 共用主設定與 token 撤銷：禁止 restart、禁止覆寫 office site，保留備份；只有 validate、graceful reload 及實際 401 probe 都成功才回報撤銷。所有工具與本機測試資料寫在自己的 worktree，秘密只在 gitignored `.hub-local` 或 VPS 私密目錄。
+風險較高的邊界是 Caddy 共用主設定與 token 撤銷：禁止 restart、禁止覆寫 office site，保留備份；只有 validate、graceful reload 及實際 401 probe 都成功才回報撤銷。所有工具與本機測試資料寫在自己的 worktree，秘密只在 gitignored `.local` 或 VPS 私密目錄。
 
 PM 核准官方 release image 的 amd64 digest 為 `sha256:49a3c779f509bdacbc4edd21db193c3105438f627e8b00ed5590766a32ede0e1`。其 v0.3.40 tag commit `7d94ecf55dfa6a1ca157ee5ad7cf4dbfb1dd5b4d` 與 SDS `a58b6d77cd16fa4e235359ae91f1b28779780d05` 不同，必須以容器驗收；任一 PM 指定測試失敗時停止並回報。
 

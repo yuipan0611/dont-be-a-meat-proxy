@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluate, redact, memoryProof, renderReport } from '../judge.mjs';
 
-const obs = () => ({ ok: true, actor: '維護者', utc: '2026-11-18T01:00:00Z', evidence: 'redacted-screen-1' });
+const obs = () => ({ ok: true, actor: 'YUI', utc: '2026-11-18T01:00:00Z', evidence: 'redacted-screen-1' });
 const observation = (keys) => Object.fromEntries(keys.map((k) => [k, obs()]));
 const runtime = { backend: 'groq-api', model: 'openai/gpt-oss-120b', dailyLimit: 500, used: 4, reserved: 0, day: '2026-11-18' };
 const meta = { deploymentCommit: 'a'.repeat(40), runId: 'test-run', utc: '2026-11-18T01:00:00Z' };
@@ -98,7 +98,7 @@ test('manual flags need attribution/evidence, and failed checks dominate pending
 });
 test('reports mask token, OAuth code and arbitrary DM content without relying on patterns', () => {
   const raw = { token: 'unusual-secret', oauth_code: 'abc', content: '私人原文', body_md: 'hidden', summary: 'secret summary',
-    error: 'Bearer mph_a\x62cdefghijklmnopqrstuvwxyz123456 https://x/?code=CODE&state=STATE', safe: 'ghp_a\x62cdefghijklmnopqrstuv' };
+    error: 'Bearer mph_abcdefghijklmnopqrstuvwxyz123456 https://x/?code=CODE&state=STATE', safe: 'ghp_abcdefghijklmnopqrstuv' };
   const out = JSON.stringify(redact(raw));
   for (const s of ['unusual-secret', '私人原文', 'hidden', 'secret summary', 'CODE', 'STATE', 'ghp_abcdef', 'mph_abcdef']) assert.ok(!out.includes(s), s);
   const report = renderReport({ tc: 19, ...meta, command: 'tc-19.mjs --step negative', exit: 2, result: evaluate(19, envelope({})), data: raw });

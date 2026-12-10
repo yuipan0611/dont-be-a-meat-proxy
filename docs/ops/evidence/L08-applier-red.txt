@@ -1,0 +1,14 @@
+F
+======================================================================
+FAIL: test_foreign_export_excluded_and_foreign_request_cannot_mutate (test_token_applier.TokenApplierTests.test_foreign_export_excluded_and_foreign_request_cannot_mutate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "~/orca/workspaces/don't be a meat proxy/codex-L08/ops/test/test_token_applier.py", line 159, in test_foreign_export_excluded_and_foreign_request_cannot_mutate
+    self.assertNotIn(foreign, allowed.values())
+    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: foreign token unexpectedly present in allowed values (generated credentials redacted)
+
+----------------------------------------------------------------------
+Ran 1 test in 0.003s
+
+FAILED (failures=1)

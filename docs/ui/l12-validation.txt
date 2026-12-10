@@ -1,0 +1,48 @@
+L-12 本機驗收
+YUI 11-18 原稿 a45b33d559f69a2dd7a7f0145226da38b9772d30
+master 基底 5e5c70f1e1dd613fb35fa1ef65f644e89e274f66
+實際驗證的實作 63524feb606be3caa726595a8333281549d65522
+
+npm test --prefix web
+ℹ tests 56
+ℹ suites 0
+ℹ pass 56
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1500.828042
+
+npm run test:integration --prefix web
+ℹ tests 9
+ℹ suites 0
+ℹ pass 9
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 22289.663625
+
+L12_NATIVE_WEBMCP=1 L12_ORIGINAL_URL=http://127.0.0.1:8812 L12_ARTIFACT_DIR=/tmp/l12-ui/final L11_CHROME_CHANNEL=chrome npm run test:browser --prefix web
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 24584.378833
+Chrome 157.0.8103.80。GitHub OAuth 使用本機 provider fixture，經正式路由、會員資料庫與 session 流程。桌面及 390px 手機完成登入、單一 nekonode 導覽、白板、拖卡、命令面板、全螢幕及返回。另核對展開與收起、小地圖、還原、VPS 分區及教學光點。草稿重整後仍可讀，編輯期間沒有寫入 HTTP 請求。以 Chrome 原生 WebMCP 呼叫三個工具，每次均觀察 /api/me，清除 session cookie 後回 401 並返回登入。
+
+PASS static export under /board/: generic overview, keyboard search and local source snapshot without API calls
+
+Docker web image
+#19 naming to docker.io/library/nekonode-l12-web:local done
+
+Caddy 2.6.2 本機容器驗證 deploy/web/caddy.routes
+Valid configuration
+
+截圖位於 docs/ui/l12-desktop.png、l12-mobile.png、l12-fullscreen.png、l12-compare-desktop.png、l12-compare-mobile.png。
+並排截圖使用相同尺寸。左側以原稿 commit 的封存副本啟動 loopback demo，右側使用上述整合實作與會員登入 fixture。畫布、卡片、線條、目錄和工具位置對齊原稿。右側頁首使用 L-11 導覽和貓 logo。保留不同來源快照與品牌名稱。
+
+部署由 PM 依 web/README.md 執行。重建 web、更新實際組別的 Caddy web.routes，維持 skip_log 後驗證完整設定並 reload。資料庫無新增 migration。本次驗收均在本機。

@@ -1,0 +1,71 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 746B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:22-alpine
+#2 DONE 6.9s
+
+#3 [ 1/13] FROM docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a
+#3 resolve docker.io/library/node:22-alpine@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a done
+#3 DONE 0.0s
+
+#4 [internal] load build context
+#4 transferring context: 80.40kB 0.0s done
+#4 DONE 0.0s
+
+#5 [ 2/13] RUN apk add --no-cache python3
+#5 CACHED
+
+#6 [ 3/13] WORKDIR /app/web
+#6 CACHED
+
+#7 [ 4/13] COPY web/package.json web/package-lock.json ./
+#7 CACHED
+
+#8 [ 5/13] RUN npm ci --omit=dev --ignore-scripts
+#8 CACHED
+
+#9 [ 6/13] COPY web/ ./
+#9 DONE 0.0s
+
+#10 [ 7/13] COPY client/ /app/client/
+#10 DONE 0.0s
+
+#11 [ 8/13] COPY ops/ /app/ops/
+#11 DONE 0.0s
+
+#12 [ 9/13] COPY bot/ /app/bot/
+#12 DONE 0.0s
+
+#13 [10/13] COPY server/ /app/server/
+#13 DONE 0.0s
+
+#14 [11/13] COPY deploy/ /app/deploy/
+#14 DONE 0.0s
+
+#15 [12/13] COPY supabase/ /app/supabase/
+#15 DONE 0.0s
+
+#16 [13/13] RUN npm run build
+#16 0.182 
+#16 0.182 > build
+#16 0.182 > node scripts/build-architecture.mjs && node scripts/build-ui.mjs
+#16 0.182 
+#16 0.600 
+#16 0.600   .generated/ui/board.js   471.8kb
+#16 0.600   .generated/ui/board.css   19.7kb
+#16 0.600 
+#16 0.600 ⚡ Done in 38ms
+#16 DONE 0.6s
+
+#17 exporting to image
+#17 exporting layers 0.1s done
+#17 exporting manifest sha256:dac612442b1c5c1912f7cf100fb2013f28421f8b0b1c0b8b7222a44554f53b82 done
+#17 exporting config sha256:007e836b099dd2a4c34ca999b8c29fa7b2f879ed08d092255af34fbe2c79d958 done
+#17 exporting attestation manifest sha256:b8ab1a8b74aa3e80b71fa5a468e71b5045453b9187643b34af40bf95753c3184 done
+#17 exporting manifest list sha256:20d7aaf736bb0beb52c56f2340bab54c44304494c4f7f9a5c0fa4323f479966d done
+#17 naming to docker.io/library/hub-guide:notion-board done
+#17 unpacking to docker.io/library/hub-guide:notion-board 0.1s done
+#17 DONE 0.2s

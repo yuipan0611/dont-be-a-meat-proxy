@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "81f6e73c-4dde-42eb-9220-f6471e8eca01",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D5-discord-status.workflow.json",
+  "output": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D5-discord-status.html",
+  "specification": {
+    "sha256": "2a84812e91834778fd9303faa772583d601d97fc388ded6b6f0b81f40b97cee1",
+    "bytes": 3533
+  },
+  "artifact": {
+    "sha256": "b6be54511d4c8e67014dd4425f900b6b9d346bdf20af0b0a192af0bbe3dc6ffd",
+    "bytes": 826468
+  }
+}

@@ -13,7 +13,7 @@ import { createTaskService } from '../../../bot/src/task.ts';
 import { createGitHubClient } from '../../../bot/src/github.ts';
 
 const root = resolve(import.meta.dirname, '../../..');
-const config = { groupId: 'grp-test', runId: 'unit-test', deploymentCommit: 'a'.repeat(40), since: '2026-11-18T00:00:00Z', operator: '維護者', containers: {} };
+const config = { groupId: 'grp-test', runId: 'unit-test', deploymentCommit: 'a'.repeat(40), since: '2026-11-18T00:00:00Z', operator: 'YUI', containers: {} };
 test('deployed /task negative harness never consults credentials or calls network/writes', async () => {
   const actual = await missingTokenTask({ createTaskService, createGitHubClient });
   assert.deepEqual(actual, { error: 'E-GITHUB', networkCalls: 0, hubWrites: 0, createdAudit: 0, emptyTitle: true, cancel: true, stranger: true, doubleClick: true });
@@ -33,7 +33,7 @@ test('unrecognised Mail search never silently means zero tasks; fixtures disting
 });
 test('config rejects URL credentials, plaintext transport, SQL group and container injection', () => {
   assert.doesNotThrow(() => validateConfig(config));
-  for (const patch of [{ groupId: "x';drop table devices;--" }, { containers: { bot: '-h' } }, { isolation: { foreignMarkerPath: '/data/../secret' } }, { mail: { url: 'https://token:maintainer [at] example.invalid/mcp/' } }, { mail: { url: 'http://example.com/mcp/' } }]) {
+  for (const patch of [{ groupId: "x';drop table devices;--" }, { containers: { bot: '-h' } }, { isolation: { foreignMarkerPath: '/data/../secret' } }, { mail: { url: 'https://token:secret@example.com/mcp/' } }, { mail: { url: 'http://example.com/mcp/' } }]) {
     assert.throws(() => validateConfig({ ...config, ...patch }));
   }
 });

@@ -8,4 +8,4 @@ test('optional work metadata survives actual wire envelope, legacy shape unchang
  await client.sendItem(item);assert.deepEqual(JSON.parse(calls.at(-1).params.arguments.body_md).work_context,item.workContext);
  await client.sendItem({...item,workContext:undefined});assert.equal('work_context' in JSON.parse(calls.at(-1).params.arguments.body_md),false);
 });
-test('work metadata cannot bypass normal secret checks',()=>{assert.throws(()=>validateItem({...item,workContext:{test_result:'-----\x42EGIN RSA PRIVATE KEY-----'}}),e=>e.code==='E-SECRET');});
+test('work metadata cannot bypass normal secret checks',()=>{assert.throws(()=>validateItem({...item,workContext:{test_result:'-----BEGIN RSA PRIVATE KEY-----'}}),e=>e.code==='E-SECRET');});

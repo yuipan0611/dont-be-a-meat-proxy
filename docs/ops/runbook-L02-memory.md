@@ -6,7 +6,7 @@
 
 ## 0. 一句話
 
-組員的 agent 用自己的裝置 token 打 `https://hub.example.invalid/memory/mcp/group-a/`。Caddy 先擋 token，去掉 `/memory` 後交給 bank-proxy。bank-proxy 再用 DB 查一次 token（每次都查，撤銷立即生效），只放行**自己那組的 bank**和**唯讀工具**，然後換成 Hindsight 主 key 轉給 Hindsight。Hindsight 的 LLM 呼叫全部經 bank-proxy 內的 LLM gateway：**每次呼叫前先從全域日帳本預留費用**，超過 0.50 USD 就回 429，不送出。
+組員的 agent 用自己的裝置 token 打 `https://hub.nekonode.cloud/memory/mcp/group-a/`。Caddy 先擋 token，去掉 `/memory` 後交給 bank-proxy。bank-proxy 再用 DB 查一次 token（每次都查，撤銷立即生效），只放行**自己那組的 bank**和**唯讀工具**，然後換成 Hindsight 主 key 轉給 Hindsight。Hindsight 的 LLM 呼叫全部經 bank-proxy 內的 LLM gateway：**每次呼叫前先從全域日帳本預留費用**，超過 0.50 USD 就回 429，不送出。
 
 ```
 agent ──Bearer 裝置 token──▶ Caddy(:443) ──/memory 去前綴──▶ bank-proxy :8780 (127.0.0.1)
@@ -78,7 +78,7 @@ print('memory secrets ready; no values printed')
 PY
 ```
 
-**Anthropic key（需要 維護者 提供，PM 不自行註冊）**：放到 `/var/lib/neighbor-hub/private/memory/bank-proxy/anthropic.key`（0400，擁有者 10002）。建議 維護者 在 Anthropic Console 為這把 key 另設 workspace 的月上限，當作 gateway 之外的第二道保險。沒有 key 時 bank-proxy 仍能啟動與查詢；只有 retain／consolidation 會失敗（Hindsight 留待重試），不會產生費用。
+**Anthropic key（需要 YUI 提供，PM 不自行註冊）**：放到 `/var/lib/neighbor-hub/private/memory/bank-proxy/anthropic.key`（0400，擁有者 10002）。建議 YUI 在 Anthropic Console 為這把 key 另設 workspace 的月上限，當作 gateway 之外的第二道保險。沒有 key 時 bank-proxy 仍能啟動與查詢；只有 retain／consolidation 會失敗（Hindsight 留待重試），不會產生費用。
 
 ## 3. 建 hindsight database 與 login
 
@@ -131,9 +131,9 @@ python3 - <<'PY' | /opt/neighbor-hub/ops/postgres psql -v ON_ERROR_STOP=1
 import hashlib, json
 d = json.load(open('/var/lib/neighbor-hub/private/tokens.json'))['devices']
 h = {k: hashlib.sha256(v['token'].encode()).hexdigest() for k, v in d.items() if v['status'] == 'active'}
-print("insert into public.groups (id, display_name, project_key, mail_hostname, bank_id) values ('group-a','A 組','/data/projects/group-a','hub.example.invalid','group-a') on conflict (id) do update set bank_id='group-a';")
-print("insert into public.members (id, group_id, display_name, role) values ('00000000-0000-4000-8000-0000000000a1','group-a','維護者','owner') on conflict do nothing;")
-for key, plat, label, agent in [('mac','macos','維護者 / Mac','BlueLake'), ('windows','windows','維護者 / Windows','RedStone')]:
+print("insert into public.groups (id, display_name, project_key, mail_hostname, bank_id) values ('group-a','A 組','/data/projects/group-a','hub.nekonode.cloud','group-a') on conflict (id) do update set bank_id='group-a';")
+print("insert into public.members (id, group_id, display_name, role) values ('00000000-0000-4000-8000-0000000000a1','group-a','YUI','owner') on conflict do nothing;")
+for key, plat, label, agent in [('mac','macos','YUI / Mac','BlueLake'), ('windows','windows','YUI / Windows','RedStone')]:
     if key in h:
         print(f"insert into public.devices (member_id, group_id, label, platform, token_id, token_prefix, token_hash, allowed_agents) values ('00000000-0000-4000-8000-0000000000a1','group-a','{label}','{plat}','tok_mvp{key}01','mvp_{key[:4]}','{h[key]}','{{{agent}}}') on conflict (token_hash) do nothing;")
 PY
@@ -152,7 +152,7 @@ Caddy：把 `/memory/*` 從 MVP 的 503 換成 bank-proxy（設定裡**不**覆�
 
 ## 6. 驗收（VPS，PM 執行）
 
-1. **TC-21**（需要 Anthropic key）：用 operator `hs` 把 `client/test/fixtures/handoff-1500.txt` retain 進 group-a（`document_id` 用 Mail ID），再用 Mac 的裝置 token 走 `https://hub.example.invalid/memory/mcp/group-a/` 呼叫 `get_document` 與 `recall(include_chunks=true)`。預期兩者的原文 sha256 都是 `5507281a…7fff`。萃取出的事實是否繁體只記錄，不列入通過條件。
+1. **TC-21**（需要 Anthropic key）：用 operator `hs` 把 `client/test/fixtures/handoff-1500.txt` retain 進 group-a（`document_id` 用 Mail ID），再用 Mac 的裝置 token 走 `https://hub.nekonode.cloud/memory/mcp/group-a/` 呼叫 `get_document` 與 `recall(include_chunks=true)`。預期兩者的原文 sha256 都是 `5507281a…7fff`。萃取出的事實是否繁體只記錄，不列入通過條件。
 2. **隔離**：Mac token 打 `/memory/mcp/group-b/`、`/memory/mcp/`、`/memory/v1/default/banks` → 403；`retain`／`delete_bank` → `TOOL_NOT_ALLOWED`；無 token → 401（Caddy）。
 3. **撤銷**：開著 MCP session，把該裝置 `revocation_pending` → 下一個請求 401。
 4. **上限**：暫時以 `LLM_DAILY_CAP_MICROS=1` 重建 bank-proxy，觸發一次 retain → Hindsight log 出現 429／`rate_limit_error`，`budget-status` 的 spent 不增加；還原為 500000。
@@ -166,7 +166,7 @@ Caddy：把 `/memory/*` 從 MVP 的 503 換成 bank-proxy（設定裡**不**覆�
 ## 8. 已知限制／待決
 
 - **reflect 不開放**（隱藏 LLM 呼叫，SDS API-04）；專案助理（L-03）要用 reflect 時，改由 bot 經 gateway 自己呼叫，並共用同一本帳。
-- **gateway 是唯一硬上限**：Hindsight 若改用別的 provider 或繞過 base_url，就不受管。compose 已固定 provider／base_url；Anthropic Console 的 workspace 上限是第二道保險（需 維護者 設）。
+- **gateway 是唯一硬上限**：Hindsight 若改用別的 provider 或繞過 base_url，就不受管。compose 已固定 provider／base_url；Anthropic Console 的 workspace 上限是第二道保險（需 YUI 設）。
 - **Hindsight 預設每次 `max_tokens=64000`**，所以每次呼叫先預留約 0.032 USD，結算後退回差額；`HINDSIGHT_API_LLM_MAX_CONCURRENT=2` 時同時最多預留約 0.064 USD。
 - **在 S1 是互信的**：`principal` 只從 DB 對照，不證明背後是哪個人（GAP-13）。
 - 本機用 Ollama `qwen2.5:7b` 測 retain，**沒有用 Haiku 5.5 實測**萃取品質與實際成本（要 key）。gateway 的計價／預留／結算由單元測試與假上游覆蓋。

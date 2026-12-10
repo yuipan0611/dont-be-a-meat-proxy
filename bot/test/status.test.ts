@@ -5,7 +5,7 @@ import { createAssistant, createReadOnlyTools, createToolRegistry, NO_INFO, QUOT
 import { createBudget, costUsd, taipeiDay, PRICES } from '../src/budget.ts';
 import { createRouter, EPHEMERAL, NOT_MEMBER } from '../src/router.ts';
 import { createMemoryStore } from './helpers/store-memory.ts';
-import { createFakeLlm, createFakeMail, FakeClock, seed, itemBody, llmText, llmTool, fakeInteraction, STRANGER, 維護者 } from './helpers/fakes.ts';
+import { createFakeLlm, createFakeMail, FakeClock, seed, itemBody, llmText, llmTool, fakeInteraction, STRANGER, YUI } from './helpers/fakes.ts';
 
 const CAP = 0.5;
 // Historical USD-budget regression tests; production now uses createGatewayBudget.
@@ -19,7 +19,7 @@ function rig({ script = [], cap = CAP } = {}) {
   const id2 = mail.deliver({ from: 'RedStone', to: ['BlueLake'], subject: '決策：用 Haiku', body: itemBody({ kind: 'decision', summary: '查進度用 Haiku 5.5', clientEventId: 'e2' }), createdTs: '2026-11-20T01:30:00.000000Z' });
   for (const [id, agent] of [[id1, 'RedStone'], [id2, 'BlueLake']]) {
     const m = mail.messages.get(id);
-    store.db.notifs.push({ id: id, group_id: 'group-a', member_id: 維護者, mail_id: id, recipient_agent: agent, label: id === id2 ? '決策／問答' : '交接', sender: m.from, subject: m.subject, summary: JSON.parse(m.body_md).summary, mail_created_at: m.created_ts, state: 'sent', attempts: 1 });
+    store.db.notifs.push({ id: id, group_id: 'group-a', member_id: YUI, mail_id: id, recipient_agent: agent, label: id === id2 ? '決策／問答' : '交接', sender: m.from, subject: m.subject, summary: JSON.parse(m.body_md).summary, mail_created_at: m.created_ts, state: 'sent', attempts: 1 });
   }
   const llm = createFakeLlm(script);
   const notified = [];
@@ -183,7 +183,7 @@ test('/help works for anyone and has no project content; /board gives members a 
   const board = fakeInteraction('board', {});
   await router.handle(board);
   const edit = board.log.find((x) => x.type === 'edit');
-  assert.match(edit.content, /^維護者，白板在這裡/);
+  assert.match(edit.content, /^YUI，白板在這裡/);
   assert.equal(edit.components[0].components[0].url, 'https://hub.example.invalid/teams');
 
   const stranger = fakeInteraction('board', {}, { userId: STRANGER });

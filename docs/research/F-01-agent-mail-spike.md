@@ -1,13 +1,13 @@
 # F-01｜MCP Agent Mail 本機可行性實測
 
 - 日期／查詢日期：2026-11-16（Asia/Taipei）。作者：codex-senior-swe；任務 T2。
-- 狀態：研究完成、待 PM 審查與 G1／維護者 決策；不是採用或實作核准。
-- 方法：依指導者 `skills/feasibility/SKILL.md` 的問題定義、決定性條件、隔離原型、證據判斷；已讀 PM 的 AGENTS、確認版 Brief、DAG 與專案流程總覽／模板說明。
+- 狀態：研究完成、待 PM 審查與 G1／YUI 決策；不是採用或實作核准。
+- 方法：依老師 `skills/feasibility/SKILL.md` 的問題定義、決定性條件、隔離原型、證據判斷；已讀 PM 的 AGENTS、確認版 Brief、DAG 與老師流程總覽／模板說明。
 - 範圍：只在本 worktree clone、venv、本機 HTTP 實測；沒有購買／連線 VPS、修改全域設定、修改上游程式、操作其他 worktree 或提交／推送專案變更。
 
 ## 結論與 G1 建議
 
-**A-1 部分成立：HTTP MCP、多 agent、離線交接與重啟持久化實測成立；不能直接推出符合 Brief 的完整 Hub。建議 D-1 選「自寫精簡版」，由 維護者 在 G1 決定。** 若要保留 Agent Mail，應列為「改造＋補驗」，不能列為原樣採用。
+**A-1 部分成立：HTTP MCP、多 agent、離線交接與重啟持久化實測成立；不能直接推出符合 Brief 的完整 Hub。建議 D-1 選「自寫精簡版」，由 YUI 在 G1 決定。** 若要保留 Agent Mail，應列為「改造＋補驗」，不能列為原樣採用。
 
 主要理由：
 
@@ -15,9 +15,9 @@
 2. 有個別 agent token，但沒有現成 Discord 人身分綁定、每人 HTTP token 的管理／立即撤銷契約；JWT 有效性不等於 principal 與 agent／project 權限綁定。設定 audience 時另有實測拒絕有效 JWT 的相容性錯誤，見實驗 E6。
 3. 多專案是資料分區，不能當 S3 多組安全隔離；共用 bearer 能建立其他專案與身分，web unified inbox 會回傳各專案訊息。JWT sub=A 也能看 B 的 web 訊息，見 E7。
 4. 同步部分實際靠 client 主動讀取／輪詢；server 的 signal 是本機檔案，尚未讓異地 CLI 中正在工作的／idle 的 AI 自動醒來。Brief G-03 的問答自動處理、動手先確認、限時 auto mode 都不是已驗證功能。
-5. 兩個版本實際 LICENSE 都是帶 OpenAI／Anthropic rider 的條款，不能只因 Python pyproject 寫 MIT 就按純 MIT 看待；採用前須由 PM／維護者 確認使用方式是否符合該原文，本文不作法律適用結論。[Python LICENSE](https://github.com/Dicklesworthstone/mcp_agent_mail/blob/9138f34b1ed220235dbfeaa3f1fc9fe4444f4e72/LICENSE)、[Rust LICENSE](https://github.com/Dicklesworthstone/mcp_agent_mail_rust/blob/a58b6d77cd16fa4e235359ae91f1b28779780d05/LICENSE)
+5. 兩個版本實際 LICENSE 都是帶 OpenAI／Anthropic rider 的條款，不能只因 Python pyproject 寫 MIT 就按純 MIT 看待；採用前須由 PM／YUI 確認使用方式是否符合該原文，本文不作法律適用結論。[Python LICENSE](https://github.com/Dicklesworthstone/mcp_agent_mail/blob/9138f34b1ed220235dbfeaa3f1fc9fe4444f4e72/LICENSE)、[Rust LICENSE](https://github.com/Dicklesworthstone/mcp_agent_mail_rust/blob/a58b6d77cd16fa4e235359ae91f1b28779780d05/LICENSE)
 
-自寫的代價是必須自己負責儲存、授權、可靠讀取與測試；本 spike 沒有估算工期，也沒有證明自寫已完成或比較快。若 維護者 接受增加 Rust 驗證範圍與外層授權服務成本，改採 Rust＋薄閘道也可重評，但本任務只做 Rust 靜態比較。
+自寫的代價是必須自己負責儲存、授權、可靠讀取與測試；本 spike 沒有估算工期，也沒有證明自寫已完成或比較快。若 YUI 接受增加 Rust 驗證範圍與外層授權服務成本，改採 Rust＋薄閘道也可重評，但本任務只做 Rust 靜態比較。
 
 ## 成功條件、證據與限制
 
@@ -259,7 +259,7 @@ Rust 提供 release Dockerfile 與 `serve --no-tui` 的文件路徑，有較近�
 - 量測程式前兩次 exit=1：FastMCP `result.data` 產生動態 `Root` 物件，第一次 `TypeError: Object of type Root is not JSON serializable`，第二次 `AttributeError: 'Root' object has no attribute 'model_dump'`；當次已完成 offline 重啟，finally 都停止自己的 server。修正的是本地 harness 改解析 text JSON，未改上游；第三次全流程 exit=0。保留 first／second-run 證據，沒有把這兩次當完整通過。
 - audience JWT 401 是被測產品／鎖依賴組合的可重現失敗；未修復、未跑上游完整 suite。撤銷／S3／自動喚醒沒有用假造通過補齊。
 - 遠端 TLS、Mac↔Windows 兩機、實際 CLI／IDE hooks、Discord `/connect`／撤銷／通知、負載與 VPS 資源、Docker、災難還原均待確認；不能由單機測試外推。這些應在選路後的任務／測試計畫明列。
-- Rust 只讀文件與 metadata，授權適用性待 PM／維護者 確認，沒有代替 維護者 做 D-1 或 D-2 決策。
+- Rust 只讀文件與 metadata，授權適用性待 PM／YUI 確認，沒有代替 YUI 做 D-1 或 D-2 決策。
 - 若能提出「受維護版本＋可接受授權＋逐人撤銷在現有 session 也有效＋跨組負面案例通過＋遠端 CLI 收件自動化」的證據，會改變自寫建議；只證明 health_check 200 不會。
 
 ## 證據索引

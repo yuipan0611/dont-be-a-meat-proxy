@@ -1,0 +1,87 @@
+Command: node --test client/test/hub-hook.test.mjs ops/lifecycle/test/lifecycle.test.mjs ops/test/readiness.test.mjs
+✔ start: an unread handoff is shown verbatim with its ID before the first instruction (15.752583ms)
+✔ start: with no unread it says so explicitly and still lists recent handoffs (AC-03.2) (7.653583ms)
+✔ start: Hub unreachable says it cannot fetch, never "no new items" (AC-03.4, TC-04) (5.376125ms)
+✔ start: missing HUB_TOKEN is reported as "cannot fetch", not as an empty inbox (0.512333ms)
+✔ start: unread items are listed oldest first (11.577375ms)
+✔ start: an item shown in full is read afterwards — not new in the next session, and marked read on the Hub (AC-03.3) (11.075208ms)
+✔ start: recent handoffs are the newest N=5, newest first (31.10425ms)
+✔ start: an over-long original is clipped, stays unread, and points to `read` (11.889834ms)
+✔ start: after a kill -9 session it says so, names the last saved checkpoint, and reports session.closed (CLI-03) (20.380125ms)
+✔ start: a crashed session with no checkpoint is reported without inventing a summary (16.668833ms)
+✔ start: another session of this agent that is still running is not called crashed (20.161792ms)
+✔ watch: a new message wakes Claude with a short notice (ID + summary + how to read), not the full text (29.419958ms)
+✔ watch: polls every 15 s, so a message is seen within one poll interval (39.318791ms)
+✔ watch: a message already announced in this session does not wake it again (84.39575ms)
+✔ watch: only one watcher per session — a second one exits 0 at once while the first is alive (23.836916ms)
+✔ watch: when its Claude process is gone it exits 0 without reading the Hub (F-09 orphan fix) (32.886292ms)
+✔ watch: re-parenting alone (ppid changed) also counts as orphaned (29.888541ms)
+✔ watch: expires itself after 55 min with a re-arm notice — before the 3600 s hook timeout in the template (488.234791ms)
+✔ watch: a revoked token wakes Claude once, then later watchers stay quiet instead of looping (13.012458ms)
+✔ watch: an unreachable Hub wakes Claude once after ~1 min and keeps retrying, then delivers when it is back (105.789083ms)
+✔ checkpoint: saves a handoff to the peer agent, marked as written by the agent, and says "已保存 #ID" (2.418791ms)
+✔ checkpoint while the Hub is down says "未送達", keeps it, and a later stop resends it exactly once (AC-02.4, AC-04.2) (3.050292ms)
+✔ a timed-out send stays "保存結果未確認" and the resend reuses the same key, so the Hub keeps one message (2.105083ms)
+✔ send: an unknown recipient or a secret is rejected locally and nothing is queued (1.293458ms)
+✔ stop: work changed without a checkpoint → asks once; not again for the same state or when stop_hook_active (1.547ms)
+✔ stop: no block after a checkpoint covers the current work, and none for a mail-only wake turn (2.832833ms)
+✔ end: reports session.closed to the clock agent, closes the session, and the next start sees a clean exit (2.134125ms)
+✔ end: with the Hub down, session.closed waits in the journal and the next start resends and reports it (3.38675ms)
+✔ end: stops this session's watcher (19.48525ms)
+✔ read: prints the original verbatim, marks it read on the Hub, and it leaves the inbox (2.820333ms)
+✔ a question or action request CCs the configured HubClock; handoffs and checkpoints do not (2.580625ms)
+✔ replyTo answers in the root thread to the asker, and records the answer with an `answer` control (not a CC) (9.545209ms)
+✔ presented / choice / session.closed use the exact H-05 control shape and fixed keys (24.700875ms)
+✔ choice is refused before the request is staged locally, and with anything but approve|reject (1.480167ms)
+✔ with clock_agent unset (template placeholder) nothing is sent to a guessed name, and start warns (7.591792ms)
+✔ the shipped hub-client.json template loads: per-OS agents, N = 5, 15 s polling, clock name left for H-02 (1.24725ms)
+✔ the CLI still runs when hub-hook.mjs is reached through a symlinked client/ folder (75.778334ms)
+✔ a handoff is presented as a handoff (information), never as an action request needing presented/choice (2.487792ms)
+✔ send/checkpoint accept the JSON as `--json <json>`, so the command starts with node client/hub-hook.mjs (matches the allow rule; no pipe) (139.552459ms)
+✔ a reply to a question is sent before its `answer` control, even when both are queued in the same millisecond (51.571125ms)
+✔ start: the operating notes state that any request to change files / run state-changing commands / touch remotes goes through the confirmation card, whatever its intent (1.297125ms)
+✔ read: a question shows the reclassify path (card → presented → wait for choice), not only "answer it" (2.097625ms)
+✔ start: an unread question asking to merge carries the same reclassify hint next to its full text (1.601709ms)
+✔ watch: a question wake line tells the agent a do-it question still needs the confirmation card (one line) (18.534542ms)
+✔ the HubClock path for a reclassified question is unchanged: presented on a question root is a normal presented control (2.614917ms)
+✔ L-00: a reply in a thread is labelled 回覆 (no kind/intent) in start, inbox and the wake line (24.497291ms)
+✔ L-00: a HubClock result shows as 「HubClock 通知：<事件>」 with the first line of its text as summary, never undefined (22.756125ms)
+✔ question: answered 1 µs before 24 h stays answered and sends no notice (84.40525ms)
+✔ question: 24 h boundary — not before deadline+settle, unanswered exactly at it, notice to asker only (89.090959ms)
+✔ question: answer saved exactly at 24 h is late — unanswered is kept and the late answer recorded (52.208375ms)
+✔ question: a threaded reply item from the recipient counts as the answer (23.873125ms)
+✔ action: approve 1 µs before 30:00 wins even if HubClock only ingests it after the deadline (52.1115ms)
+✔ action: choice saved exactly at 30:00 is late → expired, notice to sender and recipient (34.211458ms)
+✔ action: 30 min boundary — still presented at deadline+settle-1 ms, expired at deadline+settle (70.436416ms)
+✔ TC-12 (unit): action for an offline recipient never times out before it is presented (51.184584ms)
+✔ reject carries the reason; a second choice is ignored (once only) (30.669375ms)
+✔ fail-closed: choice before presented, or from another session, never approves (24.155125ms)
+✔ question reclassified as action by the recipient (TC-08 step 2) follows the 30-minute rule (27.709292ms)
+✔ presented for a root HubClock was not CC'd on is built from the root message (23.183791ms)
+✔ session.closed invalidates only that session's presented requests; no later revival (72.83725ms)
+✔ restart: a new process recomputes missed deadlines from persisted state and sends once (84.8735ms)
+✔ duplicate inbox events and a re-read page are applied once (55.422583ms)
+✔ outbox: unconfirmed send keeps the same key; the retry is a Hub replay, not a second message (78.968167ms)
+✔ outbox: E-AUTH stops the tick and leaves the result pending (33.253833ms)
+✔ result idempotency key is fixed per (group, root, recipient, status) (0.38675ms)
+✔ lock: second writer stands by while the lease is fresh, takes over when stale; the old writer is fenced (16.815417ms)
+✔ lock: a live writer renewing its heartbeat is never pre-empted (49.09675ms)
+✔ identity comes from hubclock.sender.json (generated name), and loose permissions are refused (2.216333ms)
+✔ waits through a dropped connection and non-200 health before proceeding (36.064625ms)
+✔ unready health times out with the step and last outcome, without leaking credentials or body (83.507458ms)
+✔ a stalled health body cannot exceed the readiness deadline or count as ready (81.779667ms)
+ℹ tests 71
+ℹ suites 0
+ℹ pass 71
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1611.797625
+
+Command: python3 -m unittest discover -s ops/test -p test_hub_ops.py
+.......
+----------------------------------------------------------------------
+Ran 7 tests in 1.027s
+
+OK

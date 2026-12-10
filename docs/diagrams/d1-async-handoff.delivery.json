@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "9047b38a-fadd-46d5-82eb-901eacdb8d51",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D1-async-handoff.workflow.json",
+  "output": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
+  "specification": {
+    "sha256": "dc874c48bb81f00afe661080105ea3e9950611fc794f039d9b27f32c56f40f76",
+    "bytes": 5399
+  },
+  "artifact": {
+    "sha256": "055c0e28b8366aa008818f997627f763ded452dd799c850d546f82cfbe3cfe08",
+    "bytes": 831766
+  }
+}

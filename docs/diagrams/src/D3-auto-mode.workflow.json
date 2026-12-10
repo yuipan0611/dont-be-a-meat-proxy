@@ -25,7 +25,7 @@
     { "id": "close", "lane": "bagent", "col": 5, "type": "backend", "label": "到期／提前關閉", "sublabel": "立即失效" },
     { "id": "invalid", "lane": "fail", "col": 1, "type": "security", "label": "拒絕設定", "sublabel": "缺對象、超過 4h、非收件人" },
     { "id": "fallback", "lane": "fail", "col": 3, "type": "messagebus", "label": "改走 D2 確認", "sublabel": "其他對象或已到期" },
-    { "id": "notify", "lane": "discord", "col": 5, "type": "messagebus", "label": "通知 維護者", "sublabel": "開啟／每次執行／結束" }
+    { "id": "notify", "lane": "discord", "col": 5, "type": "messagebus", "label": "通知 YUI", "sublabel": "開啟／每次執行／結束" }
   ],
   "edges": [
     { "id": "m1", "from": "open", "to": "validate", "label": "本機指令" },

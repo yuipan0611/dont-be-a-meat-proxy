@@ -1,16 +1,16 @@
 // teams.ts — Discord side of self-serve teams: /link-team, /unlink-team, and which board /board opens.
-// Replies are in yui貓's plain voice (persona v0.3). Only a team's owner, or the Web App admin, may link
-// or unlink a channel. People are known by the Discord identity they linked in the Web App.
+// Replies are in yui貓's plain voice (persona v0.3). Only a team's owner may link or unlink a channel.
+// People are known by their Discord sign-in to the Web App (Pawprint accounts).
 
 import type { DiscordPayload } from './notify-format.ts';
 import { escapeDiscord } from './notify-format.ts';
 import { TEAM_ID, type TeamRef, type TeamStore } from './store-teams.ts';
 
-export const NEED_DISCORD_LINK = '我還不認得你的 Discord 帳號。請先到 Web App 用 Discord 登入一次（或在帳號設定連結 Discord），再回來試試。';
+export const NEED_DISCORD_LINK = '我還不認得你的 Discord 帳號。請先到 Web App 用 Discord 登入一次，並用那個帳號加入小組，再回來試試。';
 const MAX_BUTTONS = 5; // one action row
 
 export function teamBoardUrl(webOrigin: string, teamId: string): string {
-  return new URL(`/teams/${encodeURIComponent(teamId)}`, webOrigin).href;
+  return new URL(`/teams/${encodeURIComponent(teamId)}/board`, webOrigin).href;
 }
 
 function buttons(webOrigin: string, teams: TeamRef[]): NonNullable<DiscordPayload['components']> {
@@ -54,7 +54,7 @@ export function createTeamsService({ store, webOrigin }: { store: TeamStore; web
   async function link({ guildId, channelId, userId, teamId }: { guildId: string | null; channelId: string | null; userId: string; teamId: string }): Promise<string> {
     if (!guildId || !channelId) return '請在伺服器的頻道裡使用這個指令，私訊裡沒辦法綁定。';
     const id = String(teamId ?? '').trim().toLowerCase();
-    if (!TEAM_ID.test(id)) return '小組代號的格式不對。代號長得像 `team-abc123`，可以在 Web App 小組頁的網址裡找到。';
+    if (!TEAM_ID.test(id)) return '小組代號的格式不對。請到 Web App 打開小組頁，複製網址裡 `/teams/` 後面那一串（像 `1b9d6bcd-bbfd-4b2d-9b5d-ab8dfbbd4bed`）。';
     const team = await store.getTeam(id);
     if (!team) return '找不到這個小組，請確認代號有沒有打錯。';
     const current = await store.teamForChannel(guildId, channelId);

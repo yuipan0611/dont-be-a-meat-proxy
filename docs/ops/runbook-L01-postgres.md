@@ -30,9 +30,9 @@ docker compose version
 docker ps --format '{{.Names}}\t{{.Status}}\t{{.Ports}}'
 # 比較部署前後 StartedAt，確認既有容器未被重建。
 docker ps -q | xargs -r docker inspect --format '{{.Name}} {{.State.StartedAt}}'
-curl --fail --silent --output /dev/null --write-out 'office_before=%{http_code}\n' https://office.example.invalid
+curl --fail --silent --output /dev/null --write-out 'office_before=%{http_code}\n' https://office.nekonode.cloud
 # 不帶 token 的 Hub health 預期 401。
-curl --silent --output /dev/null --write-out 'hub_before=%{http_code}\n' https://hub.example.invalid/health/liveness
+curl --silent --output /dev/null --write-out 'hub_before=%{http_code}\n' https://hub.nekonode.cloud/health/liveness
 ```
 
 若 office 非預期 200、既有 hub 異常或記憶體／磁碟不足，先處理現況，不啟動本票。保留當前正常 hub-backup 收據。確認 5432 未對外發布；不要修改 Caddy、防火牆或重新啟動 Docker。
@@ -87,8 +87,8 @@ pgc ps
 pgc port db 5432  # 無 host mapping；可能 exit 非 0，這是預期。
 ss -tlnp | grep ':5432'  # 無新增監聽；不要因此開防火牆。
 docker ps -q | xargs -r docker inspect --format '{{.Name}} {{.State.StartedAt}}'
-curl --fail --silent --output /dev/null --write-out 'office_after=%{http_code}\n' https://office.example.invalid
-curl --silent --output /dev/null --write-out 'hub_after=%{http_code}\n' https://hub.example.invalid/health/liveness
+curl --fail --silent --output /dev/null --write-out 'office_after=%{http_code}\n' https://office.nekonode.cloud
+curl --silent --output /dev/null --write-out 'hub_after=%{http_code}\n' https://hub.nekonode.cloud/health/liveness
 ```
 
 核對 office 200、Hub 無 token 401、既有 mail-a／hubclock StartedAt 不變。另按 H-02 原本的方法測合法 Hub token，不在命令列或記錄中輸出。記錄 Postgres idle／migrations／RLS 後記憶體；L-02 接 Hindsight 後要補尖峰、OOM 與連線池測試。
@@ -155,6 +155,6 @@ rm -rf -- "$L01_RESTORE_DIR"
 
 ## 6. 到期處置與交接
 
-SRS 保存至 2027-03-31 後刪除。本票未擴張 `ops/purge` 的破壞性範圍；既有 purge 不知道新 project／volume，**不能宣稱已清掉 Postgres**。到期由 PM／維護者 確認後停止所有 DB consumers、只移除 `neighbor-hub-db` 的 DB／volume 與兩個 password 檔，並涵蓋每日 archive、Mac 加密備份及 Hostinger snapshots；若 Hindsight 共用此 PG，不能單為刪 hub 就刪整個 volume。到期前應補獨立清除驗收票。
+SRS 保存至 2027-03-31 後刪除。本票未擴張 `ops/purge` 的破壞性範圍；既有 purge 不知道新 project／volume，**不能宣稱已清掉 Postgres**。到期由 PM／YUI 確認後停止所有 DB consumers、只移除 `neighbor-hub-db` 的 DB／volume 與兩個 password 檔，並涵蓋每日 archive、Mac 加密備份及 Hostinger snapshots；若 Hindsight 共用此 PG，不能單為刪 hub 就刪整個 volume。到期前應補獨立清除驗收票。
 
 未完成：VPS 部署與上述全部 VPS 驗收／systemd 備份／還原演練；L-02 實際 Hindsight database、專屬 login、雙向 CONNECT 拒絕與共用負載；L-03 等 consumers 接線；未來 PG18→Supabase PG17 搬遷。這些均未計入本機測試通過。

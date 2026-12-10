@@ -5,7 +5,6 @@ import json
 import os
 from pathlib import Path
 import secrets
-import shutil
 import subprocess
 import sys
 import unittest
@@ -18,12 +17,8 @@ import test_token_applier as unit  # noqa: E402
 
 IMAGE = 'pgvector/pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782'
 NAME = f'l03b-pg-{os.getpid()}'
-維護者 = '00000000-0000-4000-8000-0000000000a1'
-DOCKER = (
-    os.environ.get('HUB_TEST_NO_DOCKER') != '1'
-    and shutil.which('docker') is not None
-    and subprocess.run(['docker', 'info'], capture_output=True).returncode == 0
-)
+YUI = '00000000-0000-4000-8000-0000000000a1'
+DOCKER = subprocess.run(['docker', 'info'], capture_output=True).returncode == 0
 
 
 def sha(v):
@@ -64,7 +59,7 @@ class PsqlDbTests(unittest.TestCase):
 
     def add_device(self, tid, token):
         psql(f"insert into devices (member_id, group_id, label, platform, token_id, token_prefix, token_hash)"
-             f" values ('{維護者}', 'group-a', '維護者 / t', 'linux', '{tid}', 'mph_xxxx', '{sha(token)}');")
+             f" values ('{YUI}', 'group-a', 'YUI / t', 'linux', '{tid}', 'mph_xxxx', '{sha(token)}');")
 
     def test_group_scoped_reads_updates_and_import_as_service_role(self):
         member = '00000000-0000-4000-8000-0000000000b1'
@@ -106,7 +101,7 @@ class PsqlDbTests(unittest.TestCase):
 
     def test_import_device_is_idempotent_and_db_down_raises(self):
         token = secrets.token_urlsafe(32)
-        row = self.db.import_device(token_id='tok_mvpmac01', token_hash=sha(token), label="維護者 / mac (MVP)", platform='macos', agent='BlueLake')
+        row = self.db.import_device(token_id='tok_mvpmac01', token_hash=sha(token), label="YUI / mac (MVP)", platform='macos', agent='BlueLake')
         self.assertEqual(row['token_hash'], sha(token))
         self.db.import_device(token_id='tok_mvpmac01', token_hash=sha(token), label='x', platform='macos', agent='BlueLake')
         self.assertEqual(psql("select count(*) || ':' || array_to_string(allowed_agents, ',') from devices where token_id='tok_mvpmac01' group by allowed_agents"), '1:BlueLake')

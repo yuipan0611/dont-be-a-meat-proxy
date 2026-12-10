@@ -8,7 +8,7 @@
     "output": "docs/diagrams/D5-discord-status.html"
   },
   "lanes": [
-    { "id": "yui", "label": "維護者（手機 Discord）" },
+    { "id": "yui", "label": "YUI（手機 Discord）" },
     { "id": "bot", "label": "Discord bot＋專案助理" },
     { "id": "data", "label": "唯讀資料來源" },
     { "id": "fail", "label": "拒絕／無資料", "variant": "exception" }
@@ -24,7 +24,7 @@
     { "id": "recall", "lane": "data", "col": 3, "type": "database", "label": "Hindsight recall", "sublabel": "bank 代理＋原文" },
     { "id": "issues", "lane": "data", "col": 4, "type": "database", "label": "GitHub Issues", "sublabel": "進行中任務" },
     { "id": "deny", "lane": "fail", "col": 1, "type": "security", "label": "拒絕", "sublabel": "不透露專案內容" },
-    { "id": "quota", "lane": "fail", "col": 2, "type": "security", "label": "今日額度已用完", "sublabel": "不再產生費用；通知 維護者" },
+    { "id": "quota", "lane": "fail", "col": 2, "type": "security", "label": "今日額度已用完", "sublabel": "不再產生費用；通知 YUI" },
     { "id": "nodata", "lane": "fail", "col": 5, "type": "messagebus", "label": "記憶中沒有", "sublabel": "不臆測" }
   ],
   "edges": [

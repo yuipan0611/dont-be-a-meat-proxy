@@ -1,0 +1,383 @@
+{"t": 1794848902343, "ev": "scenario", "name": "idle", "tag": "idle-010822"}
+{"t": 1794848903014, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794848903025, "ev": "arm", "pid": 26080, "hook": "SessionStart"}
+{"t": 1794848907055, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794848908452, "ev": "hook", "hook": "Stop"}
+{"t": 1794848908453, "ev": "skip", "pid": 26294, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794848916591, "ev": "trigger", "id": "idle-010822-1"}
+{"t": 1794848916593, "ev": "measure-start", "id": "idle-010822-1", "scenario": "idle"}
+{"t": 1794848916690, "ev": "detect", "pid": 26080, "ids": ["idle-010822-1"]}
+{"t": 1794848916690, "ev": "exit", "pid": 26080, "code": 2}
+{"t": 1794848916769, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794848918013, "ev": "arm", "pid": 26632, "hook": "Stop"}
+{"t": 1794848918013, "ev": "hook", "hook": "Stop"}
+{"t": 1794848918599, "ev": "measure-end", "id": "idle-010822-1"}
+{"t": 1794848926660, "ev": "trigger", "id": "idle-010822-2"}
+{"t": 1794848926662, "ev": "measure-start", "id": "idle-010822-2", "scenario": "idle"}
+{"t": 1794848926857, "ev": "detect", "pid": 26632, "ids": ["idle-010822-2"]}
+{"t": 1794848926857, "ev": "exit", "pid": 26632, "code": 2}
+{"t": 1794848926925, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794848928144, "ev": "hook", "hook": "Stop"}
+{"t": 1794848928144, "ev": "arm", "pid": 26977, "hook": "Stop"}
+{"t": 1794848928665, "ev": "measure-end", "id": "idle-010822-2"}
+{"t": 1794848936743, "ev": "trigger", "id": "idle-010822-3"}
+{"t": 1794848936745, "ev": "measure-start", "id": "idle-010822-3", "scenario": "idle"}
+{"t": 1794848936788, "ev": "detect", "pid": 26977, "ids": ["idle-010822-3"]}
+{"t": 1794848936788, "ev": "exit", "pid": 26977, "code": 2}
+{"t": 1794848936854, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794848938233, "ev": "hook", "hook": "Stop"}
+{"t": 1794848938233, "ev": "arm", "pid": 27306, "hook": "Stop"}
+{"t": 1794848938751, "ev": "measure-end", "id": "idle-010822-3"}
+{"t": 1794848941800, "ev": "close", "how": "idle", "watchers_before": ""}
+{"t": 1794848942480, "ev": "signal", "pid": 27306, "sig": "SIGTERM"}
+{"t": 1794848942650, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
+{"t": 1794848946082, "ev": "closed", "how": "idle", "claude_exit": 0, "watchers_after": ""}
+{"t": 1794848974603, "ev": "scenario", "name": "answering", "tag": "answering-010934"}
+{"t": 1794848975229, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794848975232, "ev": "arm", "pid": 28388, "hook": "SessionStart"}
+{"t": 1794848979325, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794848980603, "ev": "skip", "pid": 28535, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794848980603, "ev": "hook", "hook": "Stop"}
+{"t": 1794848984985, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794848989086, "ev": "trigger", "id": "answering-010934-1"}
+{"t": 1794848989088, "ev": "measure-start", "id": "answering-010934-1", "scenario": "answering"}
+{"t": 1794848989143, "ev": "detect", "pid": 28388, "ids": ["answering-010934-1"]}
+{"t": 1794848989143, "ev": "exit", "pid": 28388, "code": 2}
+{"t": 1794848998747, "ev": "hook", "hook": "Stop"}
+{"t": 1794848998747, "ev": "arm", "pid": 28851, "hook": "Stop"}
+{"t": 1794848998819, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794848999127, "ev": "measure-end", "id": "answering-010934-1"}
+{"t": 1794849000977, "ev": "hook", "hook": "Stop"}
+{"t": 1794849000978, "ev": "skip", "pid": 28951, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849003527, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849007605, "ev": "trigger", "id": "answering-010934-2"}
+{"t": 1794849007607, "ev": "measure-start", "id": "answering-010934-2", "scenario": "answering"}
+{"t": 1794849007619, "ev": "detect", "pid": 28851, "ids": ["answering-010934-2"]}
+{"t": 1794849007619, "ev": "exit", "pid": 28851, "code": 2}
+{"t": 1794849017703, "ev": "hook", "hook": "Stop"}
+{"t": 1794849017704, "ev": "arm", "pid": 29134, "hook": "Stop"}
+{"t": 1794849017773, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849019024, "ev": "hook", "hook": "Stop"}
+{"t": 1794849019025, "ev": "skip", "pid": 29165, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849019647, "ev": "measure-end", "id": "answering-010934-2"}
+{"t": 1794849024026, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849028120, "ev": "trigger", "id": "answering-010934-3"}
+{"t": 1794849028122, "ev": "measure-start", "id": "answering-010934-3", "scenario": "answering"}
+{"t": 1794849028194, "ev": "detect", "pid": 29134, "ids": ["answering-010934-3"]}
+{"t": 1794849028195, "ev": "exit", "pid": 29134, "code": 2}
+{"t": 1794849038912, "ev": "arm", "pid": 29515, "hook": "Stop"}
+{"t": 1794849038913, "ev": "hook", "hook": "Stop"}
+{"t": 1794849038982, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849040178, "ev": "measure-end", "id": "answering-010934-3"}
+{"t": 1794849040280, "ev": "skip", "pid": 29548, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849040280, "ev": "hook", "hook": "Stop"}
+{"t": 1794849043225, "ev": "close", "how": "answering", "watchers_before": "29515 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849043913, "ev": "signal", "pid": 29515, "sig": "SIGTERM"}
+{"t": 1794849044082, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
+{"t": 1794849047720, "ev": "closed", "how": "answering", "claude_exit": 0, "watchers_after": ""}
+{"t": 1794849056385, "ev": "scenario", "name": "tool", "tag": "tool-011056"}
+{"t": 1794849056984, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794849056987, "ev": "arm", "pid": 29943, "hook": "SessionStart"}
+{"t": 1794849061131, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849062526, "ev": "hook", "hook": "Stop"}
+{"t": 1794849062528, "ev": "skip", "pid": 30109, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849066888, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849071554, "ev": "hook", "hook": "PreToolUse", "tool": "Bash"}
+{"t": 1794849072321, "ev": "hook", "hook": "PostToolUse", "tool": "Bash"}
+{"t": 1794849073648, "ev": "hook", "hook": "Stop"}
+{"t": 1794849073649, "ev": "skip", "pid": 30346, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849074702, "ev": "trigger", "id": "tool-011056-1"}
+{"t": 1794849074703, "ev": "measure-start", "id": "tool-011056-1", "scenario": "tool"}
+{"t": 1794849074735, "ev": "detect", "pid": 29943, "ids": ["tool-011056-1"]}
+{"t": 1794849074736, "ev": "exit", "pid": 29943, "code": 2}
+{"t": 1794849074812, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849076523, "ev": "hook", "hook": "Stop"}
+{"t": 1794849076523, "ev": "arm", "pid": 30458, "hook": "Stop"}
+{"t": 1794849076705, "ev": "measure-end", "id": "tool-011056-1"}
+{"t": 1794849081027, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849082958, "ev": "hook", "hook": "PreToolUse", "tool": "Bash"}
+{"t": 1794849083026, "ev": "hook", "hook": "PostToolUse", "tool": "Bash"}
+{"t": 1794849085365, "ev": "hook", "hook": "Stop"}
+{"t": 1794849085365, "ev": "skip", "pid": 30627, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849086062, "ev": "trigger", "id": "tool-011056-2"}
+{"t": 1794849086064, "ev": "measure-start", "id": "tool-011056-2", "scenario": "tool"}
+{"t": 1794849086196, "ev": "detect", "pid": 30458, "ids": ["tool-011056-2"]}
+{"t": 1794849086196, "ev": "exit", "pid": 30458, "code": 2}
+{"t": 1794849086269, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849087342, "ev": "hook", "hook": "Stop"}
+{"t": 1794849087342, "ev": "arm", "pid": 30673, "hook": "Stop"}
+{"t": 1794849088070, "ev": "measure-end", "id": "tool-011056-2"}
+{"t": 1794849092386, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849093847, "ev": "hook", "hook": "PreToolUse", "tool": "Bash"}
+{"t": 1794849093909, "ev": "hook", "hook": "PostToolUse", "tool": "Bash"}
+{"t": 1794849096116, "ev": "hook", "hook": "Stop"}
+{"t": 1794849096116, "ev": "skip", "pid": 30766, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849096991, "ev": "trigger", "id": "tool-011056-3"}
+{"t": 1794849096993, "ev": "measure-start", "id": "tool-011056-3", "scenario": "tool"}
+{"t": 1794849097027, "ev": "detect", "pid": 30673, "ids": ["tool-011056-3"]}
+{"t": 1794849097027, "ev": "exit", "pid": 30673, "code": 2}
+{"t": 1794849097093, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849098150, "ev": "arm", "pid": 30839, "hook": "Stop"}
+{"t": 1794849098150, "ev": "hook", "hook": "Stop"}
+{"t": 1794849099004, "ev": "measure-end", "id": "tool-011056-3"}
+{"t": 1794849102059, "ev": "close", "how": "tool", "watchers_before": "30839 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849125490, "ev": "closed", "how": "tool", "claude_exit": null, "watchers_after": "30839 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849134909, "ev": "signal", "pid": 30839, "sig": "SIGTERM"}
+{"t": 1794849154340, "ev": "scenario", "name": "tool", "tag": "tool-011234"}
+{"t": 1794849154943, "ev": "arm", "pid": 31361, "hook": "SessionStart"}
+{"t": 1794849154948, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794849159084, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849160396, "ev": "hook", "hook": "Stop"}
+{"t": 1794849160400, "ev": "skip", "pid": 31422, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849165700, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849167467, "ev": "hook", "hook": "PreToolUse", "tool": "Bash"}
+{"t": 1794849170612, "ev": "trigger", "id": "tool-011234-1"}
+{"t": 1794849170614, "ev": "measure-start", "id": "tool-011234-1", "scenario": "tool"}
+{"t": 1794849170680, "ev": "detect", "pid": 31361, "ids": ["tool-011234-1"]}
+{"t": 1794849170681, "ev": "exit", "pid": 31361, "code": 2}
+{"t": 1794849213545, "ev": "hook", "hook": "PostToolUse", "tool": "Bash"}
+{"t": 1794849213614, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849216217, "ev": "hook", "hook": "Stop"}
+{"t": 1794849216217, "ev": "arm", "pid": 32536, "hook": "Stop"}
+{"t": 1794849216792, "ev": "measure-end", "id": "tool-011234-1"}
+{"t": 1794849222021, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849223661, "ev": "hook", "hook": "PreToolUse", "tool": "Bash"}
+{"t": 1794849226838, "ev": "trigger", "id": "tool-011234-2"}
+{"t": 1794849226840, "ev": "measure-start", "id": "tool-011234-2", "scenario": "tool"}
+{"t": 1794849226908, "ev": "detect", "pid": 32536, "ids": ["tool-011234-2"]}
+{"t": 1794849226908, "ev": "exit", "pid": 32536, "code": 2}
+{"t": 1794849269079, "ev": "hook", "hook": "PostToolUse", "tool": "Bash"}
+{"t": 1794849269147, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849269945, "ev": "hook", "hook": "Stop"}
+{"t": 1794849269946, "ev": "arm", "pid": 32959, "hook": "Stop"}
+{"t": 1794849270992, "ev": "measure-end", "id": "tool-011234-2"}
+{"t": 1794849276212, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849277723, "ev": "hook", "hook": "PreToolUse", "tool": "Bash"}
+{"t": 1794849280925, "ev": "trigger", "id": "tool-011234-3"}
+{"t": 1794849280926, "ev": "measure-start", "id": "tool-011234-3", "scenario": "tool"}
+{"t": 1794849281039, "ev": "detect", "pid": 32959, "ids": ["tool-011234-3"]}
+{"t": 1794849281039, "ev": "exit", "pid": 32959, "code": 2}
+{"t": 1794849323182, "ev": "hook", "hook": "PostToolUse", "tool": "Bash"}
+{"t": 1794849323249, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849324647, "ev": "hook", "hook": "Stop"}
+{"t": 1794849324648, "ev": "arm", "pid": 33302, "hook": "Stop"}
+{"t": 1794849325092, "ev": "measure-end", "id": "tool-011234-3"}
+{"t": 1794849328150, "ev": "close", "how": "tool", "watchers_before": "33302 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849328854, "ev": "signal", "pid": 33302, "sig": "SIGTERM"}
+{"t": 1794849329023, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
+{"t": 1794849334588, "ev": "closed", "how": "tool", "claude_exit": 0, "watchers_after": ""}
+{"t": 1794849347311, "ev": "scenario", "name": "multi 3", "tag": "multi 3-011547"}
+{"t": 1794849347911, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794849347911, "ev": "arm", "pid": 33546, "hook": "SessionStart"}
+{"t": 1794849352086, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849353623, "ev": "hook", "hook": "Stop"}
+{"t": 1794849353624, "ev": "skip", "pid": 33619, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849356693, "ev": "measure-start", "id": "multi 3-011547-1", "scenario": "multi 3"}
+{"t": 1794849358764, "ev": "scenario", "name": "stdout 2", "tag": "stdout 2-011558"}
+{"t": 1794849359018, "ev": "signal", "pid": 33546, "sig": "SIGTERM"}
+{"t": 1794849359192, "ev": "hook", "hook": "SessionEnd", "reason": "other"}
+{"t": 1794849359367, "ev": "arm", "pid": 33691, "hook": "SessionStart"}
+{"t": 1794849359367, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794849363534, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849365043, "ev": "hook", "hook": "Stop"}
+{"t": 1794849365043, "ev": "skip", "pid": 33758, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849368153, "ev": "measure-start", "id": "stdout 2-011558-1", "scenario": "stdout 2"}
+{"t": 1794849370469, "ev": "signal", "pid": 33691, "sig": "SIGTERM"}
+{"t": 1794849370635, "ev": "hook", "hook": "SessionEnd", "reason": "other"}
+{"t": 1794849379403, "ev": "scenario", "name": "multi", "tag": "multi-011619"}
+{"t": 1794849379982, "ev": "arm", "pid": 33956, "hook": "SessionStart"}
+{"t": 1794849379985, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794849384166, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849385563, "ev": "hook", "hook": "Stop"}
+{"t": 1794849385563, "ev": "skip", "pid": 34022, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849393670, "ev": "trigger", "id": "multi-011619-1a"}
+{"t": 1794849393719, "ev": "detect", "pid": 33956, "ids": ["multi-011619-1a"]}
+{"t": 1794849393719, "ev": "exit", "pid": 33956, "code": 2}
+{"t": 1794849393787, "ev": "trigger", "id": "multi-011619-1b"}
+{"t": 1794849393800, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849394871, "ev": "trigger", "id": "multi-011619-1c"}
+{"t": 1794849395969, "ev": "trigger", "id": "multi-011619-1d"}
+{"t": 1794849395971, "ev": "measure-start", "id": "multi-011619-1", "scenario": "multi"}
+{"t": 1794849396049, "ev": "hook", "hook": "Stop"}
+{"t": 1794849396049, "ev": "arm", "pid": 34091, "hook": "Stop"}
+{"t": 1794849396050, "ev": "detect", "pid": 34091, "ids": ["multi-011619-1b", "multi-011619-1c", "multi-011619-1d"]}
+{"t": 1794849396050, "ev": "exit", "pid": 34091, "code": 2}
+{"t": 1794849396116, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849397665, "ev": "hook", "hook": "Stop"}
+{"t": 1794849397665, "ev": "arm", "pid": 34130, "hook": "Stop"}
+{"t": 1794849397975, "ev": "measure-end", "id": "multi-011619-1"}
+{"t": 1794849406073, "ev": "trigger", "id": "multi-011619-2a"}
+{"t": 1794849406140, "ev": "detect", "pid": 34130, "ids": ["multi-011619-2a"]}
+{"t": 1794849406140, "ev": "exit", "pid": 34130, "code": 2}
+{"t": 1794849406189, "ev": "trigger", "id": "multi-011619-2b"}
+{"t": 1794849406206, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849407288, "ev": "trigger", "id": "multi-011619-2c"}
+{"t": 1794849407564, "ev": "hook", "hook": "Stop"}
+{"t": 1794849407565, "ev": "arm", "pid": 34258, "hook": "Stop"}
+{"t": 1794849407565, "ev": "detect", "pid": 34258, "ids": ["multi-011619-2b", "multi-011619-2c"]}
+{"t": 1794849407565, "ev": "exit", "pid": 34258, "code": 2}
+{"t": 1794849407633, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849408382, "ev": "trigger", "id": "multi-011619-2d"}
+{"t": 1794849408384, "ev": "measure-start", "id": "multi-011619-2", "scenario": "multi"}
+{"t": 1794849409088, "ev": "arm", "pid": 34300, "hook": "Stop"}
+{"t": 1794849409088, "ev": "hook", "hook": "Stop"}
+{"t": 1794849409089, "ev": "detect", "pid": 34300, "ids": ["multi-011619-2d"]}
+{"t": 1794849409089, "ev": "exit", "pid": 34300, "code": 2}
+{"t": 1794849409155, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849410329, "ev": "hook", "hook": "Stop"}
+{"t": 1794849410329, "ev": "arm", "pid": 34332, "hook": "Stop"}
+{"t": 1794849410386, "ev": "measure-end", "id": "multi-011619-2"}
+{"t": 1794849418492, "ev": "trigger", "id": "multi-011619-3a"}
+{"t": 1794849418599, "ev": "detect", "pid": 34332, "ids": ["multi-011619-3a"]}
+{"t": 1794849418599, "ev": "exit", "pid": 34332, "code": 2}
+{"t": 1794849418613, "ev": "trigger", "id": "multi-011619-3b"}
+{"t": 1794849418663, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849419691, "ev": "trigger", "id": "multi-011619-3c"}
+{"t": 1794849420019, "ev": "hook", "hook": "Stop"}
+{"t": 1794849420019, "ev": "arm", "pid": 34431, "hook": "Stop"}
+{"t": 1794849420020, "ev": "detect", "pid": 34431, "ids": ["multi-011619-3b", "multi-011619-3c"]}
+{"t": 1794849420020, "ev": "exit", "pid": 34431, "code": 2}
+{"t": 1794849420088, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849420786, "ev": "trigger", "id": "multi-011619-3d"}
+{"t": 1794849420788, "ev": "measure-start", "id": "multi-011619-3", "scenario": "multi"}
+{"t": 1794849421540, "ev": "arm", "pid": 34465, "hook": "Stop"}
+{"t": 1794849421540, "ev": "detect", "pid": 34465, "ids": ["multi-011619-3d"]}
+{"t": 1794849421540, "ev": "hook", "hook": "Stop"}
+{"t": 1794849421540, "ev": "exit", "pid": 34465, "code": 2}
+{"t": 1794849421607, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849422856, "ev": "hook", "hook": "Stop"}
+{"t": 1794849422857, "ev": "arm", "pid": 34505, "hook": "Stop"}
+{"t": 1794849424811, "ev": "measure-end", "id": "multi-011619-3"}
+{"t": 1794849427856, "ev": "close", "how": "multi", "watchers_before": "34505 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849428542, "ev": "signal", "pid": 34505, "sig": "SIGTERM"}
+{"t": 1794849428714, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
+{"t": 1794849434258, "ev": "closed", "how": "multi", "claude_exit": 0, "watchers_after": ""}
+{"t": 1794849434315, "ev": "scenario", "name": "stdout", "tag": "stdout-011714"}
+{"t": 1794849434996, "ev": "arm", "pid": 34640, "hook": "SessionStart"}
+{"t": 1794849434999, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794849439029, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849440417, "ev": "hook", "hook": "Stop"}
+{"t": 1794849440418, "ev": "skip", "pid": 34701, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849448570, "ev": "trigger", "id": "stdout-011714-1"}
+{"t": 1794849448572, "ev": "measure-start", "id": "stdout-011714-1", "scenario": "stdout"}
+{"t": 1794849448660, "ev": "detect", "pid": 34640, "ids": ["stdout-011714-1"]}
+{"t": 1794849448660, "ev": "exit", "pid": 34640, "code": 2}
+{"t": 1794849448742, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849450423, "ev": "arm", "pid": 34786, "hook": "Stop"}
+{"t": 1794849450423, "ev": "hook", "hook": "Stop"}
+{"t": 1794849450576, "ev": "measure-end", "id": "stdout-011714-1"}
+{"t": 1794849458660, "ev": "trigger", "id": "stdout-011714-2"}
+{"t": 1794849458662, "ev": "measure-start", "id": "stdout-011714-2", "scenario": "stdout"}
+{"t": 1794849458664, "ev": "detect", "pid": 34786, "ids": ["stdout-011714-2"]}
+{"t": 1794849458664, "ev": "exit", "pid": 34786, "code": 2}
+{"t": 1794849458729, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849460143, "ev": "hook", "hook": "Stop"}
+{"t": 1794849460143, "ev": "arm", "pid": 34858, "hook": "Stop"}
+{"t": 1794849460668, "ev": "measure-end", "id": "stdout-011714-2"}
+{"t": 1794849463707, "ev": "close", "how": "stdout", "watchers_before": "34858 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849464379, "ev": "signal", "pid": 34858, "sig": "SIGTERM"}
+{"t": 1794849464556, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
+{"t": 1794849470126, "ev": "closed", "how": "stdout", "claude_exit": 0, "watchers_after": ""}
+{"t": 1794849490504, "ev": "scenario", "name": "expiry", "tag": "expiry-011810"}
+{"t": 1794849491130, "ev": "arm", "pid": 35235, "hook": "SessionStart"}
+{"t": 1794849491139, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794849495222, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849496558, "ev": "hook", "hook": "Stop"}
+{"t": 1794849496563, "ev": "skip", "pid": 35489, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849511229, "ev": "exit", "pid": 35235, "code": 2}
+{"t": 1794849511282, "ev": "measure-start", "id": "expiry-011810-1", "scenario": "expiry"}
+{"t": 1794849511356, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849513590, "ev": "arm", "pid": 35733, "hook": "Stop"}
+{"t": 1794849513590, "ev": "hook", "hook": "Stop"}
+{"t": 1794849515295, "ev": "measure-end", "id": "expiry-011810-1"}
+{"t": 1794849533691, "ev": "exit", "pid": 35733, "code": 2}
+{"t": 1794849533796, "ev": "measure-start", "id": "expiry-011810-2", "scenario": "expiry"}
+{"t": 1794849533808, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849535027, "ev": "hook", "hook": "Stop"}
+{"t": 1794849535027, "ev": "arm", "pid": 35926, "hook": "Stop"}
+{"t": 1794849535803, "ev": "measure-end", "id": "expiry-011810-2"}
+{"t": 1794849538856, "ev": "close", "how": "expiry", "watchers_before": "35926 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849539545, "ev": "signal", "pid": 35926, "sig": "SIGTERM"}
+{"t": 1794849539717, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
+{"t": 1794849545273, "ev": "closed", "how": "expiry", "claude_exit": 0, "watchers_after": ""}
+{"t": 1794849545321, "ev": "scenario", "name": "hooktimeout", "tag": "hooktimeout-011905"}
+{"t": 1794849545895, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794849545898, "ev": "arm", "pid": 36033, "hook": "SessionStart"}
+{"t": 1794849550042, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849551544, "ev": "hook", "hook": "Stop"}
+{"t": 1794849551544, "ev": "skip", "pid": 36105, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849560873, "ev": "signal", "pid": 36033, "sig": "SIGTERM"}
+{"t": 1794849604621, "ev": "measure-start", "id": "hooktimeout-011905-1", "scenario": "hooktimeout"}
+{"t": 1794849604621, "ev": "measure-end", "id": "hooktimeout-011905-1"}
+{"t": 1794849604667, "ev": "close", "how": "hooktimeout", "watchers_before": ""}
+{"t": 1794849605420, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
+{"t": 1794849611083, "ev": "closed", "how": "hooktimeout", "claude_exit": 0, "watchers_after": ""}
+{"t": 1794849617309, "ev": "scenario", "name": "close-exit"}
+{"t": 1794849617894, "ev": "arm", "pid": 36620, "hook": "SessionStart"}
+{"t": 1794849617895, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794849622006, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849623283, "ev": "skip", "pid": 36688, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849623284, "ev": "hook", "hook": "Stop"}
+{"t": 1794849626450, "ev": "close", "how": "close-exit", "watchers_before": "36620 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849627107, "ev": "signal", "pid": 36620, "sig": "SIGTERM"}
+{"t": 1794849627269, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
+{"t": 1794849632869, "ev": "closed", "how": "close-exit", "claude_exit": 0, "watchers_after": ""}
+{"t": 1794849632919, "ev": "scenario", "name": "close-term"}
+{"t": 1794849633511, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794849633522, "ev": "arm", "pid": 36780, "hook": "SessionStart"}
+{"t": 1794849637625, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849639119, "ev": "skip", "pid": 36847, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849639122, "ev": "hook", "hook": "Stop"}
+{"t": 1794849642294, "ev": "close", "how": "close-term", "watchers_before": "36780 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849642579, "ev": "signal", "pid": 36780, "sig": "SIGTERM"}
+{"t": 1794849642745, "ev": "hook", "hook": "SessionEnd", "reason": "other"}
+{"t": 1794849646159, "ev": "closed", "how": "close-term", "claude_exit": 143, "watchers_after": ""}
+{"t": 1794849646213, "ev": "scenario", "name": "close-kill"}
+{"t": 1794849646823, "ev": "arm", "pid": 36972, "hook": "SessionStart"}
+{"t": 1794849646827, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794849650917, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849652570, "ev": "skip", "pid": 37038, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849652570, "ev": "hook", "hook": "Stop"}
+{"t": 1794849655690, "ev": "close", "how": "close-kill", "watchers_before": "36972 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849658730, "ev": "closed", "how": "close-kill", "claude_exit": -9, "watchers_after": "36972 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849671346, "ev": "scenario", "name": "orphan", "tag": "orphan-012111"}
+{"t": 1794849671941, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794849671945, "ev": "skip", "pid": 37217, "reason": "watcher already running", "hook": "SessionStart"}
+{"t": 1794849706163, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849708117, "ev": "hook", "hook": "Stop"}
+{"t": 1794849708117, "ev": "skip", "pid": 37551, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849716258, "ev": "trigger", "id": "orphan-012111-1"}
+{"t": 1794849716259, "ev": "measure-start", "id": "orphan-012111-1", "scenario": "orphan"}
+{"t": 1794849716368, "ev": "detect", "pid": 36972, "ids": ["orphan-012111-1"]}
+{"t": 1794849716368, "ev": "exit", "pid": 36972, "code": 2}
+{"t": 1794849776419, "ev": "measure-end", "id": "orphan-012111-1"}
+{"t": 1794849779466, "ev": "close", "how": "orphan", "watchers_before": ""}
+{"t": 1794849780167, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
+{"t": 1794849785857, "ev": "closed", "how": "orphan", "claude_exit": 0, "watchers_after": ""}
+{"t": 1794849819422, "ev": "scenario", "name": "close-kill"}
+{"t": 1794849820008, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794849820008, "ev": "arm", "pid": 38763, "hook": "SessionStart"}
+{"t": 1794849824135, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849825303, "ev": "hook", "hook": "Stop"}
+{"t": 1794849825304, "ev": "skip", "pid": 38820, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849828461, "ev": "close", "how": "close-kill", "watchers_before": "38763 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849828651, "ev": "orphan", "pid": 38763, "parentPid": 38721, "newPpid": 1}
+{"t": 1794849831512, "ev": "closed", "how": "close-kill", "claude_exit": -9, "watchers_after": ""}
+{"t": 1794849834617, "ev": "scenario", "name": "orphan", "tag": "orphan-012354"}
+{"t": 1794849835188, "ev": "hook", "hook": "SessionStart"}
+{"t": 1794849835191, "ev": "arm", "pid": 38923, "hook": "SessionStart"}
+{"t": 1794849839303, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849840753, "ev": "skip", "pid": 38986, "reason": "watcher already running", "hook": "Stop"}
+{"t": 1794849840755, "ev": "hook", "hook": "Stop"}
+{"t": 1794849848902, "ev": "trigger", "id": "orphan-012354-1"}
+{"t": 1794849848903, "ev": "measure-start", "id": "orphan-012354-1", "scenario": "orphan"}
+{"t": 1794849849059, "ev": "detect", "pid": 38923, "ids": ["orphan-012354-1"]}
+{"t": 1794849849060, "ev": "exit", "pid": 38923, "code": 2}
+{"t": 1794849849153, "ev": "hook", "hook": "UserPromptSubmit"}
+{"t": 1794849851329, "ev": "hook", "hook": "Stop"}
+{"t": 1794849851329, "ev": "arm", "pid": 39064, "hook": "Stop"}
+{"t": 1794849852914, "ev": "measure-end", "id": "orphan-012354-1"}
+{"t": 1794849855966, "ev": "close", "how": "orphan", "watchers_before": "39064 node ~/orca/workspaces/don't be a meat proxy/swe-Ben/spikes/h04a/sandbox/../watch.mjs"}
+{"t": 1794849856653, "ev": "signal", "pid": 39064, "sig": "SIGTERM"}
+{"t": 1794849856827, "ev": "hook", "hook": "SessionEnd", "reason": "prompt_input_exit"}
+{"t": 1794849862387, "ev": "closed", "how": "orphan", "claude_exit": 0, "watchers_after": ""}

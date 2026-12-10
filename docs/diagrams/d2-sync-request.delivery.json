@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "3dfb6740-bfc0-4d79-9e2e-0def4e705fb4",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D2-sync-request.workflow.json",
+  "output": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
+  "specification": {
+    "sha256": "4ca4174bee5b674d568ca07b8e1acb700a2deba0cac05d7493a79feca7c5f83f",
+    "bytes": 4759
+  },
+  "artifact": {
+    "sha256": "68e97f5a8fa620fc4f281a44e2ea3d817f1f12a5c73bc30a9fd3b1460ff64aa3",
+    "bytes": 826013
+  }
+}

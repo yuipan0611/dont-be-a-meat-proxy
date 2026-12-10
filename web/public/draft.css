@@ -1,0 +1,48 @@
+.design-draft{position:fixed;inset:0;width:100%;height:100dvh;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#faf5ec;color:#372e2a;color-scheme:light}
+.design-draft::backdrop{background:rgba(41,32,28,.32)}
+.draft-studio{height:100%;display:flex;flex-direction:column;min-height:0;font:13px var(--tech-ui,system-ui)}
+.draft-studio button,.draft-studio select,.draft-load-error button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;color:inherit;background:#fffdf7;border:1px solid #dfd1c1;border-radius:6px;padding:4px 9px;cursor:pointer}
+.draft-studio button:hover,.draft-studio select:hover{background:#efece6}
+.draft-studio button:disabled{opacity:.4;cursor:default}
+.draft-studio button[aria-pressed=true],.draft-studio select:has(option:checked:not([value=""])){background:#edeae5;border-color:#cbb3a6;color:#683b2d}
+.draft-studio button svg,.draft-mark svg{width:16px;height:16px}
+.board-shell .draft-head{height:auto;min-height:46px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:6px 12px;background:#fffdf7;border-bottom:1px solid #dfd1c1}
+.draft-head h2{font-size:15px;line-height:1.5;margin:0}.draft-head h2 span,.draft-head [role=status],.draft-hint{color:#504844}
+.draft-head [role=status]{margin-left:auto;font-size:12px}.draft-head .draft-error{color:#714638}
+.draft-tools,.draft-properties{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 12px;background:#fffdf7;border-bottom:1px solid #dfd1c1}
+.draft-hint{font-size:12px;margin-left:6px}
+.draft-surface{min-height:0;flex:1;position:relative}.draft-surface .react-flow{--xy-background-color:#faf5ec;--xy-edge-stroke:#7f7974;--xy-edge-stroke-selected:#7e5648;--xy-controls-button-background-color:#f2efe9;--xy-controls-button-color:#9b9691}
+.draft-surface.placing .react-flow__pane,.draft-surface.placing .draft-shape{cursor:crosshair}
+.draft-shape{width:100%;height:100%;position:relative;border:1px solid #dfd1c1;border-radius:7px;background:#fffdf7;color:#332a26}
+.draft-component{display:flex;align-items:center;gap:10px;padding:9px 14px}
+.draft-mark{flex:none;width:30px;height:30px;display:grid;place-items:center;background:#eeece6;color:#443c38;border-radius:6px}
+.draft-shape[data-kind=storage] .draft-mark{background:#eeebe5;color:#5e4f7c}.draft-shape[data-kind=frontend] .draft-mark{background:#efece6;color:#5a577b}.draft-shape[data-kind=queue] .draft-mark,.draft-shape[data-kind=messaging] .draft-mark{background:#efdace;color:#855448}
+.draft-component small,.draft-component strong{display:block;overflow-wrap:anywhere}.draft-component small{font-size:11px;color:#514945}.draft-component strong{font-size:14px;line-height:1.35;max-height:2.7em;overflow:hidden}
+.draft-shape .react-flow__handle{width:10px;height:10px;border:2px solid #eeebe5;background:#cdc9c4}
+.draft-shape .react-flow__handle:hover{background:#ccb4a7}
+.draft-note{padding:12px;background:#f1efe9;border-color:#d8c2b5;color:#6e4335}
+.note-content{height:100%;white-space:pre-wrap;overflow:auto;overflow-wrap:anywhere}
+.draft-frame{border:1px dashed #c8c4bf;background:#fffdf755;border-radius:10px;pointer-events:none}
+.draft-frame .frame-grip{display:inline-block;padding:8px 14px;font-size:13px;color:#4d4540;pointer-events:auto;cursor:grab}
+.draft-frame .react-flow__resize-control{pointer-events:auto}
+.draft-surface .react-flow__node:has(.draft-frame){pointer-events:none!important}
+.draft-surface .react-flow__node.selected .draft-shape{border-color:#bda194;box-shadow:0 0 0 1px rgba(41,32,28,0.18)}
+.draft-properties{border:0;border-top:1px solid #e1ded8}.draft-properties label{display:flex;align-items:center;gap:8px;flex:1 1 160px}
+.draft-properties :is(input,textarea){font:inherit;color:#332b27;background:#f8f6f0;border:1px solid #d3d0ca;border-radius:5px;padding:6px 9px;flex:1;min-width:45px;resize:vertical}
+.draft-load-error{padding:20px}.draft-load-error button{margin:12px}
+@media(max-width:700px){.board-shell .draft-head,.draft-tools,.draft-properties{gap:4px;padding:5px 6px}.draft-head h2{font-size:13px}.draft-head [role=status]{font-size:10px}.draft-hint{font-size:10px}.draft-studio button,.draft-studio select{min-height:34px}}
+.draft-frame[data-tone=ingress]{border-color:#d7c0b4;background:#f3f1eb55}.draft-frame[data-tone=data]{border-color:#cbc7c1;background:#f1efe955}.draft-frame[data-tone=core]{border-color:#dbc1b5;background:#f3f1eb55}
+.draft-edge.quiet-label:not(:hover,:focus-visible,.selected) .react-flow__edge-textwrapper{visibility:hidden}
+.draft-surface .react-flow__attribution{background:#fffdf7;color:#544c48}.draft-surface .react-flow__attribution a{color:inherit}
+.draft-import{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 12px;background:#f2f0ea;border-bottom:1px solid #dad7d1;overflow-wrap:anywhere}
+.draft-import[role=alert]{color:#6b3e30}
+.draft-frame .react-flow__handle{opacity:0;pointer-events:none}
+
+/* L-13：draw.io 編輯器面板（放在設計草稿的 <dialog> 裡，蓋滿整個畫面） */
+.drawio-overlay{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;background:#f6f3ed}
+.drawio-overlay iframe{flex:1;width:100%;height:100%;border:0;background:#f6f3ed}
+.drawio-loading{margin:0;padding:12px 16px;color:#382f2b;font-size:14px}
+.drawio-loading button{margin-left:8px}
+/* 設計草稿的頂列要能自動長高：手機上按鈕會換到第二行。L-11 的 `.board-shell header:not(.pm-header)` 把所有 header 鎖在固定高度
+   （特異性較高），會讓第二行的匯入／匯出／draw.io 按鈕被下面的工具列蓋住，所以這裡用更高的特異性解開。 */
+.board-shell header.draft-head:not(.pm-header){height:auto;min-height:46px;flex-shrink:0}

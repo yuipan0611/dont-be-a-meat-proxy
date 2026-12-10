@@ -1,5 +1,5 @@
 **/node_modules
-.hub-local
+.local
 .git
 deploy/private
 docs

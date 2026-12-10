@@ -1,6 +1,6 @@
 # 上線批次工作票（11-17 提前開工～11-30）
 
-- 負責：PM-Emily｜狀態：**已核准**（維護者 2026-11-17「全部照建議，開始上線批次」；MVP 驗收見 `docs/delivery-MVP.md`）｜日期：2026-11-17
+- 負責：PM-Emily｜狀態：**已核准**（YUI 2026-11-17「全部照建議，開始上線批次」；MVP 驗收見 `docs/delivery-MVP.md`）｜日期：2026-11-17
 - 依據：PRD 上線批次 US、`docs/06-test-plan.md` TC-14～21、`docs/08-data-layer-supabase.md`、`docs/research/F-05`、`F-06`、`F-07`
 
 | 票 | 內容 | 建議負責 | 依賴 | 完成條件 |
@@ -14,9 +14,9 @@
 | L-06 | auto mode（1 小時預設、最長 4 小時，GAP-20） | Ben | MVP | TC-15 |
 | L-07 | 伺服器端 validator（2 萬字、密鑰；S2 開放組員前必須） | Codex | MVP | 繞過 client 直接送也被擋 |
 | L-08 | 跨組隔離（S3 前提） | Codex | L-01 | TC-14 |
-| L-09 | 上線驗收＋`docs/delivery-S1.md` | 維護者＋PM | 全部 | — |
+| L-09 | 上線驗收＋`docs/delivery-S1.md` | YUI＋PM | 全部 | — |
 
-## 維護者 決定
+## YUI 決定
 
 SRS 4.1 剩下的項目已照 PM 建議定案，見 `docs/03-srs.md` §4.5。
 

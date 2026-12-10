@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "2011b2f2-4963-4970-a87a-7476f14213e2",
+  "status": "current",
+  "command": "deliver",
+  "type": "workflow",
+  "input": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D4-connect-revoke.workflow.json",
+  "output": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D4-connect-revoke.html",
+  "specification": {
+    "sha256": "204697f0b30448dc04c832076d2681fab79451596f82655d186a9be9dc3c3023",
+    "bytes": 3882
+  },
+  "artifact": {
+    "sha256": "ad82dc5d0fc6a73be9ef1f4744e577a4c4e892163708a653d7eb6fff286ec5b0",
+    "bytes": 827943
+  }
+}

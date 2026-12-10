@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "workflow",
+  "quality": "showcase",
+  "specification": {
+    "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D2-sync-request.workflow.json",
+    "sha256": "4ca4174bee5b674d568ca07b8e1acb700a2deba0cac05d7493a79feca7c5f83f",
+    "bytes": 4759
+  },
+  "artifact": {
+    "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
+    "sha256": "68e97f5a8fa620fc4f281a44e2ea3d817f1f12a5c73bc30a9fd3b1460ff64aa3",
+    "bytes": 826013
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [],
+  "diagnosticSummary": {
+    "total": 0,
+    "shown": 0,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d2-sync-request.finalize.json",
+    "summaryReceipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d2-sync-request.finalize-summary.json",
+    "browserCheckReceipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d2-sync-request.browser-check.json"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.2.0",
+    "availableVersion": "3.2.0",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-16T05:48:42.941Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 1773,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

@@ -1,0 +1,68 @@
+
+> test
+> node --test test/*.test.mjs
+
+✔ TC-16: /connect replies ephemerally with one config line; DB keeps only the hash (2.518042ms)
+✔ SR-ID-05: every /connect issues a NEW token; older tokens stay valid (0.282375ms)
+✔ TC-16 / AC-12.3: a non-member is refused and no token is created (0.101542ms)
+✔ TC-16 / AC-12.4～12.5: revoke one device → revoked after 401 probe; others unaffected; /connect again gives a new token (0.38675ms)
+✔ revoke: Caddy not confirmed or probe ≠ 401 → stays revocation_pending and is NOT reported as done (0.290917ms)
+✔ connect: applier failure → no token shown, row fails closed to revocation_pending (0.308333ms)
+✔ bad input: bad platform / malformed token id are rejected without side effects (0.139541ms)
+✔ spool applier: writes 0600 request + credential atomically and reads the helper receipt (60.571166ms)
+✔ mailToken reads HTTP_BEARER_TOKEN from mail-a.env or a bare token, rejects junk (0.775208ms)
+✔ slash commands: exactly connect / revoke / status / task; no write-capable assistant command (0.614334ms)
+✔ classify: handoff label, summary ≤200 code points, emoji intact (1.070416ms)
+✔ classify: HubClock result → 「HubClock 通知：<狀態>」; other control records are not notified (0.148708ms)
+✔ classify: replies, help/action labels; a summary that looks like a secret is hidden (0.106792ms)
+✔ render: no full text, has type/sender/summary/how to view, Discord-only-notifies, mentions neutralised (0.263042ms)
+✔ TC-18: Mac→Windows handoff produces one DM to the owner with type, sender, summary (1.503417ms)
+✔ TC-18 negative (AC-09.4): a send the Hub never saved creates no notification (0.237041ms)
+✔ history before the bot starts watching is not notified; same mail to two of my agents → one DM (0.302792ms)
+✔ HubClock result reaching my agent is pushed with the HubClock label (0.278542ms)
+✔ §4.5 #9: offline member gets no per-item DMs, then ONE digest when back (0.6795ms)
+✔ §4.5 #9 + SR-NTF-04: a failed DM is not resent by itself; it joins one digest later (0.7435ms)
+✔ unknown send outcome is recorded unknown and never resent (1.400666ms)
+✔ bot was down: a backlog older than 10 min becomes one digest, not a replay (0.40575ms)
+✔ Hub down: cursor stays, nothing lost; next tick picks the item up (0.256125ms)
+✔ revoked device / unlinked member: its agent is no longer watched (0.851584ms)
+✔ TC-17: answer cites the latest handoff ID and time; reply is ephemeral (2.557417ms)
+✔ TC-17: recent_items marks decisions as drafts (AC-08.3) (0.147917ms)
+✔ AC-08.2: an answer that cites nothing the tools returned becomes 記憶中沒有這項資訊 (0.397916ms)
+✔ get_item reads the original but only for this group; unknown tool → error result, not a crash (0.333541ms)
+✔ SR-AST-01: a tool that is not read-only cannot be mounted (0.187041ms)
+✔ TC-17 / AC-08.5: cap 0 → 今日額度已用完, the LLM is never called, owner notified once (0.238167ms)
+✔ budget: reserve worst case before the call, settle to actual usage after (0.220708ms)
+✔ budget: when the remaining cap cannot cover a worst-case call, refuse before calling (0.390084ms)
+✔ budget: day boundary is Asia/Taipei 00:00 and a new day starts fresh (0.493875ms)
+✔ budget: a 4xx before generation is not charged; a 5xx/timeout keeps the worst case charged (1.700125ms)
+✔ AC-08.6 / FR-22: a non-member gets one fixed refusal, no LLM call, no content (0.146458ms)
+✔ AC-08.7: public only when the asker explicitly chooses it (0.238125ms)
+✔ refusal and step limit give a plain error, never a fabricated answer (0.304333ms)
+✔ membership: active link + active member only (1.319667ms)
+✔ device lifecycle: issue → request revocation (owner only, once) → revoked (0.170958ms)
+✔ watched agents come from active devices of linked members (0.513208ms)
+✔ ingest is idempotent per (member, mail) and the cursor only moves forward (0.17775ms)
+✔ pending → sent only once; hold/backlog/digest; recent items newest-first and distinct (0.3395ms)
+✔ budget: reserve within cap, refuse beyond, settle, notify once (0.146292ms)
+✔ discord send errors: 4xx/429 = failed (not delivered); 5xx/timeout/network = unknown (0.093458ms)
+✔ loadGitHubToken: reads from private file or env var, handles missing file (6.389958ms)
+✔ createGitHubClient: official REST API headers and success response (201) (1.122792ms)
+✔ createGitHubClient: rejects empty title with E-TITLE (0.101875ms)
+✔ createGitHubClient: converts non-201 response and network error to E-GITHUB (0.256292ms)
+✔ TC-19: create task with title "TC19 測試任務" -> confirm -> GitHub issue created, bot returns number & url, Hub task item saved (7.257541ms)
+✔ TC-19 negative: empty or whitespace title -> prompt 標題必填, GitHub count unchanged, no Hub item (0.380375ms)
+✔ TC-19 negative: GitHub token fails (401 Bad credentials) -> E-GITHUB with reason, not reported as success, no Hub item (0.3585ms)
+✔ §4.5 #10: two-step confirmation cancellation -> click cancel -> cancelled, no Issue created, no Hub item (0.343958ms)
+✔ §4.5 #10: only initiator can confirm or cancel; stranger is rejected, task remains pending (0.519166ms)
+✔ double click protection: second click reports already handled / expired, no duplicate issue (0.488541ms)
+✔ non-member cannot use /task: refused with NOT_MEMBER (0.269875ms)
+✔ custom options: repo, body, assignee are preserved and forwarded (0.416542ms)
+ℹ tests 56
+ℹ suites 0
+ℹ pass 56
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 305.804708

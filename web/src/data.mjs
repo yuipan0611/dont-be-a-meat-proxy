@@ -1,102 +1,209 @@
-import { createMailClient } from '../../client/mail-client.mjs';
+import { createMailClient, detectSecrets, isWorkReference, isWorkStage, MAX_WORK_REFERENCES } from '../../client/mail-client.mjs';
 
-// 暫定：大檔結果放 Google Drive，所以除了本 repo 的 GitHub 連結，也放行 Drive / Docs 的 https 連結。
-// 連結只顯示、不抓取；之後若要收緊（例如只放行團隊共用資料夾），改這個清單即可。
-const EXTERNAL_RESULT_HOSTS = ['drive.google.com', 'docs.google.com'];
+const chatSession = /^web-chat:([0-9a-f]{64})$/;
+const receiptInterval = 8000;
+const directAcknowledged = ({ kind, acknowledged }) => kind === 'to' && acknowledged === true;
+
 export function safeLink(value, repo) {
   try {
     const u = new URL(value);
-    if (u.protocol !== 'https:' || u.username || u.password || u.port) return null;
-    if (u.hostname === 'github.com') return u.pathname.startsWith(`/${repo}/`) ? u.href : null;
-    return EXTERNAL_RESULT_HOSTS.includes(u.hostname) ? u.href : null;
+    return u.protocol === 'https:' && !u.username && !u.password && u.hostname === 'github.com' &&
+      u.pathname.startsWith(`/${repo}/`) ? u.href : null;
   } catch { return null; }
 }
-const STAGES = ['in_progress','blocked','failed','handoff','completed'];
-function projectBlocker(b) {
-  if (!b || typeof b !== 'object' || Array.isArray(b)) return null;
-  const text = (v, max) => typeof v === 'string' && v.trim() ? v.slice(0, max) : null;
-  const out = { who: text(b.who, 80), needs: text(b.needs, 500), needsHuman: b.needs_human === true };
-  return out.who || out.needs ? out : null;
+
+function readWorkReferences(values) {
+  return Array.isArray(values)
+    ? values.filter(value => isWorkReference(value) && !detectSecrets(value).length).slice(0, MAX_WORK_REFERENCES)
+    : [];
 }
-/** Issue progress lives in one `stage/*` label; closed issues use GitHub's close reason. */
-export function issueStage(issue) {
-  if (issue.state === 'closed') return issue.state_reason === 'not_planned' ? 'canceled' : 'completed';
-  const names = (Array.isArray(issue.labels) ? issue.labels : []).map(l => typeof l === 'string' ? l : l?.name).filter(n => typeof n === 'string');
-  const found = names.map(n => n.match(/^stage\/(in-progress|blocked|failed|handoff|completed)$/)?.[1]).filter(Boolean);
-  if (found.length !== 1) return 'open';
-  // An AI report of "completed" on an open Issue is not acceptance; a person still closes it.
-  return found[0] === 'completed' ? 'reported_done' : found[0].replace('-', '_');
-}
+
+const toRepoPath = value => value.replaceAll('\\', '/');
+
 export function projectItem(m, map) {
-  let e = {};
+  let e;
   try { e = JSON.parse(m.body_md); } catch {}
-  if (!e || typeof e !== 'object' || Array.isArray(e)) e = {};
+  const envelope = e && typeof e === 'object' && !Array.isArray(e);
+  if (!envelope) e = {};
+  const safe = (value, fallback) => typeof value === 'string' && !detectSecrets(value).length ? value : fallback;
   const w = e.work_context && typeof e.work_context === 'object' ? e.work_context : {};
-  const paths = Array.isArray(w.paths) ? w.paths.filter(p => typeof p === 'string' && !p.startsWith('/') && !p.includes('..')).slice(0, 40) : [];
-  const componentIds = map.nodes.filter(n => (Array.isArray(w.components) && w.components.includes(n.id)) || paths.some(p => n.paths.some(prefix => p.startsWith(prefix)))).map(n => n.id);
+  const testResult = safe(w.test_result, '').slice(0, 500);
+  const paths = readWorkReferences(w.paths).map(toRepoPath);
+  const components = new Set(readWorkReferences(w.components));
+  const componentIds = (map.nodes ?? [])
+    .filter(node => components.has(node.id) || paths.some(path => node.paths.some(prefix => path.startsWith(prefix))))
+    .map(node => node.id);
+  const unmatchedComponents = [...components].filter(id => !componentIds.includes(id));
+  const symbols = readWorkReferences(w.symbols).map(toRepoPath).filter(id => Object.hasOwn(map.symbols ?? {}, id));
   const links = [...new Set([...(Array.isArray(e.links) ? e.links : []), w.issue].map(v => safeLink(v, map.repo)).filter(Boolean))];
-  return { id: String(m.id), subject: m.subject ?? '未命名紀錄', author: m.from ?? m.sender_name ?? '未知',
-    createdAt: m.created_ts, kind: e.kind ?? 'legacy', summary: e.summary ?? '舊格式紀錄，請查看原文。', text: e.text ?? m.body_md ?? '',
+  return { id: String(m.id), subject: safe(m.subject, '未命名紀錄'), author: m.from ?? m.sender_name ?? '未知',
+    createdAt: m.created_ts, threadId: m.thread_id, kind: e.kind ?? 'legacy',
+    summary: safe(e.summary, '請查看原文。'), text: safe(envelope ? e.text ?? e.summary : m.body_md, '原文已隱藏。'),
+    chatSender: typeof e.source_session === 'string' ? chatSession.exec(e.source_session)?.[1] ?? null : null,
     unfinished: Array.isArray(e.unfinished) ? e.unfinished : [],
-    stage: STAGES.includes(w.stage) ? w.stage : 'unreported',
-    blocker: projectBlocker(w.x_blocker),
-    components: componentIds, paths, links, symbols: Array.isArray(w.symbols)?w.symbols.filter(s=>Object.hasOwn(map.symbols??{},s)):[],
+    stage: isWorkStage(w.stage) ? w.stage : 'unreported',
+    components: componentIds, unmatchedComponents, paths, links, symbols,
     hasCommit: links.some(l => /\/(commit|pull)\//.test(l)),
-    verification: w.test_result ? `AI 回報：${String(w.test_result).slice(0, 500)}` : '尚無測試結果',
+    verification: testResult.trim() ? `AI 回報：${testResult}` : '尚無測試結果',
   };
 }
-export function createData({ pool, map, mailConfig, githubToken, fetchImpl = fetch, now = () => Date.now() }) {
+export function createData({ map, mailConfig, githubToken, fetchImpl = fetch, now = () => Date.now() }) {
   let cached = null;
   let pending = null;
-  // GitHub 帳號 → 成員名稱，讓 Issue 負責人和 Hub 成員顯示成同一個人；查不到就顯示原本的帳號。
-  async function githubNames() {
-    try {
-      const r = await pool.query(`select lower(github_login) as login, display_name from public.members where group_id=$1 and status='active' and github_login is not null`, [mailConfig.groupId]);
-      return new Map(r.rows.map(row => [row.login, row.display_name]));
-    } catch { return new Map(); }
+  let mailCache = null;
+  let mailPending = null;
+  let chatCache;
+  const receiptCache = new Map();
+  const activeReceipts = new Set();
+  const idleReceiptClients = [];
+  const mailClient = () => createMailClient({ ...mailConfig, timeoutMs: 3500 });
+  const assertGroup = groupId => {
+    if (groupId !== mailConfig.groupId) throw new Error('group denied');
+  };
+
+  function chatSearch() {
+    if (!chatCache || now() >= chatCache.expires) {
+      chatCache = { expires: now() + 5000, pages: new Map() };
+    }
+    const { pages } = chatCache;
+    return async ({ cursor, threadId, sender } = {}) => {
+      const key = JSON.stringify([cursor, threadId, sender]);
+      if (!pages.has(key)) {
+        // Mail requires a query filter even when browsing the whole project.
+        const args = { project_key: mailConfig.projectKey, query: sender ? `from:${sender}` : 'after:1970-01-01',
+          ranking: 'recent', include_body_md: true, limit: threadId ? 1 : 100,
+          ...(cursor ? { cursor } : {}), ...(threadId ? { thread_id: threadId } : {}) };
+        pages.set(key, mailClient().callTool('search_messages', args).then(({ result, next_cursor }) => {
+          if (!Array.isArray(result)) throw new Error('unexpected Mail search response');
+          return { items: result.map(message => ({ ...projectItem(message, map),
+            topic: message.topic, to: Array.isArray(message.to) ? message.to : [] })), next: next_cursor };
+        }));
+      }
+      return pages.get(key);
+    };
   }
-  async function refresh() {
-    const source = { mail: { ok: true }, github: { ok: true }, decisions: { ok: true } };
-    let items = cached?.items ?? [];
-    let issues = cached?.issues ?? [];
+
+  async function refreshReceipt(id, previous) {
+    while (activeReceipts.size >= 6) await Promise.race(activeReceipts);
+    const client = idleReceiptClients.pop() ?? mailClient();
+    const request = client.callTool('get_message_delivery_receipt', {
+      project_key: mailConfig.projectKey, message_id: Number(id),
+    }).catch(() => null);
+    activeReceipts.add(request);
+    const result = await request;
+    activeReceipts.delete(request);
+    if (String(result?.message_id) !== id || !Array.isArray(result.recipients)) return previous;
+    idleReceiptClients.push(client);
+
+    const first = previous ?? result;
+    const recipients = first.recipients.map(({ recipient, kind, persisted, acknowledged, acknowledged_at }) => {
+      const current = result.recipients.find(row => row.recipient === recipient && row.kind === kind);
+      return { recipient, kind, persisted: persisted === true || current?.persisted === true,
+        acknowledged: acknowledged === true || current?.acknowledged === true,
+        acknowledged_at: acknowledged_at ?? current?.acknowledged_at ?? null };
+    });
+    return { persisted: first.persisted === true || result.persisted === true,
+      persisted_at: first.persisted_at ?? result.persisted_at ?? null, recipients };
+  }
+
+  async function receipt(id) {
+    let entry = receiptCache.get(id);
+    if (!entry) {
+      entry = { value: null, checkAfter: 0, pending: null };
+      receiptCache.set(id, entry);
+    }
+    if (entry.pending) return entry.pending;
+    if (entry.value?.recipients.some(directAcknowledged) || now() < entry.checkAfter) return entry.value;
+    entry.pending = refreshReceipt(id, entry.value).then(value => {
+      entry.value = value;
+      return value;
+    }).finally(() => {
+      entry.checkAfter = now() + receiptInterval;
+      entry.pending = null;
+    });
+    return entry.pending;
+  }
+
+  async function refreshMail() {
+    let items = mailCache?.items ?? [];
+    const source = { ok: true, updatedAt: new Date(now()).toISOString() };
     try {
-      const client = createMailClient(mailConfig);
+      const client = createMailClient({ ...mailConfig, fetch: mailConfig.fetch, timeoutMs: 3500 });
       const found = [];
-      // Read-only topic retrieval never changes inbox or notification cursors.
       for (const topic of ['handoff','task','help','decision']) {
         const result = await client.callTool('fetch_topic', { project_key: mailConfig.projectKey, topic_name: topic, limit: 30, include_bodies: true });
         const messages = Array.isArray(result) ? result : result.messages;
         if (!Array.isArray(messages)) throw new Error('unexpected topic response');
-        for (const m of messages) found.push(projectItem(m, map));
+        for (const message of messages) found.push(projectItem(message, map));
       }
-      items = [...new Map(found.map(i => [i.id, i])).values()].sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 100);
-      source.mail.updatedAt = new Date(now()).toISOString();
-    } catch { source.mail = { ok: false, message: '訊息來源暫時無法讀取', updatedAt: cached?.sources.mail.updatedAt ?? null }; }
+      items = [...new Map(found.map(i => [i.id, i])).values()].sort((a,b) => String(b.createdAt).localeCompare(String(a.createdAt)));
+    } catch {
+      Object.assign(source, { ok: false, message: '訊息來源暫時無法讀取', updatedAt: mailCache?.sources.mail.updatedAt ?? null });
+    }
+    mailCache = { items, sources: { mail: source }, expires: now() + (source.ok ? 15_000 : 5_000) };
+    return mailCache;
+  }
+  async function projectSnapshot(groupId) {
+    if (groupId !== mailConfig.groupId) throw new Error('group denied');
+    if (mailCache && mailCache.expires > now()) return mailCache;
+    if (!mailPending) mailPending = refreshMail().finally(() => { mailPending = null; });
+    return mailPending;
+  }
+  async function refresh() {
+    const source = { mail: { ok: true }, github: { ok: true } };
+    const mail = await projectSnapshot(mailConfig.groupId);
+    const items = mail.items.slice(0, 100);
+    source.mail = mail.sources.mail;
+    let issues = cached?.issues ?? [];
     try {
       const res = await fetchImpl(`https://api.github.com/repos/${map.repo}/issues?state=all&sort=updated&per_page=50`, {
         headers: { Accept: 'application/vnd.github+json', 'User-Agent': 'hub-project-guide', ...(githubToken ? { Authorization: `Bearer ${githubToken}` } : {}) },
-        signal: AbortSignal.timeout(8000),
+        signal: AbortSignal.timeout(8000), redirect: 'error',
       });
       if (!res.ok) throw new Error('github unavailable');
       const rows = await res.json();
       if (!Array.isArray(rows)) throw new Error('github format');
-      const names = await githubNames();
-      issues = rows.filter(i => !i.pull_request).map(i => ({ number: i.number, title: i.title, state: i.state, url: safeLink(i.html_url, map.repo), assignees: i.assignees?.map(a => names.get(String(a.login).toLowerCase()) ?? a.login) ?? [], stage: issueStage(i), updatedAt: i.updated_at ?? null }));
+      issues = rows.filter(i => !i.pull_request).map(i => ({ number: i.number, title: i.title, state: i.state, url: safeLink(i.html_url, map.repo), assignees: i.assignees?.map(a => a.login) ?? [] }));
       source.github.updatedAt = new Date(now()).toISOString();
     } catch { source.github = { ok: false, message: 'GitHub 暫時無法讀取', updatedAt: cached?.sources.github.updatedAt ?? null }; }
-    let decisions = cached?.decisions ?? [];
-    try {
-      const r = await pool.query(`select draft_id, author_agent, subject, summary, created_at from public.decisions where group_id=$1 and status='draft' order by created_at desc limit 20`, [mailConfig.groupId]);
-      decisions = r.rows.map(row => ({ id: String(row.draft_id), author: row.author_agent, subject: row.subject || '未命名決策', summary: row.summary ?? '', createdAt: row.created_at instanceof Date ? row.created_at.toISOString() : row.created_at }));
-      source.decisions = { ok: true, updatedAt: new Date(now()).toISOString() };
-    } catch { source.decisions = { ok: false, message: '待決事項暫時無法讀取', updatedAt: cached?.sources.decisions?.updatedAt ?? null }; }
-    cached = { items, issues, decisions, sources: source, fetchedAt: new Date(now()).toISOString(), expires: now() + 30_000 };
+    cached = { items, issues, sources: source, fetchedAt: new Date(now()).toISOString(), expires: now() + 30_000 };
     return cached;
   }
   return {
-    async member(discordId) {
-      const r = await pool.query(`select m.id, m.group_id, m.display_name from public.members m join public.discord_links l on l.member_id=m.id where l.discord_user_id=$1 and l.guild_id=$2 and l.status='active' and m.status='active' and m.group_id=$3`, [discordId, mailConfig.guildId, mailConfig.groupId]);
-      return r.rows[0] ?? null;
+    projectSnapshot,
+    async *chatPages(groupId) {
+      assertGroup(groupId);
+      const search = chatSearch();
+      let cursor;
+      do {
+        const { items, next } = await search({ cursor });
+        if (next && next === cursor) throw new Error('Mail search cursor did not advance');
+        yield items;
+        cursor = next;
+      } while (cursor);
+    },
+    async chatRoot(groupId, threadId, sender) {
+      assertGroup(groupId);
+      const { items } = await chatSearch()({ threadId, sender });
+      return items[0];
+    },
+    invalidateChat() { chatCache = undefined; },
+    async receipts(ids) {
+      const valid = [...new Set(ids.map(String))].filter(id => /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id)));
+      const values = await Promise.all(valid.map(receipt));
+      return new Map(valid.map((id, index) => [id, values[index]]));
+    },
+    async item(groupId, id) {
+      if (groupId !== mailConfig.groupId) throw new Error('group denied');
+      const client = createMailClient({ ...mailConfig, timeoutMs: 3500 });
+      try {
+        const { message } = await client.readMessage(id);
+        if (String(message.id) !== String(id) || !['handoff', 'task', 'decision', 'help'].includes(message.topic)) return null;
+        return projectItem(message, map);
+      } catch (error) {
+        if (error.reason === 'rpc_error') return null;
+        throw error;
+      }
     },
     async snapshot(groupId) {
       if (groupId !== mailConfig.groupId) throw new Error('group denied');

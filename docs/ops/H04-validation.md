@@ -9,7 +9,7 @@
 
 - **H-04 功能完成（Mac 本機）**：開工列未讀＋最近 5 則交接、閒置自動收信、checkpoint 交接、session 結束上報、強退後下次開工提示，都有自動化測試；真 Claude 雙 session 模擬跑過 TC-02、TC-06 與權限提示情境。
 - **A-4（PM 暫定判準）**：閒置 ≤60 秒 → 成立（TC-06：問題保存後 10.6–14.6 秒進入對方對話，5/5）；忙碌時「目前這一步結束後立即收到」→ 成立，權限提示也一樣（提示開著 94.8 秒都沒進對話，回答提示後 2.5 秒就處理）。
-- **沒做到／要 維護者 驗**：真 Mac↔Windows（H-08）、Windows 上的 hook 與孤兒處理、斷網／睡眠恢復。
+- **沒做到／要 YUI 驗**：真 Mac↔Windows（H-08）、Windows 上的 hook 與孤兒處理、斷網／睡眠恢復。
 
 ## 測試輸出
 
@@ -70,7 +70,7 @@ TC-13（本機雙 agent、真 15 秒輪詢；A 以 monotonic clock 量 送出→
 3. **交接被當成動作請求**：交接 envelope 的 intent 預設 action，顯示成 `handoff/action`，模型就照動作請求流程跑 `presented`。改為交接一律標「交接（資訊，不是動作請求）」。
 4. **回答不能 CC HubClock**：H-05 把 CC 給它、intent 為 question／action 的 item 當成新請求；回答若 CC 會變成一筆假的動作請求。改為回覆不 CC，另送 `answer` 控制紀錄。
 
-## 已知限制／待 PM、維護者
+## 已知限制／待 PM、YUI
 
 - **`presented` 的時間點**：權限提示測試中，模型在同一回合先執行 `presented 25`，約 4 秒後才把卡片文字印出來。SDS 要求「真的顯示後」才送；差幾秒對 30 分鐘計時影響小，但嚴格說不符合。若要嚴格，需改成由使用者回應卡片時才送（產品決定）。
 - **信任對話框**：範本預先允許 `Bash(node client/hub-hook.mjs:*)`，第一次開會跳「This folder pre-approves 1 tool permission」，**預設選項是 No, exit**；H-07 手冊要寫清楚選 Yes。
@@ -81,9 +81,9 @@ TC-13（本機雙 agent、真 15 秒輪詢；A 以 monotonic clock 量 送出→
 - **未測**：Windows（見下節）、斷網與睡眠恢復、VS Code 擴充裡的 Claude Code。
 
 
-## Windows：待 維護者 驗（照做約 15 分鐘）
+## Windows：待 YUI 驗（照做約 15 分鐘）
 
-本機只有 Mac，下面是 維護者 在 Windows 上照做的步驟。前提：H-02 的 Hub 已上線，手上有 Windows 的裝置 token 與 RedStone 的 registration token，以及 H-02 產生的 HubClock 名稱。
+本機只有 Mac，下面是 YUI 在 Windows 上照做的步驟。前提：H-02 的 Hub 已上線，手上有 Windows 的裝置 token 與 RedStone 的 registration token，以及 H-02 產生的 HubClock 名稱。
 
 ```powershell
 # 0. 版本

@@ -19,7 +19,7 @@ export const AUTO_OUTCOMES = Object.freeze(['succeeded', 'failed']);
 export const AUTO_DEFAULT_MINUTES = 60;
 export const AUTO_MAX_MINUTES = 240;
 
-export const QUESTION_TIMEOUT_MS = 24 * 60 * 60 * 1000; // SRS §4.4 / 維護者
+export const QUESTION_TIMEOUT_MS = 24 * 60 * 60 * 1000; // SRS §4.4 / YUI
 export const ACTION_TIMEOUT_MS = 30 * 60 * 1000; // SR-CFM-02/03, from `presented`
 
 /**

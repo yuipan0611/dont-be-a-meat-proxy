@@ -32,7 +32,7 @@ const sha256 = (str) => createHash('sha256').update(str, 'utf8').digest('hex');
 test('H-06: Full backup, restore, and sha256 consistency drill', async (t) => {
   const available = await mailBinAvailable();
   if (!available) {
-    t.skip('mcp-agent-mail binary not found in .hub-local/bin or MAIL_BIN');
+    t.skip('mcp-agent-mail binary not found in .local/bin or MAIL_BIN');
     return;
   }
 
@@ -55,14 +55,14 @@ test('H-06: Full backup, restore, and sha256 consistency drill', async (t) => {
   // Prepare H-02 actual files to verify auxiliary backup
   await writeFile(join(stateDir, 'tokens.json'), JSON.stringify({ version: 1, revision: 1, group_id: 'group-a' }, null, 2));
   await writeFile(join(stateDir, 'mail-a.env'), 'HTTP_BEARER_TOKEN=mock_upstream_token_1234567890\n');
-  await writeFile(join(stateDir, 'mac.env'), 'HUB_MAIL_URL=https://hub.example.invalid/mcp/\nHUB_TOKEN=mock_mac_token\n');
-  await writeFile(join(stateDir, 'windows.env'), 'HUB_MAIL_URL=https://hub.example.invalid/mcp/\nHUB_TOKEN=mock_windows_token\n');
+  await writeFile(join(stateDir, 'mac.env'), 'HUB_MAIL_URL=https://hub.nekonode.cloud/mcp/\nHUB_TOKEN=mock_mac_token\n');
+  await writeFile(join(stateDir, 'windows.env'), 'HUB_MAIL_URL=https://hub.nekonode.cloud/mcp/\nHUB_TOKEN=mock_windows_token\n');
   await writeFile(join(stateDir, 'mac.sender.json'), JSON.stringify({ agentName: 'BlueLake', senderToken: 'token_mac_reg' }, null, 2));
   await writeFile(join(stateDir, 'windows.sender.json'), JSON.stringify({ agentName: 'RedStone', senderToken: 'token_win_reg' }, null, 2));
   let hubclockContent = JSON.stringify({ agentName: 'OrangeFox', senderToken: 'token_hubclock_reg' }, null, 2);
   await writeFile(join(stateDir, 'hubclock.sender.json'), hubclockContent);
 
-  await writeFile(caddySnippet, 'hub.example.invalid { import /etc/caddy/hub-private/auth.caddy }\n');
+  await writeFile(caddySnippet, 'hub.nekonode.cloud { import /etc/caddy/hub-private/auth.caddy }\n');
   const authCaddyContent = '@allowed {\n  header Authorization "Bearer mock_mac_token"\n}\n';
   await writeFile(join(caddyPrivateDir, 'auth.caddy'), authCaddyContent);
   await writeFile(join(clockDir, 'hubclock.sqlite3'), ''); // mock DB
@@ -382,6 +382,9 @@ test('H-06: Full backup, restore, and sha256 consistency drill', async (t) => {
   console.log('[Step 11] ops/pull-weekly-backup.sh verified ✅');
 
   // Step 12: Test ops/purge
+  const hubRoot = join(baseTmp, 'hub-root');
+  await mkdir(join(hubRoot, 'groups', 'grp-test'), { recursive: true });
+  await writeFile(join(hubRoot, 'groups', 'grp-test', 'state.json'), '{}');
   console.log('[Step 12] Testing ops/purge date boundary...');
   // 12.1 Should fail without --ignore-date-for-testing because today < 2027-04-01
   assert.throws(
@@ -402,6 +405,8 @@ test('H-06: Full backup, restore, and sha256 consistency drill', async (t) => {
     '--data-dir', dataDir,
     '--state-dir', stateDir,
     '--backup-dir', backupDir,
+    '--hub-root', hubRoot,
+    '--volume-prefix', 'none',
     '--ignore-date-for-testing',
   ], { encoding: 'utf8' });
   assert.match(dryRunOut, /DRY-RUN MODE/, 'must indicate dry-run mode');
@@ -416,12 +421,15 @@ test('H-06: Full backup, restore, and sha256 consistency drill', async (t) => {
     '--state-dir', stateDir,
     '--backup-dir', backupDir,
     '--receipt-dir', receiptDir,
+    '--hub-root', hubRoot,
+    '--volume-prefix', 'none',
     '--ignore-date-for-testing',
     '--confirm-purge-data-permanently',
   ], { encoding: 'utf8' });
   assert.match(purgeOut, /ALL_DATA_PERMANENTLY_PURGED/, 'must confirm permanent deletion');
   const filesAfterPurge = (await readdir(backupDir)).filter((f) => f.endsWith('.tar.gz'));
   assert.equal(filesAfterPurge.length, 0, 'backup archives must be purged');
+  await assert.rejects(stat(hubRoot), { code: 'ENOENT' }, 'the whole host data root must be purged');
   console.log('[Step 12.3] Permanent purge succeeded with audit receipt ✅');
 
   // Clean up test base

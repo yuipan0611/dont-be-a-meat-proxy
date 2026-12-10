@@ -12,8 +12,8 @@ const registry=createPgRegistry({host:'db',password,groupId:'grp-test'});
 try {
  assert.deepEqual((await pool.query('select session_user, current_user')).rows[0],{session_user:'hub_app',current_user:'service_role'});
  const member='00000000-0000-4000-8000-0000000000b1';
- assert.equal(await a.findMemberByDiscord('10000000\x30000000002','20000000\x30000000002'),null);
- assert.ok(await b.findMemberByDiscord('10000000\x30000000002','20000000\x30000000002'));
+ assert.equal(await a.findMemberByDiscord('100000000000000002','200000000000000002'),null);
+ assert.ok(await b.findMemberByDiscord('100000000000000002','200000000000000002'));
  assert.equal(await registry.lookup(await sha(process.env.FOREIGN_TEST_TOKEN)),null);
  await b.commitIngest({groupId:'grp-test2',agentName:'RedStone',cursor:99,rows:[{groupId:'grp-test2',memberId:member,mailId:1,recipientAgent:'RedStone',label:'x',sender:'x',subject:'B-private',summary:'B-private',mailCreatedAt:'2026-11-20T00:00:00Z',state:'pending'}]});
  assert.deepEqual(await a.listPending(member),[]);assert.deepEqual(await a.listBacklog(member),[]);

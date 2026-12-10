@@ -1,6 +1,6 @@
 # L-08 接續合併 L-05
 
-工作分支 `example-org/codex-L08` 合併 master `bea0dc5`，解決 `bot/src/main.ts`、`bot/src/store-pg.ts` 的衝突。保留 L-05 決策管理器、router 按鈕、tick 提醒、decision ingest 與 status 顯示，同時保留 L-08 的固定 group store／分組 TokenApplier。
+工作分支 `yuipan0611/codex-L08` 合併 master `bea0dc5`，解決 `bot/src/main.mjs`、`bot/src/store-pg.mjs` 的衝突。保留 L-05 決策管理器、router 按鈕、tick 提醒、decision ingest 與 status 顯示，同時保留 L-08 的固定 group store／分組 TokenApplier。
 
 新增的真實 Postgres RED 測試先證明 A store 的 `getDecisionByMailId` 會傳回 B 草稿，見 `docs/ops/evidence/L08-L05-decision-red.txt`。修正覆蓋所有決策入口：Mail ID／draft ID 查詢、列表、確認／駁回、提醒查詢／更新與 recentItems 的 decision join。新增草稿與 ingest 綁定原 store group，狀態變更還要求確認者屬於同組 active member；陌生人拒絕事件的 audit 歸於本 bot 固定組別，保留原本權限拒絕回覆。
 

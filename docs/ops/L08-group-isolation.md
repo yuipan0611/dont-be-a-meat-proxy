@@ -1,6 +1,6 @@
 # L-08 跨組隔離與新增組別
 
-基線：先在 `example-org/codex-L08` merge master（`adab44a`，Already up to date）。本票只改工作分支，不 push、不登入 VPS。
+基線：先在 `yuipan0611/codex-L08` merge master（`adab44a`，Already up to date）。本票只改工作分支，不 push、不登入 VPS。
 
 每組用不同 Compose project 啟動 `deploy/compose.yaml` + `deploy/validator/compose.validator.yaml`：每個 project 自有 mail-a、mail_a_data、mail_a_net、validator 與 secret 目錄。Mail 沒有 host port，只掛自己的一個 `/data` volume，不連其他組或 DB 網路；validator 只發布 loopback port。不可把兩個組放到同一 project，也不可共用 volume、upstream bearer 或 secret 目錄。宿主 root／Docker 管理員是信任邊界，成員沒有其存取權。
 

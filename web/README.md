@@ -1,89 +1,78 @@
-# Hub Web App（淺色同畫布版，WIP）
+# nekonode 架構白板
 
-React 19 + TypeScript，esbuild 打包。設計依 12/8 確認的同畫布原稿：暖紙、炭墨、克制陶土橘、原黑貓 Logo。同一張無限白板上放貓臂 Git 樹（預設在左）、便利貼和成員卡片，三者共用同一組平移與縮放。repo 選擇和提交詳情是浮在畫面上的 UI。
+登入後從 nekonode 的「架構白板」開啟 `/architecture`。同一套 React Flow 白板可探索本 repo、各組專案或匯出的靜態網站。左側目錄可展開總覽、服務、模組、函式、原始碼與流程教學。
 
-> 分支 `claude/light-web-redesign`，尚未開 PR，等後端接線核對完成再開。
+## 開發及本機預覽
 
-## 重跑
-
-需要 Node >= 22。
+需要 Node.js 22 以上版本與 npm。Python 3 提供 Python AST 擷取。
 
 ```sh
-npm ci --prefix web
-npm test --prefix web            # tsc --noEmit + node --test（*.test.mjs、*.test.ts）
-npm run build --prefix web       # architecture.json + git.json（mock）+ ui/app.js、app.css
-
-# 用另一個 checkout 的真實 Git 歷史當 mock 資料，例如 pawprint-board
-MOCK_GIT_REPO=/path/to/pawprint-board node web/scripts/build-git.mjs
-DEMO_PORT=8084 node web/src/demo.mjs
-# 開 http://127.0.0.1:8084/teams/team-1 或 http://127.0.0.1:8084/
+npm ci --prefix web --ignore-scripts
+DEMO_PORT=8084 npm run demo --prefix web
+npm test --prefix web
 ```
 
-靜態預覽（不需後端，全部假資料，給人直接點開看）：
+demo 只綁 loopback，使用真實來源快照與標有示範的工作紀錄。各組工作台使用專用資料庫角色和固定的資料來源。啟用 GitHub 或 Google 後，登入頁會與 Discord 一起列出這些選項。部署及驗收見 [L-10 部署手冊](../docs/ops/runbook-L10-oauth.md)。
 
-```bash
-node web/scripts/build-preview.mjs   # 產出 web/.generated/preview/（index.html + preview.js/css）
+```sh
+# 開發 checkout 可直接預覽另一個 repo
+node web/scripts/map-cli.mjs "../my-team-repo" --out "./hub-map-site" --serve
+
+# 支援 map 的 P-7 發行包提供同一個指令
+hub map "../my-team-repo" --out "./hub-map-site" --serve
 ```
 
-`npm run demo` 會先跑 prebuild，`git.json` 會被重建成本 repo 的歷史。想看別的 repo，請在 build 之後直接執行 `node src/demo.mjs`。
+## 專案資料與維護
 
-## 套用範圍（相對 master）
+- 根目錄的 `hub-map.yaml` 提供本專案的服務名稱、流程、來源註記與白板分區座標。各組可提供自己的同名檔案。未設定時，掃描器依目錄與 README 產生總覽並自動排版。 [專案架構配置](../hub-map.yaml)
+- `scripts/scan-architecture.mjs` 讀取 Git 已追蹤檔案，沒有 Git 的建置環境使用一般檔案走訪。檔案上限與排除定義於 `map-files.mjs`，註記讀取與白板標註在 `map-notes.mjs`。掃描不執行目標專案程式。
+- `public/board.jsx`、`public/explorer.js` 和 `public/pages.js` 共用白板互動、目錄及原碼檢視。建置產物位於 `.generated/`。`web/architecture.json` 保留 L-09 的舊設定入口，白板內容來自掃描器與 YAML。
+- `scripts/group-map.mjs` 依組別設定匯入 GitHub commit，本機產出帶 group 的唯讀快照。Hub 的架構 API 回傳中繼資料，原碼 endpoint 另檢查會員資格與該組白名單。靜態輸出包含允許的原碼，適用於本機預覽或已可公開的網站。
 
-| 範圍 | 檔案 |
-|---|---|
-| 新前端 | `web/ui/**`（teams/（小組、邀請、加入頁與黑貓 QR，QR 程式沿用 design-drafts/invite-qr-impl）、App、LoginPage、board/、git/、ActivityView、ArchitectureView、DecisionsPanel、styles.css、types.ts、api.ts、invite.ts、Logo.tsx） |
-| 建置 | `web/scripts/build-ui.mjs`（入口 `ui/main.tsx`）、`web/scripts/build-git.mjs`（**MOCK**）、`web/package.json`、`web/tsconfig.json` |
-| 伺服器 | `web/src/server.mjs`（新靜態資源表、`/teams*` 回傳 SPA、**MOCK** git-board 路由）、`web/src/main.mjs`、`web/src/demo.mjs` |
-| 移除 | `web/public/{app.js,board.jsx,board.css,explorer.js,pages.js,style.css,tech.css}`、`@xyflow/react`、`web/test/pages.test.mjs`、`web/DESIGN.md` |
-| 部署同步 | `deploy/web/caddy.routes`（改成 `/ /teams /teams/* /join/* /app.js /app.css /fonts/… /ui-licenses.txt /auth/* /api/*`）、`ops/l09_launch.py`（就緒檢查改看 `/app.js`） |
-| 測試 | `web/test/ui-board.test.ts`、`ui-git.test.ts`、`ui-contract.test.ts`、`server.test.mjs`（新增 git-board 與 `/teams` 測試） |
+[同學三步教學、PM 啟用流程與驗證截圖](../docs/14-map-template.md)
 
-沒有動到：Agent Mail 部署、bot、server/、`/login`、`/chat`。
+## 操作、無障礙與授權
 
-## 帳號、小組與 Git 白板（真後端）
+- 拖曳卡片可重排，拖曳空白處可平移，滾輪或雙指可縮放。點卡片開合說明，游標經過卡片會標示相關連線，卡片箭頭可深入下一頁。下方控制列可切換小地圖或全螢幕。離開全螢幕會保留畫面位置，按「還原排版」可重設當前頁。重整會重設探索白板的卡片位置。
+- 用 ⌘K／Ctrl K 或搜尋按鈕開啟命令面板，以方向鍵、Enter 和 Esc 操作。網址 `/architecture#page=…` 可分享同一頁，未登入的成員可完成登入後接續。流程可播放、暫停與步進。減少動態效果偏好會停用過場、平滑移動與沿線光點。
+- 卡片圖示採用 Lucide 和 Simple Icons。建置依實際引用套件彙整授權至 `/board-licenses.txt`。Inter 和 Geist Mono 由同源提供。 [白板設計](DESIGN.md)
 
-- **資料表**：`supabase/migrations/20261210000000_web_accounts_teams.sql`：`web_accounts`（一個人一筆，`is_admin` = Yui）、`web_identities`（Google／Discord／GitHub 登入身分）、`teams`、`team_members`（每組一位 `owner` = 組長）、`team_invites`（每組一條有效連結，7 天、10 人）。只授權 `service_role`，照既有 RLS 慣例。舊的 `groups`／`members`（Mail 組別與 Discord 名單）沒有改。
-- **登入**：`/auth/google/login`（主要，需要 `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET_FILE`）、`/auth/discord/login`；`/auth/login` 有 Google 就用 Google。任何人都能登入。登入中再按 `?link=1` 會把該登入方式掛到同一個人。`WEB_ADMIN_EMAILS` 列的 Google 驗證信箱登入後成為管理員。
-- **小組 API**：契約寫在 `web/src/teams.mjs` 檔頭。建組的人是組長、只管自己那組；管理員可以管所有小組（`GET /api/teams?all=1`）。加入一定要登入後自己按「加入」；最後一個名額兩人同時按，只有一人進得去（同一交易內計數＋加人）。建組不會開 Agent Mail。
-- **Git 白板**：`web/src/github-git.mjs` 直接讀 GitHub REST API：
+## 設計草稿
 
-```
-GET /api/git-boards/:boardId/git?offset=N                  ← 個人版：讀 map.repo（本專案）
-GET /api/teams/:teamId/git-boards/:boardId/git?offset=N    ← 團隊版：讀組長在小組設定貼上的 repo
-→ { commits:[{sha,parents,subject,author,authoredAt,url}], refs:[{name,sha}], tags, nextOffset, total, remote, defaultBranch }
-```
+從登入後的架構頁開啟「設計草稿」，第一次會複製當前圖的元件、分區及連線。可加元件、註解或分區、拖曳圓點接線、填寫名稱與連線標籤，並復原或重做。草稿存在該網站的 IndexedDB，依組別、成員、專案及頁面取回。儲存、匯入與匯出都在瀏覽器內完成。重整後可開啟先前的草稿。
 
-  分支以 `refs/heads/*` 回傳（GitHub 上沒有本機／遠端之分），`HEAD` = 預設分支。**暫定**上限：20 個分支、預設分支 300 筆、其他分支各 100 筆，每個 repo 快取 2 分鐘。私人 repo 需要 `GITHUB_TOKEN_FILE` 的 token 讀得到。目前每組只有一張白板，`:boardId` 都讀同一個 repo（暫定）。
-- **Agent Mail 工作回報、本專案的白板（`/api/git-boards/...` 不帶小組）、系統架構與原始碼**仍只給固定 Mail 組別（`WEB_GROUP_ID`）裡、已連 Discord 的有效成員與管理員，每次請求都重新核對；其他人看到空白板和「還沒接上 Agent Mail」提示，其餘回 403。
+使用 `.canvas` 匯出 JSON Canvas 或匯入編輯。選檔後會先顯示節點與連線數量，確認取代後可在當次編輯內復原。Obsidian 的檔案與網址節點會保留路徑或網址。使用 `.drawio` 匯出後，在 diagrams.net 以「File → Open From → Device」開啟可編輯圖檔。
 
-## MOCK 與暫定
+### 用 draw.io 編輯（L-13）
 
-**只在本機 demo／預覽**
+草稿頂列的「用 draw.io 編輯」會在同一畫面開啟自架的 draw.io（`/drawio/`，v32.6.10，Apache-2.0）。編輯完按「儲存並退出」，修改會帶回草稿並存進 IndexedDB；按「退出」則不改變草稿。draw.io 只在按下按鈕時才載入，而且不連外部網站（`stealth=1`）。
 
-- `web/scripts/build-git.mjs`：建置時對本機 checkout 跑 `git log` 產生 `.generated/git.json`；只有沒設定 GitHub 來源（demo）時才用，回應帶 `X-Hub-Mock: build-snapshot`。
-- `web/src/demo.mjs`、`web/src/demo-data.mjs`：成員、工作回報、待決定事項是合成資料；小組用 `teams.mjs` 的記憶體版 store（`seedDemoTeams`）。
-- `web/ui/preview.tsx`：靜態預覽用，攔截 `window.fetch`，小組 API 跑同一份 `createTeamsApi`＋記憶體 store。
+- 本機開發：先跑 `node scripts/fetch-drawio.mjs`，它會下載固定版本並驗證 sha256，解壓到 `.generated/drawio/`（不進 git）。`npm run demo` 會自動使用這個目錄。
+- 正式機：用 `HUB_DRAWIO_DIR` 指定目錄（compose 唯讀掛載 `/var/lib/neighbor-hub/drawio/current`）；沒有安裝時 `/drawio/` 回 404，按鈕會提示尚未安裝。
+- `/drawio/*` 只給已登入的成員，並使用專屬的 CSP（只限本站，只能被本站嵌入）。
+- 端對端測試：`node --test test/browser/l13.test.mjs`（需要 Chrome；沒裝 draw.io 時會略過）。
+- 設計與後續建議：[docs/15-drawio-whiteboard.md](../docs/15-drawio-whiteboard.md)；部署與升級：[runbook-L13](../docs/ops/runbook-L13-drawio.md)。
 
-**暫定（之後可改）**
+## For Agents
 
-- 登入 session 存在記憶體，4 小時；服務重啟要重新登入。
-- `refs[].name` 短名 `origin/` 開頭當遠端分支（`parseRef`）。
-- 卡片位置、連線、便利貼、設計版本框仍存在瀏覽器 localStorage（`hub-board:v2:<人>:<組>:<白板>`），不會同步給組員。`web/ui/board/model.ts` 的 `BoardState` 就是要存的形狀。
-- 版本框設計圖只存在這台瀏覽器（IndexedDB），所以 CSP 有 `img-src 'self' blob:`。
+`/for-agents`、`/for-agents.md` 與 `/llms.txt` 提供公開接入說明。具備 WebMCP 的瀏覽器在登入後的白板分頁可使用 `search_architecture`、`get_architecture_page` 和 `open_architecture_page`。每次有效呼叫都重新向同源 `/api/me` 檢查現任成員資格，工具可回傳快照中繼資料及更新當前分頁。原始碼由受保護的快照 API 提供。 [Chrome 測試及除錯方式](https://developer.chrome.com/docs/devtools/agents/webmcp-debugging)
 
-**尚未做**
+## L-12 部署
 
-- 小組接上 Agent Mail（`teams.group_id` 欄位已留）。
-- 「接上 Discord／GitHub／Drive」與「Yui 貓整理舊資料」兩個建組步驟，畫面只留提示。
-- GitHub 登入（`web_identities` 已允許 `github`）。
-- 批准／退回仍在 Discord，網頁只顯示。
+沿用目前的環境檔和 Compose project，重建並重啟 web。更新實際組別的 Caddy `web.routes`，新增 `/for-agents`、`/for-agents.md`、`/for-agents.js`、`/llms.txt`、`/webmcp.js` 五條匹配路徑。保留該組既有的 web port、`skip_log` 規則及後方的 bearer 驗證。用 Caddy 服務使用者驗證完整配置後 reload。這次無資料庫 migration。 [現行部署步驟](../docs/ops/runbook-L10-oauth.md)
 
-## 操作
+部署後以實際帳號登入並開啟「架構白板」，確認只顯示一列 nekonode 導覽。匿名可讀公開接入指南，`/architecture` 仍導向 `/login`，`/api/me` 與 `/api/architecture` 仍要求登入。核對既有 MCP 路徑的 bearer 驗證。
 
-- Git 區照 Git Graph 的慣例：每列有分支／遠端／標籤徽章、說明、日期、作者、短 hash；本機和遠端在同一提交時合成一個徽章（`frontend | origin`）；合併提交變淡，被合併的分支用等寬圓角側臂接進合併點；HEAD 所在提交是空心點。浮動卡片有「全部分支／單一分支」篩選和「顯示遠端分支」。
+## Git 白板
 
-- 空白處往任何方向拖曳就能平移，滾輪平移，Ctrl/⌘＋滾輪縮放，方向鍵、`+`、`-`、`0` 也可以；右下角小地圖可以點。
-- 工具列：選取、新增便利貼、拉連線。拉到卡片或便利貼上會問「擋住／參考」，拉到提交白點上直接成為虛線引用。
-- 工具列的「新增設計版本框」會在白板右側依序放 V1、V2、V3…；雙擊改名，拖進框裡的便利貼會跟著框移動，框和框之間拉線可選「下一版」（灰色箭頭）。
-- 選取的卡片四邊會出現向外箭頭，從箭頭也能拉線。
-- 掌尖是每條分支的最新提交；白點只對應真實提交，彎角只是路徑。
+在工作台開啟「架構白板 → Git 白板」，或直接開啟 `/git-boards/main`。兩個入口讀寫同一張團隊白板。可將獨立網址收藏在 Orca 分頁，隊友由自己的 DBMP 帳號登入。白板原始碼由 open-heptabase 維護，更新時在該專案執行 `node bin/install-dbmp.mjs PATH_TO_DBMP_WEB`。
+
+Git 歷史由持有 `git:sync` 權限的本機工具上傳。設定 `GIT_BOARD_ORIGIN`、`GIT_BOARD_REPO_PATH` 與 `GIT_BOARD_TOKEN` 後執行 `node git-board/bin/git-board-sync.mjs`。上傳包含提交摘要、作者、父節點、分支和 Git 標籤。倉庫來源離線後，工作台仍從 PostgreSQL 讀取上次快照。每次最多匯入 10,000 筆提交和 10 MiB 資料，初始顯示 200 筆。草案和討論只存於白板。
+
+正式環境使用 DBMP 的 PostgreSQL 遷移與各組既有的資料庫登入身分。操作員可在可連線到 hub 資料庫的授權環境執行 `node scripts/grant-board-agent.mjs GROUP SPONSOR_MEMBER_UUID main AGENT_NAME read,write,reply NEW_TOKEN_FILE`，將新建的 0600 檔案交給指定代理。匯入工具可另配 `read,git:sync`。授權七日到期，停止贊助成員帳號或將該筆 `git_board.agent_grants.revoked_at` 設為 `now()` 即可撤銷；已連上的事件流最長 18 秒後重新認證。
+
+本機 `npm run demo` 僅監聽 loopback，將示範白板保存在使用者的 `.local/share/open-heptabase/demo.sqlite`。可用 `GIT_BOARD_DEMO_FILE` 指定另一個獨立資料檔。
+
+## Pawprint 小組與 Git 白板
+
+[小組、邀請與 Agent](../docs/specs/pawprint-team-onboarding.md) 包含使用流程、資料邊界與驗收指令。正式啟用需依序套用 `20261209000000_pawprint_teams.sql` 與 `20261209000100_pawprint_database_connect.sql`，以專用登入角色 `hub_pawprint_workbench` 接上 PostgreSQL，將密碼檔掛在 `PAWPRINT_TEAMS_DB_PASSWORD_FILE`，再開啟環境變數 `PAWPRINT_TEAMS=1`。

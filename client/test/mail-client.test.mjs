@@ -4,7 +4,7 @@ import { createMailClient, createStaging, syncInbox } from '../mail-client.mjs';
 import { FakeClock, fakeFetch, toolResult, handshake } from './helpers/fakes.mjs';
 
 const PROJECT = '/data/projects/group-a';
-const EVENT_ID = 'a6fac5ad-' + '984e-40cc-9cfb-716cd121b7f9';
+const EVENT_ID = 'a6fac5ad-984e-40cc-9cfb-716cd121b7f9';
 
 function baseItem(over = {}) {
   return {
@@ -215,7 +215,7 @@ const FAKE_SECRETS = {
   'openai-sk': 'sk-' + 'A1b2C3d4E5f6G7h8I9j0K1l2M3n4',
   'github-ghp': 'ghp_' + 'a'.repeat(36),
   'github-pat': 'github_pat_' + '11ABCDEFG0' + 'x'.repeat(40),
-  'private-key-pem': '-----\x42EGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaA==\n-----END OPENSSH PRIVATE KEY-----',
+  'private-key-pem': '-----BEGIN OPENSSH PRIVATE KEY-----\nb3BlbnNzaA==\n-----END OPENSSH PRIVATE KEY-----',
 };
 for (const [rule, secret] of Object.entries(FAKE_SECRETS)) {
   test(`E-SECRET (${rule}) blocks the send and the error never echoes the secret`, async () => {
@@ -309,7 +309,7 @@ test('once any attempt was unconfirmed, exhausting retries still reports 保存�
 
 // ---- durable receive (SDS API-03) ----
 
-function inboxHub({ pages, messages, failRead = new Set(), cursorError }) {
+function inboxHub({ pages, messages, failRead = new Set(), cursorError, markResult, ackResult }) {
   return fakeFetch((rpc) => {
     const hs = handshake(rpc);
     if (hs) return hs;
@@ -323,7 +323,11 @@ function inboxHub({ pages, messages, failRead = new Set(), cursorError }) {
       if (cursorError) return toolResult(rpc.id, { error: { type: cursorError, message: cursorError } }, true);
       return toolResult(rpc.id, pages[a.after ?? 0]);
     }
-    if (rpc.params.name === 'mark_message_read') return toolResult(rpc.id, { message_id: a.message_id, read: true });
+    if (rpc.params.name === 'mark_message_read') return toolResult(rpc.id, markResult ?? { message_id: a.message_id, read: true });
+    if (rpc.params.name === 'acknowledge_message') {
+      if (ackResult === false) return { status: 503, body: 'down' };
+      return toolResult(rpc.id, { message_id: a.message_id, acknowledged: true });
+    }
     throw new Error('unexpected ' + JSON.stringify(rpc));
   });
 }
@@ -384,12 +388,32 @@ for (const type of ['CURSOR_EXPIRED', 'CURSOR_AHEAD']) {
   });
 }
 
-test('markRead calls mark_message_read for this agent only when asked', async () => {
+test('markRead marks the message and then acknowledges it for this recipient', async () => {
   const fetch = inboxHub({ pages: {}, messages: {} });
-  await client(fetch, { agentName: 'RedStone' }).markRead(12);
-  const [call] = toolCalls(fetch);
-  assert.equal(call.rpc.params.name, 'mark_message_read');
-  assert.deepEqual(call.rpc.params.arguments, { project_key: PROJECT, agent_name: 'RedStone', message_id: 12 });
+  const result = await client(fetch, { agentName: 'RedStone' }).markRead(12);
+  const calls = toolCalls(fetch).map(call => call.rpc.params);
+  assert.deepEqual(calls.map(call => call.name), ['mark_message_read', 'acknowledge_message']);
+  for (const call of calls) {
+    assert.deepEqual(call.arguments, { project_key: PROJECT, agent_name: 'RedStone', message_id: 12 });
+  }
+  assert.equal(result.read, true);
+  assert.equal(result.acknowledged, true);
+});
+
+test('markRead returns the successful read with the acknowledgment error', async () => {
+  const fetch = inboxHub({ pages: {}, messages: {}, ackResult: false });
+  const result = await client(fetch).markRead(12);
+  assert.equal(result.read, true);
+  assert.equal(result.acknowledged, false);
+  assert.equal(result.ackError.reason, 'unavailable');
+});
+
+test('markRead does not acknowledge a message Mail refused to mark read', async () => {
+  const fetch = inboxHub({ pages: {}, messages: {}, markResult: { read: false } });
+  const result = await client(fetch).markRead(12);
+  assert.equal(result.read, false);
+  assert.equal(result.acknowledged, false);
+  assert.deepEqual(toolCalls(fetch).map(call => call.rpc.params.name), ['mark_message_read']);
 });
 
 test('staging.put never overwrites an already staged original', async () => {
@@ -432,7 +456,7 @@ test('HTTP 200 with an unparseable body after send is unconfirmed, not a crash',
 });
 
 // ---- H-05 additions: cc on items, typed control records ----
-const CTL_KEY = '3b0c6f1e-' + '2d4a-5b7c-a1d2-0123456789ab';
+const CTL_KEY = '3b0c6f1e-2d4a-5b7c-a1d2-0123456789ab';
 
 function captureSend() {
   return fakeFetch((rpc) => {
@@ -496,4 +520,41 @@ test('sendControlWithRetry reuses the same key across a 503 and succeeds', async
   assert.equal(r.attempts, 2);
   const keys = fetch.calls.filter((c) => c.rpc.method === 'tools/call').map((c) => c.rpc.params.arguments.idempotency_key);
   assert.deepEqual(keys, [CTL_KEY, CTL_KEY]);
+});
+
+// A parseable MCP payload is not evidence that Mail saved this handoff.
+for (const receipt of [{}, { message_id: '42' }, { message_id: 0 },
+  { message_id: 42, thread_id: 'another-thread' }, { status: 'queued', message_id: 42 }]) {
+  test(`sendItem rejects an invalid or mismatched receipt: ${JSON.stringify(receipt)}`, async () => {
+    const fetch = fakeFetch(rpc => handshake(rpc) ?? toolResult(rpc.id, receipt));
+    await rejectsWith(client(fetch).sendItem(baseItem()), {
+      code: 'E-HUB', reason: 'protocol', delivery: 'unconfirmed',
+      retryable: true, idempotencyKey: EVENT_ID,
+    });
+  });
+}
+
+const presentedControl = () => ({ to: ['QuietHarbor'], subject: 'presented #12', threadId: EVENT_ID,
+  control: { v: 1, event_type: 'presented', root_mail_id: 12 }, idempotencyKey: CTL_KEY });
+for (const receipt of [{}, { message_id: '42' }, { message_id: 0 },
+  { message_id: 42, thread_id: 'another-thread' }, { status: 'queued', message_id: 42 }]) {
+  test(`sendControl preserves uncertainty for invalid receipt: ${JSON.stringify(receipt)}`, async () => {
+    const fetch = fakeFetch(rpc => handshake(rpc) ?? toolResult(rpc.id, receipt));
+    await rejectsWith(client(fetch).sendControl(presentedControl()), {
+      code: 'E-HUB', reason: 'protocol', delivery: 'unconfirmed', retryable: true, idempotencyKey: CTL_KEY,
+    });
+  });
+}
+test('sendControl preserves auth rejection and post-send transport uncertainty', async () => {
+  for (const [status, code, delivery, retryable] of [[401, 'E-AUTH', 'not_saved', false], [503, 'E-HUB', 'unconfirmed', true]]) {
+    await rejectsWith(client(failingTool(status)).sendControl(presentedControl()), {
+      code, delivery, retryable, idempotencyKey: CTL_KEY,
+    });
+  }
+});
+test('sendControl still accepts a minimal native storage receipt', async () => {
+  const fetch = fakeFetch(rpc => handshake(rpc) ?? toolResult(rpc.id, {message_id:42}));
+  assert.deepEqual(await client(fetch).sendControl(presentedControl()), {
+    status:'saved', messageId:42, createdTs:undefined, threadId:undefined, idempotencyKey:CTL_KEY, replay:false,
+  });
 });

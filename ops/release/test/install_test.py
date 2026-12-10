@@ -12,6 +12,7 @@ import sys
 import subprocess
 import tempfile
 import threading
+import tarfile
 import time
 import unittest
 
@@ -151,9 +152,11 @@ class InstallerTest(unittest.TestCase):
             shutil.copytree(REPO / 'client', self.source / 'client', ignore=shutil.ignore_patterns('node_modules'))
             shutil.copytree(REPO / 'ops/lifecycle', self.source / 'ops/lifecycle')
             shutil.copytree(REPO / 'install', self.source / 'install')
+            shutil.copytree(REPO / 'web', self.source / 'web',
+                            ignore=shutil.ignore_patterns('node_modules', '.generated'))
             run('git', 'init', '-q', '-b', 'master', cwd=self.source)
             run('git', 'add', '.', cwd=self.source)
-            run('git', '-c', 'user.name=P7 Fixture', '-c', 'user.email=maintainer [at] example.invalid',
+            run('git', '-c', 'user.name=P7 Fixture', '-c', 'user.email=test@example.invalid',
                 'commit', '-qm', 'synthetic packaging input', cwd=self.source)
             first = self.build('1.0.0')
             bytes_before = {p.name: p.read_bytes() for p in first.iterdir()}
@@ -161,6 +164,15 @@ class InstallerTest(unittest.TestCase):
             self.assertEqual(bytes_before, {p.name: p.read_bytes() for p in first.iterdir()})
             manifest = json.loads((first / 'manifest.json').read_text())
             self.assertIn('ops/lifecycle/protocol.mjs', manifest['files'])
+            self.assertIn('client/generated/handoff.mjs', manifest['files'])
+            self.assertIn('client/map-runtime.json', manifest['files'])
+            with tarfile.open(first / manifest['archives']['tar.gz']['name']) as archive:
+                tool = json.load(archive.extractfile('client/map-runtime.json'))
+            self.assertIn('scripts/map-cli.mjs', tool)
+            for draft_module in ('map-init', 'map-inference', 'map-summary'):
+                self.assertIn(f'scripts/{draft_module}.mjs', tool)
+            self.assertIn('package-lock.json', tool)
+            self.assertNotIn('architecture.json', tool)
             self.assertTrue(all('/test/' not in name for name in manifest['files']))
             self.activate(first)
 
@@ -225,7 +237,22 @@ fs.writeFileSync('.mcp.json', JSON.stringify(settings));
                 self.assertEqual(json.loads(before)['profile']['memory_agent'], 'NavyOrchid')
                 status, output = self.terminal(['sh', '-c', '. "$HOME/.profile"; hub doctor'])
                 self.assertEqual(status, 0, output)
+                self.assertIn('nekonode 1.0.0', output)
                 self.assertNotIn(TOKEN, output)
+                executable = root / 'bin/nekonode'
+                self.assertTrue(executable.is_file())
+                if os.name == 'nt':
+                    self.assertTrue((root / 'bin/nekonode.cmd').is_file())
+                status, output = self.terminal(['sh', '-c', '. "$HOME/.profile"; nekonode doctor'])
+                self.assertEqual(status, 0, output)
+                self.assertIn('nekonode 1.0.0', output)
+                executable.unlink()
+                self.assertEqual(self.terminal([hub, 'doctor'])[0], 0)
+                self.assertTrue(executable.is_file(), 'old installations acquire the alias when using the upgraded client')
+
+                status, output = self.terminal([hub, 'map', 'init', '--help'])
+                self.assertEqual(status, 0, output)
+                self.assertIn('nekonode map init <repo-path>', output)
 
                 status, output = self.terminal([hub, 'hook', 'inbox'])
                 self.assertEqual(status, 0, output)
@@ -235,7 +262,7 @@ fs.writeFileSync('.mcp.json', JSON.stringify(settings));
                 session = json.dumps({'session_id': 'p7-installer-fixture'})
                 status, output = self.terminal([hub, 'hook', 'start', '--json', session])
                 self.assertEqual(status, 0, output)
-                self.assertIn('hub hook inbox', output)
+                self.assertIn('nekonode hook inbox', output)
                 self.assertNotIn('無法取得', output)
                 self.env['HUB_WATCH_MAX_MS'] = '1'
                 status, output = self.terminal([hub, 'hook', 'watch', '--json', session])
@@ -280,7 +307,7 @@ fs.writeFileSync('.mcp.json', JSON.stringify(settings));
                 # The archive and per-file hashes are valid, but the candidate cannot run.
                 with (self.source / 'client/hub.mjs').open('a') as file:
                     file.write('\nthrow new Error("broken candidate");\n')
-                run('git', '-c', 'user.name=P7 Fixture', '-c', 'user.email=maintainer [at] example.invalid',
+                run('git', '-c', 'user.name=P7 Fixture', '-c', 'user.email=test@example.invalid',
                     'commit', '-qam', 'fault injection for candidate self-check', cwd=self.source)
                 self.activate(self.build('1.2.0'))
                 status, output = self.terminal([hub, 'update'])

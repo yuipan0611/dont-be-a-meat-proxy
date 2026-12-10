@@ -1,0 +1,34 @@
+✔ no token, a wrong token, or the upstream master key → 401 on every path; nothing forwarded (43.100834ms)
+✔ own bank: forwarded to /mcp/<bank>/ with the master key; bank/identity headers stripped; session id kept (5.778958ms)
+✔ another bank, the multi-bank /mcp/, REST, metrics and admin paths → 403 for a valid token (13.56025ms)
+✔ write / destructive / LLM tools are refused with TOOL_NOT_ALLOWED and never forwarded (9.367ms)
+✔ read tools pass: recall, list_memories, get_memory, get_document (5.499958ms)
+✔ tools/list is filtered to the allowed tools (JSON response) (1.2765ms)
+✔ tools/list is filtered to the allowed tools (SSE response) (0.971542ms)
+✔ GET SSE stream and DELETE session pass through with the session id (Streamable HTTP) (24.292917ms)
+✔ revocation is immediate: the next request on the same MCP session is 401 (1.515375ms)
+✔ registry unavailable → 503, fail-closed (never forwarded) (0.759875ms)
+✔ oversized or non-JSON POST bodies are refused before forwarding (8.993792ms)
+✔ group-bound proxy rejects a valid foreign token on every path and foreign bank_id arguments (8.922667ms)
+✔ Taipei day boundary: 15:59:59Z is still the same day, 16:00Z is the next (1.50675ms)
+✔ Haiku 5.5 price: $0.10/$0.50 per MTok ≤100K prompt, $0.50/$2.50 beyond; rounding is up (0.099708ms)
+✔ max cost for a reservation: body bytes bound input tokens, max_tokens bounds output (0.06075ms)
+✔ reserve refuses when spent + reserved + max would exceed the cap; settle charges the actual cost (15.593416ms)
+✔ release returns the reservation; settle/release of an unknown id is a no-op (8.638375ms)
+✔ a new Taipei day starts from zero; a reservation settles against the day it was made (11.990792ms)
+✔ crash safety: reopening the file charges unsettled reservations in full (never under-counts) (16.062291ms)
+✔ forwards to Anthropic with the real key (never the internal one) and settles the actual cost (36.569042ms)
+✔ unknown or missing client key → 401, nothing forwarded (4.363959ms)
+✔ only POST /v1/messages; an unpriced model or missing max_tokens is refused before sending (5.262708ms)
+✔ over the daily cap → 429 rate_limit_error with x-should-retry: false, nothing forwarded (hard cap, not metrics) (1.9ms)
+✔ concurrent calls share one cap: the second reservation is refused while the first is in flight (17.297292ms)
+✔ streaming: SSE is passed through unchanged and settled from message_start / message_delta usage (21.84475ms)
+✔ upstream error status → reservation released (not billed); missing usage on 200 → charged in full (17.793958ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 26
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 229.5085

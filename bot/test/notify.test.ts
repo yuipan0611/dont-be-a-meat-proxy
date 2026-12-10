@@ -6,7 +6,7 @@ import { pickMood } from '../src/persona.ts';
 import { createBridge } from '../src/bridge.ts';
 import { createDelivery } from '../src/deliver.ts';
 import { createMemoryStore } from './helpers/store-memory.ts';
-import { createFakeMail, createFakeDiscord, FakeClock, seed, itemBody, OWNER_DISCORD, 維護者 } from './helpers/fakes.ts';
+import { createFakeMail, createFakeDiscord, FakeClock, seed, itemBody, YUI_DISCORD, YUI } from './helpers/fakes.ts';
 
 function rig({ presenceEnabled = false } = {}) {
   const clock = new FakeClock();
@@ -39,7 +39,7 @@ test('classify: replies, help/action labels; a summary that looks like a secret 
   assert.equal(reply.label, '回覆');
   const help = classifyMessage({ id: 4, topic: 'help', thread_id: 'e1', body_md: itemBody({ kind: 'help', intent: 'action' }), created_ts: '2026-11-20T02:00:00Z' });
   assert.equal(help.label, '求助／動手請求');
-  const secret = classifyMessage({ id: 6, topic: 'handoff', thread_id: 'e1', body_md: itemBody({ summary: 'key sk-ab\x63defghijklmnopqrstuvwxyz123' }), created_ts: '2026-11-20T02:00:00Z' });
+  const secret = classifyMessage({ id: 6, topic: 'handoff', thread_id: 'e1', body_md: itemBody({ summary: 'key sk-abcdefghijklmnopqrstuvwxyz123' }), created_ts: '2026-11-20T02:00:00Z' });
   assert.ok(!secret.summary.includes('sk-'));
 });
 
@@ -89,7 +89,7 @@ test('TC-18: Mac→Windows handoff produces one DM to the owner with type, sende
   const stats = await r.cycle();
   assert.equal(stats.sent, 1);
   assert.equal(r.discord.sent.length, 1);
-  assert.equal(r.discord.sent[0].userId, OWNER_DISCORD);
+  assert.equal(r.discord.sent[0].userId, YUI_DISCORD);
   assert.match(r.discord.sent[0].content, /交接/);
   assert.match(r.discord.sent[0].content, /TC18 交接摘要/);
   assert.ok(!r.discord.sent[0].content.includes('全文'));
@@ -130,12 +130,12 @@ test('HubClock result reaching my agent is pushed with the HubClock label', asyn
 test('§4.5 #9: offline member gets no per-item DMs, then ONE digest when back', async () => {
   const r = rig({ presenceEnabled: true });
   await r.bridge.tick();
-  await r.store.setPresenceByDiscord('10000000\x30000000001', OWNER_DISCORD, 'offline');
+  await r.store.setPresenceByDiscord('100000000000000001', YUI_DISCORD, 'offline');
   for (let i = 0; i < 4; i++) r.mail.deliver({ subject: `s${i}`, createdTs: r.clock.iso() });
   const s1 = await r.cycle();
   assert.equal(s1.held, 4);
   assert.equal(r.discord.sent.length, 0);
-  await r.store.setPresenceByDiscord('10000000\x30000000001', OWNER_DISCORD, 'online');
+  await r.store.setPresenceByDiscord('100000000000000001', YUI_DISCORD, 'online');
   const s2 = await r.delivery.tick();
   assert.equal(s2.digested, 4);
   assert.equal(r.discord.sent.length, 1);
@@ -200,5 +200,5 @@ test('revoked device / unlinked member: its agent is no longer watched', async (
   assert.deepEqual(watched.map((w) => w.agentName), ['BlueLake']);
   r.store.db.links[0].status = 'unlinked';
   assert.deepEqual(await r.store.watchedAgents(), []);
-  assert.ok(維護者);
+  assert.ok(YUI);
 });
