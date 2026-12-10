@@ -9,12 +9,12 @@ import { join, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
 import pg from 'pg';
-import { createPgStore } from '../../src/store-pg.mjs';
-import { createDecisionsManager } from '../../src/decisions.mjs';
-import { createBridge, createMailReader } from '../../src/bridge.mjs';
-import { createDelivery } from '../../src/deliver.mjs';
-import { storeContract } from '../helpers/store-contract.mjs';
-import { createFakeDiscord, YUI_DISCORD, fakeButtonInteraction } from '../helpers/fakes.mjs';
+import { createPgStore } from '../../src/store-pg.ts';
+import { createDecisionsManager } from '../../src/decisions.ts';
+import { createBridge, createMailReader } from '../../src/bridge.ts';
+import { createDelivery } from '../../src/deliver.ts';
+import { storeContract } from '../helpers/store-contract.ts';
+import { createFakeDiscord, YUI_DISCORD, fakeButtonInteraction } from '../helpers/fakes.ts';
 import { createMailClient } from '../../../client/mail-client.mjs';
 import { startLocalMail, mailBinAvailable } from '../../../client/test/helpers/local-mail-server.mjs';
 
@@ -144,7 +144,7 @@ test('TC-18 end-to-end: real Mail + real Postgres → one DM; unknown recipient 
   await delivery.tick();
   assert.equal(discord.sent.length, 1);
   assert.equal(discord.sent[0].userId, YUI_DISCORD);
-  assert.match(discord.sent[0].content, new RegExp(`Mail #${sent.messageId}`));
+  assert.ok(!discord.sent[0].content.includes(`Mail #${sent.messageId}`), "yui貓 DMs carry no Mail ids");
   assert.match(discord.sent[0].content, /TC18 Mac→Windows/);
   assert.ok(!discord.sent[0].content.includes('全文不應出現在通知'));
   assert.ok(!discord.sent.some((d) => d.content.includes('不該通知')));

@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { writeFile, rm, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createGitHubClient, loadGitHubToken, GitHubError } from '../src/github.mjs';
-import { createTaskService, TASK_CONFIRM_PREFIX, TASK_CANCEL_PREFIX } from '../src/task.mjs';
-import { createRouter, EPHEMERAL, NOT_MEMBER } from '../src/router.mjs';
-import { createMemoryStore } from './helpers/store-memory.mjs';
+import { createGitHubClient, loadGitHubToken, GitHubError } from '../src/github.ts';
+import { createTaskService, TASK_CONFIRM_PREFIX, TASK_CANCEL_PREFIX } from '../src/task.ts';
+import { createRouter, EPHEMERAL, NOT_MEMBER } from '../src/router.ts';
+import { createMemoryStore } from './helpers/store-memory.ts';
 import {
   createFakeGitHub,
   createFakeMail,
@@ -17,7 +17,7 @@ import {
   GUILD,
   YUI_DISCORD,
   STRANGER,
-} from './helpers/fakes.mjs';
+} from './helpers/fakes.ts';
 
 function setupTaskRig({ gitHubFail = null, defaultRepo = 'yuipan0611/dont-be-a-meat-proxy', now = Date.now } = {}) {
   const store = createMemoryStore(seed());

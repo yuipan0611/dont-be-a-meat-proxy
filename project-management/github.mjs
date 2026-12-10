@@ -35,9 +35,10 @@ export async function loadGitHubToken({
   return null;
 }
 
+/** @param {{ token?: string | (() => Promise<string | null>) | null, tokenFile?: string | null, defaultRepo?: string, baseUrl?: string, fetch?: typeof globalThis.fetch }} [opts] */
 export function createGitHubClient({
-  token,
-  tokenFile,
+  token = null,
+  tokenFile = null,
   defaultRepo = 'yuipan0611/dont-be-a-meat-proxy',
   baseUrl = 'https://api.github.com',
   fetch = globalThis.fetch,
@@ -107,5 +108,55 @@ export function createGitHubClient({
     };
   }
 
-  return { createIssue, resolveToken };
+  async function request(method, path, body) {
+    const currentToken = await resolveToken();
+    if (!currentToken) throw new GitHubError('E-GITHUB', '未設定 GitHub Token（請設定 GITHUB_TOKEN 或 GITHUB_TOKEN_FILE）');
+    let res;
+    try {
+      res = await fetch(`${baseUrl.replace(/\/+$/, '')}${path}`, {
+        method,
+        headers: {
+          'Authorization': `Bearer ${currentToken}`,
+          'Accept': 'application/vnd.github+json',
+          'User-Agent': 'neighbor-hub-bot',
+          'X-GitHub-Api-Version': '2022-11-28',
+          ...(body ? { 'Content-Type': 'application/json' } : {}),
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+    } catch (e) {
+      throw new GitHubError('E-GITHUB', `GitHub 連線失敗：${e.message}`, { reason: 'network', cause: e });
+    }
+    let data = null;
+    try { data = await res.json(); } catch {}
+    return { status: res.status, data };
+  }
+
+  /**
+   * Makes an open Issue carry exactly `label` out of `allLabels`; other labels are left alone.
+   * Closed Issues are not touched. Returns { changed }.
+   */
+  async function setStageLabel({ repo, number, label, allLabels }) {
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo ?? '') || repo.split('/').some((p) => /^\.+$/.test(p)) || !Number.isSafeInteger(number) || number < 1) throw new GitHubError('E-GITHUB', '無效的 Issue');
+    if (!allLabels.includes(label)) throw new GitHubError('E-GITHUB', `未知的階段標籤：${label}`);
+    const base = `/repos/${repo}/issues/${number}`;
+    const issue = await request('GET', base);
+    if (issue.status !== 200 || !issue.data) throw new GitHubError('E-GITHUB', `讀取 Issue 失敗（${issue.status}）`, { status: issue.status });
+    if (issue.data.state !== 'open') return { changed: false, closed: true };
+    const names = (issue.data.labels ?? []).map((l) => (typeof l === 'string' ? l : l?.name)).filter(Boolean);
+    let changed = false;
+    for (const stale of names.filter((n) => allLabels.includes(n) && n !== label)) {
+      const r = await request('DELETE', `${base}/labels/${encodeURIComponent(stale)}`);
+      if (r.status !== 200 && r.status !== 404) throw new GitHubError('E-GITHUB', `移除標籤失敗（${r.status}）`, { status: r.status });
+      changed = true;
+    }
+    if (!names.includes(label)) {
+      const r = await request('POST', `${base}/labels`, { labels: [label] });
+      if (r.status !== 200) throw new GitHubError('E-GITHUB', `加標籤失敗（${r.status}）`, { status: r.status });
+      changed = true;
+    }
+    return { changed };
+  }
+
+  return { createIssue, setStageLabel, resolveToken };
 }

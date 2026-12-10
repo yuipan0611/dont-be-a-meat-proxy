@@ -1,25 +1,29 @@
-// main.mjs — entry point. `run` | `once` | `register-commands` | `check-config`.
+// main.ts — entry point. `run` | `once` | `register-commands` | `check-config`.
 // Secrets are read from FILES (Compose secrets); none is accepted from argv or printed.
 
 import { readFile } from 'node:fs/promises';
 import { createGatewayClient } from '../../ops/llm-gateway/client.mjs';
 import { createMailClient } from '../../client/mail-client.mjs';
-import { createPool, createPgStore } from './store-pg.mjs';
-import { createBridge, createMailReader } from './bridge.mjs';
-import { createDelivery } from './deliver.mjs';
-import { createGatewayBudget } from './budget.mjs';
-import { createAssistant, createReadOnlyTools, MODEL } from './assistant.mjs';
-import { createConnect } from './connect.mjs';
-import { createDecisionsManager } from './decisions.mjs';
-import { createDecisionMailWriter } from './decision-mail.mjs';
-import { createGitHubClient } from './github.mjs';
-import { createTaskService } from './task.mjs';
-import { createRouter } from './router.mjs';
-import { createSpoolApplier } from './token-applier.mjs';
-import { createDiscordClient, createDmSender, wireEvents, registerCommands } from './discord.mjs';
+import { createPool, createPgStore } from './store-pg.ts';
+import { createBridge, createMailReader } from './bridge.ts';
+import { createDelivery } from './deliver.ts';
+import { createGatewayBudget } from './budget.ts';
+import { createAssistant, createReadOnlyTools, discordAssistantInstructions, MODEL } from './assistant.ts';
+import { createConnect } from './connect.ts';
+import { createDecisionsManager } from './decisions.ts';
+import { createDecisionMailWriter } from './decision-mail.ts';
+import { createGitHubClient } from './github.ts';
+import { createTaskService } from './task.ts';
+import { createStageSync } from './stage-sync.ts';
+import { createRouter } from './router.ts';
+import { createPgTeamStore } from './store-teams.ts';
+import { createTeamsService } from './teams.ts';
+import { createTeamEventsDelivery } from './team-events.ts';
+import { createSpoolApplier } from './token-applier.ts';
+import { createDiscordClient, createDmSender, createChannelSender, wireEvents, registerCommands } from './discord.ts';
 
 const log = (o) => process.stdout.write(`${JSON.stringify({ t: new Date().toISOString(), ...o })}\n`);
-const env = (k, d) => {
+const env = (k: string, d?: string): string => {
   const v = process.env[k] ?? d;
   if (v === undefined || v === '') throw new Error(`missing env ${k}`);
   return v;
@@ -40,6 +44,10 @@ export async function loadConfig() {
     mail: { url: env('MAIL_URL', 'http://mail-a:8765/mcp/'), tokenFile: env('MAIL_TOKEN_FILE'), projectKey: env('MAIL_PROJECT_KEY', '/data/projects/group-a'), agentName: env('MAIL_AGENT_NAME', 'HubBot') },
     decisionWriter: { url: env('MAIL_WRITER_URL', 'http://validator:8766/mcp/'), senderFile: env('MAIL_WRITER_SENDER_FILE', '/run/bot/hubbot.sender.json') },
     hubUrl: env('HUB_PUBLIC_URL'),
+    // 打開白板 button target. Provisional: the Hub web root until per-team board URLs exist.
+    boardUrl: process.env.BOT_BOARD_URL || env('HUB_PUBLIC_URL'),
+    // Web App origin for per-team boards (/teams/:teamId). Defaults to the board URL's origin.
+    webOrigin: process.env.BOT_WEB_ORIGIN || new URL(process.env.BOT_BOARD_URL || env('HUB_PUBLIC_URL')).origin,
     spoolDir: env('TOKEN_SPOOL_DIR', '/spool'),
     presence: env('BOT_PRESENCE_DIGEST', '0') === '1',
     tickMs: Number(env('BOT_TICK_MS', '15000')),
@@ -65,11 +73,11 @@ async function build(cfg) {
   const mailClient = createMailClient({ url: cfg.mail.url, token: mailToken(await readFile(cfg.mail.tokenFile, 'utf8')), projectKey: cfg.mail.projectKey, agentName: cfg.mail.agentName });
   const mail = createMailReader({ client: mailClient, projectKey: cfg.mail.projectKey });
   const clock = { nowMs: () => Date.now() };
-  return { pool, store, mail, clock };
+  return { pool, store, mailClient, mail, clock };
 }
 
 async function run(cfg, { once = false } = {}) {
-  const { pool, store, mail, clock } = await build(cfg);
+  const { pool, store, mailClient, mail, clock } = await build(cfg);
   const discordToken = await secret('DISCORD_TOKEN_FILE');
   const client = createDiscordClient({ presence: cfg.presence });
   const dm = createDmSender(client);
@@ -87,7 +95,7 @@ async function run(cfg, { once = false } = {}) {
       }
     },
   });
-  const assistant = createAssistant({ llm, tools: createReadOnlyTools({ store, mail }), budget, model: cfg.model, log });
+  const assistant = createAssistant({ llm, tools: createReadOnlyTools({ store, mail }), budget, model: cfg.model, system: discordAssistantInstructions, log });
   const connect = createConnect({ store, applier: createSpoolApplier({ dir: cfg.spoolDir, groupId: cfg.groupId }), hubUrl: cfg.hubUrl, log });
   const writer = await createDecisionMailWriter({ ...cfg.decisionWriter, projectKey: cfg.mail.projectKey,
     token: mailToken(await readFile(cfg.mail.tokenFile, 'utf8')) });
@@ -104,9 +112,16 @@ async function run(cfg, { once = false } = {}) {
     defaultRepo: cfg.github?.defaultRepo,
     log,
   });
-  const router = createRouter({ store, connect, assistant, decisions, taskService, log });
+  const teamStore = createPgTeamStore({ pool });
+  const teams = createTeamsService({ store: teamStore, webOrigin: cfg.webOrigin });
+  const teamEvents = createTeamEventsDelivery({ store: teamStore, discord: createChannelSender(client), webOrigin: cfg.webOrigin, guildId: cfg.guildId, log });
+  const router = createRouter({ store, connect, assistant, decisions, taskService, boardUrl: cfg.boardUrl, teams, log });
+  // Issue stage labels follow Mail reports, only when a GitHub token is configured.
+  const stageSync = (await github.resolveToken().catch(() => null))
+    ? createStageSync({ mail: mailClient, github, repo: cfg.github.defaultRepo, projectKey: cfg.mail.projectKey, log })
+    : null;
   const bridge = createBridge({ mail, store, clock, log });
-  const delivery = createDelivery({ store, discord: dm, clock, presenceEnabled: cfg.presence, log });
+  const delivery = createDelivery({ store, discord: dm, clock, presenceEnabled: cfg.presence, boardUrl: cfg.boardUrl, log });
   wireEvents({ client, guildId: cfg.guildId, router, store, presence: cfg.presence, log });
   await client.login(discordToken);
   await new Promise((r) => client.once('ready', r));
@@ -117,9 +132,15 @@ async function run(cfg, { once = false } = {}) {
     const b = await bridge.tick();
     const d = await delivery.tick();
     const dec = await decisions.tick();
-    try { await budget.observeBackend({ groupId: cfg.groupId, backend: (await llm.status()).backend }); }
+    let te = {};
+    try { te = await teamEvents.tick(); } catch (e) { log({ ev: 'team_event.unavailable', error: e.code ?? e.message }); }
+    let st = {};
+    if (stageSync) {
+      try { st = await stageSync.tick(); } catch (e) { log({ ev: 'stage.sync_unavailable', error: e.code ?? e.message }); }
+    }
+    try { await budget.observeBackend({ groupId: cfg.groupId, backend: ((await llm.status()) as { backend?: string }).backend }); }
     catch { log({ ev: 'llm.status_unavailable' }); }
-    log({ ev: 'tick', ...b, ...d, ...dec });
+    log({ ev: 'tick', ...b, ...d, ...dec, ...te, ...st });
   };
   if (once) {
     await tick();

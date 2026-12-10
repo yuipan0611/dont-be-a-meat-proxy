@@ -4,7 +4,7 @@ import {connectArchitectureTools} from './webmcp.js';
 const $=s=>document.querySelector(s);
 const node=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 const standalone=$('meta[name=hub-map-mode]').content==='static';
-const stages={in_progress:'正在處理',blocked:'遇到阻塞',handoff:'已交接',completed:'AI 回報完成',unreported:'尚未標註工作階段'};
+const stages={in_progress:'正在處理',blocked:'遇到阻塞',failed:'執行失敗',handoff:'已交接',completed:'AI 回報完成',unreported:'尚未標註工作階段'};
 let explorer,map,snapshot,selectedItem=null,busy=false,demo=false;
 let stopTools=()=>{}, refreshTimer;
 const session=new AbortController();

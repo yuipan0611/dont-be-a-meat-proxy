@@ -106,7 +106,7 @@ services:
     input: Discord 指令／按鈕、Mail 事件
     output: 通知、GitHub 任務、確認紀錄與連線回執
     errors: 私人訊息失敗會留下待送狀態；權限與組別仍須檢查。
-    path: bot/src/main.mjs
+    path: bot/src/main.ts
     anchor: async function run(
     icon: message
   web:
@@ -250,72 +250,72 @@ modules:
     description: 核對裝置、收件者、訊息格式及疑似秘密，再轉送 Mail。
     input: HTTP／JSON-RPC
     output: 拒絕回應或上游回覆
-  bot/src/assistant.mjs:
+  bot/src/assistant.ts:
     name: 有引用的問答助手
     description: 只允許已登記的唯讀工具，檢查回答引用是否來自查詢結果。
     input: 問題／唯讀工具結果／額度
     output: 含引用的回答或無資訊提示
-  bot/src/bridge.mjs:
+  bot/src/bridge.ts:
     name: Mail 通知轉換
     description: 讀取成員收件事件，把通知內容寫進資料庫待送。
     input: Mail 事件／通知游標
     output: discord_notifications 資料列
-  bot/src/budget.mjs:
+  bot/src/budget.ts:
     name: Discord 問答額度
     description: 按台北日界預估並結算模型費用。
     input: 問題／模型用量
     output: 額度餘量／拒絕通知
-  bot/src/connect.mjs:
+  bot/src/connect.ts:
     name: 裝置連線指令
     description: 為有效組員核發或撤銷裝置，等待主機套用回執。
     input: 組員／裝置標籤／平台
     output: 連線設定或撤銷結果
-  bot/src/decisions.mjs:
+  bot/src/decisions.ts:
     name: 決策確認流程
     description: 處理決策按鈕、權限與提醒，把有效選擇保存為 Mail。
     input: Discord 按鈕／決策狀態
     output: Mail 決策／資料庫狀態／提醒
-  bot/src/deliver.mjs:
+  bot/src/deliver.ts:
     name: Discord 待送處理
     description: 把資料庫中的通知送出，追蹤失敗與摘要。
     input: 待送通知／成員在線狀態
     output: Discord 私訊／重試狀態
-  bot/src/discord.mjs:
+  bot/src/discord.ts:
     name: Discord API 接頭
     description: 建立 Gateway 用戶端，註冊指令並連接事件處理。
     input: Discord 事件／通知內容
     output: 指令事件／私訊回執
-  bot/src/github.mjs:
+  bot/src/github.ts:
     name: GitHub 任務接頭
     description: 驗證 repo 與憑證後建立 Issue。
     input: repo／標題／內容
     output: GitHub Issue URL 或錯誤
-  bot/src/main.mjs:
+  bot/src/main.ts:
     name: Bot 啟動入口
     description: 組裝資料庫、通知、問答、任務與決策服務。
     input: 設定／Discord Gateway 事件
     output: Bot tick／通知／指令回覆
-  bot/src/notify-format.mjs:
+  bot/src/notify-format.ts:
     name: 通知排版
     description: 把 Mail 與確認狀態整理成長度受限的 Discord 文字。
     input: Mail／狀態／時間
     output: 轉義後的通知與摘要
-  bot/src/router.mjs:
+  bot/src/router.ts:
     name: Discord 指令路由
     description: 先驗證成員與組別，再把指令交給正確功能。
     input: interaction／按鈕
     output: connect／task／問答處理結果
-  bot/src/store-pg.mjs:
+  bot/src/store-pg.ts:
     name: Bot 資料存取
     description: 把通知、成員、決策與額度查詢限制在綁定組別。
     input: 限定組別的操作與 SQL 參數
     output: 資料列／交易／稽核
-  bot/src/task.mjs:
+  bot/src/task.ts:
     name: 建立任務前確認
     description: 先顯示 GitHub 任務預覽，確認後才建立 Issue 並保存紀錄。
     input: 任務提案／確認按鈕
     output: GitHub Issue／Mail 任務紀錄
-  bot/src/token-applier.mjs:
+  bot/src/token-applier.ts:
     name: 主機套用請求接頭
     description: 把通行證要求放進受控 spool，等待套用器回覆。
     input: 核發／撤銷請求
@@ -546,7 +546,7 @@ connections:
     input: 收件游標／任務與決策訊息
     output: 原文／保存回執
     description: 讀取通知並保存任務與決策。這是由原始碼核對的設計關係，不是即時流量。
-    path: bot/src/main.mjs
+    path: bot/src/main.ts
     anchor: const mailClient =
   - id: connection-14
     from: bot
@@ -556,7 +556,7 @@ connections:
     input: group_id／交易參數
     output: 通知／裝置／決策資料列
     description: 保存綁定、待送通知與決策。這是由原始碼核對的設計關係，不是即時流量。
-    path: bot/src/store-pg.mjs
+    path: bot/src/store-pg.ts
     anchor: export function createPgStore
   - id: connection-15
     from: bot
@@ -566,7 +566,7 @@ connections:
     input: 核發／撤銷請求／credential 私密檔
     output: applied／failed 回執
     description: 請主機套用通行證。這是由原始碼核對的設計關係，不是即時流量。
-    path: bot/src/token-applier.mjs
+    path: bot/src/token-applier.ts
     anchor: export function createSpoolApplier
   - id: connection-16
     from: token-applier
@@ -753,8 +753,8 @@ nodes:
   - id: github
     name: 正式任務
     paths:
-      - bot/src/github.mjs
-      - bot/src/task.mjs
+      - bot/src/github.ts
+      - bot/src/task.ts
   - id: guide
     name: 你正在看的導覽
     paths:
@@ -936,7 +936,7 @@ board:
       output: 通知、查詢指令、登入身分
       errors: 通知與登入不可用；不會因此改變 Mail 保存結果。
       sources:
-        - path: bot/src/discord.mjs
+        - path: bot/src/discord.ts
           line: 1
         - path: web/src/server.mjs
           line: 1
@@ -959,7 +959,7 @@ board:
       output: Issue 編號、狀態與來源檔
       errors: GitHub 失敗不能回報已建立任務；原交接仍可保留。
       sources:
-        - path: bot/src/github.mjs
+        - path: bot/src/github.ts
           line: 1
       icon: code
       type: context

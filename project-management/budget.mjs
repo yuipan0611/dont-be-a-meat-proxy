@@ -45,6 +45,7 @@ export class QuotaExceeded extends Error {
 }
 
 // F-11: the gateway owns the shared durable request ledger. Do not keep a second USD cap here.
+/** @param {{ store: any, clock: any, onCapReached: (e: { groupId: string, day: string }) => Promise<void>, onAuthRequired?: (e: { groupId: string }) => Promise<void> }} opts */
 export function createGatewayBudget({ store, clock, onCapReached, onAuthRequired = async () => {} }) {
   let authNotified = false;
   const observeBackend = async ({ groupId, backend }) => {

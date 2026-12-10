@@ -13,7 +13,7 @@ export const EPHEMERAL = 64; // MessageFlags.Ephemeral
 const NO_MENTIONS = { parse: [] };
 export const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
-export function createDecisionsManager({ store, discord, mailClient, clock, reminderTimeoutMs = SEVEN_DAYS_MS, buttonTtlMs = 24 * 60 * 60 * 1000, defaultGuildId, policy = 's1', log = () => {} }) {
+export function createDecisionsManager({ store, discord, mailClient, clock, reminderTimeoutMs = SEVEN_DAYS_MS, buttonTtlMs = 24 * 60 * 60 * 1000, defaultGuildId, policy = 's1', log = (_event) => {} }) {
   async function handleButton(ix) {
     if (!ix.isButton?.()) return;
     const parts = String(ix.customId ?? '').split(':');

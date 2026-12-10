@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createProjectManagement } from '../src/pm/service.mjs';
-import { createAssistant } from '../../bot/src/assistant.mjs';
-import { classifyMessage } from '../../bot/src/notify-format.mjs';
-import { createBudget } from '../../bot/src/budget.mjs';
-import { createMemoryStore } from '../../bot/test/helpers/store-memory.mjs';
+import { createAssistant } from '../../project-management/assistant.mjs';
+import { classifyMessage } from '../../project-management/notify-format.mjs';
+import { createBudget } from '../../project-management/budget.mjs';
+import { createMemoryStore } from '../../bot/test/helpers/store-memory.ts';
 
 const groupId = 'group-a';
 const draft = { draft_mail_id: 14, author_agent: 'BlueLake', status: 'draft' };

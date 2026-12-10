@@ -1,10 +1,10 @@
-// discord.mjs — thin discord.js adapter (Gateway; the bot needs no inbound port, SAD).
+// discord.ts — thin discord.js adapter (Gateway; the bot needs no inbound port, SAD).
 // Logic lives in router/bridge/deliver; this file only translates.
 
 import { Client, GatewayIntentBits, Events, REST, Routes, DiscordAPIError } from 'discord.js';
-import { DiscordSendError } from './deliver.mjs';
-import { COMMANDS } from './router.mjs';
-import { clip } from './notify-format.mjs';
+import { DiscordSendError } from './deliver.ts';
+import { COMMANDS } from './router.ts';
+import { clip } from './notify-format.ts';
 
 const NO_MENTIONS = { parse: [] };
 
@@ -34,6 +34,27 @@ export function createDmSender(client) {
           ? { content: clip(payload, 1900), allowedMentions: NO_MENTIONS }
           : { ...payload, content: clip(payload.content, 1900), allowedMentions: NO_MENTIONS };
         const msg = await user.send(options);
+        return { messageId: msg.id };
+      } catch (e) {
+        throw classifySendError(e);
+      }
+    },
+  };
+}
+
+/** Posts in a guild text channel (team notifications). Refuses a channel outside the given guild. */
+export function createChannelSender(client) {
+  return {
+    async sendToChannel(guildId, channelId, payload) {
+      let channel;
+      // Nothing has been posted yet while looking the channel up, so any error here is a definite 'failed' (retryable).
+      try { channel = await client.channels.fetch(channelId); }
+      catch (e) { throw new DiscordSendError(`channel lookup: ${e?.status ?? ''} ${e?.code ?? e?.name ?? ''}`.trim(), { outcome: 'failed', code: e?.code ?? e?.status }); }
+      if (!channel || channel.guildId !== guildId || typeof channel.send !== 'function') {
+        throw new DiscordSendError('channel not found or not a text channel', { outcome: 'failed', code: 'bad_channel' });
+      }
+      try {
+        const msg = await channel.send({ ...payload, content: clip(payload.content, 1900), allowedMentions: NO_MENTIONS });
         return { messageId: msg.id };
       } catch (e) {
         throw classifySendError(e);

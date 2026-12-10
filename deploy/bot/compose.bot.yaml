@@ -33,6 +33,8 @@ services:
       MAIL_PROJECT_KEY: /data/projects/${HUB_GROUP_ID:?set HUB_GROUP_ID}
       MAIL_AGENT_NAME: HubBot             # session label for raw Mail reads
       HUB_PUBLIC_URL: ${HUB_PUBLIC_URL:-https://hub.nekonode.cloud}
+      BOT_BOARD_URL: ${HUB_BOT_BOARD_URL:-}   # 打開白板 / /board link; empty = HUB_PUBLIC_URL
+      BOT_WEB_ORIGIN: ${HUB_WEB_ORIGIN:-}     # Web App origin for /teams/:teamId boards; empty = BOT_BOARD_URL's origin
       TOKEN_SPOOL_DIR: /spool
       BOT_PRESENCE_DIGEST: ${HUB_BOT_PRESENCE_DIGEST:-0}   # 1 needs privileged Presence + Server Members intents
       DECISION_POLICY: ${HUB_DECISION_POLICY:-s1}

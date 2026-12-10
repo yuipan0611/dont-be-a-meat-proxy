@@ -1,7 +1,7 @@
 // Behaviour both stores must share. `make()` returns a fresh store seeded with fakes.seed()
 // (YUI owner, guild link, tok_fakemac01/BlueLake, tok_fakewin01/RedStone).
 import assert from 'node:assert/strict';
-import { GUILD, YUI_DISCORD, STRANGER, YUI } from './fakes.mjs';
+import { GUILD, YUI_DISCORD, STRANGER, YUI } from './fakes.ts';
 
 const row = (mailId, over = {}) => ({
   groupId: 'group-a', memberId: YUI, mailId, recipientAgent: 'RedStone', label: '交接', sender: 'BlueLake',

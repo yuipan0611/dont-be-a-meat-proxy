@@ -5,11 +5,11 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, writeFile, readdir, stat, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createConnect } from '../src/connect.mjs';
-import { createRouter, EPHEMERAL, NOT_MEMBER } from '../src/router.mjs';
-import { createSpoolApplier } from '../src/token-applier.mjs';
-import { createMemoryStore } from './helpers/store-memory.mjs';
-import { createFakeApplier, seed, fakeInteraction, STRANGER, YUI } from './helpers/fakes.mjs';
+import { createConnect } from '../src/connect.ts';
+import { createRouter, EPHEMERAL, NOT_MEMBER } from '../src/router.ts';
+import { createSpoolApplier } from '../src/token-applier.ts';
+import { createMemoryStore } from './helpers/store-memory.ts';
+import { createFakeApplier, seed, fakeInteraction, STRANGER, YUI } from './helpers/fakes.ts';
 
 const HUB = 'https://hub.example.test';
 const sha = (s) => createHash('sha256').update(s).digest('hex');

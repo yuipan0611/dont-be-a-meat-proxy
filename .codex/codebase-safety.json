@@ -227,7 +227,7 @@
     },
     {
       "fact": "P-3: TokenApplier persists cancellation markers/deadlines and reconciles failed issuance until 401; decision mail_action commits before IO and row-locked completion follows a stable Mail receipt.",
-      "source": "ops/token_applier.py; bot/src/store-pg.mjs#deliverDecision; supabase/migrations/20261123000000_decision_mail_delivery.sql"
+      "source": "ops/token_applier.py; bot/src/store-pg.ts#deliverDecision; supabase/migrations/20261123000000_decision_mail_delivery.sql"
     },
     {
       "fact": "Postgres integration locks all ten migration filenames and their source SHA256 values across apply, skip, rollback, restart and restore; SQL receipts include exact T1..T10 IDs (including suffixes), and deliberately corrupted fixture files are always restored.",

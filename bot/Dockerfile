@@ -13,5 +13,5 @@ COPY project-management/ /app/project-management/
 COPY bot/src /app/bot/src
 USER node
 ENV NODE_ENV=production TZ=UTC
-ENTRYPOINT ["node", "/app/bot/src/main.mjs"]
+ENTRYPOINT ["node", "/app/bot/src/main.ts"]
 CMD ["run"]

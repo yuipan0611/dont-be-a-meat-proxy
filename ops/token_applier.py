@@ -1,6 +1,6 @@
 """L-03b host TokenApplier: the only writer of the Hub Caddy allowlist once the DB is the authority.
 
-Bot side and spool protocol: docs/ops/runbook-L03-discord.md §4, bot/src/token-applier.mjs.
+Bot side and spool protocol: docs/ops/runbook-L03-discord.md §4, bot/src/token-applier.ts.
 Flow per request (one at a time, single lock):
   issue : DB row active + sha256(credential) == token_hash → move credential to the private token dir
           → render allowlist → caddy validate → reload → probes (no token 401, new token 200)
