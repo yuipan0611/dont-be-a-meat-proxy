@@ -136,4 +136,23 @@ test('bot chat store: ready sources, batches, auto-post to the board, failures',
   const freed = (await owner.query(`select batch_id, attempts from public.chat_messages where id = $1`, [k2])).rows[0];
   assert.deepEqual([freed.batch_id, freed.attempts], [null, 2]);
   assert.deepEqual(Object.values((await owner.query(`select status, error_code from public.chat_batches where id = $1`, [stuck])).rows[0]), ['failed', 'STALE']);
+
+  // Discord source: due sources, saving read messages (duplicates skipped), cursor and label, waiting after errors.
+  const due = await store.discordDue(new Date(), 5);
+  assert.deepEqual(due.map(d => [d.id, d.channelId, d.cursor]), [[discord, snowflake(1), null]]);
+  const incoming = (n: number, body: string) => ({ externalKey: snowflake(100 + n), sentAt: new Date(Date.UTC(2026, 11, 10, 5, n)), speaker: '小貓B',
+    speakerRef: snowflake(3), mentionRefs: [], body, masked: [], kind: 'text' as const });
+  const next = new Date(Date.now() + 300_000);
+  assert.equal(await store.saveDiscord({ sourceId: discord, messages: [incoming(1, '週五交簡報'), incoming(2, '好')], cursor: snowflake(102), nextFetchAt: next, label: '#專題' }), 2);
+  assert.equal(await store.saveDiscord({ sourceId: discord, messages: [incoming(2, '好')], cursor: snowflake(102), nextFetchAt: next }), 0);
+  const src = (await owner.query(`select cursor, label, next_fetch_at from public.chat_sources where id = $1`, [discord])).rows[0];
+  assert.deepEqual([src.cursor, src.label, src.next_fetch_at.getTime()], [snowflake(102), '#專題', next.getTime()]);
+  assert.deepEqual(await store.discordDue(new Date(), 5), [], 'not due before next_fetch_at');
+  assert.equal((await store.discordDue(new Date(next.getTime() + 1), 5)).length, 1);
+  await store.deferDiscord(discord, new Date(next.getTime() + 3600_000));
+  assert.deepEqual(await store.discordDue(new Date(next.getTime() + 1), 5), []);
+  await owner.query(`update public.chat_sources set enabled = false where id = $1`, [discord]);
+  assert.deepEqual(await store.discordDue(new Date(next.getTime() + 7200_000), 5), [], 'turned-off sources are not read');
+  const stored = (await owner.query(`select speaker, speaker_ref, body from public.chat_messages where source_id = $1 and speaker = '小貓B' order by sent_at`, [discord])).rows;
+  assert.deepEqual(stored.map(r => r.body), ['週五交簡報', '好']);
 });
