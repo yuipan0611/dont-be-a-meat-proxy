@@ -49,8 +49,25 @@ const EXTRA_SECRET_RULES = [
   { id: 'jwt', re: /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/ },
   { id: 'bearer', re: /\bBearer\s+[A-Za-z0-9._~+/-]{20,}=*/i },
 ];
-// "password: hunter2", "token=abc", "密碼：1234" — keep the label, mask the value.
-const LABELLED_SECRET = /((?:password|passwd|pwd|secret|token|api[_ -]?key|密碼|金鑰|密鑰)\s*[:=：]\s*)(\S+)/gi;
+// "password: hunter2", "token=abc", "密碼：1234", {"password": "two words"} — keep the label, mask the whole value
+// (a quoted value is consumed up to its closing quote, spaces included).
+const LABELLED_SECRET = /((["']?)(?:password|passphrase|passwd|pwd|secret|client[_ -]?secret|token|access[_ -]?token|api[_ -]?key|密碼|金鑰|密鑰)\2\s*[:=：]\s*)("(?:[^"\\\n]|\\.)*"?|'(?:[^'\\\n]|\\.)*'?|“[^”\n]*”?|「[^」\n]*」?|[^\s,;}\]]+)/gi;
+// Tokens carried in URLs: ?token=…, &key=…, Discord webhook URLs.
+const URL_SECRET_PARAM = /([?&](?:token|access_token|key|api_key|apikey|secret|sig|signature|code|password)=)[^&#\s]+/gi;
+const DISCORD_WEBHOOK = /https?:\/\/(?:\w+\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]+/gi;
+// Taiwan national ID / resident certificate number.
+const TW_ID = /\b[A-Z][1289]\d{8}\b/g;
+// Card-like numbers: 13–19 digits, optional single spaces/dashes, Luhn-valid only.
+const CARD = /\b\d(?:[ -]?\d){12,18}\b/g;
+function luhn(digits: string): boolean {
+  let sum = 0;
+  for (let i = 0; i < digits.length; i++) {
+    let n = Number(digits[digits.length - 1 - i]);
+    if (i % 2 === 1) { n *= 2; if (n > 9) n -= 9; }
+    sum += n;
+  }
+  return sum % 10 === 0;
+}
 const PEM_BLOCK = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/g;
 const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 // Taiwan mobile / landline and international numbers; needs 8+ digits so dates and versions survive.
@@ -66,10 +83,19 @@ export function maskSensitive(text: string): { text: string; masked: string[] } 
   for (const { id, re } of SECRET_PATTERNS) {
     out = out.replace(re, () => { kinds.add(id); return `[已遮蔽:${id}]`; });
   }
-  out = out.replace(LABELLED_SECRET, (_m, label, value) => {
-    if (value.startsWith('[已遮蔽:')) return label + value;
+  out = out.replace(DISCORD_WEBHOOK, () => { kinds.add('discord-webhook'); return '[已遮蔽:discord-webhook]'; });
+  out = out.replace(URL_SECRET_PARAM, (_m, param) => { kinds.add('url-secret'); return `${param}[已遮蔽:secret]`; });
+  out = out.replace(LABELLED_SECRET, (_m, label, _q, value) => {
+    if (/^["'“「]?\[已遮蔽:/.test(value)) return label + value;
     kinds.add('labelled-secret');
     return `${label}[已遮蔽:secret]`;
+  });
+  out = out.replace(TW_ID, () => { kinds.add('tw-id'); return '[已遮蔽:tw-id]'; });
+  out = out.replace(CARD, (m) => {
+    const digits = m.replace(/\D/g, '');
+    if (/^(\d)\1+$/.test(digits) || !luhn(digits)) return m;
+    kinds.add('card');
+    return '[已遮蔽:card]';
   });
   out = out.replace(EMAIL, () => { kinds.add('email'); return '[已遮蔽:email]'; });
   out = out.replace(PHONE, () => { kinds.add('phone'); return '[已遮蔽:phone]'; });

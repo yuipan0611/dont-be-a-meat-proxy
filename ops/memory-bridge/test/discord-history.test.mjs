@@ -198,3 +198,25 @@ test('the lease is renewed on a heartbeat while a slow retain runs', async (t) =
   });
   assert.ok(renewals >= 5, `renewals=${renewals}`);
 });
+
+test('quoted credential fields are masked whole, spaces included', () => {
+  for (const input of ['{"password": "hunter2"}', 'password="correct horse battery staple"', "'api_key': 'a b c'", '密碼：「開 門 吧」']) {
+    const { text, masked } = maskSensitive(input);
+    for (const word of ['hunter2', 'horse', 'battery', 'staple', 'a b c', '開 門 吧']) assert.ok(!text.includes(word), `${input} -> ${text}`);
+    assert.ok(masked.includes('labelled-secret'), input);
+  }
+  assert.equal(maskSensitive('{"password": "x y", "user": "amy"}').text, '{"password": [已遮蔽:secret], "user": "amy"}');
+});
+
+test('URL tokens, Discord webhooks, Taiwan IDs and card numbers are masked; ordinary numbers are not', () => {
+  const hook = `https://discord.com/api/webhooks/${'1'.repeat(18)}/abcDEF_123-xyz`;
+  const id = ['A', '123456789'].join('');
+  const card = ['4111', '1111', '1111', '1111'].join(' ');
+  const { text, masked } = maskSensitive(`看 https://x.test/cb?code=abc123&state=ok 和 ${hook}，身分證 ${id}，卡號 ${card}，訂單 1234567890123`);
+  assert.ok(!text.includes('abc123') && text.includes('state=ok'));
+  assert.ok(!text.includes('abcDEF_123'));
+  assert.ok(!text.includes(id));
+  assert.ok(!text.includes('4111'));
+  assert.ok(text.includes('1234567890123'), 'non-Luhn number stays');
+  assert.deepEqual(masked, ['card', 'discord-webhook', 'tw-id', 'url-secret']);
+});

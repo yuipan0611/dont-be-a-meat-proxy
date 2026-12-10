@@ -98,7 +98,7 @@ docker compose -f deploy/compose.yaml -f deploy/hubclock/compose.hubclock.yaml -
 
 - 程式：`ops/memory-bridge/discord-history.ts`，指令 `main.mjs discord-backfill --channel <id>… [--dry-run]`。
 - 一個頻道一天一份文件，`document_id` 是 `discord-<頻道 id>-<台北日期>`，開頭寫明頻道、日期，並提醒「以前的聊天可能過時，以最新狀態為準」。重跑會覆蓋同一份文件；內容沒變的日子不再送（state 存在 `<data-dir>/discord-backfill.json`）。
-- 送出前先遮蔽：Mail 的金鑰規則再加 Discord／Slack／AWS／Google key、JWT、Bearer、`密碼：…` 這類標籤值、email、電話。提及改成 @名字，不留 Discord id。bot 自己的訊息和系統訊息不收（通知本來就從 Mail 進記憶）。
+- 送出前先遮蔽：Mail 的金鑰規則再加 Discord／Slack／AWS／Google key、JWT、Bearer、Discord webhook、網址裡的 `?token=`／`?code=` 等參數、`密碼：…` 與 JSON `"password": "…"` 這類標籤值（引號內整段）、身分證字號、通過 Luhn 檢查的卡號、email、電話。提及改成 @名字，不留 Discord id。bot 自己的訊息和系統訊息不收（通知本來就從 Mail 進記憶）。
 - 只收 `DISCORD_GUILD_ID` 這個伺服器的頻道；別的伺服器的頻道直接拒絕。
 - 服務運行時（`run`）若有設定頻道與 token，每 `BRIDGE_DISCORD_INTERVAL_H`（預設 6）小時重抓一次，新聊天也會進去；失敗 15 分鐘後再試，不影響 Mail 索引。
 
