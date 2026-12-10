@@ -34,6 +34,9 @@ export function ChatInboxPage({ teamId, teamName, api: given }: { teamId: string
   const generation = useRef(0);
   // 分頁位置：最後一次抓到的那一項。卡片被處理掉也不影響「載入更多」。
   const cursor = useRef<string | null>(null);
+  // 動作完成時用「現在」的分頁判斷要不要留在列表上（使用者可能已經切到別頁）。
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
   const boardHref = `/teams/${encodeURIComponent(teamId)}/board`;
 
   const load = useCallback(async (status: ChatStatus) => {
@@ -55,6 +58,37 @@ export function ChatInboxPage({ teamId, teamName, api: given }: { teamId: string
   }, [api]);
 
   useEffect(() => { void load(tab); }, [load, tab]);
+
+  // 不閃「載入中」的重新整理：更新來源狀態，第一頁裡新出現的項目放到最上面。
+  const refresh = useCallback(async () => {
+    const mine = generation.current;
+    const status = tabRef.current;
+    try {
+      const r = await api.list(status);
+      if (mine !== generation.current || status !== tabRef.current) return;
+      setSources(r.sources);
+      setItems(prev => {
+        const fresh = new Map(r.items.map(i => [i.id, i]));
+        const kept = prev.map(p => fresh.get(p.id) ?? p);
+        return [...r.items.filter(i => !prev.some(p => p.id === i.id)), ...kept];
+      });
+    } catch {
+      // 背景更新失敗就等下一次。
+    }
+  }, [api]);
+
+  // 還有訊息在整理時，每 10 秒看一次；回到這個分頁時也看一次。
+  const working = sources.some(s => s.pending + s.running > 0);
+  useEffect(() => {
+    if (!working) return;
+    const t = setInterval(() => void refresh(), 10_000);
+    return () => clearInterval(t);
+  }, [working, refresh]);
+  useEffect(() => {
+    const onFocus = () => void refresh();
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, [refresh]);
 
   useEffect(() => {
     if (!toast || toast.error) return;
@@ -81,7 +115,7 @@ export function ChatInboxPage({ teamId, teamName, api: given }: { teamId: string
     setBusy(item.id);
     try {
       const { item: next } = await api.act(item.id, action);
-      setItems(prev => next.status === tab
+      setItems(prev => next.status === tabRef.current
         ? (prev.some(p => p.id === next.id) ? prev.map(p => p.id === next.id ? next : p) : [next, ...prev])
         : prev.filter(p => p.id !== next.id));
       setToast(fromUndo ? { text: '已復原' } : { text: DONE[action].text, item: next, undo: DONE[action].undo });
@@ -120,6 +154,9 @@ export function ChatInboxPage({ teamId, teamName, api: given }: { teamId: string
                 {t.label}{tab === t.status && !loading ? <span className="inbox-count">{items.length}{more ? '+' : ''}</span> : null}
               </button>
             ))}
+            <span className="spacer" />
+            {working ? <span className="inbox-working">yui貓整理中…</span> : null}
+            <button className="btn btn-sm btn-ghost inbox-refresh" onClick={() => void load(tab)}>重新整理</button>
           </div>
           {loadError ? (
             <div className="notice notice-error inbox-notice">{loadError} <button className="btn btn-sm" onClick={() => void load(tab)}>再試一次</button></div>
