@@ -11,6 +11,11 @@ CADDY_SNIPPET="${CADDY_SNIPPET:-/etc/caddy/hub.caddy}"
 CADDY_PRIVATE_DIR="${CADDY_PRIVATE_DIR:-/etc/caddy/hub-private}"
 HUB_CLOCK_DIR="${HUB_CLOCK_DIR:-${HUBCLOCK_STATE_DIR:-/var/lib/neighbor-hub/hubclock}}"
 BACKUP_DIR="${BACKUP_DIR:-/var/lib/neighbor-hub/backups}"
+# Everything else the stack keeps on the host (groups, memory, bank-proxy, llm-gateway,
+# release backups, drawio) lives under this root; Postgres and Hindsight data live in
+# Docker volumes whose names start with the compose project prefix.
+HUB_ROOT="${HUB_ROOT:-/var/lib/neighbor-hub}"
+VOLUME_PREFIX="${VOLUME_PREFIX:-neighbor-hub_}"
 RECEIPT_DIR="${RECEIPT_DIR:-/var/log/neighbor-hub}"
 EXPIRY_DATE="${EXPIRY_DATE:-2027-03-31}"
 TIMEZONE="${TIMEZONE:-Asia/Taipei}"
@@ -33,6 +38,8 @@ Options:
   --caddy-snippet <path>            Path to Caddy snippet file
   --clock-dir <path>                Path to HubClock state directory
   --backup-dir <path>               Path to local backup archives directory
+  --hub-root <path>                 Host data root removed as a whole (default: /var/lib/neighbor-hub)
+  --volume-prefix <prefix|none>     Docker volumes to remove (default: neighbor-hub_; stop the stack first)
   --receipt-dir <path>              Directory to store the purge receipt log
   --expiry-date <YYYY-MM-DD>        Retention deadline (default: 2027-03-31)
   --timezone <tz>                   Timezone for date evaluation (default: Asia/Taipei)
@@ -54,6 +61,8 @@ while [[ $# -gt 0 ]]; do
     --caddy-snippet) CADDY_SNIPPET="$2"; shift 2 ;;
     --clock-dir) HUB_CLOCK_DIR="$2"; shift 2 ;;
     --backup-dir) BACKUP_DIR="$2"; shift 2 ;;
+    --hub-root) HUB_ROOT="$2"; shift 2 ;;
+    --volume-prefix) VOLUME_PREFIX="$2"; shift 2 ;;
     --receipt-dir) RECEIPT_DIR="$2"; shift 2 ;;
     --expiry-date) EXPIRY_DATE="$2"; shift 2 ;;
     --timezone) TIMEZONE="$2"; shift 2 ;;
@@ -116,6 +125,15 @@ if [[ -d "$BACKUP_DIR" ]]; then
   done < <(find "$BACKUP_DIR" -maxdepth 1 -name "hub-backup-*" 2>/dev/null || true)
 fi
 
+[[ -d "$HUB_ROOT" ]] && TARGET_LIST+=("$HUB_ROOT")
+
+VOLUME_LIST=()
+if [[ "$VOLUME_PREFIX" != "none" && -n "$VOLUME_PREFIX" ]] && command -v docker >/dev/null 2>&1; then
+  while IFS= read -r v; do
+    [[ "$v" == "$VOLUME_PREFIX"* ]] && VOLUME_LIST+=("$v")
+  done < <(docker volume ls -q 2>/dev/null || true)
+fi
+
 # 3. Dry-Run Mode (Default)
 if [[ "$CONFIRM_PURGE" -eq 0 ]]; then
   cat <<EOF
@@ -134,6 +152,10 @@ EOF
     else
       echo " - [NOT FOUND] $item"
     fi
+  done
+
+  for v in "${VOLUME_LIST[@]}"; do
+    echo " - [VOLUME] $v (Docker volume: Postgres / Hindsight data)"
   done
 
   TOTAL_MB=$((TOTAL_BYTES / 1024 / 1024))
@@ -183,6 +205,17 @@ for item in "${TARGET_LIST[@]}"; do
     rm -rf "$item"
     PURGED_COUNT=$((PURGED_COUNT + 1))
   fi
+done
+
+for v in "${VOLUME_LIST[@]}"; do
+  log "Removing Docker volume: $v"
+  if ! docker volume rm "$v" >/dev/null; then
+    echo " - FAILED VOLUME: $v (still in use? stop the stack with compose down first)" >> "$RECEIPT_FILE"
+    echo "ERROR: could not remove Docker volume $v. Stop every Hub container, then rerun. Receipt: $RECEIPT_FILE" >&2
+    exit 2
+  fi
+  echo " - DELETED VOLUME: $v" >> "$RECEIPT_FILE"
+  PURGED_COUNT=$((PURGED_COUNT + 1))
 done
 
 echo "" >> "$RECEIPT_FILE"

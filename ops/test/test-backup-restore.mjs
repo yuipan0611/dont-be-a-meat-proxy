@@ -382,6 +382,9 @@ test('H-06: Full backup, restore, and sha256 consistency drill', async (t) => {
   console.log('[Step 11] ops/pull-weekly-backup.sh verified ✅');
 
   // Step 12: Test ops/purge
+  const hubRoot = join(baseTmp, 'hub-root');
+  await mkdir(join(hubRoot, 'groups', 'grp-test'), { recursive: true });
+  await writeFile(join(hubRoot, 'groups', 'grp-test', 'state.json'), '{}');
   console.log('[Step 12] Testing ops/purge date boundary...');
   // 12.1 Should fail without --ignore-date-for-testing because today < 2027-04-01
   assert.throws(
@@ -402,6 +405,8 @@ test('H-06: Full backup, restore, and sha256 consistency drill', async (t) => {
     '--data-dir', dataDir,
     '--state-dir', stateDir,
     '--backup-dir', backupDir,
+    '--hub-root', hubRoot,
+    '--volume-prefix', 'none',
     '--ignore-date-for-testing',
   ], { encoding: 'utf8' });
   assert.match(dryRunOut, /DRY-RUN MODE/, 'must indicate dry-run mode');
@@ -416,12 +421,15 @@ test('H-06: Full backup, restore, and sha256 consistency drill', async (t) => {
     '--state-dir', stateDir,
     '--backup-dir', backupDir,
     '--receipt-dir', receiptDir,
+    '--hub-root', hubRoot,
+    '--volume-prefix', 'none',
     '--ignore-date-for-testing',
     '--confirm-purge-data-permanently',
   ], { encoding: 'utf8' });
   assert.match(purgeOut, /ALL_DATA_PERMANENTLY_PURGED/, 'must confirm permanent deletion');
   const filesAfterPurge = (await readdir(backupDir)).filter((f) => f.endsWith('.tar.gz'));
   assert.equal(filesAfterPurge.length, 0, 'backup archives must be purged');
+  await assert.rejects(stat(hubRoot), { code: 'ENOENT' }, 'the whole host data root must be purged');
   console.log('[Step 12.3] Permanent purge succeeded with audit receipt ✅');
 
   // Clean up test base

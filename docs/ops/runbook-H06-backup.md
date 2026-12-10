@@ -313,6 +313,16 @@ docker compose -f /opt/neighbor-hub/deploy/compose.yaml -f /opt/neighbor-hub/dep
 
 ---
 
+## 4.9 學期結束關站（2027 年 1 月底）
+
+關站和刪除是兩件事：1 月底先停止服務，資料照 SRS 保留到 2027-03-31，4 月 1 日起再做第 5 節的刪除。
+
+1. 在 Discord 公告關站時間，提醒組員自行匯出白板或需要的紀錄。
+2. 最後做一次備份並拉回 Mac（第 2.1、3.2 節），確認備份檔可以讀（第 4 節的 `--verify-only`）。
+3. 依部署時留下的 release 目錄（`/var/lib/neighbor-hub/backups/<release>/hubcompose.sh`）執行 `down`，**不要加 `-v`**，資料 volume 要留到 3/31。
+4. 把 Caddy 的 Hub 站點改成一頁「已關站」說明，或移除 `import hub.caddy` 後 `caddy reload`。
+5. 在 Discord Developer Portal 停用或刪除 bot，並撤銷 OAuth client（Google、GitHub、Discord）。
+
 ## 5. 到期刪除程序（2027-03-31 後）
 
 依據 SRS §4.4，所有專案資料保存至 2027-03-31（Asia/Taipei）後刪除。
@@ -322,6 +332,8 @@ docker compose -f /opt/neighbor-hub/deploy/compose.yaml -f /opt/neighbor-hub/dep
 > 1. **時間硬防線**：在 **2027-04-01 00:00:00（Asia/Taipei）** 之前，腳本直接拒絕執行並報錯退出（除非帶有測試專用 override）。
 > 2. **預設 DRY-RUN**：不加參數只會列印即將清除的清單與釋放磁碟量，絕不刪檔。
 > 3. **顯式確認旗標**：必須明確輸入 `--confirm-purge-data-permanently` 才會實施刪除。
+
+刪除範圍：Mail 資料、`private`、Caddy 設定、HubClock、整個 `/var/lib/neighbor-hub`（各組、記憶、bank-proxy、llm-gateway、所有 release 備份），以及名稱以 `neighbor-hub_` 開頭的 Docker volume（Postgres：Hub、小組、白板、Hindsight）。volume 前綴與實際 compose project 不同時，先用 `docker volume ls` 核對，再以 `--volume-prefix <前綴>` 指定。刪 volume 前要先停掉所有 Hub 容器，否則腳本會停下並回報。
 
 ### 5.1 檢查清單（Dry-Run）
 
