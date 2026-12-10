@@ -117,7 +117,8 @@ test('chat inbox API end to end', { skip }, async t => {
   // Discord channels: owner only.
   const channel = discordId(1);
   await db.service.query('insert into public.team_discord_links (team_id, guild_id, channel_id) values ($1,$2,$3)', [g.id, discordId(2), channel]);
-  assert.deepEqual((await call(g.member, '/discord')).body, { canManage: false, channels: [{ channelId: channel, enabled: false }] });
+  assert.deepEqual((await call(g.member, '/discord')).body, { canManage: false, channels: [{ channelId: channel, enabled: false, label: null,
+    url: `https://discord.com/channels/${discordId(2)}/${channel}` }] });
   assert.equal((await json(g.member, '/discord', { channelId: channel, enabled: true })).status, 403);
   assert.equal((await json(g.lead, '/discord', { channelId: discordId(3), enabled: true })).status, 404);
   assert.equal((await json(g.lead, '/discord', { channelId: channel, enabled: true })).status, 200);
