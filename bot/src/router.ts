@@ -14,6 +14,7 @@ type DecisionsManager = ReturnType<typeof createDecisionsManager>;
 type TaskService = ReturnType<typeof createTaskService>;
 import { splitMessage } from './message-split.ts';
 import { boardButton, escapeDiscord } from './notify-format.ts';
+import type { TeamsService } from './teams.ts';
 import { renderTaskPrompt, createTaskComponents, TASK_CONFIRM_PREFIX, TASK_CANCEL_PREFIX } from './task.ts';
 
 export const EPHEMERAL = 64; // MessageFlags.Ephemeral
@@ -47,6 +48,13 @@ export const COMMANDS = Object.freeze([
     name: 'board', description: '打開團隊白板（只有你看得到）',
   },
   {
+    name: 'link-team', description: '把這個頻道綁到你的小組（組長用）',
+    options: [{ type: 3, name: 'team', description: '小組代號，例：team-abc123（Web App 小組頁網址裡）', required: true, max_length: 20 }],
+  },
+  {
+    name: 'unlink-team', description: '解除這個頻道和小組的綁定（組長用）',
+  },
+  {
     name: 'task', description: '建立 GitHub Issue 任務並同步至 Hub',
     options: [
       { type: 3, name: 'title', description: '任務標題', required: true, max_length: 200 },
@@ -62,19 +70,21 @@ export const HELP_TEXT = [
   '喵，我是 yui貓，團隊的小黑貓助手。我會在 Discord 幫你做這些事：',
   '• `/status`：問我專案現在做到哪。回答只有你看得到，想分享再選公開。',
   '• `/board`：給你團隊白板的連結。大部分的事都在白板上看、在白板上做。',
+  '• `/link-team`、`/unlink-team`：組長把這個頻道綁到小組，之後這裡的 `/board` 就會開這組的白板。',
   '• `/task`：開一個新任務（GitHub Issue），我會先讓你確認一次才送出。',
   '• `/connect`：讓你的電腦接上團隊的 Hub。只在第一次設定時用。',
   '• `/revoke`：停用一把裝置鑰匙，例如電腦不見了的時候。',
   '有人交接、求助，或要你拍板的時候，我會私訊你。（尾巴輕輕搖）',
 ].join('\n');
 
-export function createRouter({ store, connect, assistant, decisions = null, taskService = null, boardUrl = null, log = noopLog }: {
+export function createRouter({ store, connect, assistant, decisions = null, taskService = null, boardUrl = null, teams = null, log = noopLog }: {
   store: any;
   connect: any;
   assistant: any;
   decisions?: DecisionsManager | null;
   taskService?: TaskService | null;
   boardUrl?: string | null;
+  teams?: TeamsService | null;
   log?: Log;
 }) {
   async function handleButton(ix) {
@@ -128,11 +138,34 @@ export function createRouter({ store, connect, assistant, decisions = null, task
     if (ix.isButton?.() || (typeof ix.customId === 'string' && (ix.customId.startsWith(TASK_CONFIRM_PREFIX) || ix.customId.startsWith(TASK_CANCEL_PREFIX) || ix.customId.startsWith('decision:')))) {
       return handleButton(ix);
     }
-    if (!['connect', 'revoke', 'status', 'task', 'help', 'board'].includes(ix.commandName)) return;
+    if (!['connect', 'revoke', 'status', 'task', 'help', 'board', 'link-team', 'unlink-team'].includes(ix.commandName)) return;
     await ix.deferReply({ flags: EPHEMERAL });
     const reply = (content, extra = {}) => ix.editReply({ content, allowedMentions: NO_MENTIONS, ...extra });
     // /help carries no project content, so anyone in the server may read it.
     if (ix.commandName === 'help') return reply(HELP_TEXT);
+    // Self-serve teams: people are known by the Discord identity they linked in the Web App, not by
+    // the Mail group's member list, so these run before the group membership check.
+    const where = { guildId: ix.guildId ? String(ix.guildId) : null, channelId: ix.channelId ? String(ix.channelId) : null, userId: String(ix.user.id) };
+    if (ix.commandName === 'link-team' || ix.commandName === 'unlink-team') {
+      if (!teams) return reply('小組功能還沒設定好，請找 operator。');
+      try {
+        const text = ix.commandName === 'link-team'
+          ? await teams.link({ ...where, teamId: ix.options.getString('team') ?? '' })
+          : await teams.unlink(where);
+        return reply(text);
+      } catch (e) {
+        log({ ev: 'router.error', cmd: ix.commandName, error: e.code ?? e.message });
+        return reply('處理失敗，請稍後再試；持續失敗請找 operator。');
+      }
+    }
+    if (ix.commandName === 'board' && teams) {
+      try {
+        const r = await teams.board(where);
+        if (r) return reply(r.content, { components: r.components });
+      } catch (e) {
+        log({ ev: 'router.error', cmd: 'board.teams', error: e.code ?? e.message });
+      }
+    }
     try {
       const member = ix.guildId ? await store.findMemberByDiscord(String(ix.guildId), String(ix.user.id)) : null;
       if (!member) {

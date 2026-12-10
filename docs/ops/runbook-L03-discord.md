@@ -122,7 +122,7 @@ export HUB_OPS_UID=... HUB_OPS_GID=...   # HubClock override 原本需要的值
 DC="docker compose -f deploy/compose.yaml -f deploy/hubclock/compose.hubclock.yaml -f deploy/bot/compose.bot.yaml"
 $DC build bot
 $DC run --rm --no-deps bot check-config        # {"ev":"config.ok",...}
-$DC run --rm --no-deps bot register-commands   # {"ev":"commands.registered","names":["connect","revoke","status","help","board","task"]}
+$DC run --rm --no-deps bot register-commands   # {"ev":"commands.registered","names":["connect","revoke","status","help","board","link-team","unlink-team","task"]}
 $DC up -d bot
 
 # 5) host TokenApplier（L-03b）
@@ -145,6 +145,7 @@ $DC logs --tail 20 bot                          # 一行 ready，之後每 15 �
 - **TC-17**：先有兩筆交接 → `/status 現在做到哪` → 回覆有「依據：#ID（時間）」、只有自己看得到；問記憶沒有的事 → 「記憶中沒有這項資訊」；`BOT_DAILY_CAP_USD=0` 重啟 bot 再問 → 「今日查詢額度已用完」且 Anthropic 用量沒增加；兩台電腦關機再問一次。
 - **TC-18**：Mac 交接給 Windows → 15 秒內 DM（yui貓 口吻：第一句「誰，誰把什麼交接給你」、摘要、「打開白板」按鈕；**不含** Mail #ID）；送給不存在的收件者 → 沒有 DM。
 - **yui貓 快捷**：`/help`（任何人都能看、只有自己看得到）；`/board`（成員才有，回一顆「打開白板」按鈕）。
+- **小組頻道**：組長在頻道裡 `/link-team team:team-xxxxxx` → 之後任何人在這個頻道 `/board` 都開那組的白板；非組長、沒在 Web App 連結 Discord 的人會收到白話說明。需要 migration `20261210000100_team_discord_links.sql`（在 teams migration 之後）。
 
 ## 6b. 升級到 TypeScript 版 yui貓（2026-12，已部署過 L-03 的 VPS）
 
