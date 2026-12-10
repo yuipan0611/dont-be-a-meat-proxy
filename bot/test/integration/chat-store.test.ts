@@ -185,6 +185,17 @@ test('bot chat store: ready sources, batches, auto-post to the board, failures',
     items: [{ kind: 'decision', title: '用 Supabase', detail: '', owners: [], dueDate: null, dueText: null, meetingAt: null, confidence: 0.9,
       messageIds: [Number(k103)], itemKey: 'f'.repeat(64) }] });
   assert.deepEqual(late, { inserted: 0, posted: 0, duplicates: 1 });
+  // Overlap with finishBatch (board locked, then a key-share on the source from an item insert): the pin waits instead of deadlocking.
+  const held = await owner.connect();
+  try {
+    await held.query('begin');
+    await held.query(`select 1 from pawprint_team.boards where team_id = $1 and board_id = 'main' for update`, [team.id]);
+    const racing = store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: { ...incoming(5, '重疊時的決定'), externalKey: snowflake(105) }, accountId: acct.id });
+    await new Promise(r => setTimeout(r, 300));
+    await held.query(`select 1 from public.chat_sources where id = $1 for key share`, [discord]);
+    await held.query('commit');
+    assert.equal((await racing).status, 'posted');
+  } finally { held.release(); }
   // A new message in a channel without a source: the source is created switched off.
   const fresh = await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(4), message: { ...incoming(9, '新頻道的決定\n第二行'), externalKey: snowflake(109) }, accountId: acct.id });
   assert.equal(fresh.status, 'posted');

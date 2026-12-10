@@ -58,12 +58,14 @@ export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore & Disc
 
   return {
     pinDiscord: ({ teamId, guildId, channelId, message, accountId }) => tx(async c => {
+      // 鎖的順序跟 finishBatch 一樣：先白板、再來源，兩邊同時跑也不會互卡（deadlock）。
+      const { rows: [board] } = await c.query(`select snapshot from pawprint_team.boards where team_id = $1 and board_id = 'main' for update`, [teamId]);
       // 來源：沒有就建一個「關著」的，📌 不會順便打開整個頻道的讀取。
       await c.query(`insert into public.chat_sources (team_id, kind, external_ref, guild_id, label, enabled, created_by)
         values ($1, 'discord', $2, $3, 'Discord', false, $4) on conflict (team_id, kind, external_ref) do nothing`,
       [teamId, channelId, guildId, accountId]);
       const { rows: [source] } = await c.query(`select id, label from public.chat_sources
-        where team_id = $1 and kind = 'discord' and external_ref = $2 for update`, [teamId, channelId]);
+        where team_id = $1 and kind = 'discord' and external_ref = $2 for no key update`, [teamId, channelId]);
       // 訊息：記在一個已完成的 pin 批次裡，AI 之後不會再拿它分類一次（前後文仍然看得到）。
       const { rows: [batch] } = await c.query(`insert into public.chat_batches (source_id, trigger, status, finished_at)
         values ($1, 'pin', 'done', now()) returning id`, [source.id]);
@@ -86,7 +88,6 @@ export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore & Disc
       const title = Array.from(lines[0] ?? message.body).slice(0, 60).join('') || '（沒有文字）';
       const detail = Array.from(lines.slice(1).join('\n')).slice(0, 1000).join('');
       const key = createHash('sha256').update(JSON.stringify([source.id, message.externalKey, 'pin'])).digest('hex');
-      const { rows: [board] } = await c.query(`select snapshot from pawprint_team.boards where team_id = $1 and board_id = 'main' for update`, [teamId]);
       const { rows: [item] } = await c.query(`
         insert into public.chat_items (team_id, source_id, batch_id, item_key, kind, title, detail, confidence, origin, decided_by, decided_at)
         values ($1,$2,$3,$4,null,$5,$6,1,'pin',$7,now())
