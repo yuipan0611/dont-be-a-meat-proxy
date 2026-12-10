@@ -104,8 +104,8 @@ docker compose -f deploy/compose.yaml -f deploy/hubclock/compose.hubclock.yaml -
 
 前置（要人做）：
 
-1. Discord Developer Portal → yui貓 的 Application → Bot → 打開 **Message Content Intent**。沒開時 Discord 會回空白內容，bridge 會報 `DISCORD_MESSAGE_CONTENT_INTENT_OFF`，不會寫入。
-2. yui貓 在每個專案頻道要有 View Channel 與 Read Message History。
+1. Discord Developer Portal → yui貓 的 Application → Bot → 打開 **Message Content Intent**。每次回填前 bridge 會先向 Discord 確認這個 Application 有沒有開（`/applications/@me` 的 flags），沒開就報 `DISCORD_MESSAGE_CONTENT_INTENT_OFF`，不會寫入，也不會蓋掉已經存好的紀錄。
+2. yui貓 在每個專案頻道要有 View Channel 與 Read Message History。少了 Read Message History 時 Discord 只會回空的歷史；bridge 看到空歷史會記 `discord_history_empty`，保留已經存好的文件，不會當成全部刪除。
 
 部署：
 

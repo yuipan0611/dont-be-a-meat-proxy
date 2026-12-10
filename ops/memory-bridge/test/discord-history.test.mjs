@@ -60,10 +60,11 @@ test('one dated document per Taipei day, bots and system messages left out', () 
   assert.equal(docs[0].context, 'discord-history');
 });
 
-function fakeDiscord(pages, { channelInfo = { id: CHANNEL, name: 'project-chat', guild_id: GUILD } } = {}) {
+function fakeDiscord(pages, { channelInfo = { id: CHANNEL, name: 'project-chat', guild_id: GUILD }, intentFlags = 1 << 19 } = {}) {
   const calls = [];
   const fetchFn = async (url) => {
     calls.push(url);
+    if (url.endsWith('/applications/@me')) return new Response(JSON.stringify({ flags: intentFlags }), { status: 200 });
     if (/\/messages\?/.test(url)) {
       const after = BigInt(new URL(url).searchParams.get('after'));
       const page = pages.find((p) => BigInt(p.after) === after)?.messages ?? [];
@@ -225,4 +226,33 @@ test('a quoted password that starts with a token shape is masked whole', () => {
   const token = ['sk', 'abcdefghijklmnopqrstuvwxyz123456'].join('-');
   const { text } = maskSensitive(`password="${token} horse battery staple"`);
   assert.equal(text, 'password=[已遮蔽:secret]');
+});
+
+test('the application must have the Message Content intent, even if some messages are readable', async (t) => {
+  const { dir, cleanup } = await tempDir('discord-backfill-');
+  t.after(cleanup);
+  const { client } = fakeDiscord([{ after: '0', messages: [msg('@yui貓 這則因為提到 bot 看得到', '2026-12-01T01:00:00Z')] }], { intentFlags: 0 });
+  await assert.rejects(
+    backfillChannels([CHANNEL], { discord: client, hindsight: { retain: async () => assert.fail('no retain') }, bank: 'group-a', guildId: GUILD, dataDir: dir, log: () => {} }),
+    (e) => e.code === 'DISCORD_MESSAGE_CONTENT_INTENT_OFF',
+  );
+  const limited = fakeDiscord([{ after: '0', messages: [msg('hi', '2026-12-01T01:00:00Z')] }], { intentFlags: 1 << 18 }).client;
+  assert.equal(await limited.hasMessageContentIntent(), true);
+});
+
+test('an empty history (lost Read Message History) never marks indexed days as deleted', async (t) => {
+  const { dir, cleanup } = await tempDir('discord-backfill-');
+  t.after(cleanup);
+  const retained = [];
+  const logs = [];
+  const deps = (m) => ({
+    discord: fakeDiscord([{ after: '0', messages: m }]).client,
+    hindsight: { retain: async (_b, item) => { retained.push(item.document_id); } },
+    bank: 'group-a', guildId: GUILD, dataDir: dir, log: (o) => logs.push(o),
+  });
+  await backfillChannels([CHANNEL], deps([msg('a', '2026-12-01T01:00:00Z')]));
+  const [r] = await backfillChannels([CHANNEL], deps([]));
+  assert.equal(r.emptied, 0);
+  assert.equal(retained.length, 1);
+  assert.ok(logs.some((l) => l.ev === 'discord_history_empty'));
 });

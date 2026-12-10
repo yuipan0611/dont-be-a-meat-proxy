@@ -202,6 +202,12 @@ export function createDiscordHistoryClient({ token, fetchFn = fetch, api = API, 
     }
   }
   return {
+    /** Whether the application has the Message Content intent (flags GATEWAY_MESSAGE_CONTENT or _LIMITED). */
+    async hasMessageContentIntent(): Promise<boolean> {
+      const app = await get('/applications/@me');
+      const flags = Number(app?.flags ?? 0);
+      return (flags & ((1 << 19) | (1 << 18))) !== 0;
+    },
     async channel(channelId: string): Promise<ChannelInfo> {
       if (!SNOWFLAKE.test(channelId)) throw new DiscordHistoryError('DISCORD_BAD_CHANNEL_ID');
       const c = await get(`/channels/${channelId}`);
@@ -226,7 +232,7 @@ export function createDiscordHistoryClient({ token, fetchFn = fetch, api = API, 
   };
 }
 
-/** Message Content intent off → Discord returns empty content for others' messages. */
+/** Second line of defence: Message Content intent off → Discord returns empty content for others' messages. */
 export function looksLikeContentIntentOff(messages: DiscordMessage[]): boolean {
   const human = messages.filter(isConversation);
   if (human.length < 5) return false;
@@ -298,6 +304,9 @@ export async function backfillChannels(channelIds: string[], d: BackfillDeps) {
     : null;
   heartbeat?.unref?.();
   try {
+    // Checked on the application itself: visible content alone is no proof (messages that mention the bot stay
+    // readable without the intent), and a partial view must never overwrite complete transcripts.
+    if (!(await d.discord.hasMessageContentIntent())) throw new DiscordHistoryError('DISCORD_MESSAGE_CONTENT_INTENT_OFF');
     const state = await loadState(d.dataDir);
     const results: Array<Record<string, unknown>> = [];
     for (const channelId of channelIds) {
@@ -308,7 +317,13 @@ export async function backfillChannels(channelIds: string[], d: BackfillDeps) {
       const docs = buildDayDocuments(channel, messages);
       const dates = new Set(docs.map((doc) => doc.metadata.date));
       const seen = (state.channels[channelId] ??= { days: {} }).days;
-      for (const date of Object.keys(seen)) {
+      // Without Read Message History Discord answers an empty list, not 403. So a day only counts as deleted when
+      // this run could read some history of the channel; an empty history never replaces anything.
+      const historyReadable = messages.length > 0;
+      if (!historyReadable && Object.keys(seen).length) {
+        d.log({ ev: 'discord_history_empty', channel_id: channelId, note: 'kept existing documents; check Read Message History' });
+      }
+      for (const date of historyReadable ? Object.keys(seen) : []) {
         if (!dates.has(date) && seen[date] !== EMPTIED) docs.push(emptiedDayDocument(channel, date));
       }
       let retained = 0;
