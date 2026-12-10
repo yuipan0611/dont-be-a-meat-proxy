@@ -18,8 +18,9 @@ import { createStageSync } from './stage-sync.ts';
 import { createRouter } from './router.ts';
 import { createPgTeamStore } from './store-teams.ts';
 import { createTeamsService } from './teams.ts';
+import { createTeamEventsDelivery } from './team-events.ts';
 import { createSpoolApplier } from './token-applier.ts';
-import { createDiscordClient, createDmSender, wireEvents, registerCommands } from './discord.ts';
+import { createDiscordClient, createDmSender, createChannelSender, wireEvents, registerCommands } from './discord.ts';
 
 const log = (o) => process.stdout.write(`${JSON.stringify({ t: new Date().toISOString(), ...o })}\n`);
 const env = (k: string, d?: string): string => {
@@ -110,7 +111,9 @@ async function run(cfg, { once = false } = {}) {
     defaultRepo: cfg.github?.defaultRepo,
     log,
   });
-  const teams = createTeamsService({ store: createPgTeamStore({ pool }), webOrigin: cfg.webOrigin });
+  const teamStore = createPgTeamStore({ pool });
+  const teams = createTeamsService({ store: teamStore, webOrigin: cfg.webOrigin });
+  const teamEvents = createTeamEventsDelivery({ store: teamStore, discord: createChannelSender(client), webOrigin: cfg.webOrigin, guildId: cfg.guildId, log });
   const router = createRouter({ store, connect, assistant, decisions, taskService, boardUrl: cfg.boardUrl, teams, log });
   // Issue stage labels follow Mail reports, only when a GitHub token is configured.
   const stageSync = (await github.resolveToken().catch(() => null))
@@ -128,13 +131,15 @@ async function run(cfg, { once = false } = {}) {
     const b = await bridge.tick();
     const d = await delivery.tick();
     const dec = await decisions.tick();
+    let te = {};
+    try { te = await teamEvents.tick(); } catch (e) { log({ ev: 'team_event.unavailable', error: e.code ?? e.message }); }
     let st = {};
     if (stageSync) {
       try { st = await stageSync.tick(); } catch (e) { log({ ev: 'stage.sync_unavailable', error: e.code ?? e.message }); }
     }
     try { await budget.observeBackend({ groupId: cfg.groupId, backend: ((await llm.status()) as { backend?: string }).backend }); }
     catch { log({ ev: 'llm.status_unavailable' }); }
-    log({ ev: 'tick', ...b, ...d, ...dec, ...st });
+    log({ ev: 'tick', ...b, ...d, ...dec, ...te, ...st });
   };
   if (once) {
     await tick();

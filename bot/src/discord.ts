@@ -42,6 +42,27 @@ export function createDmSender(client) {
   };
 }
 
+/** Posts in a guild text channel (team notifications). Refuses a channel outside the given guild. */
+export function createChannelSender(client) {
+  return {
+    async sendToChannel(guildId, channelId, payload) {
+      let channel;
+      // Nothing has been posted yet while looking the channel up, so any error here is a definite 'failed' (retryable).
+      try { channel = await client.channels.fetch(channelId); }
+      catch (e) { throw new DiscordSendError(`channel lookup: ${e?.status ?? ''} ${e?.code ?? e?.name ?? ''}`.trim(), { outcome: 'failed', code: e?.code ?? e?.status }); }
+      if (!channel || channel.guildId !== guildId || typeof channel.send !== 'function') {
+        throw new DiscordSendError('channel not found or not a text channel', { outcome: 'failed', code: 'bad_channel' });
+      }
+      try {
+        const msg = await channel.send({ ...payload, content: clip(payload.content, 1900), allowedMentions: NO_MENTIONS });
+        return { messageId: msg.id };
+      } catch (e) {
+        throw classifySendError(e);
+      }
+    },
+  };
+}
+
 export function wireEvents({ client, guildId, router, store, presence, log }) {
   client.on(Events.InteractionCreate, (ix) => {
     if (!ix.isChatInputCommand() && !ix.isButton()) return;
