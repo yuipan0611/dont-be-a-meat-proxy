@@ -22,6 +22,8 @@ export interface ChatStore {
   beginBatch(sourceId: string, trigger: string, kept: number[], dropped: Array<{ id: number; reason: Prefilter }>): Promise<number>;
   finishBatch(a: { batchId: number; source: ChatSourceRef; items: ClassifiedItem[]; autoPostMin: number; llmRequests: number }): Promise<FinishResult>;
   failBatch(a: { batchId: number; code: string; llmRequests: number; retryAfter: Date }): Promise<void>;
+  /** 程式在批次中途被重啟時，那批會一直是 running：開始太久的就當失敗，訊息放回佇列。回傳收回幾批。 */
+  recoverStale(startedBefore: Date): Promise<number>;
 }
 
 export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore {
@@ -142,5 +144,16 @@ export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore {
           where batch_id = $1 and prefilter = 'keep'`, [batchId, retryAfter]);
       });
     },
+    recoverStale: startedBefore => tx(async c => {
+      // 不知道中斷前有沒有送出 AI 請求，保守地算 1 次，免得超過每日額度。
+      const { rows: stale } = await c.query(`
+        update public.chat_batches b set status = 'failed', error_code = 'STALE', llm_requests = greatest(b.llm_requests, 1), finished_at = now()
+         where b.id in (select id from public.chat_batches where status = 'running' and started_at < $1 for update skip locked)
+        returning b.id`, [startedBefore]);
+      if (!stale.length) return 0;
+      await c.query(`update public.chat_messages set batch_id = null, attempts = attempts + 1, retry_after = null
+        where batch_id = any($1::bigint[]) and prefilter = 'keep'`, [stale.map(r => r.id)]);
+      return stale.length;
+    }),
   };
 }

@@ -115,4 +115,14 @@ test('bot chat store: ready sources, batches, auto-post to the board, failures',
   assert.equal((await store.pending(line, now, 10)).length, 0, 'not before retry_after');
   assert.equal((await store.pending(line, new Date('2026-12-10T04:31:00Z'), 10)).length, 1);
   assert.equal((await owner.query(`select status, error_code from public.chat_batches where id = $1`, [failed])).rows[0].error_code, 'DAILY_LIMIT');
+
+  // A batch left running by a restart is taken back after a while.
+  const k2 = Number((await owner.query(`select id from public.chat_messages where external_key = 'k2'`)).rows[0].id);
+  const stuck = await store.beginBatch(line, 'upload', [k2], []);
+  assert.equal(await store.recoverStale(new Date(Date.now() - 60_000)), 0, 'a fresh batch is left alone');
+  await owner.query(`update public.chat_batches set started_at = now() - interval '1 hour' where id = $1`, [stuck]);
+  assert.equal(await store.recoverStale(new Date(Date.now() - 60_000)), 1);
+  const freed = (await owner.query(`select batch_id, attempts from public.chat_messages where id = $1`, [k2])).rows[0];
+  assert.deepEqual([freed.batch_id, freed.attempts], [null, 2]);
+  assert.deepEqual(Object.values((await owner.query(`select status, error_code from public.chat_batches where id = $1`, [stuck])).rows[0]), ['failed', 'STALE']);
 });

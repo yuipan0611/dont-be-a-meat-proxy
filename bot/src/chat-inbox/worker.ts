@@ -19,10 +19,12 @@ export interface ChatWorkerConfig {
   discordMinMessages: number;
   discordMaxWaitMs: number;
   retryAfterMs: number;
+  /** 開始超過這麼久還是 running 的批次，視為被中斷（AI 請求本身最多約 2 分鐘）。 */
+  staleAfterMs: number;
 }
 export const DEFAULT_CHAT_WORKER: Omit<ChatWorkerConfig, 'model' | 'groupId'> = {
   dailyRequests: 40, gapMs: 60_000, batchChars: 3000, autoPostMin: 0.7, minConfidence: 0.3,
-  discordMinMessages: 40, discordMaxWaitMs: 2 * 3600_000, retryAfterMs: 30 * 60_000,
+  discordMinMessages: 40, discordMaxWaitMs: 2 * 3600_000, retryAfterMs: 30 * 60_000, staleAfterMs: 15 * 60_000,
 };
 
 interface Llm { create(body: unknown): Promise<any> }
@@ -59,6 +61,8 @@ export function createChatWorker({ store, llm, budget, cfg, log, now = () => new
     async tick(): Promise<Record<string, unknown>> {
       const at = now();
       if (at.getTime() - lastCall < cfg.gapMs) return { chat: 'wait' };
+      const recovered = await store.recoverStale(new Date(at.getTime() - cfg.staleAfterMs));
+      if (recovered) log({ ev: 'chat_inbox.recovered', batches: recovered });
       const source = await store.readySource({ now: at, discordMinMessages: cfg.discordMinMessages, discordMaxWaitMs: cfg.discordMaxWaitMs });
       if (!source) return { chat: 'idle' };
       const used = await store.requestsSince(taipeiDayStart(at));

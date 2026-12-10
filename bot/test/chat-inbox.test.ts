@@ -99,6 +99,7 @@ function fakeStore(pending: PendingMessage[]) {
       return { inserted: items.length, posted: items.filter(i => i.confidence >= 0.7).length, duplicates: 0 };
     },
     failBatch: async ({ code, llmRequests }) => { requests += llmRequests; calls.push('fail ' + code); },
+    recoverStale: async () => 0,
   };
   return store;
 }
