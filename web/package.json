@@ -9,7 +9,7 @@
     "start": "node src/main.mjs",
     "demo": "node src/demo.mjs",
     "test": "tsc -p tsconfig.json && node --test test/*.test.mjs test/*.test.ts",
-    "test:integration": "node --test test/integration/*.test.mjs",
+    "test:integration": "node --test test/integration/*.test.mjs test/integration/*.test.ts",
     "build": "node scripts/build-architecture.mjs && node scripts/build-ui.mjs",
     "prestart": "npm run build",
     "predemo": "npm run build",
