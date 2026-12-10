@@ -82,7 +82,7 @@ test('chat inbox: upload, inbox, decide, sources and access rules', { skip }, as
   assert.equal((await setSource(lead, discordId(9), true)).ok, false);
   assert.equal((await setSource(lead, channel, true)).ok, true);
   assert.deepEqual((await f.web.query('select * from pawprint_team.chat_discord_channels($1,$2)', [member, team])).rows,
-    [{ channel_id: channel, guild_id: guild, enabled: true }]);
+    [{ channel_id: channel, guild_id: guild, enabled: true, label: null }]);
   // Unlinking the channel turns the source off; the owner can also turn it off without a link.
   await f.service.query('delete from public.team_discord_links where channel_id = $1', [channel]);
   const enabled = async () => (await f.service.query(`select enabled from public.chat_sources where kind = 'discord' and external_ref = $1`, [channel])).rows[0].enabled;

@@ -381,11 +381,11 @@ revoke all on function public.chat_disable_unlinked_source() from public;
 create trigger team_discord_links_chat_source after update or delete on public.team_discord_links
   for each row execute function public.chat_disable_unlinked_source();
 
--- 已綁定的 Discord 頻道，和它們有沒有開成收件匣來源。
+-- 已綁定的 Discord 頻道，和它們有沒有開成收件匣來源。label：bot 讀過之後記下的「#頻道名稱」，還沒讀過是 null。
 create function pawprint_team.chat_discord_channels(p_token text, p_team uuid)
-returns table(channel_id text, guild_id text, enabled boolean)
+returns table(channel_id text, guild_id text, enabled boolean, label text)
 language sql stable security definer set search_path = '' as $$
-  select l.channel_id, l.guild_id, coalesce(s.enabled, false)
+  select l.channel_id, l.guild_id, coalesce(s.enabled, false), nullif(s.label, 'Discord')
     from public.team_discord_links l
     left join public.chat_sources s on s.team_id = l.team_id and s.kind = 'discord' and s.external_ref = l.channel_id
    where l.team_id = p_team and exists (select 1 from pawprint_team.team_for(p_token, p_team))
