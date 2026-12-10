@@ -96,3 +96,50 @@ test('chat inbox: upload, inbox, decide, sources and access rules', { skip }, as
   await f.first('select pawprint_team.remove_member($1,$2,$3)', [lead, team, memberId]);
   assert.equal((await inbox(member, 'proposed')).length, 0);
 });
+
+test('chat inbox: paging with a full cursor and same-minute context', { skip }, async t => {
+  const f = await chatDb(t);
+  const g = await f.team();
+  const team = g.id, member = g.member.token;
+  const u = await f.first('select * from pawprint_team.chat_upload_line($1,$2,$3,$4,$5)', [member, team, '群', sha('same'),
+    JSON.stringify(['m0', 'm1', 'm2', 'm3', 'm4', 'm5'].map((k, i) => line(k, i < 1 ? 1 : 10, k)))]);
+  const msgs = (await f.service.query('select id, body from public.chat_messages where source_id = $1 order by sent_at, id', [u.source_id])).rows;
+
+  // One pinned item made earlier, then four items in one statement (same created_at).
+  const pinned = (await f.service.query(`insert into public.chat_items (team_id, source_id, item_key, title, origin, created_at)
+    values ($1,$2,$3,'pin','pin', now() - interval '1 hour') returning id`, [team, u.source_id, sha('pin')])).rows[0].id;
+  const same = (await f.service.query(`insert into public.chat_items (team_id, source_id, item_key, title)
+    select $1, $2, encode(sha256(convert_to('k' || n, 'utf8')), 'hex'), 'item ' || n from generate_series(1, 4) n returning id`,
+  [team, u.source_id])).rows.map((r: { id: string }) => r.id);
+  await f.service.query('insert into public.chat_item_messages values ($1,$2)', [same[0], msgs[3].id]);
+
+  const seen: string[] = [];
+  let after: string | null = null;
+  for (let i = 0; i < 10; i++) {
+    const rows: Array<{ id: string }> = (await f.web.query('select * from pawprint_team.chat_inbox($1,$2,$3,1,$4)', [member, team, 'proposed', after])).rows;
+    if (!rows.length) break;
+    seen.push(rows[0].id);
+    after = rows[0].id;
+  }
+  assert.equal(seen[0], pinned, 'pinned first');
+  assert.deepEqual(seen.slice(1).sort(), [...same].sort(), 'every item once, none skipped');
+  assert.equal(seen.length, 5);
+
+  // A cursor item that was handled since still works.
+  await f.service.query(`update public.chat_items set status = 'dismissed' where id = $1`, [seen[1]]);
+  const rest = (await f.web.query('select id from pawprint_team.chat_inbox($1,$2,$3,10,$4)', [member, team, 'proposed', seen[1]])).rows;
+  assert.deepEqual(rest.map((r: { id: string }) => r.id), seen.slice(2));
+
+  // "View original": neighbours in the same minute are included, in order.
+  const around = (await f.web.query('select * from pawprint_team.chat_item_sources($1,$2,$3)', [member, team, same[0]])).rows;
+  assert.deepEqual(around.map((r: { body: string; linked: boolean }) => [r.body, r.linked]),
+    [['m0', false], ['m1', false], ['m2', false], ['m3', true], ['m4', false], ['m5', false]]);
+
+  // Upload limit: a repeated file is still answered; a new one past 30 uploads an hour is refused.
+  await f.service.query(`insert into public.chat_uploads (source_id, file_sha256, total, inserted)
+    select $1, encode(sha256(convert_to('fill' || n, 'utf8')), 'hex'), 0, 0 from generate_series(1, 29) n`, [u.source_id]);
+  const up = (file: string) => f.first('select * from pawprint_team.chat_upload_line($1,$2,$3,$4,$5)',
+    [member, team, '群', sha(file), JSON.stringify([line(file, 20, file)])]);
+  assert.equal((await up('same')).repeated, true);
+  await assert.rejects(up('new'), (e: { code: string }) => e.code === 'P4290');
+});

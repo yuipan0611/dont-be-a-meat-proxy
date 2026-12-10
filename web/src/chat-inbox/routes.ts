@@ -1,6 +1,6 @@
 // /api/teams/:teamId/chat-inbox… — 聊天收件匣的 API。只接受組員的登入 cookie（Agent 憑證不行）。
 //
-//   GET  …/chat-inbox?status=proposed|posted|dismissed&before=ISO   → { items, sources }
+//   GET  …/chat-inbox?status=proposed|posted|dismissed&after=<item> → { items, sources }
 //   GET  …/chat-inbox/items/:item/source                              → { messages }
 //   POST …/chat-inbox/items/:item/(post|unpost|dismiss|restore)       → { item }
 //   POST …/chat-inbox/items/:item/edit   {kind,title,detail}          → { item }
@@ -92,9 +92,9 @@ export function createChatInboxRoutes({ teams, chat, auth, origin }: {
     if (!rest && !post) {
       const status = (url.searchParams.get('status') ?? 'proposed') as ChatStatus;
       if (!STATUSES.includes(status)) return send(res, 400, { error: '不認得這個分頁。' });
-      const before = url.searchParams.get('before');
-      if (before && Number.isNaN(Date.parse(before))) return send(res, 400, { error: '時間格式不對。' });
-      const [items, sources] = await Promise.all([chat.inbox(token, teamId, status, before), chat.status(token, teamId)]);
+      const after = url.searchParams.get('after');
+      if (after && !UUID.test(after)) return send(res, 400, { error: '分頁位置格式不對。' });
+      const [items, sources] = await Promise.all([chat.inbox(token, teamId, status, after), chat.status(token, teamId)]);
       return send(res, 200, {
         items: items.map(itemJson),
         sources: sources.map(s => ({

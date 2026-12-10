@@ -71,6 +71,9 @@ test('chat inbox API end to end', { skip }, async t => {
   assert.deepEqual(inbox.body.items.map((i: any) => [i.title, i.dueDate, i.source.kind]).sort(),
     [['12/3 下午 2 點小組討論', '2026-12-03', 'line_upload'], ['閒聊誤判', '2026-12-03', 'line_upload']]);
   assert.deepEqual(inbox.body.sources.map((s: any) => [s.kind, s.label]).sort(), [['line_upload', '期末群'], ['line_upload', '測試小組']]);
+  const page1 = await call(g.member, '?status=proposed&after=' + inbox.body.items[0].id);
+  assert.deepEqual(page1.body.items.map((i: any) => i.id), [inbox.body.items[1].id], 'paging after an item');
+  assert.equal((await call(g.member, '?after=yesterday')).status, 400);
   const original = await call(g.member, `/items/${a}/source`);
   assert.equal(original.body.messages.find((m: any) => m.linked).body.split('\n')[0], '@All 下次討論 12/3(四)下午2點');
   assert.equal((await call(g.stranger, `/items/${a}/source`)).status, 404);
@@ -79,6 +82,8 @@ test('chat inbox API end to end', { skip }, async t => {
   const posted = await json(g.member, `/items/${a}/post`, {});
   assert.equal(posted.status, 200, JSON.stringify(posted.body));
   assert.equal(posted.body.item.status, 'posted');
+  assert.deepEqual([posted.body.item.decidedBy, typeof posted.body.item.decidedAt, posted.body.item.confidence, posted.body.item.messageCount,
+    posted.body.item.origin, typeof posted.body.item.createdAt], ['小貓2', 'string', 0.6, 1, 'ai', 'string'], 'full item after a change');
   const board = async () => (await db.service.query(`select snapshot from pawprint_team.boards where team_id = $1`, [g.id])).rows[0].snapshot;
   let note = (await board()).items.find((i: any) => i.id === 'chat-' + a);
   assert.equal(note.type, 'note');
@@ -129,4 +134,15 @@ test('chat inbox API end to end', { skip }, async t => {
   assert.notEqual((await page(g.stranger, '/inbox')).status, 200);
   assert.match((await page(g.member, '/board')).text, /href="\/teams\/[0-9a-f-]+\/inbox">聊天收件匣/);
   assert.match((await page(g.member, '/board?layout=canvas')).text, /data-inbox="1"/);
+
+  // A big export is all or nothing: the second part hitting the hourly limit leaves nothing behind.
+  const used = Number((await db.service.query('select count(*) from public.chat_uploads')).rows[0].count);
+  await db.service.query(`insert into public.chat_uploads (source_id, file_sha256, total, inserted)
+    select $1, encode(sha256(convert_to('fill' || n, 'utf8')), 'hex'), 0, 0 from generate_series(1, $2::int) n`, [source, 29 - used]);
+  const big = '[LINE] 大群的聊天記錄\n\n2026/12/05（六）\n' +
+    Array.from({ length: 5001 }, (_, i) => `10:${String(i % 60).padStart(2, '0')}\t小貓A\t第 ${i} 則`).join('\n') + '\n';
+  const before = Number((await db.service.query('select count(*) from public.chat_messages')).rows[0].count);
+  assert.equal((await upload(g.member, big)).status, 429);
+  assert.equal(Number((await db.service.query('select count(*) from public.chat_messages')).rows[0].count), before);
+  assert.equal(Number((await db.service.query('select count(*) from public.chat_uploads')).rows[0].count), 29);
 });
