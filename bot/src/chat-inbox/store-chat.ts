@@ -21,7 +21,8 @@ export interface ChatStore {
   /** 開一批：被規則丟掉的直接記原因；要送 AI 的標成 keep。回傳批次 id。 */
   beginBatch(sourceId: string, trigger: string, kept: number[], dropped: Array<{ id: number; reason: Prefilter }>): Promise<number>;
   finishBatch(a: { batchId: number; source: ChatSourceRef; items: ClassifiedItem[]; autoPostMin: number; llmRequests: number }): Promise<FinishResult>;
-  failBatch(a: { batchId: number; code: string; llmRequests: number; retryAfter: Date }): Promise<void>;
+  /** countAttempt=false：不是訊息本身的問題（例如每日額度用完），不扣重試次數。 */
+  failBatch(a: { batchId: number; code: string; llmRequests: number; retryAfter: Date; countAttempt?: boolean }): Promise<void>;
   /** 程式在批次中途被重啟時，那批會一直是 running：開始太久的就當失敗，訊息放回佇列。回傳收回幾批。 */
   recoverStale(startedBefore: Date): Promise<number>;
 }
@@ -135,13 +136,13 @@ export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore {
       await c.query(`update public.chat_batches set status = 'done', llm_requests = $2, finished_at = now() where id = $1`, [batchId, llmRequests]);
       return result;
     }),
-    async failBatch({ batchId, code, llmRequests, retryAfter }) {
+    async failBatch({ batchId, code, llmRequests, retryAfter, countAttempt = true }) {
       await tx(async c => {
         await c.query(`update public.chat_batches set status = 'failed', error_code = $2, llm_requests = $3, finished_at = now() where id = $1`,
           [batchId, code.slice(0, 80), llmRequests]);
         // 送 AI 的那些放回佇列（attempts +1，晚點再試）；被規則丟掉的維持丟掉。
-        await c.query(`update public.chat_messages set batch_id = null, attempts = attempts + 1, retry_after = $2
-          where batch_id = $1 and prefilter = 'keep'`, [batchId, retryAfter]);
+        await c.query(`update public.chat_messages set batch_id = null, attempts = attempts + $3, retry_after = $2
+          where batch_id = $1 and prefilter = 'keep'`, [batchId, retryAfter, countAttempt ? 1 : 0]);
       });
     },
     recoverStale: startedBefore => tx(async c => {

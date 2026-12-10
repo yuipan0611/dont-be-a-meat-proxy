@@ -147,6 +147,21 @@ test('worker: one batch per tick, spacing, daily cap and failures', async () => 
   assert.deepEqual(await prep.tick(), { chat: 'failed', error: 'ECONNRESET' });
   assert.equal(spent, 0);
   assert.deepEqual(broken.calls, ['begin 1 | ', 'fail ECONNRESET']);
+
+  // The shared gateway allowance ran out: wait for Taipei midnight, keep the retry count, pause the worker.
+  const shared = fakeStore([msg(1, '決定用 Vue 3')]);
+  let failed: any;
+  const innerFail = shared.failBatch;
+  shared.failBatch = async a => { failed = a; return innerFail(a); };
+  let qclock = new Date('2026-12-10T04:00:00Z');
+  const quotaBudget = { guarded: async () => { throw Object.assign(new Error('E-QUOTA'), { code: 'E-QUOTA' }); } };
+  const q = createChatWorker({ store: shared, llm, budget: quotaBudget, cfg, log: () => {}, now: () => qclock });
+  assert.deepEqual(await q.tick(), { chat: 'failed', error: 'E-QUOTA' });
+  assert.deepEqual([failed.countAttempt, failed.llmRequests, failed.retryAfter.toISOString()], [false, 0, '2026-12-10T16:00:00.000Z']);
+  qclock = new Date('2026-12-10T10:00:00Z');
+  assert.deepEqual(await q.tick(), { chat: 'quota_wait' });
+  qclock = new Date('2026-12-10T16:00:01Z');
+  assert.notDeepEqual(await q.tick(), { chat: 'quota_wait' });
 });
 
 test('long messages go to the model whole', () => {

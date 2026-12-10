@@ -57,10 +57,12 @@ export function createChatWorker({ store, llm, budget, cfg, log, now = () => new
   store: ChatStore; llm: Llm; budget: Budget; cfg: ChatWorkerConfig; log: (o: object) => void; now?: () => Date;
 }) {
   let lastCall = 0;
+  let quotaUntil = 0;
   return {
     async tick(): Promise<Record<string, unknown>> {
       const at = now();
       if (at.getTime() - lastCall < cfg.gapMs) return { chat: 'wait' };
+      if (at.getTime() < quotaUntil) return { chat: 'quota_wait' };
       const recovered = await store.recoverStale(new Date(at.getTime() - cfg.staleAfterMs));
       if (recovered) log({ ev: 'chat_inbox.recovered', batches: recovered });
       const source = await store.readySource({ now: at, discordMinMessages: cfg.discordMinMessages, discordMaxWaitMs: cfg.discordMaxWaitMs });
@@ -95,7 +97,13 @@ export function createChatWorker({ store, llm, budget, cfg, log, now = () => new
         return { chat: 'done', ...result };
       } catch (e: any) {
         const code = String(e?.code ?? 'ERROR');
-        await store.failBatch({ batchId, code, llmRequests: called ? 1 : 0, retryAfter: new Date(at.getTime() + cfg.retryAfterMs) });
+        // 共用的每日額度被別人用完不是這批訊息的錯：等台北午夜額度重置再試，不扣重試次數，也先停手。
+        const quota = code === 'E-QUOTA' || code === 'DAILY_LIMIT';
+        if (quota) quotaUntil = taipeiDayStart(at).getTime() + 24 * 3600_000;
+        await store.failBatch({
+          batchId, code, llmRequests: called && !quota ? 1 : 0, countAttempt: !quota,
+          retryAfter: quota ? new Date(quotaUntil) : new Date(at.getTime() + cfg.retryAfterMs),
+        });
         log({ ev: 'chat_inbox.failed', source: source.id, error: code });
         return { chat: 'failed', error: code };
       }

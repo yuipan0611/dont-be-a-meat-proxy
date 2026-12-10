@@ -115,6 +115,11 @@ test('bot chat store: ready sources, batches, auto-post to the board, failures',
   assert.equal((await store.pending(line, now, 10)).length, 0, 'not before retry_after');
   assert.equal((await store.pending(line, new Date('2026-12-10T04:31:00Z'), 10)).length, 1);
   assert.equal((await owner.query(`select status, error_code from public.chat_batches where id = $1`, [failed])).rows[0].error_code, 'DAILY_LIMIT');
+  // Running out of the shared allowance is not the messages' fault: no attempt is used up.
+  const quota = await store.beginBatch(line, 'upload', [Number((await owner.query(`select id from public.chat_messages where external_key = 'k2'`)).rows[0].id)], []);
+  await store.failBatch({ batchId: quota, code: 'E-QUOTA', llmRequests: 0, countAttempt: false, retryAfter: new Date('2026-12-10T16:00:00Z') });
+  const waited = (await owner.query(`select batch_id, attempts from public.chat_messages where external_key = 'k2'`)).rows[0];
+  assert.deepEqual([waited.batch_id, waited.attempts], [null, 1]);
 
   // A batch left running by a restart is taken back after a while.
   const k2 = Number((await owner.query(`select id from public.chat_messages where external_key = 'k2'`)).rows[0].id);
