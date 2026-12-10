@@ -66,7 +66,9 @@ test('start: an unread handoff is shown verbatim with its ID before the first in
 async function drive(promise, clock, { stepMs = 500, maxMs = 4 * 3600_000 } = {}) {
   let settled = false, value;
   promise.then((v) => { settled = true; value = v; });
-  for (let t = 0; !settled && t <= maxMs; t += stepMs) await clock.advance(stepMs);
+  // Give real fs/promises work (inbox staging) a real millisecond between fake-clock steps; otherwise a
+  // request timeout can fire on the fake clock before its reply arrives and the run looks like an outage.
+  for (let t = 0; !settled && t <= maxMs; t += stepMs) { await clock.advance(stepMs); await new Promise((r) => setTimeout(r, 1)); }
   assert.ok(settled, 'mode did not finish');
   return value;
 }
