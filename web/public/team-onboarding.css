@@ -164,3 +164,4 @@
   .pt-shell { width: calc(100% - 1.5rem); }
   .pt-card { padding: 1rem 0.9rem; }
 }
+.pt-brief { max-height: 24rem; overflow: auto; }

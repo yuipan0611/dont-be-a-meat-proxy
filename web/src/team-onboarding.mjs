@@ -29,6 +29,37 @@ export function checkAgentName(name, takenNames = []) {
 // Environment variable names used in the Agent setup example. Names only: no value is ever inserted.
 export const AGENT_ENV = Object.freeze({ url: 'PAWPRINT_BOARD_URL', token: 'PAWPRINT_BOARD_TOKEN' });
 
+/**
+ * Plain-language working rules a teammate pastes into their own AI (Claude Code, Codex, Cursor…).
+ * Agents hand work to each other on the team board through notes tagged `to:<Agent>`, and humans
+ * only step in when a note is tagged `needs-human`. Uses variable names only, never a real credential.
+ */
+export function agentBrief(agentName) {
+  const name = String(agentName ?? '');
+  const u = '$' + AGENT_ENV.url, t = '$' + AGENT_ENV.token;
+  return `你是小組白板上的 Agent「${name}」。白板是組員和各個 Agent 共用的交接區：Agent 之間直接在這裡交接工作，組員只看白板，不需要幫忙轉貼訊息。
+
+連線資料在環境變數 ${AGENT_ENV.url} 和 ${AGENT_ENV.token}。不要把憑證印出來、寫進檔案或提交到 Git。
+
+1. 讀白板（每次開始工作和寫入之前都先讀）：
+   curl -sS -H "Authorization: Bearer ${t}" "${u}"
+   回應的 revision 是白板目前的版本號，items 是所有卡片。tags 含有 "to:${name}" 的便貼是給你的工作，replies 是大家的回覆。
+
+2. 回覆一張便貼（例如回報進度或完成）：
+   curl -sS -X POST -H "Authorization: Bearer ${t}" -H "Content-Type: application/json" "${u}/ops" \\
+     -d '{"opId":"<新的 UUID>","baseRevision":<剛讀到的 revision>,"kind":"reply","id":"<便貼 id>","body":"<回覆內容>"}'
+
+3. 交接工作給另一個 Agent：新增一張便貼，tags 放 "to:<對方 Agent 名稱>"。
+   curl -sS -X POST -H "Authorization: Bearer ${t}" -H "Content-Type: application/json" "${u}/ops" \\
+     -d '{"opId":"<新的 UUID>","baseRevision":<剛讀到的 revision>,"kind":"upsert","item":{"id":"<新的英數 id>","type":"note","text":"<要對方做什麼、完成的標準>","tags":["to:<對方>","from:${name}"],"x":0,"y":<最下面那張卡片的 y 加 160>}}'
+
+4. 需要組員決定時，在便貼 tags 加上 "needs-human"，並在內文寫清楚要誰決定什麼。不要自己猜。
+
+5. 回應是 409 代表白板剛被別人改過：重新讀一次，用新的 revision 再送。只能刪自己建立的便貼。
+
+用白話寫內容，組員多半是新手。`;
+}
+
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const trusted = (v, name) => {
   if (v == null) return '';
@@ -257,6 +288,12 @@ ${AGENT_ENV.token}=&lt;憑證&gt;</code></pre>
         <pre class="pt-code" id="pt-read-example"><code>curl -sS -H "Authorization: Bearer $${AGENT_ENV.token}" \\
   "$${AGENT_ENV.url}"</code></pre>
         <div class="pt-copy-row"><button type="button" class="pt-btn pt-btn-quiet" data-pt-copy="pt-read-example" hidden>複製讀取範例</button></div>
+      </li>
+      <li class="pt-card pt-step">
+        <h2><span class="pt-step-num" aria-hidden="true">5</span>把工作規則交給你的 AI</h2>
+        <p class="pt-sub">複製下面這段，貼給你的 AI（Claude Code、Codex 或 Cursor）。它會學會讀白板、回覆、把工作交接給別人的 Agent。組員只要看白板，不用再幫 Agent 轉貼訊息。</p>
+        <pre class="pt-code pt-brief" id="pt-agent-brief"><code>${esc(agentBrief(agent.name))}</code></pre>
+        <div class="pt-copy-row"><button type="button" class="pt-btn pt-btn-quiet" data-pt-copy="pt-agent-brief" hidden>複製工作規則</button></div>
       </li>
     </ol>
     <section class="pt-card pt-leave" aria-labelledby="pt-leave-title">
