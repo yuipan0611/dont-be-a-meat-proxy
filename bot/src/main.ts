@@ -113,7 +113,7 @@ async function run(cfg, { once = false } = {}) {
   });
   const teamStore = createPgTeamStore({ pool });
   const teams = createTeamsService({ store: teamStore, webOrigin: cfg.webOrigin });
-  const teamEvents = createTeamEventsDelivery({ store: teamStore, discord: createChannelSender(client), webOrigin: cfg.webOrigin, log });
+  const teamEvents = createTeamEventsDelivery({ store: teamStore, discord: createChannelSender(client), webOrigin: cfg.webOrigin, guildId: cfg.guildId, log });
   const router = createRouter({ store, connect, assistant, decisions, taskService, boardUrl: cfg.boardUrl, teams, log });
   // Issue stage labels follow Mail reports, only when a GitHub token is configured.
   const stageSync = (await github.resolveToken().catch(() => null))

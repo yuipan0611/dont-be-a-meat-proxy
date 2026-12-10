@@ -42,15 +42,16 @@ export function renderTeamEvent(e: PendingTeamEvent, { webOrigin }: { webOrigin:
   return components ? { content, components } : { content };
 }
 
-export function createTeamEventsDelivery({ store, discord, webOrigin, log = noopLog }:
-  { store: TeamStore; discord: ChannelSender; webOrigin: string; log?: Log }) {
+export function createTeamEventsDelivery({ store, discord, webOrigin, guildId, log = noopLog }:
+  { store: TeamStore; discord: ChannelSender; webOrigin: string; guildId: string; log?: Log }) {
   new URL(webOrigin); // fail fast on a bad origin
   async function tick(): Promise<{ teamEventsSent: number; teamEventsFailed: number }> {
     let sent = 0;
     let failed = 0;
-    for (const e of await store.pendingTeamEvents(BATCH)) {
+    // Only this bot's guild: other group bots share the database and post their own channels.
+    for (const e of await store.pendingTeamEvents(BATCH, guildId)) {
       // Claim first: a database error here means nothing was posted, so stop and try next tick.
-      await store.claimTeamEvent(e.eventId, e.linkId);
+      if (!(await store.claimTeamEvent(e.eventId, e.linkId))) continue;
       let result: { state: 'sent'; messageId: string } | { state: 'failed' | 'unknown'; error: string };
       try {
         const { messageId } = await discord.sendToChannel(e.guildId, e.channelId, renderTeamEvent(e, { webOrigin }));

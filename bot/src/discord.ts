@@ -47,7 +47,9 @@ export function createChannelSender(client) {
   return {
     async sendToChannel(guildId, channelId, payload) {
       let channel;
-      try { channel = await client.channels.fetch(channelId); } catch (e) { throw classifySendError(e); }
+      // Nothing has been posted yet while looking the channel up, so any error here is a definite 'failed' (retryable).
+      try { channel = await client.channels.fetch(channelId); }
+      catch (e) { throw new DiscordSendError(`channel lookup: ${e?.status ?? ''} ${e?.code ?? e?.name ?? ''}`.trim(), { outcome: 'failed', code: e?.code ?? e?.status }); }
       if (!channel || channel.guildId !== guildId || typeof channel.send !== 'function') {
         throw new DiscordSendError('channel not found or not a text channel', { outcome: 'failed', code: 'bad_channel' });
       }
