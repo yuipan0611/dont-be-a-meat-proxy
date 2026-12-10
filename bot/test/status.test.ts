@@ -1,11 +1,11 @@
 // TC-17 (AC-08.1～08.7, SR-AST-01～05) with an LLM double. No real Anthropic call.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createAssistant, createReadOnlyTools, createToolRegistry, NO_INFO, QUOTA_TEXT } from '../src/assistant.mjs';
-import { createBudget, costUsd, taipeiDay, PRICES } from '../src/budget.mjs';
-import { createRouter, EPHEMERAL, NOT_MEMBER } from '../src/router.mjs';
-import { createMemoryStore } from './helpers/store-memory.mjs';
-import { createFakeLlm, createFakeMail, FakeClock, seed, itemBody, llmText, llmTool, fakeInteraction, STRANGER, YUI } from './helpers/fakes.mjs';
+import { createAssistant, createReadOnlyTools, createToolRegistry, NO_INFO, QUOTA_TEXT } from '../src/assistant.ts';
+import { createBudget, costUsd, taipeiDay, PRICES } from '../src/budget.ts';
+import { createRouter, EPHEMERAL, NOT_MEMBER } from '../src/router.ts';
+import { createMemoryStore } from './helpers/store-memory.ts';
+import { createFakeLlm, createFakeMail, FakeClock, seed, itemBody, llmText, llmTool, fakeInteraction, STRANGER, YUI } from './helpers/fakes.ts';
 
 const CAP = 0.5;
 // Historical USD-budget regression tests; production now uses createGatewayBudget.
@@ -155,4 +155,43 @@ test('refusal and step limit give a plain error, never a fabricated answer', asy
   const loop = rig({ script: Array.from({ length: 6 }, (_, i) => llmTool('recent_items', {}, `tu_${i}`)) });
   assert.equal((await loop.assistant.answer({ groupId: 'group-a', question: 'x' })).kind, 'error');
   assert.equal(loop.llm.calls.length, 5);
+});
+
+test('a long /status answer is split into Discord-sized parts; extra parts stay private', async () => {
+  const store = createMemoryStore(seed());
+  const long = Array.from({ length: 200 }, (_, i) => `- 第 ${i} 項進度（#1）`).join('\n');
+  const assistant = { answer: async () => ({ kind: 'answer', text: long, citations: [1] }) };
+  const router = createRouter({ store, connect: {}, assistant });
+  const ix = fakeInteraction('status', { question: 'x' });
+  await router.handle(ix);
+  const edit = ix.log.find((x) => x.type === 'edit');
+  const follow = ix.log.filter((x) => x.type === 'followUp');
+  assert.ok(follow.length >= 1);
+  for (const m of [edit, ...follow]) assert.ok(m.content.length <= 2000);
+  for (const m of follow) assert.equal(m.flags, EPHEMERAL, 'continuation of a private answer stays private');
+  assert.equal([edit, ...follow].map((m) => m.content).join('\n'), long);
+});
+
+test('/help works for anyone and has no project content; /board gives members a link button', async () => {
+  const store = createMemoryStore(seed());
+  const router = createRouter({ store, connect: {}, assistant: {}, boardUrl: 'https://hub.example.invalid/teams' });
+  const help = fakeInteraction('help', {}, { userId: STRANGER });
+  await router.handle(help);
+  assert.equal(help.log[0].flags, EPHEMERAL);
+  assert.match(help.log.find((x) => x.type === 'edit').content, /yui貓/);
+
+  const board = fakeInteraction('board', {});
+  await router.handle(board);
+  const edit = board.log.find((x) => x.type === 'edit');
+  assert.match(edit.content, /^YUI，白板在這裡/);
+  assert.equal(edit.components[0].components[0].url, 'https://hub.example.invalid/teams');
+
+  const stranger = fakeInteraction('board', {}, { userId: STRANGER });
+  await router.handle(stranger);
+  assert.equal(stranger.log.find((x) => x.type === 'edit').content, NOT_MEMBER);
+
+  const unset = createRouter({ store, connect: {}, assistant: {} });
+  const noUrl = fakeInteraction('board', {});
+  await unset.handle(noUrl);
+  assert.match(noUrl.log.find((x) => x.type === 'edit').content, /還沒設定好/);
 });

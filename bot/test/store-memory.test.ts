@@ -1,9 +1,9 @@
 // The in-memory twin must pass the same contract the real Postgres store passes.
 import { test } from 'node:test';
-import { storeContract } from './helpers/store-contract.mjs';
-import { createMemoryStore } from './helpers/store-memory.mjs';
-import { seed } from './helpers/fakes.mjs';
-import { classifySendError } from '../src/discord.mjs';
+import { storeContract } from './helpers/store-contract.ts';
+import { createMemoryStore } from './helpers/store-memory.ts';
+import { seed } from './helpers/fakes.ts';
+import { classifySendError } from '../src/discord.ts';
 import assert from 'node:assert/strict';
 
 storeContract(test, async () => createMemoryStore(seed()));

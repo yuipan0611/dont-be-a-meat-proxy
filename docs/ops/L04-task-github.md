@@ -26,13 +26,13 @@
 
 | 檔案 | 職責 |
 |---|---|
-| `bot/src/github.mjs` | 官方 GitHub REST API adapter（`createGitHubClient`、`loadGitHubToken`、`GitHubError`） |
-| `bot/src/task.mjs` | 任務建立服務（`createTaskService`、`stageTask`、`confirmTask`、`cancelTask`、按鈕元件生成與提示文字） |
-| `bot/src/router.mjs` | 擴充 `/task` slash 指令與按鈕互動分流（`handleButton`） |
-| `bot/src/discord.mjs` | `wireEvents` 擴充支援 `isButton()` 元件事件分發至 router |
-| `bot/src/main.mjs` | 注入 `github` 與 `taskService` 設定與依賴 |
-| `bot/test/task.test.mjs` | TC-19 驗收與各項負向測試、單元測試套件 |
-| `bot/test/helpers/fakes.mjs` | 擴充 `createFakeGitHub`、`fakeButtonInteraction` 與 fake mail 的 `sendItem` |
+| `bot/src/github.ts` | 官方 GitHub REST API adapter（`createGitHubClient`、`loadGitHubToken`、`GitHubError`） |
+| `bot/src/task.ts` | 任務建立服務（`createTaskService`、`stageTask`、`confirmTask`、`cancelTask`、按鈕元件生成與提示文字） |
+| `bot/src/router.ts` | 擴充 `/task` slash 指令與按鈕互動分流（`handleButton`） |
+| `bot/src/discord.ts` | `wireEvents` 擴充支援 `isButton()` 元件事件分發至 router |
+| `bot/src/main.ts` | 注入 `github` 與 `taskService` 設定與依賴 |
+| `bot/test/task.test.ts` | TC-19 驗收與各項負向測試、單元測試套件 |
+| `bot/test/helpers/fakes.ts` | 擴充 `createFakeGitHub`、`fakeButtonInteraction` 與 fake mail 的 `sendItem` |
 | `deploy/bot/compose.bot.yaml` | 加入 `GITHUB_TOKEN_FILE` 與 `GITHUB_DEFAULT_REPO` 設定 |
 
 ---

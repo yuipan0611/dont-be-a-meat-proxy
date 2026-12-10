@@ -1,4 +1,4 @@
-export type Stage = 'in_progress' | 'blocked' | 'handoff' | 'completed' | 'unreported';
+export type Stage = 'in_progress' | 'blocked' | 'failed' | 'handoff' | 'completed' | 'unreported';
 
 export interface WorkItem {
   id: string;

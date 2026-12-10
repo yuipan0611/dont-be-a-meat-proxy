@@ -1,7 +1,7 @@
 // In-memory twin of src/store-pg.mjs for unit tests. test/store-pg.integration.test.mjs runs the
 // same contract (test/helpers/store-contract.mjs) against both, so the twin cannot drift silently.
 
-import { decisionAction } from '../../src/decision-action.mjs';
+import { decisionAction } from '../../src/decision-action.ts';
 
 export function createMemoryStore({ groups = [], members = [], links = [], devices = [] } = {}) {
   const deliveryLocks = new Map();
@@ -16,6 +16,12 @@ export function createMemoryStore({ groups = [], members = [], links = [], devic
   let nextDecId = 1;
   const activeLink = (memberId) => db.links.find((l) => l.member_id === memberId && l.status === 'active');
   const member = (id) => db.members.find((m) => m.id === id);
+  const senderMember = (groupId, agent) => {
+    const names = db.devices.filter((d) => d.group_id === groupId && d.status === 'active' && d.allowed_agents.includes(agent))
+      .map((d) => member(d.member_id)?.display_name).filter(Boolean).sort();
+    return names[0] ?? null;
+  };
+  const named = (x) => ({ ...x, member_name: member(x.member_id)?.display_name ?? null, sender_member: senderMember(x.group_id, x.sender) });
 
   return {
     db,
@@ -112,11 +118,11 @@ export function createMemoryStore({ groups = [], members = [], links = [], devic
       for (const x of db.notifs) if (x.member_id === id && x.state === 'pending') { x.state = 'held'; n++; }
       return n;
     },
-    async listBacklog(id) { return db.notifs.filter((x) => x.member_id === id && ['held', 'failed'].includes(x.state)).sort((a, b) => a.mail_id - b.mail_id).map((x) => ({ ...x })); },
+    async listBacklog(id) { return db.notifs.filter((x) => x.member_id === id && ['held', 'failed'].includes(x.state)).sort((a, b) => a.mail_id - b.mail_id).map(named); },
     async markDigested(ids, msgId) {
       for (const x of db.notifs) if (ids.includes(x.id) && ['held', 'failed'].includes(x.state)) { x.state = 'digested'; x.discord_message_id = msgId; }
     },
-    async listPending(id) { return db.notifs.filter((x) => x.member_id === id && x.state === 'pending').sort((a, b) => a.mail_id - b.mail_id).map((x) => ({ ...x })); },
+    async listPending(id) { return db.notifs.filter((x) => x.member_id === id && x.state === 'pending').sort((a, b) => a.mail_id - b.mail_id).map(named); },
     async markNotification(id, state, { error = null, discordMessageId = null } = {}) {
       const x = db.notifs.find((n) => n.id === id && n.state === 'pending');
       if (x) Object.assign(x, { state, last_error: error, attempts: x.attempts + 1, discord_message_id: discordMessageId ?? x.discord_message_id });

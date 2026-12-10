@@ -4,10 +4,10 @@ import assert from 'node:assert/strict';
 import { writeFile, rm, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createGitHubClient, loadGitHubToken, GitHubError } from '../src/github.mjs';
-import { createTaskService, TASK_CONFIRM_PREFIX, TASK_CANCEL_PREFIX } from '../src/task.mjs';
-import { createRouter, EPHEMERAL, NOT_MEMBER } from '../src/router.mjs';
-import { createMemoryStore } from './helpers/store-memory.mjs';
+import { createGitHubClient, loadGitHubToken, GitHubError } from '../src/github.ts';
+import { createTaskService, TASK_CONFIRM_PREFIX, TASK_CANCEL_PREFIX } from '../src/task.ts';
+import { createRouter, EPHEMERAL, NOT_MEMBER } from '../src/router.ts';
+import { createMemoryStore } from './helpers/store-memory.ts';
 import {
   createFakeGitHub,
   createFakeMail,
@@ -17,7 +17,7 @@ import {
   GUILD,
   YUI_DISCORD,
   STRANGER,
-} from './helpers/fakes.mjs';
+} from './helpers/fakes.ts';
 
 function setupTaskRig({ gitHubFail = null, defaultRepo = 'yuipan0611/dont-be-a-meat-proxy', now = Date.now } = {}) {
   const store = createMemoryStore(seed());
@@ -443,4 +443,24 @@ test('custom options: repo, body, assignee are preserved and forwarded', async (
   const env = JSON.parse(hubMsg.body_md);
   assert.match(env.text, /詳細步驟與驗收標準/);
   assert.deepEqual(env.links, ['https://github.com/my-org/custom-repo/issues/1']);
+});
+
+test('createGitHubClient falls back to GITHUB_TOKEN_FILE when no token or tokenFile is passed', async () => {
+  const { mkdtempSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { createGitHubClient } = await import('../src/github.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'gh-token-'));
+  const file = join(dir, 'github.token');
+  writeFileSync(file, 'ghp_from_env_file\n', { mode: 0o600 });
+  const saved = { file: process.env.GITHUB_TOKEN_FILE, token: process.env.GITHUB_TOKEN, pat: process.env.GITHUB_PAT };
+  process.env.GITHUB_TOKEN_FILE = file;
+  delete process.env.GITHUB_TOKEN; delete process.env.GITHUB_PAT;
+  try {
+    assert.equal(await createGitHubClient().resolveToken(), 'ghp_from_env_file');
+  } finally {
+    for (const [k, v] of [['GITHUB_TOKEN_FILE', saved.file], ['GITHUB_TOKEN', saved.token], ['GITHUB_PAT', saved.pat]]) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  }
 });

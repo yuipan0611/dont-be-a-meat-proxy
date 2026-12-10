@@ -9,8 +9,8 @@ import { spawnSync } from 'node:child_process';
 import { validateConfig, mcp, tokenFile, fixtureFor, searchRows, quotaTarget } from '../collect.mjs';
 import { redact } from '../judge.mjs';
 import { missingTokenTask } from '../negative-task.mjs';
-import { createTaskService } from '../../../bot/src/task.mjs';
-import { createGitHubClient } from '../../../bot/src/github.mjs';
+import { createTaskService } from '../../../bot/src/task.ts';
+import { createGitHubClient } from '../../../bot/src/github.ts';
 
 const root = resolve(import.meta.dirname, '../../..');
 const config = { groupId: 'grp-test', runId: 'unit-test', deploymentCommit: 'a'.repeat(40), since: '2026-11-18T00:00:00Z', operator: 'YUI', containers: {} };

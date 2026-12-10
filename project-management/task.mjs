@@ -60,7 +60,7 @@ export function createTaskService({
   github,
   mailClient,
   defaultRepo = 'yuipan0611/dont-be-a-meat-proxy',
-  log = () => {},
+  log = (_event) => {},
   now = Date.now,
 }) {
   const pending = new Map();

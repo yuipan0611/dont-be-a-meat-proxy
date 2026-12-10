@@ -1,11 +1,12 @@
 // TC-18 (AC-09.1～09.4) + SRS §4.5 #3／#9 with Discord and Mail doubles.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { classifyMessage, renderNotification, escapeDiscord, SUMMARY_MAX } from '../src/notify-format.mjs';
-import { createBridge } from '../src/bridge.mjs';
-import { createDelivery } from '../src/deliver.mjs';
-import { createMemoryStore } from './helpers/store-memory.mjs';
-import { createFakeMail, createFakeDiscord, FakeClock, seed, itemBody, YUI_DISCORD, YUI } from './helpers/fakes.mjs';
+import { classifyMessage, renderNotification, escapeDiscord, SUMMARY_MAX } from '../src/notify-format.ts';
+import { pickMood } from '../src/persona.ts';
+import { createBridge } from '../src/bridge.ts';
+import { createDelivery } from '../src/deliver.ts';
+import { createMemoryStore } from './helpers/store-memory.ts';
+import { createFakeMail, createFakeDiscord, FakeClock, seed, itemBody, YUI_DISCORD, YUI } from './helpers/fakes.ts';
 
 function rig({ presenceEnabled = false } = {}) {
   const clock = new FakeClock();
@@ -42,15 +43,43 @@ test('classify: replies, help/action labels; a summary that looks like a secret 
   assert.ok(!secret.summary.includes('sk-'));
 });
 
-test('render: no full text, has type/sender/summary/how to view, Discord-only-notifies, mentions neutralised', () => {
-  const text = renderNotification({ label: '交接', sender: 'BlueLake', recipient_agent: 'RedStone', subject: '@everyone 看這裡', summary: '<@123> 完成', mail_id: 12, mail_created_at: '2026-11-20T02:00:00.000Z' });
-  assert.match(text, /交接/);
-  assert.match(text, /BlueLake/);
-  assert.match(text, /Mail #12/);
-  assert.match(text, /不能在這裡同意/); // §4.5 #3
+test('render: yui貓 voice, no full text, who/what first, no Mail ids, mentions neutralised', () => {
+  const row = { label: '交接', sender: 'BlueLake', sender_member: '小美', member_name: '阿凱', recipient_agent: 'RedStone',
+    subject: '@everyone 看這裡', summary: '<@123> 完成', mail_id: 12, mail_created_at: '2026-11-20T02:00:00.000Z' };
+  const { content: text, components } = renderNotification(row, { boardUrl: 'https://hub.example.invalid/teams' });
+  assert.match(text, /^阿凱，小美 把一件事交接給你：/); // persona rule 1: who needs to do what, by name
+  assert.match(text, /重點：/);
+  assert.ok(!/Mail #|#12|thread/i.test(text), 'no Mail ids or system words');
   assert.ok(!/@everyone/.test(text.replace('@​everyone', '')));
   assert.ok(!text.includes('<@123>'));
+  assert.equal(components[0].components[0].url, 'https://hub.example.invalid/teams');
   assert.equal(escapeDiscord('a*b'), 'a\\*b');
+
+  const action = renderNotification({ ...row, label: '求助／動手請求' });
+  assert.match(action.content, /需要你幫忙/);
+  assert.match(action.content, /不能在這裡同意/); // §4.5 #3
+  assert.equal(action.components, undefined, 'no board button without a board URL');
+  assert.equal(renderNotification(row, { boardUrl: 'javascript:alert(1)' }).components, undefined);
+
+  const longSummary = '很長的摘要'.repeat(30);
+  const noSubject = renderNotification({ ...row, subject: '', summary: longSummary }).content;
+  assert.ok(noSubject.includes(`重點：${longSummary}`), 'a long summary is not lost when there is no subject');
+  const shortNoSubject = renderNotification({ ...row, subject: null, summary: '短摘要' }).content;
+  assert.equal(shortNoSubject.split('短摘要').length, 2, 'a short summary is said once, in the title');
+  assert.match(renderNotification({ ...row, label: '格式不明', subject: '', summary: '（不是標準格式）' }).content, /重點：（不是標準格式）/);
+
+  const noNames = renderNotification({ ...row, sender_member: null, member_name: null }).content;
+  assert.match(noNames, /^喵，BlueLake 把一件事交接給你/);
+});
+
+test('persona: late night (Taipei) switches playful/eager to caring, never above attentive', () => {
+  const row = { label: '交接', sender: 'BlueLake', subject: 'x', summary: 'y', mail_id: 1, mail_created_at: '2026-11-20T02:00:00.000Z' };
+  const lateNight = Date.parse('2026-11-20T16:30:00.000Z'); // 00:30 Taipei
+  assert.match(renderNotification(row, { nowMs: lateNight }).content, /休息|睡/);
+  assert.doesNotMatch(renderNotification(row, { nowMs: Date.parse('2026-11-20T04:00:00.000Z') }).content, /休息|睡/);
+  assert.equal(pickMood(['eager', 'caring']), 'caring');
+  assert.equal(pickMood(['attentive', 'caring']), 'attentive');
+  assert.equal(pickMood(['serious', 'focused']), 'serious');
 });
 
 test('TC-18: Mac→Windows handoff produces one DM to the owner with type, sender, summary', async () => {
@@ -94,7 +123,8 @@ test('HubClock result reaching my agent is pushed with the HubClock label', asyn
   r.mail.deliver({ from: 'JadeBluff', to: ['BlueLake'], topic: 'control', subject: 'result #3', createdTs: r.clock.iso(),
     body: JSON.stringify({ v: 1, client_event_id: 'x', event_type: 'result', status: 'unanswered', text: '24 小時內沒有回答' }) });
   await r.cycle();
-  assert.match(r.discord.sent[0].content, /HubClock 通知：未回答/);
+  assert.match(r.discord.sent[0].content, /一直沒有人回答/);
+  assert.ok(!r.discord.sent[0].content.includes('HubClock'), 'no system words in the DM');
 });
 
 test('§4.5 #9: offline member gets no per-item DMs, then ONE digest when back', async () => {
@@ -109,7 +139,7 @@ test('§4.5 #9: offline member gets no per-item DMs, then ONE digest when back',
   const s2 = await r.delivery.tick();
   assert.equal(s2.digested, 4);
   assert.equal(r.discord.sent.length, 1);
-  assert.match(r.discord.sent[0].content, /你不在時有 4 則/);
+  assert.match(r.discord.sent[0].content, /你不在的時候有 4 則/);
   await r.delivery.tick();
   assert.equal(r.discord.sent.length, 1, 'digest is sent once');
 });
@@ -126,8 +156,8 @@ test('§4.5 #9 + SR-NTF-04: a failed DM is not resent by itself; it joins one di
   await r.cycle();
   const contents = r.discord.sent.map((x) => x.content);
   assert.equal(contents.length, 2, 'one digest for a+b, one DM for c');
-  assert.match(contents[0], /你不在時有 2 則/);
-  assert.match(contents[1], /主旨：c/);
+  assert.match(contents[0], /你不在的時候有 2 則/);
+  assert.match(contents[1], /「c」/);
 });
 
 test('unknown send outcome is recorded unknown and never resent', async () => {
@@ -148,7 +178,7 @@ test('bot was down: a backlog older than 10 min becomes one digest, not a replay
   r.clock.advance(60 * 60_000);
   await r.cycle();
   assert.equal(r.discord.sent.length, 1);
-  assert.match(r.discord.sent[0].content, /你不在時有 3 則/);
+  assert.match(r.discord.sent[0].content, /你不在的時候有 3 則/);
 });
 
 test('Hub down: cursor stays, nothing lost; next tick picks the item up', async () => {

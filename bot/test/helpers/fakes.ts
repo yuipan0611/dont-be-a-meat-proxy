@@ -205,13 +205,14 @@ export function createFakeGitHub({ issues = [], failNext = null, defaultRepo = '
 }
 
 let ixSeq = 1000;
-export function fakeInteraction(commandName, opts = {}, { userId = YUI_DISCORD, guildId = GUILD } = {}) {
+export function fakeInteraction(commandName, opts = {}, { userId = YUI_DISCORD, guildId = GUILD, channelId = '20000000000000001' } = {}) {
   const log = [];
   return {
     log,
     id: String(ixSeq++),
     commandName,
     guildId,
+    channelId,
     user: { id: userId },
     options: {
       getString: (k) => opts[k] ?? null,

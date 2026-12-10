@@ -106,7 +106,7 @@ export async function main(tc, argv = process.argv.slice(2)) {
         }
         if (tc === 19 && v.step === 'negative') {
           const harness = missingTokenTask.toString();
-          const source = `import {createTaskService} from '/app/bot/src/task.mjs'; import {createGitHubClient} from '/app/bot/src/github.mjs'; console.log(JSON.stringify(await (${harness})({createTaskService,createGitHubClient})));`;
+          const source = `import {createTaskService} from '/app/bot/src/task.ts'; import {createGitHubClient} from '/app/bot/src/github.ts'; console.log(JSON.stringify(await (${harness})({createTaskService,createGitHubClient})));`;
           s.negative = JSON.parse(await command('docker', ['exec', '-i', c.containers.bot, 'node', '--input-type=module'], { input: source }));
           const absentSource = `const fs=require('node:fs'), e=process.env; const p=e.GITHUB_TOKEN_FILE; let filePresent=false; if(p){try{filePresent=fs.statSync(p).size>0}catch(x){if(x.code!=='ENOENT')process.exit(1)}} console.log(JSON.stringify(!e.GITHUB_TOKEN&&!e.GITHUB_PAT&&!filePresent));`;
           s.negative.runtimeTokenAbsent = JSON.parse(await command('docker', ['exec', c.containers.bot, 'node', '-e', absentSource]));

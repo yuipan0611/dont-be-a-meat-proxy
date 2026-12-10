@@ -1,4 +1,4 @@
-// bridge.mjs — reads saved Mail for each watched agent and queues Discord notifications (US-09).
+// bridge.ts — reads saved Mail for each watched agent and queues Discord notifications (US-09).
 //
 // Source of truth is Mail itself: a notification row is created only for a message the Hub has
 // already stored (SR-NTF-01 / AC-09.4 — a failed send never reaches any inbox, so it is never
@@ -11,9 +11,10 @@
 // §4.5 #9: items older than `freshMs` when ingested (bot was down, Discord was down) go straight
 // to `held` and are summarised in one digest instead of being replayed one by one.
 
-import { classifyMessage } from './notify-format.mjs';
+import { noopLog } from './types.ts';
+import { classifyMessage } from './notify-format.ts';
 
-export function createBridge({ mail, store, clock, freshMs = 10 * 60_000, pageLimit = 100, log = () => {} }) {
+export function createBridge({ mail, store, clock, freshMs = 10 * 60_000, pageLimit = 100, log = noopLog }) {
   async function ingestAgent(w) {
     let cursor = await store.getCursor(w.agentName);
     if (cursor === null) {
@@ -27,7 +28,7 @@ export function createBridge({ mail, store, clock, freshMs = 10 * 60_000, pageLi
     for (;;) {
       const page = await mail.fetchEvents({ agentName: w.agentName, after: cursor, limit: pageLimit });
       if (!page.events.length) return queued;
-      const rows = [];
+      const rows: Array<Record<string, unknown>> = [];
       for (const ev of page.events) {
         const { message } = await mail.readMessage(ev.message_id);
         const n = classifyMessage(message);
@@ -71,7 +72,7 @@ export function createBridge({ mail, store, clock, freshMs = 10 * 60_000, pageLi
 export function createMailReader({ client, projectKey }) {
   return {
     async fetchEvents({ agentName, after, limit }) {
-      const args = { project_key: projectKey, agent_name: agentName, limit };
+      const args: Record<string, unknown> = { project_key: projectKey, agent_name: agentName, limit };
       if (after !== undefined && after !== null) args.after = after;
       const r = await client.callTool('fetch_inbox_events', args);
       return { events: r.events ?? [], nextCursor: r.next_cursor, hasMore: r.has_more === true, tailCursor: r.tail_cursor };

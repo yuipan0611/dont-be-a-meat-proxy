@@ -15,7 +15,7 @@ import { createHash, randomBytes as nodeRandomBytes } from 'node:crypto';
 export const PLATFORMS = Object.freeze(['macos', 'windows', 'linux']);
 const sha256 = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 
-export function createDeviceAccess({ store, applier, hubUrl, randomBytes = nodeRandomBytes, log = () => {}, actorType = 'bot' }) {
+export function createDeviceAccess({ store, applier, hubUrl, randomBytes = nodeRandomBytes, log = (_event) => {}, actorType = 'bot' }) {
   const onboarding = new URL('/install.sh', hubUrl).origin;
   const serviceActor = actorId => actorType === 'bot' ? 'bot' : actorId;
 

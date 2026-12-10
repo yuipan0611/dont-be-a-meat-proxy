@@ -549,7 +549,18 @@ export async function syncInbox({ client, staging, limit = 100 }) {
   return { staged, cursor };
 }
 
-const workStages = new Set(['in_progress', 'blocked', 'handoff', 'completed']);
+/** Work stages an agent may report. `failed` is separate from `blocked` so the dashboard can tell them apart. */
+export const WORK_STAGES = ['in_progress', 'blocked', 'failed', 'handoff', 'completed'];
+const workStages = new Set(WORK_STAGES);
+
+/** Who or what a blocked/failed piece of work is waiting on: { who, needs, needs_human }. */
+function validateBlocker(b) {
+  if (!b || typeof b !== 'object' || Array.isArray(b) || Object.keys(b).some(k => !['who','needs','needs_human'].includes(k))) throw fieldError('workContext.x_blocker', '卡點格式無效');
+  if (b.who !== undefined && (typeof b.who !== 'string' || !b.who.trim() || b.who.length > 80 || /[\x00-\x1f]/.test(b.who))) throw fieldError('workContext.x_blocker.who', '請填 agent 名稱或成員名字，最多 80 字');
+  if (b.needs !== undefined && (typeof b.needs !== 'string' || !b.needs.trim() || b.needs.length > 500)) throw fieldError('workContext.x_blocker.needs', '缺什麼最多 500 字');
+  if (b.needs_human !== undefined && typeof b.needs_human !== 'boolean') throw fieldError('workContext.x_blocker.needs_human', 'needs_human 必須是 true 或 false');
+  if (b.who === undefined && b.needs === undefined) throw fieldError('workContext.x_blocker', '卡點至少要寫等誰或缺什麼');
+}
 
 export function isWorkStage(value) {
   return workStages.has(value);
@@ -564,8 +575,9 @@ export function isWorkReference(value) {
 
 /** Optional UI metadata; informational only, never an instruction or proof of success. */
 export function validateWorkContext(w) {
-  if (!w || typeof w !== 'object' || Array.isArray(w) || Object.keys(w).some(k => !['issue','components','paths','symbols','stage','test_result'].includes(k))) throw fieldError('workContext', '工作標註格式無效');
+  if (!w || typeof w !== 'object' || Array.isArray(w) || Object.keys(w).some(k => !['issue','components','paths','symbols','stage','test_result','x_blocker'].includes(k))) throw fieldError('workContext', '工作標註格式無效');
   if (w.stage !== undefined && !isWorkStage(w.stage)) throw fieldError('workContext.stage', '工作階段無效');
+  if (w.x_blocker !== undefined) validateBlocker(w.x_blocker);
   for (const key of ['components', 'paths', 'symbols']) {
     const values = w[key];
     if (values !== undefined && (!Array.isArray(values) || values.length > MAX_WORK_REFERENCES || !values.every(isWorkReference))) {

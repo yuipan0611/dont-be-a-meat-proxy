@@ -47,7 +47,7 @@ export async function isolationProbes(c) {
   await foreignBank.body?.cancel();
   bankSeparated &&= foreignBank.status === 403;
   // Execute the deployed bot's own bound store against its real DB, without Discord login.
-  const source = `import {loadConfig} from '/app/bot/src/main.mjs'; import {createPool,createPgStore} from '/app/bot/src/store-pg.mjs';
+  const source = `import {loadConfig} from '/app/bot/src/main.ts'; import {createPool,createPgStore} from '/app/bot/src/store-pg.ts';
     const cfg=await loadConfig(); if(cfg.groupId!==${JSON.stringify(c.groupId)})throw Error('BOUND_GROUP_MISMATCH'); const pool=await createPool(cfg.pg); const store=createPgStore({pool,groupId:cfg.groupId});
     try { const other=${JSON.stringify(i.otherGroup)};
       const present=await pool.query('select count(*)::int as n from public.members where group_id=$1',[other]);
