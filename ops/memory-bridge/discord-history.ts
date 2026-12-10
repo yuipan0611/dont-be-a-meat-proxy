@@ -6,8 +6,10 @@
 // re-run converges; a day whose text did not change is not retained again (no extra LLM cost).
 //
 // Masking happens before anything leaves this process: secrets (Mail's SR-MSG-04 rules plus
-// Discord/Slack/AWS/Google key shapes and `password=` style pairs), email addresses and phone
-// numbers become [已遮蔽:<kind>]. Mentions become @display names, never raw Discord ids.
+// Discord/Slack/AWS/Google key shapes and `password=` style pairs), Taiwan ID numbers and card
+// numbers become [已遮蔽:<kind>]. Email addresses and phone numbers are kept on purpose (Yui,
+// 2026-12-10): who said what matters, and teammates need each other's contacts.
+// Mentions become @display names, never raw Discord ids.
 // Bot authors and system messages are skipped: bot notifications already reach Hindsight from Mail.
 
 import { createHash } from 'node:crypto';
@@ -69,14 +71,11 @@ function luhn(digits: string): boolean {
   return sum % 10 === 0;
 }
 const PEM_BLOCK = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/g;
-const EMAIL = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-// Taiwan mobile / landline and international numbers; needs 8+ digits so dates and versions survive.
-const PHONE = /(?<![\w.])(?:\+?886[-\s]?|0)(?:9\d{2}[-\s]?\d{3}[-\s]?\d{3}|[2-8][-\s]?\d{3,4}[-\s]?\d{4})(?![\w.])|\+\d{1,3}[-\s]?\d{2,4}[-\s]?\d{3,4}[-\s]?\d{3,4}(?!\d)/g;
 
 const globalRe = (re: RegExp) => new RegExp(re.source, re.flags.includes('g') ? re.flags : `${re.flags}g`);
 const SECRET_PATTERNS = [...SECRET_RULES, ...EXTRA_SECRET_RULES].map((r) => ({ id: r.id, re: globalRe(r.re) }));
 
-/** Returns the text with secrets and personal data replaced, plus the kinds that were masked. */
+/** Returns the text with secrets, ID and card numbers replaced, plus the kinds that were masked. */
 export function maskSensitive(text: string): { text: string; masked: string[] } {
   const kinds = new Set<string>();
   let out = text.replace(PEM_BLOCK, () => { kinds.add('private-key-pem'); return '[已遮蔽:private-key-pem]'; });
@@ -98,8 +97,6 @@ export function maskSensitive(text: string): { text: string; masked: string[] } 
     kinds.add('card');
     return '[已遮蔽:card]';
   });
-  out = out.replace(EMAIL, () => { kinds.add('email'); return '[已遮蔽:email]'; });
-  out = out.replace(PHONE, () => { kinds.add('phone'); return '[已遮蔽:phone]'; });
   return { text: out, masked: [...kinds].sort() };
 }
 
@@ -151,7 +148,7 @@ export function buildDayDocuments(channel: ChannelInfo, messages: DiscordMessage
     content: [
       `Discord 頻道 #${channelName} 的聊天紀錄，${date}（台北時間），共 ${day.lines.length} 則。`,
       '這是以前的聊天，可能已經過時；和狀態、Issue 或 Agent Card 的最新內容衝突時，以最新內容為準。',
-      ...(day.masked.size ? ['金鑰、密碼、email、電話等敏感內容已遮蔽。'] : []),
+      ...(day.masked.size ? ['密碼、金鑰、身分證字號、卡號等敏感內容已遮蔽。'] : []),
       '',
       ...day.lines,
     ].join('\n'),

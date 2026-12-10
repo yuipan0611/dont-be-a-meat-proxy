@@ -18,16 +18,16 @@ const msg = (content, at, extra = {}) => ({
   author: { id: snowflake(4, 4), username: 'amy', global_name: 'Amy' }, mentions: [], attachments: [], ...extra,
 });
 
-test('masks secrets, labelled passwords, emails and phone numbers but keeps dates and versions', () => {
+test('masks secrets and labelled passwords but keeps emails, phone numbers, dates and versions', () => {
   const fakeKey = ['sk', 'abcdefghijklmnopqrstuvwxyz123456'].join('-');
-  const { text, masked } = maskSensitive(`key ${fakeKey} 密碼：hunter2 寄到 ${['amy', 'example.com'].join('@')} 或 0912-345-678，2026-12-10 發 v1.2.3`);
+  const email = ['amy', 'example.com'].join('@');
+  const { text, masked } = maskSensitive(`key ${fakeKey} 密碼：hunter2 寄到 ${email} 或 0912-345-678 或 +886 2 2345 6789，2026-12-10 發 v1.2.3`);
   assert.ok(!text.includes(fakeKey));
   assert.ok(!text.includes('hunter2'));
-  assert.ok(!text.includes(['amy', 'example.com'].join('@')));
-  assert.ok(!text.includes('0912-345-678'));
   assert.match(text, /密碼：\[已遮蔽:secret\]/);
+  assert.ok(text.includes(`寄到 ${email} 或 0912-345-678 或 +886 2 2345 6789，`), 'contacts stay as written');
   assert.match(text, /2026-12-10 發 v1\.2\.3/);
-  assert.deepEqual(masked, ['email', 'labelled-secret', 'openai-sk', 'phone']);
+  assert.deepEqual(masked, ['labelled-secret', 'openai-sk']);
 });
 
 test('a PEM private key block is masked whole', () => {
