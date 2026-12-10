@@ -134,4 +134,12 @@ test('chat inbox: paging with a full cursor and same-minute context', { skip }, 
   const around = (await f.web.query('select * from pawprint_team.chat_item_sources($1,$2,$3)', [member, team, same[0]])).rows;
   assert.deepEqual(around.map((r: { body: string; linked: boolean }) => [r.body, r.linked]),
     [['m0', false], ['m1', false], ['m2', false], ['m3', true], ['m4', false], ['m5', false]]);
+
+  // Upload limit: a repeated file is still answered; a new one past 30 uploads an hour is refused.
+  await f.service.query(`insert into public.chat_uploads (source_id, file_sha256, total, inserted)
+    select $1, encode(sha256(convert_to('fill' || n, 'utf8')), 'hex'), 0, 0 from generate_series(1, 29) n`, [u.source_id]);
+  const up = (file: string) => f.first('select * from pawprint_team.chat_upload_line($1,$2,$3,$4,$5)',
+    [member, team, '群', sha(file), JSON.stringify([line(file, 20, file)])]);
+  assert.equal((await up('same')).repeated, true);
+  await assert.rejects(up('new'), (e: { code: string }) => e.code === 'P4290');
 });
