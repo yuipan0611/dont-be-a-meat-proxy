@@ -5,7 +5,7 @@ services:
       context: ..
       dockerfile: web/Dockerfile
     environment:
-      PAWPRINT_TEAMS: ${PAWPRINT_TEAMS:-0}
+      PAWPRINT_TEAMS: ${PAWPRINT_TEAMS:-1}
       PAWPRINT_TEAMS_DB_PASSWORD_FILE: /run/web/pawprint-db.password
       WEB_ORIGIN: ${HUB_WEB_ORIGIN:-https://hub.nekonode.cloud}
       WEB_MAP_FILE: /app/web/architecture.json
