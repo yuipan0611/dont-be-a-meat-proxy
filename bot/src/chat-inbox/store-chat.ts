@@ -121,6 +121,10 @@ export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore & Disc
     },
     saveDiscord: ({ sourceId, messages, cursor, nextFetchAt, label }) => tx(async c => {
       let saved = 0;
+      // 先更新（鎖住）來源再寫訊息：和 📌 一樣的順序，兩邊同時碰到同一則訊息也不會互卡。
+      // 來源在讀取途中被關掉也照樣記 cursor；enabled 不動。
+      await c.query(`update public.chat_sources set cursor = $2, next_fetch_at = $3, label = coalesce($4, label) where id = $1`,
+        [sourceId, cursor, nextFetchAt, label ?? null]);
       if (messages.length) {
         const { rowCount } = await c.query(`
           insert into public.chat_messages (source_id, external_key, sent_at, speaker, speaker_ref, mention_refs, body, masked, kind)
@@ -134,9 +138,6 @@ export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore & Disc
         })))]);
         saved = rowCount ?? 0;
       }
-      // 來源在讀取途中被關掉也照樣記 cursor；enabled 不動。
-      await c.query(`update public.chat_sources set cursor = $2, next_fetch_at = $3, label = coalesce($4, label) where id = $1`,
-        [sourceId, cursor, nextFetchAt, label ?? null]);
       return saved;
     }),
     async deferDiscord(sourceId, nextFetchAt) {
