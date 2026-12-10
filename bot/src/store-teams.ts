@@ -26,6 +26,12 @@ export interface TeamStore {
   unlinkChannel(a: { guildId: string; channelId: string; teamId: string }): Promise<boolean>;
   /** Events from the last day, made after the channel was linked, not yet posted there. Oldest first. */
   pendingTeamEvents(limit: number): Promise<PendingTeamEvent[]>;
+  /**
+   * Records an attempt as 'unknown' before the post goes out (counts one attempt). If the bot or the database
+   * fails after Discord took the message, the row stays 'unknown' and the event is never posted again.
+   */
+  claimTeamEvent(eventId: number, linkId: string): Promise<void>;
+  /** Final result of the attempt claimed above. */
   markTeamEvent(eventId: number, linkId: string, outcome: TeamEventOutcome): Promise<void>;
 }
 
@@ -111,14 +117,18 @@ export function createPgTeamStore({ pool }: { pool: pg.Pool }): TeamStore {
         repo: x.repo ?? null, createdAt: x.created_at, attempts: Number(x.attempts),
       }));
     },
+    async claimTeamEvent(eventId, linkId) {
+      await q(
+        `insert into public.team_event_deliveries (event_id, link_id, state) values ($1, $2, 'unknown')
+         on conflict (event_id, link_id) do update set state = 'unknown', attempts = team_event_deliveries.attempts + 1,
+           last_error = null, updated_at = now()`, [eventId, linkId]);
+    },
     async markTeamEvent(eventId, linkId, outcome) {
       const ok = outcome.state === 'sent';
       await q(
-        `insert into public.team_event_deliveries (event_id, link_id, state, discord_message_id, last_error)
-         values ($1, $2, $3, $4, $5)
-         on conflict (event_id, link_id) do update set state = excluded.state, attempts = team_event_deliveries.attempts + 1,
-           discord_message_id = coalesce(excluded.discord_message_id, team_event_deliveries.discord_message_id),
-           last_error = excluded.last_error, updated_at = now()`,
+        `update public.team_event_deliveries set state = $3, discord_message_id = coalesce($4, discord_message_id),
+           last_error = $5, updated_at = now()
+          where event_id = $1 and link_id = $2`,
         [eventId, linkId, outcome.state, ok ? outcome.messageId : null, ok ? null : String(outcome.error).slice(0, 300)]);
     },
   };

@@ -33,7 +33,13 @@ test('names cannot ping anyone', () => {
 
 function fakeStore(rows) {
   const marks = [];
-  return { marks, async pendingTeamEvents() { return rows.splice(0); }, async markTeamEvent(eventId, linkId, outcome) { marks.push({ eventId, linkId, ...outcome }); } };
+  const claims = [];
+  return {
+    marks, claims,
+    async pendingTeamEvents() { return rows.splice(0); },
+    async claimTeamEvent(eventId, linkId) { claims.push([eventId, linkId]); },
+    async markTeamEvent(eventId, linkId, outcome) { marks.push({ eventId, linkId, ...outcome }); },
+  };
 }
 
 test('delivery posts each pending event in its channel and records the result', async () => {
@@ -58,4 +64,27 @@ test('a maybe-posted message is marked unknown (never resent); a refused one is 
   assert.deepEqual(r, { teamEventsSent: 0, teamEventsFailed: 2 });
   assert.deepEqual(store.marks.map((m) => m.state), ['unknown', 'failed']);
   assert.equal(logs.length, 2);
+});
+
+test('each post is claimed before it is sent; a failed result write leaves it claimed (not resent) and goes on', async () => {
+  const store = fakeStore([ev(), ev({ eventId: 8 })]);
+  const order = [];
+  const claim = store.claimTeamEvent;
+  store.claimTeamEvent = async (id, l) => { order.push(`claim ${id}`); return claim(id, l); };
+  store.markTeamEvent = async (id) => { order.push(`mark ${id}`); throw Object.assign(new Error('db down'), { code: 'ETIMEDOUT' }); };
+  const discord = { async sendToChannel(g, c, p) { order.push('send'); return { messageId: 'm' }; } };
+  const logs = [];
+  const r = await createTeamEventsDelivery({ store, discord, webOrigin: ORIGIN, log: (x) => logs.push(x) }).tick();
+  assert.deepEqual(order, ['claim 7', 'send', 'mark 7', 'claim 8', 'send', 'mark 8']);
+  assert.deepEqual(r, { teamEventsSent: 2, teamEventsFailed: 0 });
+  assert.deepEqual(logs.map((l) => l.ev), ['team_event.record_failed', 'team_event.record_failed']);
+});
+
+test('if the claim cannot be written, nothing is sent', async () => {
+  const store = fakeStore([ev()]);
+  store.claimTeamEvent = async () => { throw new Error('db down'); };
+  let sent = 0;
+  const discord = { async sendToChannel() { sent++; return { messageId: 'm' }; } };
+  await assert.rejects(createTeamEventsDelivery({ store, discord, webOrigin: ORIGIN }).tick());
+  assert.equal(sent, 0);
 });

@@ -49,17 +49,23 @@ export function createTeamEventsDelivery({ store, discord, webOrigin, log = noop
     let sent = 0;
     let failed = 0;
     for (const e of await store.pendingTeamEvents(BATCH)) {
+      // Claim first: a database error here means nothing was posted, so stop and try next tick.
+      await store.claimTeamEvent(e.eventId, e.linkId);
+      let result: { state: 'sent'; messageId: string } | { state: 'failed' | 'unknown'; error: string };
       try {
         const { messageId } = await discord.sendToChannel(e.guildId, e.channelId, renderTeamEvent(e, { webOrigin }));
-        await store.markTeamEvent(e.eventId, e.linkId, { state: 'sent', messageId });
+        result = { state: 'sent', messageId };
         sent++;
       } catch (err) {
         // 'unknown' = the message may be in the channel already; never post it twice.
-        const state = err?.outcome === 'unknown' ? 'unknown' : 'failed';
-        await store.markTeamEvent(e.eventId, e.linkId, { state, error: err?.message ?? String(err) });
+        const state = err?.outcome === 'failed' ? 'failed' : 'unknown';
+        result = { state, error: err?.message ?? String(err) };
         log({ ev: 'team_event.send_failed', event: e.eventId, channel: e.channelId, outcome: state, code: err?.code });
         failed++;
       }
+      // Recording the result is separate from sending: if this write fails the row stays 'unknown' (never resent).
+      try { await store.markTeamEvent(e.eventId, e.linkId, result); }
+      catch (err) { log({ ev: 'team_event.record_failed', event: e.eventId, channel: e.channelId, state: result.state, error: err?.code ?? err?.message }); }
     }
     return { teamEventsSent: sent, teamEventsFailed: failed };
   }
