@@ -9,10 +9,14 @@ import { TEAM_ID, type TeamRef, type TeamStore } from './store-teams.ts';
 export const NEED_DISCORD_LINK = '我還不認得你的 Discord 帳號。請先到 Web App 用 Discord 登入一次，並用那個帳號加入小組，再回來試試。';
 const MAX_BUTTONS = 5; // one action row
 
-/** Accepts the bare team id or anything that contains it, such as the whole /teams/<id>/board URL. */
+/** Accepts the bare team id, or a team page URL/path: only the segment right after `/teams/` counts, never a UUID elsewhere (host, query). */
 export function teamIdFrom(input: unknown): string | null {
-  const found = String(input ?? '').match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0]?.toLowerCase();
-  return found && TEAM_ID.test(found) ? found : null;
+  const text = String(input ?? '').trim();
+  if (TEAM_ID.test(text)) return text.toLowerCase();
+  let path = text;
+  try { path = new URL(text).pathname; } catch { /* not an absolute URL: treat as a path like /teams/<id>/board */ }
+  const found = /(?:^|\/)teams\/([^/?#\s]+)/i.exec(path)?.[1];
+  return found && TEAM_ID.test(found) ? found.toLowerCase() : null;
 }
 
 export function teamBoardUrl(webOrigin: string, teamId: string): string {

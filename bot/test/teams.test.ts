@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRouter, EPHEMERAL } from '../src/router.ts';
-import { createTeamsService, NEED_DISCORD_LINK } from '../src/teams.ts';
+import { createTeamsService, NEED_DISCORD_LINK, teamIdFrom } from '../src/teams.ts';
 import { createMemoryStore } from './helpers/store-memory.ts';
 import { createMemoryTeamStore } from './helpers/team-store-memory.ts';
 import { fakeInteraction, seed, GUILD, YUI_DISCORD, STRANGER } from './helpers/fakes.ts';
@@ -107,4 +107,9 @@ test('/link-team takes the whole team page URL too, and still refuses text witho
   const url = 'https://hub.example.invalid/teams/AAAAAAAA-0000-4000-8000-000000000001/board?layout=canvas';
   assert.match((await r.run('link-team', { team: url }, { userId: LEAD })).content, /好了！這個頻道現在是「搜尋組」的/);
   assert.match((await r.run('link-team', { team: '搜尋組' }, { userId: LEAD })).content, /格式不對/);
+  // A UUID in the host or query is never taken as the team; only the segment after /teams/ is.
+  const tricky = 'https://aaaaaaaa-0000-4000-8000-000000000002.example.invalid/teams/aaaaaaaa-0000-4000-8000-000000000001/board';
+  assert.equal(teamIdFrom(tricky), 'aaaaaaaa-0000-4000-8000-000000000001');
+  assert.equal(teamIdFrom('/teams/aaaaaaaa-0000-4000-8000-000000000001'), 'aaaaaaaa-0000-4000-8000-000000000001');
+  assert.equal(teamIdFrom('https://x.example.invalid/board?team=aaaaaaaa-0000-4000-8000-000000000001'), null);
 });
