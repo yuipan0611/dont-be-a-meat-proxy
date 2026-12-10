@@ -17,8 +17,13 @@ export interface TeamStore {
   teamForChannel(guildId: string, channelId: string): Promise<TeamRef | null>;
   /** Active teams of a Discord user, by name. */
   teamsForDiscordUser(discordUserId: string): Promise<TeamRef[]>;
-  linkChannel(a: { teamId: string; guildId: string; channelId: string; accountId: string }): Promise<{ previousTeamId: string | null }>;
-  unlinkChannel(a: { guildId: string; channelId: string }): Promise<string | null>;
+  /**
+   * Links the channel to teamId only if it is still linked to expectedTeamId (null = not linked), so a check made
+   * against the current link can't be raced. Returns false when the link changed in between.
+   */
+  linkChannel(a: { teamId: string; guildId: string; channelId: string; accountId: string; expectedTeamId: string | null }): Promise<boolean>;
+  /** Removes the link only if it still belongs to teamId. */
+  unlinkChannel(a: { guildId: string; channelId: string; teamId: string }): Promise<boolean>;
   /** Events from the last day, made after the channel was linked, not yet posted there. Oldest first. */
   pendingTeamEvents(limit: number): Promise<PendingTeamEvent[]>;
   markTeamEvent(eventId: number, linkId: string, outcome: TeamEventOutcome): Promise<void>;
@@ -73,17 +78,19 @@ export function createPgTeamStore({ pool }: { pool: pg.Pool }): TeamStore {
           order by t.name, t.id`, [discordUserId]);
       return r.rows;
     },
-    async linkChannel({ teamId, guildId, channelId, accountId }) {
+    async linkChannel({ teamId, guildId, channelId, accountId, expectedTeamId }) {
+      // On conflict the row is only replaced while it still points at the team the caller was checked against;
+      // with expectedTeamId null an existing row is never replaced (`team_id = null` is never true).
       const r = await q(
-        `with prev as (select team_id from public.team_discord_links where guild_id = $2 and channel_id = $3)
-         insert into public.team_discord_links (team_id, guild_id, channel_id, linked_by) values ($1, $2, $3, $4)
+        `insert into public.team_discord_links (team_id, guild_id, channel_id, linked_by) values ($1, $2, $3, $4)
          on conflict (guild_id, channel_id) do update set team_id = excluded.team_id, linked_by = excluded.linked_by, linked_at = now()
-         returning (select team_id from prev) as previous_team_id`, [teamId, guildId, channelId, accountId]);
-      return { previousTeamId: r.rows[0]?.previous_team_id ?? null };
+           where public.team_discord_links.team_id = $5
+         returning id`, [teamId, guildId, channelId, accountId, expectedTeamId]);
+      return r.rowCount === 1;
     },
-    async unlinkChannel({ guildId, channelId }) {
-      const r = await q(`delete from public.team_discord_links where guild_id = $1 and channel_id = $2 returning team_id`, [guildId, channelId]);
-      return r.rows[0]?.team_id ?? null;
+    async unlinkChannel({ guildId, channelId, teamId }) {
+      const r = await q(`delete from public.team_discord_links where guild_id = $1 and channel_id = $2 and team_id = $3`, [guildId, channelId, teamId]);
+      return r.rowCount === 1;
     },
     async pendingTeamEvents(limit) {
       const r = await q(

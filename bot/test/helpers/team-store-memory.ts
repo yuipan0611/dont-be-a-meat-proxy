@@ -23,17 +23,18 @@ export function createMemoryTeamStore({ accounts = [], identities = [], teams = 
       return db.members.filter((m) => m.account_id === id && (m.status ?? 'active') === 'active').map((m) => teamRef(m.team_id))
         .filter(Boolean).sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
     },
-    async linkChannel({ teamId, guildId, channelId, accountId }) {
+    async linkChannel({ teamId, guildId, channelId, accountId, expectedTeamId }) {
       const l = db.links.find((x) => x.guild_id === guildId && x.channel_id === channelId);
-      const previousTeamId = l?.team_id ?? null;
+      if ((l?.team_id ?? null) !== expectedTeamId) return false;
       if (l) Object.assign(l, { team_id: teamId, linked_by: accountId });
       else db.links.push({ team_id: teamId, guild_id: guildId, channel_id: channelId, linked_by: accountId });
-      return { previousTeamId };
+      return true;
     },
-    async unlinkChannel({ guildId, channelId }) {
-      const i = db.links.findIndex((x) => x.guild_id === guildId && x.channel_id === channelId);
-      if (i < 0) return null;
-      return db.links.splice(i, 1)[0].team_id;
+    async unlinkChannel({ guildId, channelId, teamId }) {
+      const i = db.links.findIndex((x) => x.guild_id === guildId && x.channel_id === channelId && x.team_id === teamId);
+      if (i < 0) return false;
+      db.links.splice(i, 1);
+      return true;
     },
   };
 }

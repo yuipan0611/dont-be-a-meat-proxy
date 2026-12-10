@@ -5,7 +5,7 @@ import { createRouter, EPHEMERAL } from '../src/router.ts';
 import { createTeamsService, NEED_DISCORD_LINK } from '../src/teams.ts';
 import { createMemoryStore } from './helpers/store-memory.ts';
 import { createMemoryTeamStore } from './helpers/team-store-memory.ts';
-import { fakeInteraction, seed, OWNER_DISCORD, STRANGER } from './helpers/fakes.ts';
+import { fakeInteraction, seed, GUILD, OWNER_DISCORD, STRANGER } from './helpers/fakes.ts';
 
 const LEAD = '30000000000000001';
 const MEMBER = '30000000000000002';
@@ -76,4 +76,28 @@ test('/board without a channel link uses the person\'s own teams, else falls bac
   assert.deepEqual(two.components[0].components.map((c) => c.url).sort(), ['https://hub.example.invalid/teams/team-abc123', 'https://hub.example.invalid/teams/team-zzz999']);
   const legacy = await r.run('board', {}, { userId: OWNER_DISCORD });
   assert.match(legacy.content, /^維護者，白板在這裡/);
+});
+
+test("the lead of another team can't take over a linked channel; someone who manages both can", async () => {
+  const r = rig();
+  r.teamStore.db.members.push({ team_id: 'team-zzz999', account_id: 'a-mem', role: 'owner' });
+  r.teamStore.db.members.splice(r.teamStore.db.members.findIndex((m) => m.team_id === 'team-zzz999' && m.role === 'member'), 1);
+  assert.match((await r.run('link-team', { team: 'team-abc123' }, { userId: LEAD })).content, /「搜尋組」/);
+  // 小美 leads 生成組 but is only a member of 搜尋組.
+  assert.match((await r.run('link-team', { team: 'team-zzz999' }, { userId: MEMBER })).content, /已經綁給「搜尋組」了.*\/unlink-team/);
+  assert.equal(r.teamStore.db.links[0].team_id, 'team-abc123');
+  // The admin manages both, so a move is fine and says what it replaced.
+  assert.match((await r.run('link-team', { team: 'team-zzz999' }, { userId: ADMIN })).content, /「生成組」的（原本綁的「搜尋組」已經換掉了）/);
+  assert.equal(r.teamStore.db.links[0].team_id, 'team-zzz999');
+});
+
+test('a link that changed between the check and the write is not overwritten', async () => {
+  const r = rig();
+  const real = r.teamStore.teamForChannel;
+  r.teamStore.teamForChannel = async () => null; // the check saw no link…
+  r.teamStore.db.links.push({ team_id: 'team-zzz999', guild_id: GUILD, channel_id: CHANNEL }); // …but one appeared
+  const reply = (await r.run('link-team', { team: 'team-abc123' }, { userId: LEAD })).content;
+  r.teamStore.teamForChannel = real;
+  assert.match(reply, /同時改了/);
+  assert.equal(r.teamStore.db.links[0].team_id, 'team-zzz999');
 });
