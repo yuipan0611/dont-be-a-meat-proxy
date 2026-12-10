@@ -146,6 +146,7 @@ $DC logs --tail 20 bot                          # 一行 ready，之後每 15 �
 - **TC-18**：Mac 交接給 Windows → 15 秒內 DM（yui貓 口吻：第一句「誰，誰把什麼交接給你」、摘要、「打開白板」按鈕；**不含** Mail #ID）；送給不存在的收件者 → 沒有 DM。
 - **yui貓 快捷**：`/help`（任何人都能看、只有自己看得到）；`/board`（成員才有，回一顆「打開白板」按鈕）。
 - **小組頻道**：組長在頻道裡 `/link-team team:team-xxxxxx` → 之後任何人在這個頻道 `/board` 都開那組的白板；非組長、沒在 Web App 連結 Discord 的人會收到白話說明。需要 migration `20261210000100_team_discord_links.sql`（在 teams migration 之後）。
+- **小組通知**：頻道綁定之後，小組裡有人加入／離開、換組長、接上或斷開 GitHub repo，yui貓 會在這個頻道說一聲（附「打開白板」按鈕）。只送綁定之後、一天內的事件；送不出去最多重試 3 次，可能已送出的不重送。需要 migration `20261210000200_team_events.sql`（在上一個之後），bot 要有該頻道的「檢視頻道」「傳送訊息」權限。
 
 ## 6b. 升級到 TypeScript 版 yui貓（2026-12，已部署過 L-03 的 VPS）
 
