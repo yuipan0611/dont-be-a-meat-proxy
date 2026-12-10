@@ -444,3 +444,23 @@ test('custom options: repo, body, assignee are preserved and forwarded', async (
   assert.match(env.text, /詳細步驟與驗收標準/);
   assert.deepEqual(env.links, ['https://github.com/my-org/custom-repo/issues/1']);
 });
+
+test('createGitHubClient falls back to GITHUB_TOKEN_FILE when no token or tokenFile is passed', async () => {
+  const { mkdtempSync, writeFileSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const { createGitHubClient } = await import('../src/github.ts');
+  const dir = mkdtempSync(join(tmpdir(), 'gh-token-'));
+  const file = join(dir, 'github.token');
+  writeFileSync(file, 'ghp_from_env_file\n', { mode: 0o600 });
+  const saved = { file: process.env.GITHUB_TOKEN_FILE, token: process.env.GITHUB_TOKEN, pat: process.env.GITHUB_PAT };
+  process.env.GITHUB_TOKEN_FILE = file;
+  delete process.env.GITHUB_TOKEN; delete process.env.GITHUB_PAT;
+  try {
+    assert.equal(await createGitHubClient().resolveToken(), 'ghp_from_env_file');
+  } finally {
+    for (const [k, v] of [['GITHUB_TOKEN_FILE', saved.file], ['GITHUB_TOKEN', saved.token], ['GITHUB_PAT', saved.pat]]) {
+      if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
+  }
+});

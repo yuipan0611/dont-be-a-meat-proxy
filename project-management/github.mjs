@@ -37,8 +37,8 @@ export async function loadGitHubToken({
 
 /** @param {{ token?: string | (() => Promise<string | null>) | null, tokenFile?: string | null, defaultRepo?: string, baseUrl?: string, fetch?: typeof globalThis.fetch }} [opts] */
 export function createGitHubClient({
-  token = null,
-  tokenFile = null,
+  token,
+  tokenFile,
   defaultRepo = 'yuipan0611/dont-be-a-meat-proxy',
   baseUrl = 'https://api.github.com',
   fetch = globalThis.fetch,
