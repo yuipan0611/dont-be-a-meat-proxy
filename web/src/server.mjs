@@ -11,7 +11,7 @@ import { createTeamRoutes } from './teams/routes.mjs';
 import { boardAsset, boardPage, boardPath } from './git-board-page.mjs';
 import { featureGuidePage, onboardingProviderClass } from './onboarding-page.mjs';
 
-export function createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig = {}, fetchImpl = fetch, demo = false, now = Date.now, drawioDir = null, gitBoard = null, teams = null }) {
+export function createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig = {}, fetchImpl = fetch, demo = false, now = Date.now, drawioDir = null, gitBoard = null, teams = null, chatInbox = null }) {
   if(!validGroup(groupId))throw Error('invalid bound group');
   const metadata=entries=>Object.fromEntries(Object.entries(entries??{}).map(([id,{code,...meta}])=>[id,meta]));
   const publicMap={...map,symbols:metadata(map.symbols),sources:metadata(map.sources)};
@@ -20,7 +20,7 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
     res.writeHead(status, { 'Content-Type':'application/json; charset=utf-8' });
     res.end(JSON.stringify(value));
   }
-  const teamRoutes = teams ? createTeamRoutes({ teams, auth, origin }) : null;
+  const teamRoutes = teams ? createTeamRoutes({ teams, auth, origin, chatInbox }) : null;
   const workspace = pm ? createProjectRoutes({ pm, data, auth, groupId, origin, send }) : null;
   async function welcome(res, head) {
     const contents = head ? undefined : (await readFile(new URL('../public/welcome.html', import.meta.url), 'utf8'))

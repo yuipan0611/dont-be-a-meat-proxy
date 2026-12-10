@@ -2,69 +2,16 @@
 // 需要一個可以建資料庫的 PostgreSQL：CHAT_INBOX_TEST_PG_URL=postgres://postgres@/postgres?host=/tmp/pgc&port=55433
 // 沒設就略過（CI 沒有資料庫；本機或部署前跑）。
 import assert from 'node:assert/strict';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
 import test from 'node:test';
-import pg, { type Pool } from 'pg';
-
-const url = process.env.CHAT_INBOX_TEST_PG_URL;
-const migrations = [
-  '20261209000000_pawprint_teams', '20261209000100_pawprint_database_connect', '20261210000100_team_discord_links',
-  '20261210000200_team_events', '20261210000400_pawprint_account_names', '20261210000500_pawprint_linked_identities',
-  '20261211000000_chat_inbox',
-];
-const sha = (s: string) => createHash('sha256').update(s).digest('hex');
-// Discord id 用算的，不寫死，發佈掃描才不會誤判。
-const discordId = (n: number) => '7' + '0'.repeat(16) + n;
-
-async function fixture(t: test.TestContext) {
-  const admin = new pg.Pool({ connectionString: url });
-  const db = 'chat_inbox_' + randomBytes(4).toString('hex');
-  await admin.query(`create database ${db}`);
-  const target = new URL(url!);
-  target.pathname = '/' + db;
-  const owner = new pg.Pool({ connectionString: target.toString() });
-  let web: Pool | undefined, service: Pool | undefined;
-  t.after(async () => {
-    await Promise.all([web?.end(), service?.end(), owner.end()]);
-    await admin.query(`drop database ${db} with (force)`);
-    await admin.end();
-  });
-  await owner.query(`do $$ begin
-    if not exists (select from pg_roles where rolname = 'anon') then create role anon nologin; end if;
-    if not exists (select from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
-    if not exists (select from pg_roles where rolname = 'service_role') then create role service_role nologin; end if;
-    if not exists (select from pg_roles where rolname = 'chat_test_web') then create role chat_test_web login; end if;
-    if not exists (select from pg_roles where rolname = 'chat_test_bot') then create role chat_test_bot login; end if;
-  end $$;`);
-  for (const name of migrations) {
-    await owner.query(await readFile(new URL(`../../../supabase/migrations/${name}.sql`, import.meta.url), 'utf8'));
-  }
-  await owner.query('grant hub_pawprint_web to chat_test_web; grant service_role to chat_test_bot;');
-  const as = (user: string) => Object.assign(new URL(target), { username: user, password: '' }).toString();
-  web = new pg.Pool({ connectionString: as('chat_test_web') });
-  // Every pooled connection acts as service_role, like the bot's hub_app login.
-  service = new pg.Pool({ connectionString: as('chat_test_bot'), options: '-c role=service_role' });
-  const webPool = web;
-  const first = async (sql: string, args: unknown[] = []) => (await webPool.query(sql, args)).rows[0];
-  async function person(n: number) {
-    const token = sha('token-' + n + randomUUID());
-    await first('select pawprint_team.start_session($1,$2,$3,$4,$5)', ['github', 'gh' + n, '小貓' + n, token, null]);
-    return token;
-  }
-  return { owner, web: webPool, service, first, person };
-}
+import { chatDb, discordId, sha, skip } from './chat-db.ts';
 
 const line = (key: string, minute: number, body: string, kind = 'text') =>
   ({ key: 'line:' + sha(key), sent_at: `2026-11-30T12:${String(minute).padStart(2, '0')}:00Z`, speaker: '小貓A', body, kind, masked: [] });
 
-test('chat inbox: upload, inbox, decide, sources and access rules', { skip: !url && 'CHAT_INBOX_TEST_PG_URL not set' }, async t => {
-  const f = await fixture(t);
-  const lead = await f.person(1), member = await f.person(2), stranger = await f.person(3);
-  const team = (await f.first('select pawprint_team.create_team($1,$2,$3) as id', [lead, '測試組', randomUUID()])).id;
-  const code = 'c'.repeat(22);
-  await f.first('select pawprint_team.create_invite($1,$2,$3)', [lead, team, sha(code)]);
-  await f.first('select pawprint_team.join_team($1,$2)', [member, sha(code)]);
+test('chat inbox: upload, inbox, decide, sources and access rules', { skip }, async t => {
+  const f = await chatDb(t);
+  const g = await f.team();
+  const team = g.id, lead = g.lead.token, member = g.member.token, stranger = g.stranger.token;
 
   // The web role still cannot touch the tables directly.
   await assert.rejects(f.web.query('select * from public.chat_messages'), (e: { code: string }) => e.code === '42501');

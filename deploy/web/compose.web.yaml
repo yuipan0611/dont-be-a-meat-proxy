@@ -7,6 +7,8 @@ services:
     environment:
       PAWPRINT_TEAMS: ${PAWPRINT_TEAMS:-1}
       PAWPRINT_TEAMS_DB_PASSWORD_FILE: /run/web/pawprint-db.password
+      # 聊天收件匣（Discord／LINE 過濾後導入白板）。要先套用 20261211000000_chat_inbox.sql。
+      CHAT_INBOX: ${CHAT_INBOX:-0}
       WEB_ORIGIN: ${HUB_WEB_ORIGIN:-https://hub.nekonode.cloud}
       WEB_MAP_FILE: /app/web/architecture.json
       WEB_GROUP_ID: ${HUB_GROUP_ID:?set HUB_GROUP_ID}

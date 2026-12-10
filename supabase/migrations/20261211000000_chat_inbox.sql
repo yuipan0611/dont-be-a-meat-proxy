@@ -213,6 +213,26 @@ language sql stable security definer set search_path = '' as $$
    limit least(greatest(coalesce(p_limit, 50), 1), 200)
 $$;
 
+-- 單一項目（改內容時用），欄位同 chat_inbox。
+create function pawprint_team.chat_item(p_token text, p_team uuid, p_item uuid)
+returns table(id uuid, kind text, title text, detail text, owners text[], due_date date, due_text text,
+  meeting_at timestamp, confidence real, origin text, status text, auto_posted boolean, note_id text,
+  decided_by_name text, decided_at timestamptz, created_at timestamptz,
+  source_kind text, source_label text, message_count integer, first_sent_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select i.id, i.kind, i.title, i.detail, i.owners, i.due_date, i.due_text, i.meeting_at, i.confidence,
+         i.origin, i.status, i.auto_posted, i.note_id, a.display_name, i.decided_at, i.created_at,
+         s.kind, s.label,
+         (select count(*)::integer from public.chat_item_messages im where im.item_id = i.id),
+         (select min(m.sent_at) from public.chat_item_messages im join public.chat_messages m on m.id = im.message_id
+           where im.item_id = i.id)
+    from public.chat_items i
+    join public.chat_sources s on s.id = i.source_id
+    left join pawprint_team.accounts a on a.id = i.decided_by
+   where i.team_id = p_team and i.id = p_item
+     and exists (select 1 from pawprint_team.team_for(p_token, p_team))
+$$;
+
 -- 「整理中」提示：還沒分類、正在分類、分類失敗的訊息數，以及各來源。
 create function pawprint_team.chat_inbox_status(p_token text, p_team uuid)
 returns table(source_id uuid, source_kind text, label text, enabled boolean, pending integer, running integer,
@@ -265,17 +285,18 @@ $$;
 --   dismiss proposed → dismissed
 --   restore dismissed → proposed
 create function pawprint_team.chat_decide(p_token text, p_team uuid, p_item uuid, p_action text, p_note text)
-returns table(id uuid, status text, note_id text, kind text, title text, detail text, owners text[],
+returns table(id uuid, status text, note_id text, previous_note_id text, kind text, title text, detail text, owners text[],
   due_date date, due_text text, meeting_at timestamp, source_kind text, source_label text, first_sent_at timestamptz)
 language plpgsql security definer set search_path = '' as $$
 #variable_conflict use_column
 declare
   v_account uuid;
   v_status text;
+  v_note text;
 begin
   select member_id into v_account from pawprint_team.team_for(p_token, p_team);
   if v_account is null then return; end if;
-  select i.status into v_status from public.chat_items i where i.id = p_item and i.team_id = p_team for update;
+  select i.status, i.note_id into v_status, v_note from public.chat_items i where i.id = p_item and i.team_id = p_team for update;
   if v_status is null then return; end if;
   if p_action = 'post' and v_status = 'proposed' and p_note is not null then
     update public.chat_items i set status = 'posted', note_id = p_note, auto_posted = false,
@@ -293,7 +314,7 @@ begin
     return;
   end if;
   return query
-    select i.id, i.status, i.note_id, i.kind, i.title, i.detail, i.owners, i.due_date, i.due_text, i.meeting_at,
+    select i.id, i.status, i.note_id, v_note, i.kind, i.title, i.detail, i.owners, i.due_date, i.due_text, i.meeting_at,
            s.kind, s.label,
            (select min(m.sent_at) from public.chat_item_messages im join public.chat_messages m on m.id = im.message_id
              where im.item_id = i.id)
@@ -355,12 +376,14 @@ returns integer language sql security definer set search_path = '' as $$
 $$;
 
 revoke all on function pawprint_team.chat_upload_line(text,uuid,text,text,jsonb),
-  pawprint_team.chat_inbox(text,uuid,text,integer,timestamptz), pawprint_team.chat_inbox_status(text,uuid),
+  pawprint_team.chat_inbox(text,uuid,text,integer,timestamptz), pawprint_team.chat_item(text,uuid,uuid),
+  pawprint_team.chat_inbox_status(text,uuid),
   pawprint_team.chat_item_sources(text,uuid,uuid), pawprint_team.chat_decide(text,uuid,uuid,text,text),
   pawprint_team.chat_edit(text,uuid,uuid,text,text,text), pawprint_team.chat_set_discord_source(text,uuid,text,boolean),
   pawprint_team.chat_discord_channels(text,uuid), pawprint_team.chat_retry(text,uuid,uuid) from public;
 grant execute on function pawprint_team.chat_upload_line(text,uuid,text,text,jsonb),
-  pawprint_team.chat_inbox(text,uuid,text,integer,timestamptz), pawprint_team.chat_inbox_status(text,uuid),
+  pawprint_team.chat_inbox(text,uuid,text,integer,timestamptz), pawprint_team.chat_item(text,uuid,uuid),
+  pawprint_team.chat_inbox_status(text,uuid),
   pawprint_team.chat_item_sources(text,uuid,uuid), pawprint_team.chat_decide(text,uuid,uuid,text,text),
   pawprint_team.chat_edit(text,uuid,uuid,text,text,text), pawprint_team.chat_set_discord_source(text,uuid,text,boolean),
   pawprint_team.chat_discord_channels(text,uuid), pawprint_team.chat_retry(text,uuid,uuid) to hub_pawprint_web;
