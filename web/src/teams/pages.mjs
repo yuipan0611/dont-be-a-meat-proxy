@@ -40,7 +40,33 @@ function teamOnboardingPage(res, title, content, head = false) {
   return teamDocument(res, title, content, { assets: teamStyles + renderTeamOnboardingHead(), bodyClass: 'pp-page', head });
 }
 
-export function directoryPage(res, { account, teams, auth, head, cancelled, renamed }) {
+const LINK_STATUS = Object.freeze({
+  linked: '已連結。之後用這個方式登入，也會進到同一個帳號；Discord 的 yui貓也認得你了。',
+  already: '這個登入方式本來就連結在你的帳號上。',
+  in_use: '這個登入方式已經是另一個帳號，而且那個帳號已經有小組或邀請，所以沒有合併。請用那個方式登入後先離開小組，或請 Yui 協助。',
+  same_provider: '你的帳號本來就是用這個服務登入，同一個服務只能有一個帳號。',
+  provider_taken: '你已經連結了這個服務的另一個帳號。要換的話，先解除再連結。',
+  expired: '登入已到期，請重新登入後再連結。',
+});
+
+function identitiesPanel({ identities, auth, linkStatus, unlinked }) {
+  const providers = auth.teamProviders?.() ?? [];
+  const nameOf = provider => providers.find(p => p.provider === provider)?.name ?? provider;
+  const have = new Set(identities.map(i => i.provider));
+  const rows = identities.map(i => `<li><span>${e(nameOf(i.provider))}</span>
+    ${i.primary_login ? '<span>主要登入</span>' : action('/teams/unlink', '解除連結', `<input type="hidden" name="provider" value="${e(i.provider)}">`)}</li>`).join('');
+  const links = providers.filter(p => !have.has(p.provider))
+    .map(p => `<a class="pw-button" href="/auth/team-login/${e(p.provider)}?link=1">連結 ${e(p.name)}</a>`).join('');
+  const message = linkStatus && LINK_STATUS[linkStatus] ? `<p role="status">${e(LINK_STATUS[linkStatus])}</p>` : '';
+  return `<section class="pw-panel"><h2>登入方式</h2>
+      <p>同一個人用不同方式登入，連結後都算同一個帳號。組長要在 Discord 用 /link-team，請先連結 Discord。</p>
+      ${message}${unlinked ? '<p role="status">已解除連結。</p>' : ''}
+      ${rows ? `<ul class="pw-roster">${rows}</ul>` : ''}
+      ${links ? `<p class="pp-links">${links}</p>` : ''}
+    </section>`;
+}
+
+export function directoryPage(res, { account, teams, auth, head, cancelled, renamed, identities = [], linkStatus = null, unlinked = false }) {
   if (!account) {
     const controls = `${cancelled ? '<p class="pp-notice" role="status">已取消登入。你可以再試一次。</p>' : ''}
       ${auth.teamLoginLinks(undefined, onboardingProviderClass)}
@@ -58,7 +84,7 @@ export function directoryPage(res, { account, teams, auth, head, cancelled, rena
       <p>組員在成員名單和白板上看到的名字。</p>
       ${renamed ? '<p role="status">已更新名字。</p>' : ''}
       ${action('/teams/name', '儲存名字', `<label>名字 <input name="name" required maxlength="40" autocomplete="nickname" value="${e(account.display_name)}"></label>`)}
-    </section></div>`, { account, head });
+    </section>${identitiesPanel({ identities, auth, linkStatus, unlinked })}</div>`, { account, head });
 }
 
 export function settingsPage(res, { account, team, members, invites, agents, head, joined }) {

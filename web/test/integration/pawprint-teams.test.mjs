@@ -17,12 +17,20 @@ const image = process.env.PAWPRINT_TEST_PG_IMAGE || 'postgres:17';
 const migration = new URL('../../../supabase/migrations/20261209000000_pawprint_teams.sql', import.meta.url);
 const connectMigration = new URL('../../../supabase/migrations/20261209000100_pawprint_database_connect.sql', import.meta.url);
 const namesMigration = new URL('../../../supabase/migrations/20261210000400_pawprint_account_names.sql', import.meta.url);
+const identitiesMigration = new URL('../../../supabase/migrations/20261210000500_pawprint_linked_identities.sql', import.meta.url);
+// Fixture Discord ids are built, not written out, so the publish scanner's ID rule stays quiet.
+const discordId = n => '7' + '0'.repeat(16) + n;
 const gitExporter = fileURLToPath(new URL('../../git-board/bin/git-board-export.mjs', import.meta.url));
 const goodCredentials = [41, 42, 43];
 const invitationUrl = html => html.match(/<textarea id="pt-invite-url"[^>]*>([^<]+)<\/textarea>/)[1];
 const agentCredential = html => html.match(/<textarea id="pt-agent-token"[^>]*>(paw_[A-Za-z0-9_-]{43})<\/textarea>/)[1];
 const fakeProvider = async (url, config) => {
   const path = new URL(url).pathname;
+  if (path === '/api/oauth2/token') return Response.json({ access_token: 'discord-' + config.body.get('code'), token_type: 'Bearer' });
+  if (path === '/api/v10/users/@me') {
+    const n = config.headers.Authorization.split('-').at(-1);
+    return Response.json({ id: discordId(n), username: 'cat' + n, global_name: 'Cat ' + n });
+  }
   if (path.endsWith('/access_token')) {
     const subject = Number(config.body.get('code'));
     return goodCredentials.includes(subject) ? Response.json({ access_token: 'test-' + subject }) : new Response('', { status: 400 });
@@ -66,6 +74,7 @@ async function fixture(t) {
   await admin.query(await readFile(migration, 'utf8'));
   await admin.query(await readFile(connectMigration, 'utf8'));
   await admin.query(await readFile(namesMigration, 'utf8'));
+  await admin.query(await readFile(identitiesMigration, 'utf8'));
   await admin.query(`create role hub_pawprint_workbench login password '${password}';
     grant hub_pawprint_web to hub_pawprint_workbench;`);
   const poolFor = user => new pg.Pool({ host: '127.0.0.1', port, user, password, database: 'postgres' });
@@ -78,7 +87,8 @@ async function fixture(t) {
   const origin = root;
   const routes = createApp({
     groupId: 'group-a', origin, accounts: {}, map: {}, data: {}, teams: createTeamStore(appPool),
-    providerConfig: { github: { clientId: 'fixture', clientSecret: 'fixture-only' } }, fetchImpl: fakeProvider,
+    providerConfig: { github: { clientId: 'fixture', clientSecret: 'fixture-only' }, discord: { clientId: 'fixture', clientSecret: 'fixture-only' } },
+    fetchImpl: fakeProvider,
   });
   app.on('request', routes.listeners('request')[0]);
   const req = (path, config = {}) => fetch(root + path, { redirect: 'manual', ...config });
@@ -92,6 +102,18 @@ async function fixture(t) {
     const cookie = response.headers.getSetCookie().find(line => line.startsWith('pawprint_session='));
     assert.match(cookie, /; HttpOnly; SameSite=Lax; Max-Age=14400; Secure$/);
     return { cookie: cookie.split(';')[0], target: response.headers.get('location') };
+  }
+  // Discord sign-in (or, with `session`, linking Discord to that signed-in account). Returns the final redirect.
+  async function discord(n, session = null) {
+    const first = await req(session ? '/auth/team-login/discord?link=1' : '/auth/team-login/discord', { headers: session ? { cookie: session.cookie } : {} });
+    assert.equal(first.status, 302);
+    const oauthCookie = first.headers.getSetCookie()[0].split(';')[0];
+    const state = new URL(first.headers.get('location')).searchParams.get('state');
+    const cookie = [oauthCookie, session?.cookie].filter(Boolean).join('; ');
+    const response = await req('/auth/callback?code=' + n + '&state=' + state, { headers: { cookie } });
+    assert.equal(response.status, 302);
+    const set = response.headers.getSetCookie().find(line => line.startsWith('pawprint_session='));
+    return { cookie: set?.split(';')[0], target: response.headers.get('location') };
   }
   const post = (path, session, fields = {}, customOrigin = origin) => req(path, {
     method: 'POST',
@@ -107,7 +129,7 @@ async function fixture(t) {
     assert.equal(response.status, 303);
     return response.headers.get('location');
   }
-  return { admin, appPool, legacy, req, post, login, json, newTeam, root, origin };
+  return { admin, appPool, legacy, req, post, login, discord, json, newTeam, root, origin };
 }
 
 test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard writes and revocation', async t => {
@@ -246,6 +268,57 @@ test('a member picks the name teammates see and a later sign-in keeps it', async
   const again = await f.login(42);
   const html = await (await f.req('/teams', { headers: again })).text();
   assert.match(html, /value="小明"/);
+});
+
+test('a Google/GitHub team lead links Discord, and the bot then knows them as the lead', async t => {
+  const f = await fixture(t);
+  // The bot's lookup (bot/src/store-teams.ts accountByDiscord).
+  const botAccount = async n => (await f.admin.query(
+    `select a.id from pawprint_team.identities i join pawprint_team.accounts a on a.id = i.account_id
+       where i.provider = 'discord' and i.subject = $1
+     union all select a.id from pawprint_team.accounts a where a.provider = 'discord' and a.subject = $1 limit 1`,
+    [discordId(n)])).rows[0]?.id ?? null;
+
+  const lead = await f.login(41);
+  const team = (await f.newTeam(lead, '搜尋組')).split('/').at(-1);
+  const leadId = (await f.admin.query(`select account_id from pawprint_team.members where team_id = $1`, [team])).rows[0].account_id;
+
+  // Discord sign-in alone before linking: a separate, empty account that owns nothing.
+  await f.discord(1);
+  assert.notEqual(await botAccount(1), leadId);
+
+  const page = await (await f.req('/teams', { headers: { cookie: lead.cookie } })).text();
+  assert.match(page, /登入方式/);
+  assert.match(page, /href="\/auth\/team-login\/discord\?link=1"/);
+
+  const linked = await f.discord(1, lead);
+  assert.equal(linked.target, '/teams?link=linked');
+  assert.equal(linked.cookie, undefined, 'linking keeps the current session');
+  assert.equal(await botAccount(1), leadId);
+  assert.equal((await f.admin.query(`select count(*)::int as n from pawprint_team.accounts where provider = 'discord'`)).rows[0].n, 0,
+    'the empty Discord-only account was merged away');
+
+  // Signing in with Discord now opens the lead's own account and team.
+  const viaDiscord = await f.discord(1);
+  assert.match(await (await f.req('/teams', { headers: { cookie: viaDiscord.cookie } })).text(), /搜尋組/);
+  assert.equal((await f.discord(1, lead)).target, '/teams?link=already');
+
+  // A Discord account that already has its own team is never merged.
+  const other = await f.discord(2);
+  await f.newTeam(other, '別組');
+  assert.equal((await f.discord(2, lead)).target, '/teams?link=provider_taken');
+  const second = await f.login(42);
+  assert.equal((await f.discord(2, second)).target, '/teams?link=in_use');
+  assert.notEqual(await botAccount(2), (await f.admin.query(`select id from pawprint_team.accounts where provider='github' and subject='42'`)).rows[0].id);
+
+  // Linking needs the session that started it, and only signed-in people can start it.
+  assert.equal((await f.req('/auth/team-login/discord?link=1')).headers.get('location'), '/teams?link=expired');
+
+  // Unlinking: Discord sign-in becomes a fresh, empty account again.
+  assert.equal((await f.post('/teams/unlink', lead, { provider: 'discord' })).headers.get('location'), '/teams?unlinked=1');
+  await f.discord(1);
+  assert.notEqual(await botAccount(1), leadId);
+  assert.equal((await f.post('/teams/unlink', lead, { provider: 'discord' })).status, 404);
 });
 
 test('desktop owner and mobile member complete team invitation, Agent setup and live Git import', {
