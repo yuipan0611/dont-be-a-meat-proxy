@@ -82,6 +82,12 @@ test('bot chat store: ready sources, batches, auto-post to the board, failures',
   assert.deepEqual(seen[0].context.map((m: any) => m.text), ['前文：大家看一下']);
   assert.deepEqual(seen[0].team_members, ['小貓A']);
 
+  // Context follows (sent_at, id): a message from the same minute just before the batch still counts.
+  const ids = (await owner.query(`select id from public.chat_messages where source_id = $1 and external_key in ('k1','k2') order by external_key`, [line])).rows.map(r => Number(r.id));
+  await owner.query(`update public.chat_messages set sent_at = $2 where id = $1`, [ids[0], new Date(Date.UTC(2026, 10, 30, 6, 2))]);
+  assert.deepEqual((await store.context(line, { sentAt: new Date(Date.UTC(2026, 10, 30, 6, 2)), id: ids[1] }, 3)).map(m => m.body), ['前文：大家看一下']);
+  assert.deepEqual(await store.context(line, { sentAt: new Date(Date.UTC(2026, 10, 30, 6, 2)), id: ids[0] }, 3), []);
+
   const items = (await owner.query(`select title, status, auto_posted, note_id, due_date::text, owners from public.chat_items order by confidence desc`)).rows;
   assert.deepEqual(items.map(i => [i.title, i.status, i.auto_posted, i.due_date, i.owners]), [
     ['前端用 Vue 3', 'posted', true, null, []], ['交爬蟲', 'proposed', false, '2026-12-03', ['小貓B']],

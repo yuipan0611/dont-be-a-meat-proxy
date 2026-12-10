@@ -81,7 +81,7 @@ export function createChatWorker({ store, llm, budget, cfg, log, now = () => new
       // 從這裡開始失敗（包括準備前文、組員名單），都要把訊息還回去，不然會一直卡在「整理中」。
       let called = false;
       try {
-        const context: BatchMessage[] = await store.context(source.id, kept[0].sentAt, 3);
+        const context: BatchMessage[] = await store.context(source.id, kept[0], 3);
         const params = buildRequest({
           model: cfg.model, messages: kept, context, members: await store.memberNames(source.teamId),
           sourceLabel: source.label, sourceKind: source.kind, now: at,

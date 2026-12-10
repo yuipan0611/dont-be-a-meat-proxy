@@ -14,7 +14,8 @@ export interface ChatStore {
   /** 有待整理訊息、可以開始整理的來源（最久沒整理的優先）。Discord 要累積夠多或等夠久，LINE 上傳立刻整理。 */
   readySource(a: { now: Date; discordMinMessages: number; discordMaxWaitMs: number }): Promise<ChatSourceRef | null>;
   pending(sourceId: string, now: Date, limit: number): Promise<PendingMessage[]>;
-  context(sourceId: string, before: Date, limit: number): Promise<BatchMessage[]>;
+  /** first 之前的幾則（依 (sent_at, id) 排序，同一分鐘的前一則也算）。 */
+  context(sourceId: string, first: { sentAt: Date; id: number }, limit: number): Promise<BatchMessage[]>;
   memberNames(teamId: string): Promise<string[]>;
   /** 今天（台北日）已花掉的 AI 請求數。 */
   requestsSince(since: Date): Promise<number>;
@@ -71,11 +72,11 @@ export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore {
          where source_id = $1 and batch_id is null and attempts < 3 and (retry_after is null or retry_after <= $2)
          order by sent_at, id limit $3`, [sourceId, now, limit])).map(toMessage);
     },
-    async context(sourceId, before, limit) {
+    async context(sourceId, first, limit) {
       return (await rows(`
         select id, external_key, sent_at, speaker, body, kind from public.chat_messages
-         where source_id = $1 and sent_at < $2 and kind = 'text' and (prefilter is null or prefilter = 'keep')
-         order by sent_at desc, id desc limit $3`, [sourceId, before, limit])).map(toMessage).reverse();
+         where source_id = $1 and (sent_at, id) < ($2, $3) and kind = 'text' and (prefilter is null or prefilter = 'keep')
+         order by sent_at desc, id desc limit $4`, [sourceId, first.sentAt, first.id, limit])).map(toMessage).reverse();
     },
     async memberNames(teamId) {
       return (await rows(`
