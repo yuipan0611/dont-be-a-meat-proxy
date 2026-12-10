@@ -208,6 +208,17 @@ test('bot chat store: ready sources, batches, auto-post to the board, failures',
     await web.query('commit');
     assert.equal((await repinning).status, 'posted');
   } finally { web.release(); }
+  // Ingestion order (source, then a new message) overlapping a pin of that same message: the pin waits, no deadlock.
+  const ingest = await owner.connect();
+  try {
+    await ingest.query('begin');
+    await ingest.query(`update public.chat_sources set next_fetch_at = now() where id = $1`, [discord]);
+    await ingest.query(`insert into public.chat_messages (source_id, external_key, sent_at, speaker, body) values ($1,$2,now(),'小貓B','同時進來')`, [discord, snowflake(107)]);
+    const pinning = store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: { ...incoming(7, '同時進來'), externalKey: snowflake(107) }, accountId: acct.id });
+    await new Promise(r => setTimeout(r, 300));
+    await ingest.query('commit');
+    assert.equal((await pinning).status, 'posted');
+  } finally { ingest.release(); }
   // A long single line keeps its overflow in the detail.
   const long = await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: { ...incoming(6, 'x'), body: '甲'.repeat(60) + '週五交', externalKey: snowflake(106) }, accountId: acct.id });
   assert.deepEqual(Object.values((await owner.query(`select title, detail from public.chat_items where id = $1`, [long.itemId])).rows[0]), ['甲'.repeat(60), '…週五交']);
