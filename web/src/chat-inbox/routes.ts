@@ -5,7 +5,7 @@
 //   POST …/chat-inbox/items/:item/(post|unpost|dismiss|restore)       → { item }
 //   POST …/chat-inbox/items/:item/edit   {kind,title,detail}          → { item }
 //   POST …/chat-inbox/line-upload        text/plain（LINE 匯出 .txt）  → 匯入結果
-//   GET  …/chat-inbox/discord                                         → { channels }
+//   GET  …/chat-inbox/discord                                         → { canManage, channels: [{channelId,enabled,label,url}] }
 //   POST …/chat-inbox/discord            {channelId,enabled}（owner） → { ok }
 //   POST …/chat-inbox/sources/:source/retry                           → { requeued }
 
@@ -155,7 +155,10 @@ export function createChatInboxRoutes({ teams, chat, auth, origin }: {
     if (rest === 'discord') {
       if (!post) {
         const channels = await chat.discordChannels(token, teamId);
-        return send(res, 200, { canManage: team.role === 'owner', channels: channels.map(c => ({ channelId: c.channel_id, enabled: c.enabled })) });
+        return send(res, 200, { canManage: team.role === 'owner', channels: channels.map(c => ({
+          channelId: c.channel_id, enabled: c.enabled, label: c.label ?? null,
+          url: `https://discord.com/channels/${c.guild_id}/${c.channel_id}`,
+        })) });
       }
       if (team.role !== 'owner') return send(res, 403, { error: '只有這一組的管理員可以開關 Discord 頻道。' });
       const body = await readJson(req);
