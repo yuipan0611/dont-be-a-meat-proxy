@@ -55,6 +55,7 @@ test('tick reads after the cursor (at most 3 days back), saves, and moves the cu
   ]);
   const asked: string[] = [];
   const history = {
+    hasMessageContentIntent: async () => true,
     channel: async (id: string) => ({ id, name: id === '111' ? '專題' : '一般', guildId: guild }),
     messagesAfter: async (id: string, after = '0') => {
       asked.push(`${id}>${after}`);
@@ -76,7 +77,7 @@ test('an old cursor is clamped to the lookback; a full read fetches again at onc
   const { store, saved } = fakeStore([{ id: 's1', channelId: '111', guildId: '5', cursor: '1', label: '#a' }]);
   let after = '';
   const many = Array.from({ length: 100 }, (_, i) => msg(10, 'x' + i, { id: sf(at(10), i) }));
-  const history = { channel: async (id: string) => ({ id, name: 'a', guildId: '5' }), messagesAfter: async (_c: string, a = '0') => { after = a; return many; } };
+  const history = { hasMessageContentIntent: async () => true, channel: async (id: string) => ({ id, name: 'a', guildId: '5' }), messagesAfter: async (_c: string, a = '0') => { after = a; return many; } };
   await createDiscordSource({ store, history, cfg: { ...DEFAULT_DISCORD_SOURCE, maxPages: 1 }, log: () => {}, now: () => now }).tick();
   assert.equal(after, snowflakeAt(new Date(now.getTime() - DEFAULT_DISCORD_SOURCE.lookbackMs)));
   assert.equal(saved[0].nextFetchAt.getTime(), now.getTime());
@@ -91,6 +92,7 @@ test('a channel in another server or an API error waits and keeps the cursor', a
   ]);
   const logs: any[] = [];
   const history = {
+    hasMessageContentIntent: async () => true,
     channel: async (id: string) => {
       if (id === '222') throw Object.assign(new Error('no access'), { code: 'DISCORD_NO_ACCESS' });
       return { id, name: 'a', guildId: '6' };
@@ -101,4 +103,24 @@ test('a channel in another server or an API error waits and keeps the cursor', a
   assert.equal(saved.length, 0);
   assert.deepEqual(deferred.map(([id, t]) => [id, t.getTime() - now.getTime()]), [['s1', 3600_000], ['s2', 3600_000]]);
   assert.deepEqual(logs.map(l => l.error), ['DISCORD_GUILD_MISMATCH', 'DISCORD_NO_ACCESS']);
+});
+
+test('without Message Content the cursor stays put', async () => {
+  const now = at(30);
+  const rows = [{ id: 's1', channelId: '111', guildId: '5', cursor: sf(at(0)), label: '#a' }];
+  // The application flag is off: nothing is read.
+  const off = fakeStore(rows);
+  const noIntent = { hasMessageContentIntent: async () => false, channel: async () => assert.fail('not read'), messagesAfter: async () => assert.fail('not read') };
+  assert.deepEqual(await createDiscordSource({ store: off.store, history: noIntent, log: () => {}, now: () => now }).tick(), { sources: 1, saved: 0, failed: 1 });
+  assert.deepEqual([off.saved.length, off.deferred.length], [0, 1]);
+  // The flag says on but every message comes back empty: same, and the flag is checked again next time.
+  const empty = fakeStore(rows);
+  let checks = 0;
+  const blank = Array.from({ length: 6 }, (_, i) => msg(5, '', { id: sf(at(5), i) }));
+  const history = { hasMessageContentIntent: async () => { checks++; return true; }, channel: async (id: string) => ({ id, name: 'a', guildId: '5' }), messagesAfter: async () => blank };
+  const src = createDiscordSource({ store: empty.store, history, log: () => {}, now: () => now });
+  assert.deepEqual(await src.tick(), { sources: 1, saved: 0, failed: 1 });
+  assert.equal(empty.saved.length, 0, 'cursor not moved');
+  await src.tick();
+  assert.equal(checks, 2);
 });
