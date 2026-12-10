@@ -54,8 +54,12 @@ export function agentBrief(agentName) {
      -d '{"opId":"<新的 UUID>","baseRevision":<剛讀到的 revision>,"kind":"upsert","item":{"id":"<新的英數 id>","type":"note","text":"<要對方做什麼、完成的標準>","tags":["to:<對方>","from:${name}"],"x":0,"y":<最下面那張卡片的 y 加 160>}}'
 
 4. 需要組員決定時，在便貼 tags 加上 "needs-human"，並在內文寫清楚要誰決定什麼。不要自己猜。
+   新便貼照第 3 步加上這個 tag。要改一張已經存在的便貼（例如補上 tag），一樣用 "kind":"upsert"，
+   item 放那張便貼目前的全部內容再改你要改的地方，並加上 "expectedVersion":<那張便貼目前的 version>。
 
-5. 回應是 409 代表白板剛被別人改過：重新讀一次，用新的 revision 再送。只能刪自己建立的便貼。
+5. 每次送出都用新的 opId（同一個 opId 重送只會拿到上次的結果）。
+   回應是 409 代表那張便貼剛被別人改過：重新讀白板，看它現在的內容和 version，
+   把你的修改合進去，用新的 opId、新的 revision、新的 expectedVersion 再送。只能刪自己建立的便貼。
 
 用白話寫內容，組員多半是新手。`;
 }

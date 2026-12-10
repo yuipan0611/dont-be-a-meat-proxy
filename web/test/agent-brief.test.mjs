@@ -9,6 +9,8 @@ test('agent brief teaches the to:<Agent> handoff with variable names only', () =
   assert.match(brief, /needs-human/);
   assert.match(brief, /"kind":"reply"/);
   assert.match(brief, /"kind":"upsert"/);
+  assert.match(brief, /"expectedVersion":/);
+  assert.match(brief, /新的 opId/);
   assert.ok(brief.includes('$' + AGENT_ENV.token) && brief.includes('$' + AGENT_ENV.url + '/ops'));
   assert.doesNotMatch(brief, /paw_[A-Za-z0-9_-]{20,}/);
   // Shell line continuations must survive the template literal.
