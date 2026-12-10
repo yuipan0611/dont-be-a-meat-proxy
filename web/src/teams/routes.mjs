@@ -5,6 +5,7 @@ import { boardPage } from '../git-board-page.mjs';
 import { createGitBoard } from '../../git-board/server.mjs';
 import { agentCreatedPage, directoryPage, invitationCreatedPage, joinPage, settingsPage, teamPage } from './pages.mjs';
 import { tokenDigest, uuid, validInviteCode } from './store.mjs';
+import { createChatInboxRoutes } from '../chat-inbox/routes.ts';
 
 function redirect(res, path) {
   res.writeHead(303, { Location: path });
@@ -15,7 +16,8 @@ function fail(status, message) {
   throw new AccountError(status, message);
 }
 
-export function createTeamRoutes({ teams, auth, origin }) {
+export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
+  const chatRoutes = chatInbox ? createChatInboxRoutes({ teams, chat: chatInbox, auth, origin }) : null;
   async function publicRoute(req, res, url) {
     const path = url.pathname;
     const head = req.method === 'HEAD';
@@ -147,6 +149,7 @@ export function createTeamRoutes({ teams, auth, origin }) {
       }
     },
     async board(req, res, url, send) {
+      if (chatRoutes?.matches(url)) return chatRoutes.handle(req, res, url, send);
       const [, id, suffix] = /^\/api\/teams\/([0-9a-f-]+)(\/git-boards\/main(?:\/(?:ops|events|git|git\/sync))?)$/.exec(url.pathname) ?? [];
       if (!uuid.test(id ?? '')) return send(res, 404, { error: '找不到白板。' });
       const downstream = new URL(url);

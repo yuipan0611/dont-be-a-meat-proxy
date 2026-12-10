@@ -1,4 +1,5 @@
 import { createTeamStore } from './teams/store.mjs';
+import { createChatInboxStore } from './chat-inbox/store.ts';
 import { createGitBoard } from '../git-board/server.mjs';
 import { agentAuthenticator } from './git-board-agents.mjs';
 import { access, lstat, readFile } from 'node:fs/promises';
@@ -121,7 +122,9 @@ if (pawprintPool) {
   }
 }
 const teams = pawprintPool ? createTeamStore(pawprintPool) : null;
-const server = createApp({ gitBoard, teams, data, accounts, devices, map, pm, groupId, origin, providerConfig, drawioDir });
+// 聊天收件匣（Discord／LINE 過濾後導入白板）。資料表由 20261211000000_chat_inbox.sql 建立。
+const chatInbox = pawprintPool && process.env.CHAT_INBOX === '1' ? createChatInboxStore(pawprintPool) : null;
+const server = createApp({ gitBoard, teams, chatInbox, data, accounts, devices, map, pm, groupId, origin, providerConfig, drawioDir });
 const syncMail = () => pm.syncMail().catch(() => process.stderr.write('web Mail index temporarily unavailable\n'));
 const interval = setInterval(syncMail, 15_000);
 void syncMail();
