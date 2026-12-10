@@ -12,6 +12,8 @@ COPY ops/llm-gateway/client.mjs /app/ops/llm-gateway/client.mjs
 COPY project-management/ /app/project-management/
 # 聊天收件匣：便利貼規則與白板操作（和 Web 共用）。
 COPY ops/chat-inbox/ /app/ops/chat-inbox/
+# Discord 來源：讀頻道訊息與遮蔽規則（和 memory bridge 共用）。
+COPY ops/memory-bridge/discord-history.ts /app/ops/memory-bridge/discord-history.ts
 COPY web/git-board/api/operations.mjs /app/web/git-board/api/operations.mjs
 COPY bot/src /app/bot/src
 USER node

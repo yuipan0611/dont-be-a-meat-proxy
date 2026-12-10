@@ -5,6 +5,7 @@ import type pg from 'pg';
 import { noteIdFor, upsertNote, type BoardState } from '../../../ops/chat-inbox/board-note.ts';
 import type { BatchMessage, ClassifiedItem } from './classify.ts';
 import type { Prefilter } from './prefilter.ts';
+import type { DiscordSourceStore } from './discord-source.ts';
 
 export interface ChatSourceRef { id: string; teamId: string; kind: string; label: string }
 export interface PendingMessage extends BatchMessage { kind: string }
@@ -28,7 +29,7 @@ export interface ChatStore {
   recoverStale(startedBefore: Date): Promise<number>;
 }
 
-export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore {
+export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore & DiscordSourceStore {
   const rows = async (sql: string, args: unknown[] = []) => (await pool.query(sql, args)).rows;
   async function tx<T>(work: (c: pg.PoolClient) => Promise<T>): Promise<T> {
     const client = await pool.connect();
@@ -50,6 +51,36 @@ export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore {
   });
 
   return {
+    async discordDue(now, limit) {
+      return (await rows(`
+        select id, external_ref, guild_id, cursor, label from public.chat_sources
+         where kind = 'discord' and enabled and (next_fetch_at is null or next_fetch_at <= $1)
+         order by next_fetch_at nulls first, created_at limit $2`, [now, limit]))
+        .map(r => ({ id: r.id, channelId: r.external_ref, guildId: r.guild_id, cursor: r.cursor, label: r.label }));
+    },
+    saveDiscord: ({ sourceId, messages, cursor, nextFetchAt, label }) => tx(async c => {
+      let saved = 0;
+      if (messages.length) {
+        const { rowCount } = await c.query(`
+          insert into public.chat_messages (source_id, external_key, sent_at, speaker, speaker_ref, mention_refs, body, masked, kind)
+          select $1, m.external_key, m.sent_at, m.speaker, m.speaker_ref, m.mention_refs, m.body, m.masked, m.kind
+            from jsonb_to_recordset($2::jsonb) as m(external_key text, sent_at timestamptz, speaker text, speaker_ref text,
+                 mention_refs text[], body text, masked text[], kind text)
+          on conflict (source_id, external_key) do nothing`,
+        [sourceId, JSON.stringify(messages.map(m => ({
+          external_key: m.externalKey, sent_at: m.sentAt.toISOString(), speaker: m.speaker, speaker_ref: m.speakerRef,
+          mention_refs: m.mentionRefs, body: m.body, masked: m.masked, kind: m.kind,
+        })))]);
+        saved = rowCount ?? 0;
+      }
+      // 來源在讀取途中被關掉也照樣記 cursor；enabled 不動。
+      await c.query(`update public.chat_sources set cursor = $2, next_fetch_at = $3, label = coalesce($4, label) where id = $1`,
+        [sourceId, cursor, nextFetchAt, label ?? null]);
+      return saved;
+    }),
+    async deferDiscord(sourceId, nextFetchAt) {
+      await pool.query(`update public.chat_sources set next_fetch_at = $2 where id = $1`, [sourceId, nextFetchAt]);
+    },
     async readySource({ now, discordMinMessages, discordMaxWaitMs }) {
       const [r] = await rows(`
         select s.id, s.team_id, s.kind, s.label

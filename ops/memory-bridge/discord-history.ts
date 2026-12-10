@@ -102,7 +102,7 @@ export function maskSensitive(text: string): { text: string; masked: string[] } 
 
 // ---------------------------------------------------------------- formatting
 
-const displayName = (u: DiscordUser, nick?: string | null) => (nick || u.global_name || u.username || '某位成員').replace(/\s+/g, ' ').trim();
+export const displayName = (u: DiscordUser, nick?: string | null) => (nick || u.global_name || u.username || '某位成員').replace(/\s+/g, ' ').trim();
 
 /** Mentions → @name; channel/role mentions and custom emoji → readable text, never raw ids. */
 export function renderContent(m: DiscordMessage): string {
@@ -125,7 +125,7 @@ export function taipeiParts(iso: string): { date: string; time: string } {
   return { date: d.slice(0, 10), time: d.slice(11, 16) };
 }
 
-const isConversation = (m: DiscordMessage) => (m.type === 0 || m.type === 19) && !m.author?.bot;
+export const isConversation = (m: DiscordMessage) => (m.type === 0 || m.type === 19) && !m.author?.bot;
 
 /** Groups messages (any order) into one masked transcript document per Taipei day. */
 export function buildDayDocuments(channel: ChannelInfo, messages: DiscordMessage[]): DayDocument[] {
@@ -212,10 +212,10 @@ export function createDiscordHistoryClient({ token, fetchFn = fetch, api = API, 
     },
     /** Every message after `afterId` (exclusive), oldest first, 100 per request. The whole history is read on
      *  purpose: edits and deletions on any day must reach that day's document. A term project's channels are small. */
-    async messagesAfter(channelId: string, afterId = '0', { onPage }: { onPage?: () => Promise<unknown> } = {}): Promise<DiscordMessage[]> {
+    async messagesAfter(channelId: string, afterId = '0', { onPage, maxPages = Infinity }: { onPage?: () => Promise<unknown>; maxPages?: number } = {}): Promise<DiscordMessage[]> {
       const all: DiscordMessage[] = [];
       let after = afterId;
-      for (;;) {
+      for (let pages = 0; pages < maxPages; pages++) {
         const page: DiscordMessage[] = await get(`/channels/${channelId}/messages?limit=100&after=${after}`);
         if (!Array.isArray(page) || page.length === 0) break;
         page.sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1));

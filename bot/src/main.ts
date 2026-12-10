@@ -22,6 +22,8 @@ import { createTeamEventsDelivery } from './team-events.ts';
 import { createSpoolApplier } from './token-applier.ts';
 import { createPgChatStore } from './chat-inbox/store-chat.ts';
 import { createChatWorker, DEFAULT_CHAT_WORKER } from './chat-inbox/worker.ts';
+import { createDiscordSource } from './chat-inbox/discord-source.ts';
+import { createDiscordHistoryClient } from '../../ops/memory-bridge/discord-history.ts';
 import { createDiscordClient, createDmSender, createChannelSender, wireEvents, registerCommands } from './discord.ts';
 
 const log = (o) => process.stdout.write(`${JSON.stringify({ t: new Date().toISOString(), ...o })}\n`);
@@ -58,6 +60,8 @@ export async function loadConfig() {
       enabled: (process.env.BOT_CHAT_INBOX ?? '0') === '1',
       dailyRequests: Number(env('BOT_CHAT_INBOX_DAILY_REQUESTS', String(DEFAULT_CHAT_WORKER.dailyRequests))),
       autoPostMin: Number(env('BOT_CHAT_INBOX_AUTO_POST', String(DEFAULT_CHAT_WORKER.autoPostMin))),
+      // 讀小組打開的 Discord 頻道（需要 Message Content intent）。BOT_CHAT_INBOX_DISCORD=0 可以只留 LINE。
+      discord: (process.env.BOT_CHAT_INBOX_DISCORD ?? '1') === '1',
     },
     github: {
       tokenFile: process.env.GITHUB_TOKEN_FILE || null,
@@ -137,13 +141,22 @@ async function run(cfg, { once = false } = {}) {
 
   let stopping = false;
   // 聊天收件匣自己一個迴圈：AI 整理一批要幾十秒，不能卡住 Mail 通知和決策。
+  const chatStore = createPgChatStore({ pool });
+  const discordSource = cfg.chatInbox.enabled && cfg.chatInbox.discord
+    ? createDiscordSource({ store: chatStore, history: createDiscordHistoryClient({ token: discordToken }), log }) : null;
   const chatWorker = cfg.chatInbox.enabled ? createChatWorker({
-    store: createPgChatStore({ pool }), llm, budget, log,
+    store: chatStore, llm, budget, log,
     cfg: { ...DEFAULT_CHAT_WORKER, model: cfg.model, groupId: cfg.groupId,
       dailyRequests: cfg.chatInbox.dailyRequests, autoPostMin: cfg.chatInbox.autoPostMin },
   }) : null;
   const chatLoop = async () => {
     while (chatWorker && !stopping) {
+      if (discordSource) {
+        try {
+          const d = await discordSource.tick();
+          if (d.saved || d.failed) log({ ev: 'chat_inbox.discord', ...d });
+        } catch (e) { log({ ev: 'chat_inbox.discord_error', error: e.code ?? e.message }); }
+      }
       try {
         const r = await chatWorker.tick();
         if (r.chat !== 'wait' && r.chat !== 'idle') log({ ev: 'chat_inbox.tick', ...r });
@@ -167,6 +180,7 @@ async function run(cfg, { once = false } = {}) {
   };
   if (once) {
     await tick();
+    if (discordSource) log({ ev: 'chat_inbox.discord', ...(await discordSource.tick()) });
     if (chatWorker) log({ ev: 'chat_inbox.tick', ...(await chatWorker.tick()) });
   } else {
     void chatLoop();
