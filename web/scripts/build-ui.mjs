@@ -9,6 +9,7 @@ const shared={metafile:true,outdir,bundle:true,minify:true,format:'esm',target:[
 const results=await Promise.all([
  build({...shared,entryPoints:{board:resolve(web,'public/board.jsx')}}),
  build({...shared,entryPoints:{'pawprint-team-board':resolve(web,'ui/team-board.tsx')},jsx:'automatic',external:['/fonts/*']}),
+ build({...shared,entryPoints:{'pawprint-chat-inbox':resolve(web,'ui/chat-inbox.tsx')},jsx:'automatic',external:['/fonts/*','/brand/*']}),
 ]);
 const inputs=results.flatMap(result=>Object.keys(result.metafile.inputs));
 const packageNames=[...new Set(inputs.map(path=>path.match(/(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/]+)/)?.[1]).filter(Boolean))].sort();
