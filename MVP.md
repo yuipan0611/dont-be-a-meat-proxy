@@ -58,7 +58,7 @@ node web/scripts/style-audit.ts --json     # 給程式讀
 | `/architecture` | 架構白板、設計草稿、draw.io 入口 | `web/public/index.html`、`app.js` `explorer.js` `board.jsx` `draft.jsx` | `pm.css` `style.css` `board.css` `tech.css` `draft.css` |
 | `/auth/settings`、`/auth/invites`、`/auth/devices` | 帳號設定、工作台邀請、裝置 token | `web/src/auth/pages.mjs` | `pm.css` `style.css` `tech.css` |
 | `/drawio/` | 自架 draw.io（第三方介面，不換風格） | 外部程式 | — |
-| `/teams/:id/inbox` | **進行中**：聊天收件匣（PR 26–30，`CHAT_INBOX=1` 才開） | `web/ui/chat-inbox.tsx`、`web/ui/chat-inbox/ChatInbox.tsx` | `web/ui/chat-inbox/chat-inbox.css`，另改了 `web/ui/styles.css` |
+| `/teams/:id/inbox` | 聊天收件匣（2026-12-10 上線，`CHAT_INBOX=1` 才開）：LINE 上傳、Discord 頻道開關、待確認／已上白板／已略過 | `web/ui/chat-inbox.tsx`、`web/ui/chat-inbox/ChatInbox.tsx` | `web/ui/chat-inbox/chat-inbox.css`，只用 `web/ui/styles.css` 的變數 |
 
 ## 元件清單
 
@@ -78,7 +78,7 @@ node web/scripts/style-audit.ts --json     # 給程式讀
 | 設計草稿編輯器 | `web/public/draft.jsx`、`draft.css` | `draft.css` 幾乎全寫死（56 處） |
 | .canvas／.drawio 匯出 | `web/public/canvas-file.js`、`drawio-file.js` | 匯出檔裡的顏色，換風格時決定要不要跟著換 |
 | 聊天泡泡、頭像、送達狀態 | `web/public/chat.js`、`chat.css` | 貓咪頭像 9 種花色 |
-| 聊天收件匣（**進行中**） | `web/ui/chat-inbox/ChatInbox.tsx` | 分頁、類型色標、原文前後文、上傳 LINE 匯出 |
+| 聊天收件匣 | `web/ui/chat-inbox/ChatInbox.tsx` | 分頁、類型色標（`--kind-*` 變數）、原文前後文、上傳 LINE 匯出、Discord 頻道卡；「到白板看」帶 `#item=<便利貼 id>` |
 
 ## 換風格時的順序（建議）
 
