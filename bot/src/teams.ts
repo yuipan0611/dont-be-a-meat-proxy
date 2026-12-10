@@ -57,11 +57,18 @@ export function createTeamsService({ store, webOrigin }: { store: TeamStore; web
     if (!TEAM_ID.test(id)) return '小組代號的格式不對。代號長得像 `team-abc123`，可以在 Web App 小組頁的網址裡找到。';
     const team = await store.getTeam(id);
     if (!team) return '找不到這個小組，請確認代號有沒有打錯。';
+    const current = await store.teamForChannel(guildId, channelId);
+    if (current?.id === id) return `這個頻道本來就是「${escapeDiscord(team.name)}」的，不用再綁一次。`;
     const who = await canManage(userId, id);
     if (!who.ok) return who.text;
-    const { previousTeamId } = await store.linkChannel({ teamId: id, guildId, channelId, accountId: who.account.accountId });
-    if (previousTeamId === id) return `這個頻道本來就是「${escapeDiscord(team.name)}」的，不用再綁一次。`;
-    const moved = previousTeamId ? '（原本綁的小組已經換掉了）' : '';
+    // Taking a channel away from another team needs the same right as unlinking it from that team.
+    if (current) {
+      const old = await canManage(userId, current.id);
+      if (!old.ok) return `這個頻道已經綁給「${escapeDiscord(current.name)}」了。要改綁的話，請先請那組的組長用 \`/unlink-team\` 解除。`;
+    }
+    const ok = await store.linkChannel({ teamId: id, guildId, channelId, accountId: who.account.accountId, expectedTeamId: current?.id ?? null });
+    if (!ok) return '剛剛有人同時改了這個頻道的綁定，請再試一次。';
+    const moved = current ? `（原本綁的「${escapeDiscord(current.name)}」已經換掉了）` : '';
     return `好了！這個頻道現在是「${escapeDiscord(team.name)}」的${moved}。大家在這裡用 \`/board\` 就會打開這組的白板。（尾巴豎起來）`;
   }
 
@@ -71,7 +78,7 @@ export function createTeamsService({ store, webOrigin }: { store: TeamStore; web
     if (!team) return '這個頻道還沒有綁定任何小組。';
     const who = await canManage(userId, team.id);
     if (!who.ok) return who.text;
-    await store.unlinkChannel({ guildId, channelId });
+    if (!(await store.unlinkChannel({ guildId, channelId, teamId: team.id }))) return '剛剛有人同時改了這個頻道的綁定，請再試一次。';
     return `已經把這個頻道和「${escapeDiscord(team.name)}」解除綁定了。`;
   }
 
