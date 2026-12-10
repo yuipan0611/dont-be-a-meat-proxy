@@ -42,7 +42,7 @@ function flowEdge(edge){
  const color=canvasColor(edge.color)??'#a0a5af',arrow={type:MarkerType.ArrowClosed,color};
  return {id:edge.id,source:edge.fromNode,target:edge.toNode,sourceHandle:edge.fromSide??'right',targetHandle:edge.toSide??'left',
   label:edge.label,type:'signal',data:edge.routing,style:{stroke:color},markerStart:edge.fromEnd==='arrow'?arrow:undefined,markerEnd:edge.toEnd==='none'?undefined:arrow,className:edge.quietLabel?'draft-edge quiet-label':'draft-edge',
-  labelStyle:{fill:'#f0e9df'},labelBgStyle:{fill:'#28292d'},interactionWidth:22,ariaLabel:edge.label||'連線'};
+  labelStyle:{fill:'#3f2b24'},labelBgStyle:{fill:'#fffdf7',stroke:'#dfd1c1'},interactionWidth:22,ariaLabel:edge.label||'連線'};
 }
 function DraftEditor({store,name,close,dialog}){
  const api=useRef(null),input=useRef(null),fileInput=useRef(null),importRequest=useRef(0),surface=useRef(null);
@@ -257,7 +257,7 @@ function DraftEditor({store,name,close,dialog}){
      onNodeClick={(e,n)=>tool?place(e):choose(n.id)} onEdgeClick={(e,edge)=>tool?place(e):choose(edge.id)}
      nodesDraggable={!tool} nodesConnectable={!tool} minZoom={.1} maxZoom={3} zoomOnDoubleClick={false}
      onMoveEnd={(e,viewport)=>{if(!e)return;const next={...live.current,viewport};live.current=next;persist(next);}}>
-     <Background gap={22} color="#47484e"/><Controls orientation="horizontal" showInteractive={false}/>
+     <Background gap={22} color="#cdbba8"/><Controls orientation="horizontal" showInteractive={false}/>
     </ReactFlow>
    </Resize.Provider>
   </div>
