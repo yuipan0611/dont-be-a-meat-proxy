@@ -118,7 +118,7 @@ async function run(cfg, { once = false } = {}) {
   const router = createRouter({ store, connect, assistant, decisions, taskService, boardUrl: cfg.boardUrl, teams, log });
   // Issue stage labels follow Mail reports, only when a GitHub token is configured.
   const stageSync = (await github.resolveToken().catch(() => null))
-    ? createStageSync({ mail: mailClient, github, repo: cfg.github.defaultRepo, projectKey: cfg.mail.projectKey, log })
+    ? createStageSync({ mail: mailClient, github, repo: cfg.github.defaultRepo, projectKey: cfg.mail.projectKey, marks: store, log })
     : null;
   const bridge = createBridge({ mail, store, clock, log });
   const delivery = createDelivery({ store, discord: dm, clock, presenceEnabled: cfg.presence, boardUrl: cfg.boardUrl, log });

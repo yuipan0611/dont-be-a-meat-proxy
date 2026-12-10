@@ -24,6 +24,18 @@ export function createPgStore({ pool, groupId: boundGroup = 'group-a', decisionP
   const q = (text: string, values: unknown[] = []) => pool.query(text, values);
 
   return {
+    /** Stage sync high-water marks: issue number -> newest Mail id already applied (repo names are case-insensitive). */
+    async stageMarks(repo: string) {
+      const r = await q(`select issue_number, mail_id::text as mail_id from public.issue_stage_marks where group_id = ${scope} and lower(repo) = lower($1)`, [repo]);
+      return new Map<number, number>(r.rows.map((x) => [Number(x.issue_number), Number(x.mail_id)]));
+    },
+    /** Only moves forward: a lower Mail id never replaces a higher one. */
+    async setStageMark(repo: string, issueNumber: number, mailId: number) {
+      await q(`insert into public.issue_stage_marks (group_id, repo, issue_number, mail_id) values (${scope}, lower($1), $2, $3)
+        on conflict (group_id, repo, issue_number) do update set mail_id = greatest(public.issue_stage_marks.mail_id, excluded.mail_id), updated_at = now()`,
+        [repo, issueNumber, mailId]);
+    },
+
     ...deviceStore,
 
     async findMemberByDiscord(guildId, discordUserId) {

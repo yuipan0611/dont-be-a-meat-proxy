@@ -73,6 +73,26 @@ test('an older report left in a quieter topic never rolls the label back', async
   assert.deepEqual(calls, ['stage/completed']);
 });
 
+test('the high-water mark survives a restart when marks are persisted', async () => {
+  let round = 0;
+  const mail = { async callTool(_n, args) {
+    if (round === 0) return args.topic_name === 'task' ? [msg(20, 'https://github.com/owner/repo/issues/1', 'completed')] : args.topic_name === 'handoff' ? [msg(10, 'https://github.com/owner/repo/issues/1', 'in_progress')] : [];
+    return args.topic_name === 'handoff' ? [msg(10, 'https://github.com/owner/repo/issues/1', 'in_progress')] : [];
+  } };
+  const saved = new Map<number, number>();
+  const marks = {
+    async stageMarks() { return new Map(saved); },
+    async setStageMark(_repo, n, id) { saved.set(n, Math.max(saved.get(n) ?? 0, id)); },
+  };
+  const calls = [];
+  const github = { async setStageLabel(a) { calls.push(a.label); return { changed: true }; } };
+  await createStageSync({ mail, github, repo: REPO, projectKey: '/p', marks }).tick();
+  round = 1; // the bot restarts; the newer report has dropped out of the task topic's window
+  await createStageSync({ mail, github, repo: REPO, projectKey: '/p', marks }).tick();
+  assert.deepEqual(calls, ['stage/completed']);
+  assert.equal(saved.get(1), 20);
+});
+
 test('owner/repo match ignores case, as GitHub does', () => {
   const latest = latestStageByIssue([msg(1, 'https://github.com/Owner/Repo/issues/7', 'handoff')], REPO);
   assert.deepEqual([...latest], [[7, { mailId: 1, stage: 'handoff' }]]);
