@@ -15,6 +15,7 @@ type TaskService = ReturnType<typeof createTaskService>;
 import { splitMessage } from './message-split.ts';
 import { boardButton, escapeDiscord } from './notify-format.ts';
 import type { TeamsService } from './teams.ts';
+import { PIN_COMMAND, type PinService } from './chat-inbox/pin.ts';
 import { renderTaskPrompt, createTaskComponents, TASK_CONFIRM_PREFIX, TASK_CANCEL_PREFIX } from './task.ts';
 
 export const EPHEMERAL = 64; // MessageFlags.Ephemeral
@@ -54,6 +55,8 @@ export const COMMANDS = Object.freeze([
   {
     name: 'unlink-team', description: '解除這個頻道和小組的綁定（組長用）',
   },
+  // 訊息右鍵選單（type 3 = MESSAGE）：把那則訊息直接放上小組白板（聊天收件匣 📌）。
+  { type: 3, name: PIN_COMMAND },
   {
     name: 'task', description: '建立 GitHub Issue 任務並同步至 nekonode',
     options: [
@@ -72,12 +75,13 @@ export const HELP_TEXT = [
   '• `/board`：給你團隊白板的連結。大部分的事都在白板上看、在白板上做。',
   '• `/link-team`、`/unlink-team`：組長把這個頻道綁到小組，之後這裡的 `/board` 就會開這組的白板。',
   '• `/task`：開一個新任務（GitHub Issue），我會先讓你確認一次才送出。',
+  '• 📌 對訊息按右鍵 →「應用程式」→「放上白板」：把那句話直接貼到小組白板上（頻道要先綁定小組）。',
   '• `/connect`：讓你的電腦接上團隊的 Hub。只在第一次設定時用。',
   '• `/revoke`：停用一把裝置鑰匙，例如電腦不見了的時候。',
   '有人交接、求助，或要你拍板的時候，我會私訊你。（尾巴輕輕搖）',
 ].join('\n');
 
-export function createRouter({ store, connect, assistant, decisions = null, taskService = null, boardUrl = null, teams = null, log = noopLog }: {
+export function createRouter({ store, connect, assistant, decisions = null, taskService = null, boardUrl = null, teams = null, pins = null, log = noopLog }: {
   store: any;
   connect: any;
   assistant: any;
@@ -85,6 +89,7 @@ export function createRouter({ store, connect, assistant, decisions = null, task
   taskService?: TaskService | null;
   boardUrl?: string | null;
   teams?: TeamsService | null;
+  pins?: PinService | null;
   log?: Log;
 }) {
   async function handleButton(ix) {
@@ -138,9 +143,20 @@ export function createRouter({ store, connect, assistant, decisions = null, task
     if (ix.isButton?.() || (typeof ix.customId === 'string' && (ix.customId.startsWith(TASK_CONFIRM_PREFIX) || ix.customId.startsWith(TASK_CANCEL_PREFIX) || ix.customId.startsWith('decision:')))) {
       return handleButton(ix);
     }
-    if (!['connect', 'revoke', 'status', 'task', 'help', 'board', 'link-team', 'unlink-team'].includes(ix.commandName)) return;
+    if (!['connect', 'revoke', 'status', 'task', 'help', 'board', 'link-team', 'unlink-team', PIN_COMMAND].includes(ix.commandName)) return;
     await ix.deferReply({ flags: EPHEMERAL });
     const reply = (content, extra = {}) => ix.editReply({ content, allowedMentions: NO_MENTIONS, ...extra });
+    if (ix.commandName === PIN_COMMAND) {
+      if (!pins) return reply('聊天收件匣還沒打開，請找 operator。');
+      try {
+        const r = await pins.pin({ guildId: ix.guildId ? String(ix.guildId) : null, channelId: ix.channelId ? String(ix.channelId) : null,
+          userId: String(ix.user.id), message: ix.targetMessage });
+        return reply(r.content, r.components ? { components: r.components } : {});
+      } catch (e) {
+        log({ ev: 'router.error', cmd: 'pin', error: e.code ?? e.message });
+        return reply('放上白板失敗，請稍後再試；持續失敗請找 operator。');
+      }
+    }
     // /help carries no project content, so anyone in the server may read it.
     if (ix.commandName === 'help') return reply(HELP_TEXT);
     // Self-serve teams: people are known by the Discord identity they linked in the Web App, not by

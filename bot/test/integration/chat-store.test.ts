@@ -155,4 +155,23 @@ test('bot chat store: ready sources, batches, auto-post to the board, failures',
   assert.deepEqual(await store.discordDue(new Date(next.getTime() + 7200_000), 5), [], 'turned-off sources are not read');
   const stored = (await owner.query(`select speaker, speaker_ref, body from public.chat_messages where source_id = $1 and speaker = '小貓B' order by sent_at`, [discord])).rows;
   assert.deepEqual(stored.map(r => r.body), ['週五交簡報', '好']);
+
+  // 📌: a message goes straight onto the board as a pinned item, is not classified again, and pinning twice is a no-op.
+  const pinMsg = { ...incoming(2, '好'), body: '改成週六交\n記得附影片' };
+  const first = await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: pinMsg, accountId: acct.id });
+  assert.equal(first.status, 'posted');
+  const pinItem = (await owner.query(`select kind, title, detail, origin, status, note_id, decided_by from public.chat_items where id = $1`, [first.itemId])).rows[0];
+  assert.deepEqual([pinItem.kind, pinItem.title, pinItem.detail, pinItem.origin, pinItem.status, pinItem.decided_by], [null, '改成週六交', '記得附影片', 'pin', 'posted', acct.id]);
+  const pinBoard = (await owner.query(`select snapshot from pawprint_team.boards where team_id = $1`, [team.id])).rows[0].snapshot;
+  assert.match(pinBoard.items.find((i: any) => i.id === pinItem.note_id).text, /^【待分類】改成週六交/);
+  const pinned = (await owner.query(`select pinned_by, batch_id is not null as claimed, body from public.chat_messages where source_id = $1 and external_key = $2`, [discord, snowflake(102)])).rows[0];
+  assert.deepEqual([pinned.pinned_by, pinned.claimed, pinned.body], [acct.id, true, '改成週六交\n記得附影片'], 'an already stored message takes the pinned text and leaves the AI queue');
+  assert.equal((await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: pinMsg, accountId: acct.id })).status, 'already');
+  // A new message in a channel without a source: the source is created switched off.
+  const fresh = await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(4), message: { ...incoming(9, '新頻道的決定\n第二行'), externalKey: snowflake(109) }, accountId: acct.id });
+  assert.equal(fresh.status, 'posted');
+  const freshSrc = (await owner.query(`select enabled from public.chat_sources where team_id = $1 and external_ref = $2`, [team.id, snowflake(4)])).rows[0];
+  assert.equal(freshSrc.enabled, false);
+  assert.deepEqual(Object.values((await owner.query(`select title, detail from public.chat_items where id = $1`, [fresh.itemId])).rows[0]), ['新頻道的決定', '第二行']);
+  assert.equal((await store.pending(discord, new Date(Date.now() + 86_400_000), 50)).some(m => m.externalKey === snowflake(102)), false);
 });
