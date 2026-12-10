@@ -59,19 +59,23 @@ export function ChatInboxPage({ teamId, teamName, api: given }: { teamId: string
 
   useEffect(() => { void load(tab); }, [load, tab]);
 
-  // 不閃「載入中」的重新整理：更新來源狀態，第一頁裡新出現的項目放到最上面。
+  // 每次有動作完成就 +1：動作之前送出的背景更新回來時直接丟掉，免得把剛處理掉的卡片又放回來。
+  const mutations = useRef(0);
+  const acting = useRef(0);
+
+  // 不閃「載入中」的重新整理：重新抓第一頁（連同分頁位置），取代目前列表。
   const refresh = useCallback(async () => {
+    if (acting.current) return;
     const mine = generation.current;
+    const done = mutations.current;
     const status = tabRef.current;
     try {
       const r = await api.list(status);
-      if (mine !== generation.current || status !== tabRef.current) return;
+      if (mine !== generation.current || status !== tabRef.current || done !== mutations.current || acting.current) return;
       setSources(r.sources);
-      setItems(prev => {
-        const fresh = new Map(r.items.map(i => [i.id, i]));
-        const kept = prev.map(p => fresh.get(p.id) ?? p);
-        return [...r.items.filter(i => !prev.some(p => p.id === i.id)), ...kept];
-      });
+      setItems(r.items);
+      cursor.current = r.items.at(-1)?.id ?? null;
+      setMore(r.items.length >= PAGE_SIZE);
     } catch {
       // 背景更新失敗就等下一次。
     }
@@ -113,6 +117,7 @@ export function ChatInboxPage({ teamId, teamName, api: given }: { teamId: string
 
   async function act(item: ChatItem, action: ItemAction, fromUndo = false) {
     setBusy(item.id);
+    acting.current++;
     try {
       const { item: next } = await api.act(item.id, action);
       setItems(prev => next.status === tabRef.current
@@ -122,11 +127,14 @@ export function ChatInboxPage({ teamId, teamName, api: given }: { teamId: string
     } catch (e) {
       setToast({ text: (e as Error).message, error: true });
     } finally {
+      acting.current--;
+      mutations.current++;
       setBusy(null);
     }
   }
 
   function replace(next: ChatItem) {
+    mutations.current++;
     setItems(prev => prev.map(p => p.id === next.id ? next : p));
   }
 
