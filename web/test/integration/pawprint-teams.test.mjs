@@ -16,6 +16,7 @@ import { createTeamStore } from '../../src/teams/store.mjs';
 const image = process.env.PAWPRINT_TEST_PG_IMAGE || 'postgres:17';
 const migration = new URL('../../../supabase/migrations/20261209000000_pawprint_teams.sql', import.meta.url);
 const connectMigration = new URL('../../../supabase/migrations/20261209000100_pawprint_database_connect.sql', import.meta.url);
+const namesMigration = new URL('../../../supabase/migrations/20261210000400_pawprint_account_names.sql', import.meta.url);
 const gitExporter = fileURLToPath(new URL('../../git-board/bin/git-board-export.mjs', import.meta.url));
 const goodCredentials = [41, 42, 43];
 const invitationUrl = html => html.match(/<textarea id="pt-invite-url"[^>]*>([^<]+)<\/textarea>/)[1];
@@ -64,6 +65,7 @@ async function fixture(t) {
     insert into public.legacy_private values ('legacy stays scoped');`);
   await admin.query(await readFile(migration, 'utf8'));
   await admin.query(await readFile(connectMigration, 'utf8'));
+  await admin.query(await readFile(namesMigration, 'utf8'));
   await admin.query(`create role hub_pawprint_workbench login password '${password}';
     grant hub_pawprint_web to hub_pawprint_workbench;`);
   const poolFor = user => new pg.Pool({ host: '127.0.0.1', port, user, password, database: 'postgres' });
@@ -229,6 +231,21 @@ test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard 
   assert.equal((await f.req(main, { headers: { authorization: 'Bearer ' + secondToken } })).status, 401);
   assert.equal((await f.post('/teams/logout', member)).status, 303);
   assert.equal((await f.req(main, { headers: member })).status, 401);
+});
+
+test('a member picks the name teammates see and a later sign-in keeps it', async t => {
+  const f = await fixture(t);
+  const first = await f.login(42);
+  assert.match(await (await f.req('/teams', { headers: first })).text(), /value="Fixture42"/);
+  assert.equal((await f.post('/teams/name', first, { name: '  ' })).status, 400);
+  assert.equal((await f.post('/teams/name', first, { name: 'x'.repeat(41) })).status, 400);
+  const saved = await f.post('/teams/name', first, { name: '小明' });
+  assert.equal(saved.status, 303);
+  assert.equal(saved.headers.get('location'), '/teams?renamed=1');
+  assert.equal((await f.post('/teams/name', first, { name: '小明' }, 'https://evil.example')).status, 403);
+  const again = await f.login(42);
+  const html = await (await f.req('/teams', { headers: again })).text();
+  assert.match(html, /value="小明"/);
 });
 
 test('desktop owner and mobile member complete team invitation, Agent setup and live Git import', {
