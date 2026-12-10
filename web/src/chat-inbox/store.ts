@@ -46,6 +46,11 @@ export function createChatInboxStore(pool: PoolLike) {
     const [row] = (await client.query('select * from pawprint_team.chat_decide($1,$2,$3,$4,$5)', [token, team, item, action, note])).rows;
     return row ?? null;
   }
+  // 狀態改完後，在同一個交易裡讀回完整的一列（和收件匣列表同樣的欄位）。
+  async function itemRow(client: Queryable, token: string, team: string, item: string) {
+    const [row] = (await client.query('select * from pawprint_team.chat_item($1,$2,$3)', [token, team, item])).rows;
+    return row;
+  }
   const asNote = (row: any): ChatNoteItem => ({
     id: row.id, kind: row.kind, title: row.title, detail: row.detail, owners: row.owners ?? [],
     due_date: row.due_date, due_text: row.due_text, meeting_at: row.meeting_at,
@@ -69,8 +74,9 @@ export function createChatInboxStore(pool: PoolLike) {
   }
 
   return {
-    inbox: (token: string, team: string, status: ChatStatus, before: string | null, limit = 50) =>
-      rows('select * from pawprint_team.chat_inbox($1,$2,$3,$4,$5)', [token, team, status, limit, before]),
+    /** after = 上一頁最後一項的 id。 */
+    inbox: (token: string, team: string, status: ChatStatus, after: string | null, limit = 50) =>
+      rows('select * from pawprint_team.chat_inbox($1,$2,$3,$4,$5)', [token, team, status, limit, after]),
     status: (token: string, team: string) => rows('select * from pawprint_team.chat_inbox_status($1,$2)', [token, team]),
     sources: (token: string, team: string, item: string) =>
       rows('select * from pawprint_team.chat_item_sources($1,$2,$3)', [token, team, item]),
@@ -82,23 +88,27 @@ export function createChatInboxStore(pool: PoolLike) {
       return (await rows('select pawprint_team.chat_retry($1,$2,$3) as n', [token, team, source]))[0].n as number;
     },
 
-    /** 上傳 LINE 匯出。超過 5000 則分段，每段用「檔案雜湊＋段號」當重傳判斷。 */
-    async uploadLine(token: string, team: string, label: string, fileText: string, messages: LineMessage[]): Promise<UploadResult | null> {
-      const fileSha = sha(fileText);
-      const result: UploadResult = { sourceId: '', total: 0, inserted: 0, repeated: true };
-      for (let i = 0; i < messages.length; i += CHUNK) {
-        const part = messages.slice(i, i + CHUNK);
-        const [row] = await rows('select * from pawprint_team.chat_upload_line($1,$2,$3,$4,$5)', [
-          token, team, label, i === 0 ? fileSha : sha(fileSha + ':' + i / CHUNK), JSON.stringify(part),
-        ]);
-        if (!row) return null;
-        result.sourceId = row.source_id;
-        result.total += row.total;
-        result.inserted += row.repeated ? 0 : row.inserted;
-        result.repeated &&= row.repeated;
-      }
-      return result;
-    },
+    /**
+     * 上傳 LINE 匯出。超過 5000 則分段，每段用「檔案雜湊＋段號」當重傳判斷。
+     * 整個檔案在同一個交易裡：任何一段失敗（例如超過每小時上限）就全部不匯入。
+     */
+    uploadLine: (token: string, team: string, label: string, fileText: string, messages: LineMessage[]) =>
+      transaction(async (client): Promise<UploadResult | null> => {
+        const fileSha = sha(fileText);
+        const result: UploadResult = { sourceId: '', total: 0, inserted: 0, repeated: true };
+        for (let i = 0; i < messages.length; i += CHUNK) {
+          const part = messages.slice(i, i + CHUNK);
+          const [row] = (await client.query('select * from pawprint_team.chat_upload_line($1,$2,$3,$4,$5)', [
+            token, team, label, i === 0 ? fileSha : sha(fileSha + ':' + i / CHUNK), JSON.stringify(part),
+          ])).rows;
+          if (!row) return null;
+          result.sourceId = row.source_id;
+          result.total += row.total;
+          result.inserted += row.repeated ? 0 : row.inserted;
+          result.repeated &&= row.repeated;
+        }
+        return result;
+      }),
 
     /** proposed → posted：在白板上貼一張便利貼。 */
     post: (token: string, team: string, item: string) => transaction(async client => {
@@ -108,7 +118,7 @@ export function createChatInboxStore(pool: PoolLike) {
       const board = await readBoard(client, token, team);
       upsertNote(board, asNote(row), 'chat-post-' + randomUUID());
       await writeBoard(client, token, team, board);
-      return row;
+      return itemRow(client, token, team, item);
     }),
 
     /** posted → proposed：從白板拿掉，退回收件匣。 */
@@ -118,25 +128,27 @@ export function createChatInboxStore(pool: PoolLike) {
       const board = await readBoard(client, token, team);
       removeNote(board, row.previous_note_id, 'chat-unpost-' + randomUUID());
       await writeBoard(client, token, team, board);
-      return row;
+      return itemRow(client, token, team, item);
     }),
 
     async dismiss(token: string, team: string, item: string) {
-      const row = await transaction(client => decide(client, token, team, item, 'dismiss', null));
-      if (!row) throw new ChatInboxError(409, '這一項已經處理過了，請重新整理。');
-      return row;
+      return transaction(async client => {
+        if (!await decide(client, token, team, item, 'dismiss', null)) throw new ChatInboxError(409, '這一項已經處理過了，請重新整理。');
+        return itemRow(client, token, team, item);
+      });
     },
     async restore(token: string, team: string, item: string) {
-      const row = await transaction(client => decide(client, token, team, item, 'restore', null));
-      if (!row) throw new ChatInboxError(409, '這一項已經處理過了，請重新整理。');
-      return row;
+      return transaction(async client => {
+        if (!await decide(client, token, team, item, 'restore', null)) throw new ChatInboxError(409, '這一項已經處理過了，請重新整理。');
+        return itemRow(client, token, team, item);
+      });
     },
 
     /** 改類型、標題或細節；已經在白板上的，便利貼一起更新。 */
     edit: (token: string, team: string, item: string, kind: ChatKind, title: string, detail: string) => transaction(async client => {
       const [ok] = (await client.query('select pawprint_team.chat_edit($1,$2,$3,$4,$5,$6) as ok', [token, team, item, kind, title, detail])).rows;
       if (!ok?.ok) throw new ChatInboxError(404, '找不到這一項。');
-      const [row] = (await client.query('select * from pawprint_team.chat_item($1,$2,$3)', [token, team, item])).rows;
+      const row = await itemRow(client, token, team, item);
       if (row?.status === 'posted') {
         const board = await readBoard(client, token, team);
         if (board.items.some(i => i.id === row.note_id)) {
