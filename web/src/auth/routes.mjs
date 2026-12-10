@@ -132,6 +132,12 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
     } catch {
       throw new AccountError(502, `${PROVIDER_NAMES[provider]} 身分無法確認，請稍後重試。`);
     }
+    if (flow.teamLink) {
+      // Linking another sign-in to the account of the exact /teams session that started it.
+      if (teamToken(req) !== flow.teamLink) return redirect(res, '/teams?link=expired');
+      const status = await teams.linkIdentity(flow.teamLink, provider, identity.subject);
+      return redirect(res, '/teams?link=' + encodeURIComponent(status));
+    }
     if (flow.teamReturnTo) {
       const sid = random();
       await teams.startSession(provider, identity, digest(sid), teamToken(req));
@@ -165,6 +171,11 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
     if (teamLogin) {
       if (isPost) throw noMethod();
       if (!teams) throw noRoute();
+      if (url.searchParams.get('link') === '1') {
+        const current = teamToken(req);
+        if (!cookies(req).pawprint_session || !await teams.session(current)) return redirect(res, '/teams?link=expired');
+        return begin(res, teamLogin[1], { teamReturnTo: '/teams', teamLink: current });
+      }
       const code = url.searchParams.get('join');
       if (code !== null && (!validInviteCode(code) || !await teams.inviteInfo(code))) throw invalidInvite();
       return begin(res, teamLogin[1], { teamReturnTo: code ? '/j/' + code : '/teams' });
@@ -263,6 +274,7 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
 
   return {
     teamToken, clearTeamCookie,
+    teamProviders: () => [...providers.keys()].map(provider => ({ provider, name: PROVIDER_NAMES[provider] })),
     teamLoginLinks: (code, linkClass = () => 'pw-button pw-primary') => [...providers.keys()].map((provider, index) =>
       `<a class="${linkClass(index)}" href="/auth/team-login/${provider}${code ? '?join=' + encodeURIComponent(code) : ''}">使用 ${PROVIDER_NAMES[provider]} 登入</a>`).join(''),
     loginLinks: (returnTo, linkClass) => loginLinks(providers, boardPath(returnTo), linkClass), session, prune, rate,

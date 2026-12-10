@@ -1,9 +1,9 @@
 // store-teams.ts — the bot's view of Pawprint self-serve teams (pawprint_team.accounts / teams / members)
 // and the Discord channel links (team_discord_links). Separate from store-pg.ts, which is bound to one
 // Agent Mail group; teams are not group-scoped. A person is found by their Discord sign-in
-// (pawprint_team.accounts provider = 'discord'); someone who never signed in to the Web App with
-// Discord is unknown. Pawprint accounts are one per sign-in provider (no linking yet), so a team owner
-// who signed in with Google must also sign in with Discord and join the team before /link-team works.
+// (pawprint_team.accounts provider = 'discord', or a Discord sign-in linked to another account in
+// pawprint_team.identities, e.g. a lead who created the team with Google and linked Discord on /teams).
+// Someone who never signed in to the Web App with Discord, or linked it, is unknown.
 // No Web App admin role exists in pawprint_team yet: isAdmin is always false (provisional).
 
 import type pg from 'pg';
@@ -61,7 +61,12 @@ export function createPgTeamStore({ pool }: { pool: pg.Pool }): TeamStore {
     async accountByDiscord(discordUserId) {
       if (!SNOWFLAKE.test(discordUserId)) return null;
       const r = await q(
-        `select a.id, a.display_name from pawprint_team.accounts a where a.provider = 'discord' and a.subject = $1`, [discordUserId]);
+        // A linked Discord sign-in (pawprint_team.identities) wins over a Discord-only account.
+        `select a.id, a.display_name from pawprint_team.identities i join pawprint_team.accounts a on a.id = i.account_id
+           where i.provider = 'discord' and i.subject = $1
+         union all
+         select a.id, a.display_name from pawprint_team.accounts a where a.provider = 'discord' and a.subject = $1
+         limit 1`, [discordUserId]);
       const a = r.rows[0];
       return a ? { accountId: a.id, displayName: a.display_name, isAdmin: false } : null;
     },
@@ -82,10 +87,11 @@ export function createPgTeamStore({ pool }: { pool: pg.Pool }): TeamStore {
     },
     async teamsForDiscordUser(discordUserId) {
       const r = await q(
-        `select t.id, t.name from pawprint_team.accounts a
-           join pawprint_team.members m on m.account_id = a.id
+        `select t.id, t.name from pawprint_team.members m
            join pawprint_team.teams t on t.id = m.team_id
-          where a.provider = 'discord' and a.subject = $1
+          where m.account_id in (
+            select account_id from pawprint_team.identities where provider = 'discord' and subject = $1
+            union select id from pawprint_team.accounts where provider = 'discord' and subject = $1)
           order by t.name, t.id`, [discordUserId]);
       return r.rows;
     },

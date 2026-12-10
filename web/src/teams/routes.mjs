@@ -41,6 +41,8 @@ export function createTeamRoutes({ teams, auth, origin }) {
       return directoryPage(res, {
         account, teams: account ? await teams.list(token) : [], auth, head, cancelled: url.searchParams.has('cancelled'),
         renamed: url.searchParams.has('renamed'),
+        identities: account ? await teams.identities(token) : [],
+        linkStatus: url.searchParams.get('link'), unlinked: url.searchParams.has('unlinked'),
       });
     }
     if (path === '/teams/logout' && post) {
@@ -60,6 +62,13 @@ export function createTeamRoutes({ teams, auth, origin }) {
       }
       if (!await teams.rename(token, name)) fail(401, '登入已到期。請重新登入。');
       return redirect(res, '/teams?renamed=1');
+    }
+    if (path === '/teams/unlink' && post) {
+      const form = await readForm(req);
+      const provider = form.get('provider');
+      if (!['google', 'github', 'discord'].includes(provider)) fail(400, '找不到這個登入方式。');
+      if (!await teams.unlinkIdentity(token, provider)) fail(404, '這個登入方式沒有連結在你的帳號上。');
+      return redirect(res, '/teams?unlinked=1');
     }
     if (path === '/teams' && post) {
       const form = await readForm(req);

@@ -6,7 +6,7 @@ import type { DiscordPayload } from './notify-format.ts';
 import { escapeDiscord } from './notify-format.ts';
 import { TEAM_ID, type TeamRef, type TeamStore } from './store-teams.ts';
 
-export const NEED_DISCORD_LINK = '我還不認得你的 Discord 帳號。請先到 Web App 用 Discord 登入一次，並用那個帳號加入小組，再回來試試。';
+export const NEED_DISCORD_LINK = '我還不認得你的 Discord 帳號。請到 Web App 的「我的小組」頁，在「登入方式」按「連結 Discord」，再回來試試。';
 const MAX_BUTTONS = 5; // one action row
 
 /** Accepts the bare team id, or a team page URL/path: only the segment right after `/teams/` counts, never a UUID elsewhere (host, query). */

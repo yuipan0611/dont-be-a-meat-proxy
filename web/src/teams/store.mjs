@@ -18,6 +18,13 @@ export function createTeamStore(pool) {
     },
     endSession: token => pool.query('select pawprint_team.end_session($1)', [token]),
     session: token => first('select * from pawprint_team.session_account($1)', [token]),
+    async linkIdentity(token, provider, subject) {
+      return (await first('select pawprint_team.link_identity($1,$2,$3) as status', [token, provider, subject])).status;
+    },
+    async unlinkIdentity(token, provider) {
+      return (await first('select pawprint_team.unlink_identity($1,$2) as ok', [token, provider])).ok;
+    },
+    identities: token => rows('select * from pawprint_team.my_identities($1)', [token]),
     async rename(token, name) {
       return (await first('select pawprint_team.set_display_name($1,$2) as ok', [token, name])).ok;
     },
