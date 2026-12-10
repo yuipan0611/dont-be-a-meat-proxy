@@ -1,3 +1,4 @@
+@import url("/tokens.css");
 /* L-14 nekonode 聊天頁：像聊天 App，不像工程工具。手機優先，電腦上左右兩欄。 */
 :root{
   --paper:#f5f2ec;--surface:#fff;--ink:#23211e;--muted:#857e74;--line:#e7e1d7;--soft:#efeae2;
@@ -142,10 +143,10 @@ img{display:block}
 /* Keep each cat avatar and give the conversation the same warm paper as the workspace. */
 body.chat-body {
   color-scheme: light;
-  --paper: #f8f0e5; --surface: #fffdf7; --ink: #29201c; --muted: #67554a;
-  --line: #e4d7c9; --soft: #f0e5d9;
-  --mine: #f2ded0; --mine-ink: #3b281f; --theirs: #fffdf7; --theirs-ink: #29201c;
-  --accent: #91412d; --focus: #91412d; --ok: #46593a; --ok-soft: #e7ead7;
+  --paper: var(--nk-chat-paper); --surface: var(--nk-classic-surface); --ink: var(--nk-classic-ink); --muted: var(--nk-classic-muted);
+  --line: var(--nk-chat-line); --soft: var(--nk-chat-soft);
+  --mine: var(--nk-chat-mine); --mine-ink: var(--nk-chat-mine-ink); --theirs: var(--nk-classic-surface); --theirs-ink: var(--nk-classic-ink);
+  --accent: var(--nk-chat-accent); --focus: var(--nk-chat-accent); --ok: var(--nk-chat-ok); --ok-soft: var(--nk-chat-ok-soft);
   --shadow: 0 1px 2px #38271514;
 }
 .chat-body .chat-home img { filter: none; }

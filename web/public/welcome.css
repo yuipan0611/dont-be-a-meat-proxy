@@ -1,3 +1,4 @@
+@import url("/tokens.css");
 @font-face {
   font-family: Inter;
   src: url("/fonts/inter-latin.woff2") format("woff2");
@@ -5,13 +6,13 @@
 }
 :root {
   color-scheme: light;
-  --paper: #faf5ec;
-  --surface: #fffdf7;
-  --ink: #29201c;
-  --muted: #67554a;
-  --line: #dfd1c1;
-  --clay: #9c412d;
-  --clay-soft: #f6e1d4;
+  --paper: var(--nk-classic-paper);
+  --surface: var(--nk-classic-surface);
+  --ink: var(--nk-classic-ink);
+  --muted: var(--nk-classic-muted);
+  --line: var(--nk-classic-line);
+  --clay: var(--nk-classic-clay);
+  --clay-soft: var(--nk-classic-clay-soft);
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { scroll-behavior: smooth; }

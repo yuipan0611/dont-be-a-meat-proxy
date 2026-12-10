@@ -15,23 +15,26 @@ node web/scripts/style-audit.ts --json     # 給程式讀
 - 「變數裡的顏色」是調色盤本身，換風格時改這裡就能整片換色。
 - 「直接寫死的顏色」沒有走變數，要一個一個換成變數，否則換色會漏。
 - 2026-12-10 掃描結果：26 個檔案，直接寫死的顏色 975 處。最多的是 `web/git-board/public/board.css`（191）、`web/public/tech.css`（186）、`web/public/style.css`（123）、`web/public/pawprint-onboarding.css`（94）。
+- 2026-12-11 加入 `tokens.css` 後：27 個檔案（多了 `tokens.css`，它只放調色盤），直接寫死的顏色仍是 975 處；這一步只搬調色盤，沒動寫死的顏色。
 
 ## 共用樣式在哪裡
 
-目前**沒有一份全站共用的顏色變數**，有 10 套各自命名的調色盤。換風格的第一步，是做一份共用的 `tokens.css`，把下表各套變數都改成引用它。
+全站共用的顏色放在 **`web/public/tokens.css`**（`--nk-*`）。各頁仍保留自己的變數名，但下表標「已接」的調色盤，數值已改成引用 `tokens.css`（數值與 MVP 原本完全相同，畫面不變）。換風格時先改 `tokens.css`，再處理標「未接」的幾套。
 
-| 樣式檔 | 變數前綴／名稱 | 誰在用 |
-| --- | --- | --- |
-| `web/ui/styles.css` | `--bg` `--surface` `--ink` `--text` `--muted` `--line*` `--accent*` `--primary` `--shadow*` `--paw-*` | React 新版畫布（`/teams/:id/board?layout=canvas`） |
-| `web/public/pawprint-onboarding.css` | `--pp-*`（paper、ink、clay、line、green、yellow、pink） | `/login`、`/tour`、未登入的 `/teams`；小組首頁、邀請、加入、Agent 連接頁也沿用這套變數 |
-| `web/public/team-onboarding.css` | 不定義變數，全部用 `--pp-*` | 小組首頁、邀請、加入、Agent 連接頁 |
-| `web/public/pawprint-team.css` | `--paper` `--surface` `--ink` `--muted` `--line` `--clay` | 已登入的「我的小組」，以及所有 `/teams/*` 頁面的頁首頁尾 |
-| `web/public/welcome.css` | `--paper` `--surface` `--ink` `--clay*` `--relay-ms` | 公開首頁 `/welcome` |
-| `web/public/pm.css` | `--pm-*` | 工作台（總覽、任務、決策、助理、通知）、帳號設定、隱私權、架構白板 |
-| `web/public/style.css` + `web/public/tech.css` | `--paper` `--ink` `--accent` `--amber`；`--tech-*`、`--xy-*` | 架構白板、帳號設定、裝置 token、隱私權、For Agents |
-| `web/public/board.css` + `web/public/draft.css` | `--component-*` `--group` `--wash`、`--xy-*` | 架構白板的 React Flow 畫布與設計草稿 |
-| `web/public/chat.css` | `--paper` `--surface` `--mine*` `--theirs*` `--ok*` `--bad*` | 聊天頁 `/chat` |
-| `web/git-board/public/board.css` + `paw-history.css` | `--gb-dark-*`、`--accent` `--ref` `--paw-shape` | Git 白板（`/git-boards/main`、小組預設白板） |
+每個接上的樣式檔第一行都是 `@import` `tokens.css`（`web/ui/styles.css` 在打包時內嵌）；`web/test/tokens.test.ts` 會檢查這一行還在、用到的 `--nk-*` 都有定義。
+
+| 樣式檔 | 變數前綴／名稱 | 誰在用 | tokens.css |
+| --- | --- | --- | --- |
+| `web/ui/styles.css` | `--bg` `--surface` `--ink` `--text` `--muted` `--line*` `--accent*` `--primary` `--shadow*` `--paw-*` | React 新版畫布（`/teams/:id/board?layout=canvas`） | 已接 |
+| `web/public/pawprint-onboarding.css` | `--pp-*`（paper、ink、clay、line、green、yellow、pink） | `/login`、`/tour`、未登入的 `/teams`；小組首頁、邀請、加入、Agent 連接頁也沿用這套變數 | 已接 |
+| `web/public/team-onboarding.css` | 不定義變數，全部用 `--pp-*` | 小組首頁、邀請、加入、Agent 連接頁 | 沿用 `--pp-*`，間接已接 |
+| `web/public/pawprint-team.css` | `--paper` `--surface` `--ink` `--muted` `--line` `--clay` | 已登入的「我的小組」，以及所有 `/teams/*` 頁面的頁首頁尾 | 已接 |
+| `web/public/welcome.css` | `--paper` `--surface` `--ink` `--clay*` `--relay-ms` | 公開首頁 `/welcome` | 已接（`--relay-ms` 不是顏色） |
+| `web/public/pm.css` | `--pm-*` | 工作台（總覽、任務、決策、助理、通知）、帳號設定、隱私權、架構白板 | 已接淺色那段；檔首深色那段被覆蓋，未接 |
+| `web/public/style.css` + `web/public/tech.css` | `--paper` `--ink` `--accent` `--amber`；`--tech-*`、`--xy-*` | 架構白板、帳號設定、裝置 token、隱私權、For Agents | 未接 |
+| `web/public/board.css` + `web/public/draft.css` | `--component-*` `--group` `--wash`、`--xy-*` | 架構白板的 React Flow 畫布與設計草稿 | 未接 |
+| `web/public/chat.css` | `--paper` `--surface` `--mine*` `--theirs*` `--ok*` `--bad*` | 聊天頁 `/chat` | 已接 `body.chat-body` 那段；檔首與深色模式那段未接 |
+| `web/git-board/public/board.css` + `paw-history.css` | `--gb-dark-*`、`--accent` `--ref` `--paw-shape` | Git 白板（`/git-boards/main`、小組預設白板） | 未接 |
 
 字型：Inter 和 Geist Mono 由 `web/public/fonts/` 同源提供；各檔用 `--sans`、`--pp-sans`、`--mono`、`--tech-mono` 等不同名字指向它們。
 
@@ -82,8 +85,8 @@ node web/scripts/style-audit.ts --json     # 給程式讀
 
 ## 換風格時的順序（建議）
 
-1. 選定新風格後，做一份共用的 `web/public/tokens.css`（顏色、字型、圓角、陰影），並在每個頁面最先載入。
-2. 把上表 10 套調色盤的變數改成引用 `tokens.css`。改完一套就截圖比對一次。
+1. 選定新風格後，先改 `web/public/tokens.css` 的 `--nk-*` 數值（已接的頁面會一起變），再視需要把字型、圓角、陰影也搬進來。
+2. 把上表標「未接」的調色盤也改成引用 `tokens.css`，並在檔案第一行 `@import`。改完一套就截圖比對一次。
 3. 用 `node web/scripts/style-audit.ts --colors` 逐檔把「直接寫死的顏色」換成變數，從寫死最多的檔案開始。
 4. QR Code、各家登入按鈕的品牌色、匯出檔裡的顏色要特別確認：QR 要能掃，品牌色要照各家規範。
 5. 再跑一次掃描，確認直接寫死的顏色只剩刻意保留的。

@@ -1,49 +1,50 @@
+@import "../public/tokens.css";
 @font-face { font-family: Inter; src: url('/fonts/inter-latin.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 
 :root {
   color-scheme: light;
   /* Warm paper and charcoal ink; terracotta only where something needs attention. */
-  --bg: #fbf8f2;
-  --surface: #fffdf8;
-  --bg-soft: #f1ece2;
-  --bg-board: #f7f3ec;
-  --hover: #ebe5d9;
-  --active: #e7e0d3;
-  --line: #e7e0d3;
-  --line-soft: #ece6da;
-  --line-strong: #d6cdbd;
-  --card-line: #e2dacb;
-  --dot: #e2dacb;
-  --ink: #2b2722;
-  --text: #2b2722;
-  --muted: #6b6359;
-  --faint: #8a8174;
-  --accent: #c8553d;
-  --accent-text: #b84a32;
-  --accent-soft: rgba(200, 85, 61, 0.12);
-  --primary: #191918;
+  --bg: var(--nk-paper);
+  --surface: var(--nk-surface);
+  --bg-soft: var(--nk-soft);
+  --bg-board: var(--nk-board);
+  --hover: var(--nk-hover);
+  --active: var(--nk-line);
+  --line: var(--nk-line);
+  --line-soft: var(--nk-line-soft);
+  --line-strong: var(--nk-line-strong);
+  --card-line: var(--nk-card-line);
+  --dot: var(--nk-card-line);
+  --ink: var(--nk-ink);
+  --text: var(--nk-ink);
+  --muted: var(--nk-muted);
+  --faint: var(--nk-faint);
+  --accent: var(--nk-clay);
+  --accent-text: var(--nk-clay-text);
+  --accent-soft: var(--nk-clay-soft);
+  --primary: var(--nk-primary);
   --shadow: 0 1px 2px rgba(43, 39, 34, 0.08), 0 4px 14px rgba(43, 39, 34, 0.06);
   --shadow-pop: 0 6px 20px rgba(43, 39, 34, 0.1);
   --sans: Inter, -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  --paw-line: #5c504a;
-  --paw-link: #a69d92;
+  --paw-line: var(--nk-paw-line);
+  --paw-link: var(--nk-paw-link);
   /* Shared shape and status tokens: change the look in one place. */
-  --on-primary: #fff;
-  --on-primary-hover: rgba(255, 255, 255, 0.14);
+  --on-primary: var(--nk-on-primary);
+  --on-primary-hover: var(--nk-on-primary-hover);
   --radius-sm: 5px;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-pill: 999px;
-  --ok: #6fa57f;
-  --busy: #c9a24a;
-  --danger-strong: #8e3327;
+  --ok: var(--nk-ok);
+  --busy: var(--nk-busy);
+  --danger-strong: var(--nk-danger-strong);
   /* Item kinds (chat inbox and board notes): marker, soft fill, text. */
-  --kind-decision: #c8553d; --kind-decision-soft: #fbeae4; --kind-decision-text: #a3412b;
-  --kind-task: #3f6fa8; --kind-task-soft: #e7eef7; --kind-task-text: #2f5a8c;
-  --kind-question: #b0822a; --kind-question-soft: #f8f0dc; --kind-question-text: #85601a;
-  --kind-progress: #4f8a63; --kind-progress-soft: #e6f1e9; --kind-progress-text: #356b48;
-  --kind-meeting: #7a5ea8; --kind-meeting-soft: #efeaf7; --kind-meeting-text: #5e4590;
+  --kind-decision: var(--nk-kind-decision); --kind-decision-soft: var(--nk-kind-decision-soft); --kind-decision-text: var(--nk-kind-decision-text);
+  --kind-task: var(--nk-kind-task); --kind-task-soft: var(--nk-kind-task-soft); --kind-task-text: var(--nk-kind-task-text);
+  --kind-question: var(--nk-kind-question); --kind-question-soft: var(--nk-kind-question-soft); --kind-question-text: var(--nk-kind-question-text);
+  --kind-progress: var(--nk-kind-progress); --kind-progress-soft: var(--nk-kind-progress-soft); --kind-progress-text: var(--nk-kind-progress-text);
+  --kind-meeting: var(--nk-kind-meeting); --kind-meeting-soft: var(--nk-kind-meeting-soft); --kind-meeting-text: var(--nk-kind-meeting-text);
 }
 
 * { box-sizing: border-box; }
