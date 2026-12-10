@@ -191,7 +191,9 @@ end
 $$;
 
 -- 收件匣列表。p_status = proposed | posted | dismissed。人工 📌 的排前面，再來是新的。
-create function pawprint_team.chat_inbox(p_token text, p_team uuid, p_status text, p_limit integer, p_before timestamptz)
+-- p_after = 上一頁最後一項的 id（游標）：用它完整的排序鍵（📌、建立時間、id）往後接，
+-- 那一項之後被處理掉也不影響。
+create function pawprint_team.chat_inbox(p_token text, p_team uuid, p_status text, p_limit integer, p_after uuid)
 returns table(id uuid, kind text, title text, detail text, owners text[], due_date date, due_text text,
   meeting_at timestamp, confidence real, origin text, status text, auto_posted boolean, note_id text,
   decided_by_name text, decided_at timestamptz, created_at timestamptz,
@@ -208,7 +210,9 @@ language sql stable security definer set search_path = '' as $$
     left join pawprint_team.accounts a on a.id = i.decided_by
    where i.team_id = p_team and i.status = p_status
      and exists (select 1 from pawprint_team.team_for(p_token, p_team))
-     and (p_before is null or i.created_at < p_before)
+     and (p_after is null or exists (
+       select 1 from public.chat_items c where c.id = p_after and c.team_id = p_team
+          and ((c.origin = 'pin')::int, c.created_at, i.id) > ((i.origin = 'pin')::int, i.created_at, c.id)))
    order by (i.origin = 'pin') desc, i.created_at desc, i.id
    limit least(greatest(coalesce(p_limit, 50), 1), 200)
 $$;
@@ -262,16 +266,20 @@ language sql stable security definer set search_path = '' as $$
   ), linked as (
     select m.id, m.sent_at from public.chat_item_messages im join public.chat_messages m on m.id = im.message_id
      where im.item_id = (select id from item)
-  ), bounds as (
-    select min(sent_at) lo, max(sent_at) hi from linked
+  ), first as (
+    select sent_at, id from linked order by sent_at, id limit 1
+  ), last as (
+    select sent_at, id from linked order by sent_at desc, id desc limit 1
   ), around as (
     select m.id from linked l join public.chat_messages m on m.id = l.id
     union
-    select x.id from (select m.id from public.chat_messages m, bounds b
-       where m.source_id = (select source_id from item) and m.sent_at < b.lo order by m.sent_at desc, m.id desc limit 3) x
+    select x.id from (select m.id from public.chat_messages m, first f
+       where m.source_id = (select source_id from item) and (m.sent_at, m.id) < (f.sent_at, f.id)
+       order by m.sent_at desc, m.id desc limit 3) x
     union
-    select y.id from (select m.id from public.chat_messages m, bounds b
-       where m.source_id = (select source_id from item) and m.sent_at > b.hi order by m.sent_at, m.id limit 3) y
+    select y.id from (select m.id from public.chat_messages m, last l
+       where m.source_id = (select source_id from item) and (m.sent_at, m.id) > (l.sent_at, l.id)
+       order by m.sent_at, m.id limit 3) y
   )
   select m.id, m.sent_at, m.speaker, m.body, m.kind, m.id in (select id from linked),
          s.kind, m.external_key, s.guild_id, case when s.kind = 'discord' then s.external_ref end
@@ -376,13 +384,13 @@ returns integer language sql security definer set search_path = '' as $$
 $$;
 
 revoke all on function pawprint_team.chat_upload_line(text,uuid,text,text,jsonb),
-  pawprint_team.chat_inbox(text,uuid,text,integer,timestamptz), pawprint_team.chat_item(text,uuid,uuid),
+  pawprint_team.chat_inbox(text,uuid,text,integer,uuid), pawprint_team.chat_item(text,uuid,uuid),
   pawprint_team.chat_inbox_status(text,uuid),
   pawprint_team.chat_item_sources(text,uuid,uuid), pawprint_team.chat_decide(text,uuid,uuid,text,text),
   pawprint_team.chat_edit(text,uuid,uuid,text,text,text), pawprint_team.chat_set_discord_source(text,uuid,text,boolean),
   pawprint_team.chat_discord_channels(text,uuid), pawprint_team.chat_retry(text,uuid,uuid) from public;
 grant execute on function pawprint_team.chat_upload_line(text,uuid,text,text,jsonb),
-  pawprint_team.chat_inbox(text,uuid,text,integer,timestamptz), pawprint_team.chat_item(text,uuid,uuid),
+  pawprint_team.chat_inbox(text,uuid,text,integer,uuid), pawprint_team.chat_item(text,uuid,uuid),
   pawprint_team.chat_inbox_status(text,uuid),
   pawprint_team.chat_item_sources(text,uuid,uuid), pawprint_team.chat_decide(text,uuid,uuid,text,text),
   pawprint_team.chat_edit(text,uuid,uuid,text,text,text), pawprint_team.chat_set_discord_source(text,uuid,text,boolean),
