@@ -1,4 +1,5 @@
-:root { color-scheme: light; --paper: #faf5ec; --ink: #29201c; --muted: #67554a; --line: #dfd1c1; --clay: #9c412d; --surface: #fffdf7; }
+@import url("/tokens.css");
+:root { color-scheme: light; --paper: var(--nk-classic-paper); --ink: var(--nk-classic-ink); --muted: var(--nk-classic-muted); --line: var(--nk-classic-line); --clay: var(--nk-classic-clay); --surface: var(--nk-classic-surface); }
 *, *::before, *::after { box-sizing: border-box; }
 .pw { margin: 0; color: var(--ink); background: var(--paper); font: 16px/1.6 system-ui, "PingFang TC", sans-serif; }
 .pw a { color: #803523; text-underline-offset: .2em; }
