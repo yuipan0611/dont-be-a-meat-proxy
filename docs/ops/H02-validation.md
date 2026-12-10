@@ -26,7 +26,7 @@ H-03 的 `client/mail-client.mjs` 與整合測試斷言未改，只在既有 hel
 | `HUB_PRIVATE_DIR="$PWD/.local/h02/private" HUB_MAIL_PORT=18765 docker compose -p neighbor-h02-test -f deploy/compose.yaml config --quiet` | exit 0、無輸出；私密 env 已先由 init 產生 | Compose 靜態格式與參數，沒有把 config 全文或 token 印出 |
 | `node ops/test/local-stack.mjs` | exit 0；完整成功輸出見 [H02-local-stack.txt](evidence/H02-local-stack.txt) | 固定 Linux image、實際 Caddy、實際 MCP 與下表 |
 | `node --check ops/verify-h02.mjs`、`node --check ops/test/local-stack.mjs` | exit 0、無輸出 | Node 語法 |
-| `python3 /Users/panh.c/.codex/skills/safely-modify-codebase/scripts/manage_config.py validate --repo . --strict` | exit 0、VALID；1 個 known unknown，為 VPS 專屬實測仍待 operator | Repo 邊界與保護項已記錄，不假裝未知已消失 |
+| `python3 ~/.codex/skills/safely-modify-codebase/scripts/manage_config.py validate --repo . --strict` | exit 0、VALID；1 個 known unknown，為 VPS 專屬實測仍待 operator | Repo 邊界與保護項已記錄，不假裝未知已消失 |
 | `git diff --check` | exit 0、無輸出 | whitespace 檢查；新檔加入暫存區後另跑 cached check |
 
 文件額外檢查：以 Python 擷取 runbook 的 `sh` code fences 並逐一送 `bash -n`，實際回 `PASS: 22 H-02 runbook shell blocks parse with bash -n`；檢查 runbook／本報告相對連結，回 `PASS: 6 local links resolve in H-02 runbook/report`。另將 `.local/h02` 中 registry／sender 檔的 token 欄位讀入記憶體比對交付檔，不印值，實際回 `PASS: no values from 29 generated fixture credentials in staged files or H-02 delivery docs`。

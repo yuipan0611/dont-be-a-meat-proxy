@@ -6,12 +6,12 @@
   "type": "workflow",
   "quality": "showcase",
   "specification": {
-    "path": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D3-auto-mode.workflow.json",
+    "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D3-auto-mode.workflow.json",
     "sha256": "a66523f140175b3468394ef7aa56b69b8824890a8c68accfe9955dd6f46cb0d7",
     "bytes": 3557
   },
   "artifact": {
-    "path": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
+    "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
     "sha256": "3110ae887a6cee8f283e395caf4d092031f52dc3a6c27909d3446cfa6089e719",
     "bytes": 826226
   },
@@ -28,9 +28,9 @@
     "truncated": false
   },
   "evidence": {
-    "receipt": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d3-auto-mode.finalize.json",
-    "summaryReceipt": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d3-auto-mode.finalize-summary.json",
-    "browserCheckReceipt": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d3-auto-mode.browser-check.json"
+    "receipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d3-auto-mode.finalize.json",
+    "summaryReceipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d3-auto-mode.finalize-summary.json",
+    "browserCheckReceipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d3-auto-mode.browser-check.json"
   },
   "update": {
     "status": "current",

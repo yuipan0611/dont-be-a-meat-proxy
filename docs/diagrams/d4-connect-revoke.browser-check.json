@@ -8,7 +8,7 @@
   "provenance": "current",
   "deliveryReceiptId": "2011b2f2-4963-4970-a87a-7476f14213e2",
   "artifact": {
-    "path": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D4-connect-revoke.html",
+    "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D4-connect-revoke.html",
     "sha256": "ad82dc5d0fc6a73be9ef1f4744e577a4c4e892163708a653d7eb6fff286ec5b0",
     "bytes": 827943
   },

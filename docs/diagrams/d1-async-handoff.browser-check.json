@@ -8,7 +8,7 @@
   "provenance": "current",
   "deliveryReceiptId": "9047b38a-fadd-46d5-82eb-901eacdb8d51",
   "artifact": {
-    "path": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
+    "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D1-async-handoff.html",
     "sha256": "055c0e28b8366aa008818f997627f763ded452dd799c850d546f82cfbe3cfe08",
     "bytes": 831766
   },

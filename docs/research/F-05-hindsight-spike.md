@@ -1,6 +1,6 @@
 # F-05｜Hindsight 自架實測（feasibility spike）
 
-- 執行：swe-Ben（Claude）｜日期：2026-11-16｜任務：task_28c1ad570126
+- 執行：swe-Ben（Claude）｜日期：2026-11-16｜任務：<ORCA_ID>
 - 對象：Hindsight（https://github.com/vectorize-io/hindsight，MIT），commit `5318be8`（2026-11-14），PyPI `hindsight-api==1.2.1`
 - 方法：老師 `skills/feasibility/SKILL.md`。先讀文件，再在本機做隔離、可逆的原型。
 - 環境：MacBook Air（Apple Silicon arm64，24 GB RAM），pip 版、內嵌 Postgres（pg0）、本機 Ollama `qwen2.5:7b`。**全程沒有使用任何付費 key、沒有啟動 Docker、沒有連線 VPS。**

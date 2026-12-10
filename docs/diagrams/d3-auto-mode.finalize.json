@@ -7,12 +7,12 @@
   "quality": "showcase",
   "startedAt": "2026-11-16T05:50:04.218Z",
   "specification": {
-    "path": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D3-auto-mode.workflow.json",
+    "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D3-auto-mode.workflow.json",
     "sha256": "a66523f140175b3468394ef7aa56b69b8824890a8c68accfe9955dd6f46cb0d7",
     "bytes": 3557
   },
   "artifact": {
-    "path": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
+    "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
     "sha256": "3110ae887a6cee8f283e395caf4d092031f52dc3a6c27909d3446cfa6089e719",
     "bytes": 826226
   },
@@ -24,11 +24,11 @@
       "execution": "embedded-in-deliver",
       "command": [
         "/opt/homebrew/Cellar/node@24/24.18.0/bin/node",
-        "/Users/panh.c/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
+        "~/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "workflow",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D3-auto-mode.workflow.json",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D3-auto-mode.workflow.json",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
         "--quality",
         "showcase",
         "--json"
@@ -57,11 +57,11 @@
       "durationMs": 338,
       "command": [
         "/opt/homebrew/Cellar/node@24/24.18.0/bin/node",
-        "/Users/panh.c/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
+        "~/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "workflow",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D3-auto-mode.workflow.json",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D3-auto-mode.workflow.json",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
         "--quality",
         "showcase",
         "--json"
@@ -72,8 +72,8 @@
         "ok": true,
         "command": "deliver",
         "type": "workflow",
-        "input": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D3-auto-mode.workflow.json",
-        "output": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
+        "input": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D3-auto-mode.workflow.json",
+        "output": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
         "specification": {
           "sha256": "a66523f140175b3468394ef7aa56b69b8824890a8c68accfe9955dd6f46cb0d7",
           "bytes": 3557
@@ -109,14 +109,14 @@
       "durationMs": 159,
       "command": [
         "/opt/homebrew/Cellar/node@24/24.18.0/bin/node",
-        "/Users/panh.c/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
+        "~/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
         "check",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
+        "file": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
         "artifact": {
           "sha256": "3110ae887a6cee8f283e395caf4d092031f52dc3a6c27909d3446cfa6089e719",
           "bytes": 826226
@@ -245,9 +245,9 @@
       "durationMs": 1218,
       "command": [
         "/opt/homebrew/Cellar/node@24/24.18.0/bin/node",
-        "/Users/panh.c/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
+        "~/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
         "browser-check",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
         "--json",
         "--require-provenance"
       ],
@@ -262,7 +262,7 @@
         "provenance": "current",
         "deliveryReceiptId": "032f2e63-b40b-45cf-bf07-acfb875eec20",
         "artifact": {
-          "path": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
+          "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D3-auto-mode.html",
           "sha256": "3110ae887a6cee8f283e395caf4d092031f52dc3a6c27909d3446cfa6089e719",
           "bytes": 826226
         },
@@ -1701,9 +1701,9 @@
   },
   "diagnostics": [],
   "evidence": {
-    "receipt": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d3-auto-mode.finalize.json",
-    "summaryReceipt": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d3-auto-mode.finalize-summary.json",
-    "browserCheckReceipt": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d3-auto-mode.browser-check.json"
+    "receipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d3-auto-mode.finalize.json",
+    "summaryReceipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d3-auto-mode.finalize-summary.json",
+    "browserCheckReceipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d3-auto-mode.browser-check.json"
   },
   "visualReview": "not-requested",
   "finishedAt": "2026-11-16T05:50:06.044Z",

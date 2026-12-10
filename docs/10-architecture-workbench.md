@@ -1,6 +1,6 @@
 # 架構工作台第二版｜PM 交付
 
-2026-11-17，YUI 已確認並要求實作；11-30 目標。工作區 `/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-senior-swe`，未 commit／push、未連 VPS。此文件補充 docs/09，第二版仍需 PM 整合與正式環境驗收。
+2026-11-17，YUI 已確認並要求實作；11-30 目標。工作區 `~/orca/workspaces/don't be a meat proxy/codex-senior-swe`，未 commit／push、未連 VPS。此文件補充 docs/09，第二版仍需 PM 整合與正式環境驗收。
 
 ## 已確認方向
 

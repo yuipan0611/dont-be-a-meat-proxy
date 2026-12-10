@@ -327,7 +327,7 @@ Discord 作為人的入口（查進度、建任務、發送個人連線設定）
     - 組員在 Discord 執行 `/issue create title:"修正登入驗證" desc:"..."`。
     - Bot 調用 GitHub API 建立 Issue，並在 Issue 內容開頭自動標註：
       ```markdown
-      > 建立自 Discord 使用者：@YUI (Discord ID: 175928847299117056)
+      > 建立自 Discord 使用者：@YUI (Discord ID: <USER_ID>)
       ```
     - *優點*：組員零設定，手機按兩下立即建 Issue，稽核軌跡完整。
 
@@ -342,7 +342,7 @@ Discord 作為人的入口（查進度、建任務、發送個人連線設定）
 ### 5. 用 Discord User ID 作為身分：是否需要 OAuth2？
 - **結論**：**完全不需要 Discord OAuth2！**
 - **理由**：
-  1. 當組員在 Discord 伺服器內觸發 Slash Command 時，Discord 發送給 Bot 的 Interaction Payload 中已經包含了 `interaction.user.id`（64 位元 Snowflake ID，例如 `175928847299117056`）及 `interaction.user.username`。
+  1. 當組員在 Discord 伺服器內觸發 Slash Command 時，Discord 發送給 Bot 的 Interaction Payload 中已經包含了 `interaction.user.id`（64 位元 Snowflake ID，例如 `<USER_ID>`）及 `interaction.user.username`。
   2. 這些資料在 Gateway 或 HTTP Webhook 模式下均經由 Discord 官方憑證/Ed25519 數位簽章保護，**不可能被偽造或竄改**。
   3. Hub 伺服器只需要維護一張對照表：
      `Discord User ID (Snowflake)`  `Member ID`  `Hub Access Token`

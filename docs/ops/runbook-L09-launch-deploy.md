@@ -1,6 +1,6 @@
 # L-09｜S1 上線單一路徑（PM 在 VPS root 執行）
 
-部署程序起始基線：master `0cc8934`，2026-11-17；P-1 重驗基線：master `e93e18e`；P-1b 合併後重驗基線：master `0256ff5`（含 P-2/P-3），2026-11-18。此票整合部署程序；本機 Docker 假 VPS 演練不代表 `31.97.108.187`、真 Discord、Groq、OAuth 或 Windows 已驗收。正式結果逐項寫入 [delivery-S1](../delivery-S1.md)。Codex 未登入 VPS、未 push、未修改 master。
+部署程序起始基線：master `0cc8934`，2026-11-17；P-1 重驗基線：master `e93e18e`；P-1b 合併後重驗基線：master `0256ff5`（含 P-2/P-3），2026-11-18。此票整合部署程序；本機 Docker 假 VPS 演練不代表 `<VPS_IP>`、真 Discord、Groq、OAuth 或 Windows 已驗收。正式結果逐項寫入 [delivery-S1](../delivery-S1.md)。Codex 未登入 VPS、未 push、未修改 master。
 
 **F-11b 接線更新（2026-11-18）**：YUI 已選 Groq API，預設 `groq-api`／`openai/gpt-oss-120b`；bot／Hindsight／EVAL 只連共用 gateway，不再要求 Anthropic 或 Google 登入。Groq key 只掛 gateway，內部 consumers 使用各自的 gateway key。查證與資料保留限制見 [Groq](../research/F-11-gemini-subscription-backend.md#groq)。F-11b 單元／Compose／image 檢查見 [收據](../research/F-11b-validation.txt)；目前 master 的完整 L09 重驗結果、失敗與每步 exit code 見 [P-1 演練證據](evidence/L09-rehearsal-2.md)。**真 key 與正式 LLM 驗收仍待 PM**，gateway liveness 不代表模型 readiness。
 
@@ -13,10 +13,10 @@ PM 先備份 VPS 舊 `/opt/neighbor-hub` 原始碼／Compose flags，再將審�
 PM 在 Mac 執行（只有 PM 操作 SCP／VPS；下面不顯示檔案內容）：
 
 ```sh
-ssh root@31.97.108.187 'install -d -m 700 /var/lib/neighbor-hub/private'
-scp ~/.config/hub-discord/bot.token root@31.97.108.187:/var/lib/neighbor-hub/private/discord.token
-scp ~/.config/hub-llm/groq.key root@31.97.108.187:/var/lib/neighbor-hub/private/groq.key
-ssh root@31.97.108.187 'chown root:root /var/lib/neighbor-hub/private/discord.token /var/lib/neighbor-hub/private/groq.key; chmod 600 /var/lib/neighbor-hub/private/discord.token /var/lib/neighbor-hub/private/groq.key'
+ssh root@<VPS_IP> 'install -d -m 700 /var/lib/neighbor-hub/private'
+scp ~/.config/hub-discord/bot.token root@<VPS_IP>:/var/lib/neighbor-hub/private/discord.token
+scp ~/.config/hub-llm/groq.key root@<VPS_IP>:/var/lib/neighbor-hub/private/groq.key
+ssh root@<VPS_IP> 'chown root:root /var/lib/neighbor-hub/private/discord.token /var/lib/neighbor-hub/private/groq.key; chmod 600 /var/lib/neighbor-hub/private/discord.token /var/lib/neighbor-hub/private/groq.key'
 ```
 
 SCP 完成到 chmod 之間視為封閉準備期，不啟動服務。來源檔需 Mac owner-only；不要 `cat`、`echo`、`set -x` 或把秘密放 argv/env_file、Git、驗收收據。來源保留 root:root 600；腳本建立 bot／web／bank-proxy uid 10002 的 0400 專用副本、Hindsight uid 1000 的 0400 副本及 bridge 原有 ops UID 的 0600 副本，不輪替既有值。副本與來源不一致就停下查原因，不覆蓋。F-11 gateway uid/gid 10004 的內部 key 副本為 0600，profile／request state 目錄 0700；bot 只得到自己的內部 gateway key。Groq 的 root:root 0600 來源 `private/groq.key` 必須先就位；step 2 複製為 `private/llm-gateway/groq.key`（10004:10004、0600），Compose Groq overlay 唯讀掛到 gateway 的 `/run/secrets/groq_api_key`。bot／Hindsight／EVAL 不掛 provider key，`GROQ_API_KEY_FILE` 指向該掛載檔。API key 不需 OAuth refresh；撤銷／輪替後 provider 401/403 會讓 gateway 狀態成為 `auth_required`，bot 的 owner 通知每次故障只發一次，恢復後才重設。

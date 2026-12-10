@@ -1,6 +1,6 @@
 # 流程圖（階段 D）— don't be a meat proxy
 
-- 作者：swe-Ben（Claude）｜任務：T6（task_d1dfec035f86）｜日期：2026-11-16｜狀態：**草稿，待 PM／YUI 審圖**
+- 作者：swe-Ben（Claude）｜任務：T6（<ORCA_ID>）｜日期：2026-11-16｜狀態：**草稿，待 PM／YUI 審圖**
 - 上游：`docs/01-brief.md`（G1 已確認）、`docs/gates/G1-decision.md`、`docs/02-prd.md`（草稿）、`docs/research/F-01b、F-02、F-05、F-06`。**SRS（T5）與 SAD／SDS（T7）同時在寫，本次沒有讀到**；跟它們可能衝突的地方標「待對齊」。
 - 方法：老師提示詞 `03-通用提示詞/04-D-流程檢查.md`＋`skills/archify/SKILL.md`（直接從教材資料夾執行，沒有安裝到全域）。
 - 原則：只畫 Brief／PRD／G1 已寫的行為。沒寫的不畫進主流程，改列在下方「缺口」。
@@ -50,7 +50,7 @@
 
 ## 重跑指令
 
-在本 worktree 根目錄執行（`<archify>` 指 `/Users/panh.c/Desktop/老師的開發流程/skills/archify`）：
+在本 worktree 根目錄執行（`<archify>` 指 `~/Desktop/老師的開發流程/skills/archify`）：
 
 ```sh
 node "<archify>/bin/archify.mjs" finalize workflow \

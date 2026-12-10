@@ -91,19 +91,19 @@ H-01 實際驗收：未執行。PM 確認日期：待填。H-02 可開始：待 
 
 | 項目 | 結果 |
 |---|---|
-| VPS | id 2079497，KVM 2，2 vCPU／8192 MB／100 GB，running，`srv2079497.hstgr.cloud`，建立 2026-10-20 |
+| VPS | id 2079497，KVM 2，2 vCPU／8192 MB／100 GB，running，`vps.example.invalid`，建立 2026-10-20 |
 | OS 範本 | Ubuntu 26.04 LTS（範本名，即時版本待 SSH 盤點） |
-| IPv4／IPv6 | 31.97.108.187／2a02:4780:59:d3a5::1 |
+| IPv4／IPv6 | <VPS_IP>／<VPS_IPV6> |
 | Hostinger 防火牆 | `firewall_group_id: null`：**沒有啟用任何 Hostinger 防火牆**（入站目前不受 hPanel 防火牆限制） |
 | DNS nameserver | hermes／artemis.dns-parking.com（Hostinger 託管） |
-| 既有 DNS（未改動） | `@` A 76.76.21.21（Vercel）、`www` CNAME Vercel、`@` TXT google-site-verification、**`office` A 31.97.108.187（指向同一台 VPS）** |
+| 既有 DNS（未改動） | `@` A 76.76.21.21（Vercel）、`www` CNAME Vercel、`@` TXT google-site-verification、**`office` A <VPS_IP>（指向同一台 VPS）** |
 | **既有服務** | 外部探測：`http://office.nekonode.cloud` → `308`，`Server: Caddy`；`https://office…` → HTTP/2 501。**VPS 上已有一個 Caddy 占用 80／443**。22 埠可連 |
 
 ### 寫入操作
 
 | 時間 | 操作 | MCP 回應 | 驗證 |
 |---|---|---|---|
-| 2026-11-17 | `dns_records_validate` 再 `dns_records_update`（overwrite=false）新增 `hub` A 31.97.108.187 TTL 300 | `Request accepted` ×2 | 重新列出 DNS：既有 4 筆仍在、多一筆 hub；`dig +short A hub.nekonode.cloud`（預設／1.1.1.1／8.8.8.8）皆回 `31.97.108.187` ✅ |
+| 2026-11-17 | `dns_records_validate` 再 `dns_records_update`（overwrite=false）新增 `hub` A <VPS_IP> TTL 300 | `Request accepted` ×2 | 重新列出 DNS：既有 4 筆仍在、多一筆 hub；`dig +short A hub.nekonode.cloud`（預設／1.1.1.1／8.8.8.8）皆回 `<VPS_IP>` ✅ |
 | — | 防火牆：**未建立、未啟用** | — | 理由：目前沒有防火牆；新建只放 22/80/443 的防火牆並啟用，會擋掉 office 服務可能用到的其他 port。等 SSH 盤點 `ss -tlnp` 列出全部監聽 port 後，再由 YUI 決定 |
 
 ### 對 H-02 的影響
@@ -113,11 +113,11 @@ H-01 實際驗收：未執行。PM 確認日期：待填。H-02 可開始：待 
 
 ## YUI SSH 盤點（2026-11-17，YUI 執行，PM 整理）
 
-- SSH：`root@31.97.108.187`，金鑰 `id_ed25519`（有 passphrase）登入成功 ✅。登入訊息顯示 **System restart required**、44 個更新（5 個安全性）。
+- SSH：`root@<VPS_IP>`，金鑰 `id_ed25519`（有 passphrase）登入成功 ✅。登入訊息顯示 **System restart required**、44 個更新（5 個安全性）。
 - OS：Ubuntu 26.04.1 LTS，x86_64，kernel 7.0.0-34。
 - Docker：Server 29.9.1，Compose v5.6.0；**目前沒有任何容器**。
 - **Caddy：系統服務（`/usr/bin/caddy`，systemd active）**，`/etc/caddy/Caddyfile`（59 bytes，office 用）＋備份 `Caddyfile.pre-office-20261022`；admin API 127.0.0.1:2019。
-- 對外監聽只有：22（sshd）、80／443（caddy）。其他服務都只綁 127.0.0.1 或 Tailscale（100.94.222.86）：VNC 5901／websockify 6080、chrome 9222、agy、python3 8421、6768／41533（MainThread）、monarx-agent（Hostinger 安全掃描）。
+- 對外監聽只有：22（sshd）、80／443（caddy）。其他服務都只綁 127.0.0.1 或 Tailscale（<TAILSCALE_IP>）：VNC 5901／websockify 6080、chrome 9222、agy、python3 8421、6768／41533（MainThread）、monarx-agent（Hostinger 安全掃描）。
 - UFW：**active**，只允許 22／80／443（v4＋v6）→ 主機防火牆已到位，**不需要再建 Hostinger 防火牆**。
 - 資源：RAM 7.7 GiB，used 1.6 GiB，available 6.1 GiB；swap 4 GiB；磁碟 96 GB 用 21 GB（22%）。
 
@@ -136,7 +136,7 @@ H-01 實際驗收：未執行。PM 確認日期：待填。H-02 可開始：待 
 | 程式包 | master `dd33133` 的 deploy／ops／client（git archive，不含秘密） |
 | init-secrets | private 700；mac.env／mail-a.env／windows.env 600 |
 | mail-a | 固定 digest image pull，healthy，只綁 `127.0.0.1:8765`；loopback health 200 |
-| backend 外露檢查（Mac） | `curl http://31.97.108.187:8765/...` exit 28（逾時）✅ 未外露 |
+| backend 外露檢查（Mac） | `curl http://<VPS_IP>:8765/...` exit 28（逾時）✅ 未外露 |
 | Caddyfile | 備份到 `/var/lib/neighbor-hub/backups/`，office 原文保留，末尾加 `import /etc/caddy/hub.caddy`；`caddy validate` = 0 |
 | reload 後 | `office_before=200` → `office_after=200` ✅；`https://hub.nekonode.cloud/health/liveness` 無 token = **401**（公共 TLS 驗證通過）✅ |
 | bootstrap | BlueLake（mac）、RedStone（windows）、**HubClock canonical name = SandyThrush**；registration 存 VPS 私密目錄 |

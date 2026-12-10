@@ -7,12 +7,12 @@
   "quality": "showcase",
   "startedAt": "2026-11-16T05:49:37.098Z",
   "specification": {
-    "path": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D2-sync-request.workflow.json",
+    "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D2-sync-request.workflow.json",
     "sha256": "4ca4174bee5b674d568ca07b8e1acb700a2deba0cac05d7493a79feca7c5f83f",
     "bytes": 4759
   },
   "artifact": {
-    "path": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
+    "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
     "sha256": "68e97f5a8fa620fc4f281a44e2ea3d817f1f12a5c73bc30a9fd3b1460ff64aa3",
     "bytes": 826013
   },
@@ -24,11 +24,11 @@
       "execution": "embedded-in-deliver",
       "command": [
         "/opt/homebrew/Cellar/node@24/24.18.0/bin/node",
-        "/Users/panh.c/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
+        "~/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "workflow",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D2-sync-request.workflow.json",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D2-sync-request.workflow.json",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
         "--quality",
         "showcase",
         "--json"
@@ -57,11 +57,11 @@
       "durationMs": 351,
       "command": [
         "/opt/homebrew/Cellar/node@24/24.18.0/bin/node",
-        "/Users/panh.c/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
+        "~/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
         "deliver",
         "workflow",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D2-sync-request.workflow.json",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D2-sync-request.workflow.json",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
         "--quality",
         "showcase",
         "--json"
@@ -72,8 +72,8 @@
         "ok": true,
         "command": "deliver",
         "type": "workflow",
-        "input": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D2-sync-request.workflow.json",
-        "output": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
+        "input": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/src/D2-sync-request.workflow.json",
+        "output": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
         "specification": {
           "sha256": "4ca4174bee5b674d568ca07b8e1acb700a2deba0cac05d7493a79feca7c5f83f",
           "bytes": 4759
@@ -109,14 +109,14 @@
       "durationMs": 162,
       "command": [
         "/opt/homebrew/Cellar/node@24/24.18.0/bin/node",
-        "/Users/panh.c/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
+        "~/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
         "check",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
         "--require-provenance"
       ],
       "receipt": {
         "ok": true,
-        "file": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
+        "file": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
         "artifact": {
           "sha256": "68e97f5a8fa620fc4f281a44e2ea3d817f1f12a5c73bc30a9fd3b1460ff64aa3",
           "bytes": 826013
@@ -245,9 +245,9 @@
       "durationMs": 1130,
       "command": [
         "/opt/homebrew/Cellar/node@24/24.18.0/bin/node",
-        "/Users/panh.c/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
+        "~/Desktop/老師的開發流程/原始教材/.claude/skills/archify/bin/archify.mjs",
         "browser-check",
-        "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
+        "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
         "--json",
         "--require-provenance"
       ],
@@ -262,7 +262,7 @@
         "provenance": "current",
         "deliveryReceiptId": "3dfb6740-bfc0-4d79-9e2e-0def4e705fb4",
         "artifact": {
-          "path": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
+          "path": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/D2-sync-request.html",
           "sha256": "68e97f5a8fa620fc4f281a44e2ea3d817f1f12a5c73bc30a9fd3b1460ff64aa3",
           "bytes": 826013
         },
@@ -1701,9 +1701,9 @@
   },
   "diagnostics": [],
   "evidence": {
-    "receipt": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d2-sync-request.finalize.json",
-    "summaryReceipt": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d2-sync-request.finalize-summary.json",
-    "browserCheckReceipt": "/Users/panh.c/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d2-sync-request.browser-check.json"
+    "receipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d2-sync-request.finalize.json",
+    "summaryReceipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d2-sync-request.finalize-summary.json",
+    "browserCheckReceipt": "~/orca/workspaces/don't be a meat proxy/swe-Ben/docs/diagrams/d2-sync-request.browser-check.json"
   },
   "visualReview": "not-requested",
   "finishedAt": "2026-11-16T05:49:38.872Z",

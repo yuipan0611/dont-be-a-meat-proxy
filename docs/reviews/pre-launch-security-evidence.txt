@@ -6,10 +6,10 @@ $ TDD RED: shell cursor injection
 test_backup_does_not_execute_cursor_as_shell (ops.test.test_backup_shell_safety.BackupShellSafetyTest.test_backup_does_not_execute_cursor_as_shell) ... FAIL
 test_restore_does_not_execute_cursor_as_shell (ops.test.test_backup_shell_safety.BackupShellSafetyTest.test_restore_does_not_execute_cursor_as_shell) ... FAIL
 FAIL: test_backup_does_not_execute_cursor_as_shell (ops.test.test_backup_shell_safety.BackupShellSafetyTest.test_backup_does_not_execute_cursor_as_shell)
-  File "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_backup_shell_safety.py", line 36, in test_backup_does_not_execute_cursor_as_shell
+  File "~/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_backup_shell_safety.py", line 36, in test_backup_does_not_execute_cursor_as_shell
 AssertionError: True is not false : backup executed a command from JSON cursor
 FAIL: test_restore_does_not_execute_cursor_as_shell (ops.test.test_backup_shell_safety.BackupShellSafetyTest.test_restore_does_not_execute_cursor_as_shell)
-  File "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_backup_shell_safety.py", line 54, in test_restore_does_not_execute_cursor_as_shell
+  File "~/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_backup_shell_safety.py", line 54, in test_restore_does_not_execute_cursor_as_shell
 AssertionError: True is not false : restore executed a command from JSON cursor
 
 $ TDD RED: documented Groq model
@@ -20,7 +20,7 @@ FAIL
 FAIL: test_documented_groq_model_reaches_launch_step (ops.test.test_l09_llm_gateway.GatewayLaunchTest.test_documented_groq_model_reaches_launch_step)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_l09_llm_gateway.py", line 35, in test_documented_groq_model_reaches_launch_step
+  File "~/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_l09_llm_gateway.py", line 35, in test_documented_groq_model_reaches_launch_step
     self.assertEqual(launch.main(), 0)
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
 AssertionError: 1 != 0
@@ -37,7 +37,7 @@ test_redirect_is_not_followed_with_bearer (ops.test.test_l09_probe_security.Prob
 FAIL: test_redirect_is_not_followed_with_bearer (ops.test.test_l09_probe_security.ProbeSecurityTest.test_redirect_is_not_followed_with_bearer)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "/Users/panh.c/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_l09_probe_security.py", line 31, in test_redirect_is_not_followed_with_bearer
+  File "~/orca/workspaces/don't be a meat proxy/codex-P3/ops/test/test_l09_probe_security.py", line 31, in test_redirect_is_not_followed_with_bearer
     self.assertEqual(received, [], 'probe followed redirect and forwarded its bearer')
     ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 AssertionError: Lists differ: ['Bearer synthetic-probe-credential'] != []
@@ -259,7 +259,7 @@ test at bot/test/decisions.test.mjs:29:1
   + 'confirmed'
   - 'draft'
 
-      at TestContext.<anonymous> (file:///Users/panh.c/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/decisions.test.mjs:40:10)
+      at TestContext.<anonymous> (file://~/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/decisions.test.mjs:40:10)
       at async Test.run (node:internal/test_runner/test:1332:7)
       at async startSubtestAfterBootstrap (node:internal/test_runner/harness:385:3) {
     generatedMessage: true,
@@ -278,7 +278,7 @@ test at bot/test/decisions.test.mjs:53:1
   + 'rejected'
   - 'draft'
 
-      at TestContext.<anonymous> (file:///Users/panh.c/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/decisions.test.mjs:66:10)
+      at TestContext.<anonymous> (file://~/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/decisions.test.mjs:66:10)
       at async Test.run (node:internal/test_runner/test:1332:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
     generatedMessage: true,
@@ -297,7 +297,7 @@ test at bot/test/decisions.test.mjs:73:1
   + 'confirmed'
   - 'draft'
 
-      at TestContext.<anonymous> (file:///Users/panh.c/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/decisions.test.mjs:79:10)
+      at TestContext.<anonymous> (file://~/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/decisions.test.mjs:79:10)
       at async Test.run (node:internal/test_runner/test:1332:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
     generatedMessage: true,
@@ -314,16 +314,16 @@ test at bot/test/helpers/store-contract.mjs:90:5
 
   'TypeError: s.deliverDecision is not a function'
 
-      at async TestContext.<anonymous> (file:///Users/panh.c/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/helpers/store-contract.mjs:96:7)
+      at async TestContext.<anonymous> (file://~/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/helpers/store-contract.mjs:96:7)
       at async Test.run (node:internal/test_runner/test:1332:7)
       at async Test.processPendingSubtests (node:internal/test_runner/test:911:7) {
     generatedMessage: true,
     code: 'ERR_ASSERTION',
     actual: TypeError: s.deliverDecision is not a function
-        at file:///Users/panh.c/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/helpers/store-contract.mjs:96:42
+        at file://~/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/helpers/store-contract.mjs:96:42
         at waitForActual (node:assert:632:21)
         at strict.rejects (node:assert:769:31)
-        at TestContext.<anonymous> (file:///Users/panh.c/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/helpers/store-contract.mjs:96:20)
+        at TestContext.<anonymous> (file://~/orca/workspaces/don't%20be%20a%20meat%20proxy/codex-P3/bot/test/helpers/store-contract.mjs:96:20)
         at async Test.run (node:internal/test_runner/test:1332:7)
         at async Test.processPendingSubtests (node:internal/test_runner/test:911:7),
     expected: /synthetic outage/,
