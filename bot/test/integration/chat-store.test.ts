@@ -177,6 +177,14 @@ test('bot chat store: ready sources, batches, auto-post to the board, failures',
   await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: incoming(1, '週五交簡報'), accountId: acct.id });
   await store.failBatch({ batchId: ai, code: 'X', llmRequests: 0, retryAfter: new Date(0) });
   assert.notEqual((await owner.query(`select batch_id from public.chat_messages where source_id = $1 and external_key = $2`, [discord, snowflake(101)])).rows[0].batch_id, null);
+  // A successful AI batch whose only message was pinned meanwhile adds nothing.
+  const k103 = (await owner.query(`insert into public.chat_messages (source_id, external_key, sent_at, speaker, body) values ($1,$2,now(),'小貓B','決定用 Supabase') returning id`, [discord, snowflake(103)])).rows[0].id;
+  const live = await store.beginBatch(discord, 'schedule', [Number(k103)], []);
+  await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: { ...incoming(3, '決定用 Supabase'), externalKey: snowflake(103) }, accountId: acct.id });
+  const late = await store.finishBatch({ batchId: live, source: { id: discord, teamId: team.id, kind: 'discord', label: '#專題' }, autoPostMin: 0.7, llmRequests: 1,
+    items: [{ kind: 'decision', title: '用 Supabase', detail: '', owners: [], dueDate: null, dueText: null, meetingAt: null, confidence: 0.9,
+      messageIds: [Number(k103)], itemKey: 'f'.repeat(64) }] });
+  assert.deepEqual(late, { inserted: 0, posted: 0, duplicates: 1 });
   // A new message in a channel without a source: the source is created switched off.
   const fresh = await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(4), message: { ...incoming(9, '新頻道的決定\n第二行'), externalKey: snowflake(109) }, accountId: acct.id });
   assert.equal(fresh.status, 'posted');

@@ -195,7 +195,13 @@ export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore & Disc
         ? await c.query(`select snapshot from pawprint_team.boards where team_id = $1 and board_id = 'main' for update`, [source.teamId])
         : { rows: [] as any[] };
       const board: BoardState | null = boardRow?.snapshot ?? null;
-      for (const item of items) {
+      // AI 在跑的期間被 📌 拿走的訊息已經不屬於這一批：只引用那些訊息的項目略過，免得白板上出現第二張。
+      const { rows: ownedRows } = await c.query(`select id from public.chat_messages where batch_id = $1 and id = any($2::bigint[])`,
+        [batchId, [...new Set(items.flatMap(i => i.messageIds))]]);
+      const owned = new Set(ownedRows.map(r => Number(r.id)));
+      for (const original of items) {
+        const item = { ...original, messageIds: original.messageIds.filter(id => owned.has(id)) };
+        if (!item.messageIds.length) { result.duplicates++; continue; }
         const { rows: [row] } = await c.query(`
           insert into public.chat_items (team_id, source_id, batch_id, item_key, kind, title, detail, owners, due_date, due_text,
                                          meeting_at, confidence, origin)
