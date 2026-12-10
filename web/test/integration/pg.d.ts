@@ -4,9 +4,11 @@ declare module 'pg' {
   class Pool {
     constructor(config?: { connectionString?: string; user?: string; options?: string; [key: string]: unknown });
     query(sql: string, args?: unknown[]): Promise<QueryResult>;
+    connect(): Promise<{ query(sql: string, args?: unknown[]): Promise<QueryResult>; release(discard?: boolean): void }>;
     end(): Promise<void>;
   }
   const pg: { Pool: typeof Pool };
   export default pg;
   export type { Pool };
 }
+
