@@ -148,3 +148,53 @@ test('dry run counts days without writing Hindsight or state', async (t) => {
   assert.equal(r.retained, 1);
   assert.deepEqual((await loadState(dir)).channels, {});
 });
+
+test('a day whose messages were all deleted is replaced once, not left behind', async (t) => {
+  const { dir, cleanup } = await tempDir('discord-backfill-');
+  t.after(cleanup);
+  const keep = msg('留著', '2026-12-01T01:00:00Z');
+  const gone = msg('之後會刪掉', '2026-12-02T01:00:00Z');
+  const retained = [];
+  const deps = (m) => ({
+    discord: fakeDiscord([{ after: '0', messages: m }]).client,
+    hindsight: { retain: async (_bank, item) => { retained.push(item); } },
+    bank: 'group-a', guildId: GUILD, dataDir: dir, log: () => {},
+  });
+  await backfillChannels([CHANNEL], deps([keep, gone]));
+  const [r] = await backfillChannels([CHANNEL], deps([keep]));
+  assert.equal(r.emptied, 1);
+  const last = retained.at(-1);
+  assert.equal(last.document_id, `discord-${CHANNEL}-2026-12-02`);
+  assert.equal(last.metadata.message_count, '0');
+  assert.match(last.content, /已經全部刪除/);
+  const [again] = await backfillChannels([CHANNEL], deps([keep]));
+  assert.equal(again.emptied, 0);
+  assert.equal(retained.length, 3);
+});
+
+test('a writer that lost the lock during a retain does not save state', async (t) => {
+  const { dir, cleanup } = await tempDir('discord-backfill-');
+  t.after(cleanup);
+  class LockLost extends Error {}
+  let held = true;
+  const { client } = fakeDiscord([{ after: '0', messages: [msg('a', '2026-12-01T01:00:00Z'), msg('b', '2026-12-02T01:00:00Z')] }]);
+  await assert.rejects(backfillChannels([CHANNEL], {
+    discord: client, bank: 'group-a', guildId: GUILD, dataDir: dir, log: () => {},
+    hindsight: { retain: async () => { held = false; } }, // another writer takes over while this retain runs
+    renewLock: async () => { if (!held) throw new LockLost('lost'); },
+  }), LockLost);
+  assert.deepEqual((await loadState(dir)).channels, {});
+});
+
+test('the lease is renewed on a heartbeat while a slow retain runs', async (t) => {
+  const { dir, cleanup } = await tempDir('discord-backfill-');
+  t.after(cleanup);
+  let renewals = 0;
+  const { client } = fakeDiscord([{ after: '0', messages: [msg('a', '2026-12-01T01:00:00Z')] }]);
+  await backfillChannels([CHANNEL], {
+    discord: client, bank: 'group-a', guildId: GUILD, dataDir: dir, log: () => {}, heartbeatMs: 5,
+    hindsight: { retain: () => new Promise((r) => setTimeout(r, 60)) },
+    renewLock: async () => { renewals++; },
+  });
+  assert.ok(renewals >= 5, `renewals=${renewals}`);
+});

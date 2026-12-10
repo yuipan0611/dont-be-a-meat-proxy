@@ -127,5 +127,5 @@ docker compose $F logs --tail 20 memory-bridge | grep discord_
 
 驗收（§4.7）：問 Agent 一個只有以前聊天才知道的問題（例如之前定的資料格式或分工），它答得出來並說得出是哪個頻道、哪一天講的。
 
-限制：Discord 私訊、討論串（thread）、沒給 bot 權限的頻道都不收；刪掉或改過的 Discord 訊息會在下次重抓時反映到當天文件，但 Hindsight 已萃取的舊記憶要等該文件被覆蓋後才更新。
+限制：Discord 私訊、討論串（thread）、沒給 bot 權限的頻道都不收；每次重抓都讀整個頻道歷史，所以改過或刪掉的訊息會在下次重抓時更新當天文件；一整天都被刪光時，會用「這天的聊天已全部刪除」覆蓋同一份文件，Hindsight 從舊內容萃取的記憶隨之重算。回填全程用心跳續租 bridge 的鎖，鎖被別的 writer 拿走就停下、不寫 state。
 

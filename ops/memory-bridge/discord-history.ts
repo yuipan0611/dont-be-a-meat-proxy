@@ -180,8 +180,9 @@ export function createDiscordHistoryClient({ token, fetchFn = fetch, api = API, 
       const c = await get(`/channels/${channelId}`);
       return { id: String(c.id), name: String(c.name ?? channelId), guildId: String(c.guild_id ?? '') };
     },
-    /** Every message after `afterId` (exclusive), oldest first, 100 per request. */
-    async messagesAfter(channelId: string, afterId = '0', { max = 50_000 } = {}): Promise<DiscordMessage[]> {
+    /** Every message after `afterId` (exclusive), oldest first, 100 per request. The whole history is read on
+     *  purpose: edits and deletions on any day must reach that day's document. A term project's channels are small. */
+    async messagesAfter(channelId: string, afterId = '0', { onPage }: { onPage?: () => Promise<unknown> } = {}): Promise<DiscordMessage[]> {
       const all: DiscordMessage[] = [];
       let after = afterId;
       for (;;) {
@@ -190,7 +191,8 @@ export function createDiscordHistoryClient({ token, fetchFn = fetch, api = API, 
         page.sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : 1));
         all.push(...page);
         after = page[page.length - 1].id;
-        if (page.length < 100 || all.length >= max) break;
+        await onPage?.();
+        if (page.length < 100) break;
       }
       return all;
     },
@@ -234,36 +236,76 @@ export interface BackfillDeps {
   dataDir: string;
   log: (o: Record<string, unknown>) => void;
   renewLock?: () => Promise<unknown>;
+  heartbeatMs?: number;
   dryRun?: boolean;
 }
 
 /** Backfills each channel; returns per-channel counts. Stops at the first Hindsight failure (state keeps what succeeded). */
+/** A day that had messages and now has none: retained under the same id so Hindsight replaces the old transcript. */
+export function emptiedDayDocument(channel: ChannelInfo, date: string): DayDocument {
+  const channelName = maskSensitive(channel.name).text;
+  return {
+    document_id: `discord-${channel.id}-${date}`,
+    content: `Discord 頻道 #${channelName} 在 ${date}（台北時間）的聊天已經全部刪除，以前從這天記下的內容不再成立。`,
+    timestamp: `${date}T00:00:00+08:00`,
+    context: 'discord-history',
+    metadata: { source: 'discord', channel_id: channel.id, channel_name: channelName, date, message_count: '0', masked: '' },
+  };
+}
+
+const EMPTIED = 'emptied';
+
+/**
+ * Backfills each channel; returns per-channel counts. Stops at the first Hindsight failure (state keeps what succeeded).
+ * The writer lease is renewed on a heartbeat for the whole run (pagination and long sync retains included), and
+ * every state write is fenced by a renewal, so a superseded writer throws LockLostError instead of saving.
+ */
 export async function backfillChannels(channelIds: string[], d: BackfillDeps) {
-  const state = await loadState(d.dataDir);
-  const results: Array<Record<string, unknown>> = [];
-  for (const channelId of channelIds) {
-    const channel = await d.discord.channel(channelId);
-    if (!d.guildId || channel.guildId !== d.guildId) throw new DiscordHistoryError('DISCORD_CHANNEL_OUTSIDE_GUILD');
-    const messages = await d.discord.messagesAfter(channelId);
-    if (looksLikeContentIntentOff(messages)) throw new DiscordHistoryError('DISCORD_MESSAGE_CONTENT_INTENT_OFF');
-    const docs = buildDayDocuments(channel, messages);
-    const seen = (state.channels[channelId] ??= { days: {} }).days;
-    let retained = 0;
-    let unchanged = 0;
-    for (const doc of docs) {
-      const hash = sha(doc.content);
-      if (seen[doc.metadata.date] === hash) { unchanged++; continue; }
-      if (d.dryRun) { retained++; continue; }
-      await d.renewLock?.();
-      await d.hindsight.retain(d.bank, doc);
-      seen[doc.metadata.date] = hash;
-      retained++;
-      await saveState(d.dataDir, state);
-      d.log({ ev: 'discord_day_retained', channel_id: channelId, date: doc.metadata.date, messages: Number(doc.metadata.message_count), masked: doc.metadata.masked || undefined });
+  let lost: unknown = null;
+  const fence = async () => {
+    if (lost) throw lost;
+    try { await d.renewLock?.(); } catch (e) { lost = e; throw e; }
+  };
+  const heartbeat = d.renewLock && !d.dryRun
+    ? setInterval(() => { if (!lost) d.renewLock!().catch((e) => { lost = e; }); }, d.heartbeatMs ?? 15_000)
+    : null;
+  heartbeat?.unref?.();
+  try {
+    const state = await loadState(d.dataDir);
+    const results: Array<Record<string, unknown>> = [];
+    for (const channelId of channelIds) {
+      const channel = await d.discord.channel(channelId);
+      if (!d.guildId || channel.guildId !== d.guildId) throw new DiscordHistoryError('DISCORD_CHANNEL_OUTSIDE_GUILD');
+      const messages = await d.discord.messagesAfter(channelId, '0', { onPage: async () => { if (lost) throw lost; } });
+      if (looksLikeContentIntentOff(messages)) throw new DiscordHistoryError('DISCORD_MESSAGE_CONTENT_INTENT_OFF');
+      const docs = buildDayDocuments(channel, messages);
+      const dates = new Set(docs.map((doc) => doc.metadata.date));
+      const seen = (state.channels[channelId] ??= { days: {} }).days;
+      for (const date of Object.keys(seen)) {
+        if (!dates.has(date) && seen[date] !== EMPTIED) docs.push(emptiedDayDocument(channel, date));
+      }
+      let retained = 0;
+      let unchanged = 0;
+      let emptied = 0;
+      for (const doc of docs) {
+        const isEmpty = doc.metadata.message_count === '0';
+        const hash = isEmpty ? EMPTIED : sha(doc.content);
+        if (seen[doc.metadata.date] === hash) { unchanged++; continue; }
+        if (isEmpty) emptied++; else retained++;
+        if (d.dryRun) continue;
+        await fence();
+        await d.hindsight.retain(d.bank, doc);
+        await fence();
+        seen[doc.metadata.date] = hash;
+        await saveState(d.dataDir, state);
+        d.log({ ev: isEmpty ? 'discord_day_emptied' : 'discord_day_retained', channel_id: channelId, date: doc.metadata.date, messages: Number(doc.metadata.message_count), masked: doc.metadata.masked || undefined });
+      }
+      const r = { channel_id: channelId, messages: messages.length, days: dates.size, retained, emptied, unchanged, dry_run: d.dryRun || undefined };
+      d.log({ ev: 'discord_channel_done', ...r });
+      results.push(r);
     }
-    const r = { channel_id: channelId, messages: messages.length, days: docs.length, retained, unchanged, dry_run: d.dryRun || undefined };
-    d.log({ ev: 'discord_channel_done', ...r });
-    results.push(r);
+    return results;
+  } finally {
+    if (heartbeat) clearInterval(heartbeat);
   }
-  return results;
 }
