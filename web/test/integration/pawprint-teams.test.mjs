@@ -333,8 +333,11 @@ test('a Google/GitHub team lead links Discord, and the bot then knows them as th
     signer.release();
   }
 
-  // Unlinking: Discord sign-in becomes a fresh, empty account again.
+  // Unlinking: sessions opened through Discord end, and Discord sign-in becomes a fresh, empty account again.
+  assert.match(await (await f.req('/teams', { headers: { cookie: viaDiscord.cookie } })).text(), /搜尋組/);
   assert.equal((await f.post('/teams/unlink', lead, { provider: 'discord' })).headers.get('location'), '/teams?unlinked=1');
+  assert.doesNotMatch(await (await f.req('/teams', { headers: { cookie: viaDiscord.cookie } })).text(), /搜尋組/);
+  assert.match(await (await f.req('/teams', { headers: { cookie: lead.cookie } })).text(), /搜尋組/, 'the primary session stays');
   await f.discord(1);
   assert.notEqual(await botAccount(1), leadId);
   assert.equal((await f.post('/teams/unlink', lead, { provider: 'discord' })).status, 404);

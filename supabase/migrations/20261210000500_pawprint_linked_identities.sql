@@ -18,6 +18,9 @@ create table pawprint_team.identities (
   unique (account_id, provider)
 );
 alter table pawprint_team.identities enable row level security;
+-- Which linked provider a session signed in through (null = the account's own sign-in), so unlinking
+-- an identity also ends the sessions it opened.
+alter table pawprint_team.sessions add column via_provider text;
 revoke all on table pawprint_team.identities from public;
 
 -- Sign-in and linking of the same provider identity are serialized on one transaction-scoped lock, taken
@@ -32,10 +35,11 @@ create or replace function pawprint_team.start_session(
   p_provider text, p_subject text, p_name text, p_token text, p_previous text
 ) returns uuid
 language plpgsql security definer set search_path = '' as $$
-declare v_account uuid;
+declare v_account uuid; v_linked boolean;
 begin
   perform pawprint_team.lock_identity(p_provider, p_subject);
   select account_id into v_account from pawprint_team.identities where provider = p_provider and subject = p_subject;
+  v_linked := v_account is not null;
   if v_account is null then
     insert into pawprint_team.accounts(provider, subject, display_name)
       values (p_provider, p_subject, p_name)
@@ -47,8 +51,8 @@ begin
   delete from pawprint_team.sessions where token_hash in (
     select token_hash from pawprint_team.sessions where expires_at <= statement_timestamp() limit 100
   );
-  insert into pawprint_team.sessions(token_hash, account_id, expires_at)
-    values (p_token, v_account, statement_timestamp() + interval '4 hours');
+  insert into pawprint_team.sessions(token_hash, account_id, expires_at, via_provider)
+    values (p_token, v_account, statement_timestamp() + interval '4 hours', case when v_linked then p_provider end);
   return v_account;
 end
 $$;
@@ -95,13 +99,17 @@ begin
 end
 $$;
 
+-- Removes the link and ends every session that signed in through it (including the caller's, if it did).
 create function pawprint_team.unlink_identity(p_token text, p_provider text) returns boolean
-language sql security definer set search_path = '' as $$
-  with gone as (
-    delete from pawprint_team.identities
-    where account_id = pawprint_team.account_for(p_token) and provider = p_provider
-    returning 1
-  ) select exists (select 1 from gone)
+language plpgsql security definer set search_path = '' as $$
+declare v_account uuid := pawprint_team.account_for(p_token);
+begin
+  if v_account is null then return false; end if;
+  delete from pawprint_team.identities where account_id = v_account and provider = p_provider;
+  if not found then return false; end if;
+  delete from pawprint_team.sessions where account_id = v_account and via_provider = p_provider;
+  return true;
+end
 $$;
 
 -- The account's sign-ins: its own provider (primary = true) and each linked one.
