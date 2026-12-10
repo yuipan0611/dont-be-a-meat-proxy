@@ -121,7 +121,12 @@ export function createPgTeamStore({ pool }: { pool: pg.Pool }): TeamStore {
     async claimTeamEvent(eventId, linkId) {
       // Only a new row or a retryable 'failed' one is taken, so two bots can't both send the same post.
       const r = await q(
-        `insert into public.team_event_deliveries (event_id, link_id, state) values ($1, $2, 'unknown')
+        // The link is re-checked here: if /link-team moved the channel to another team (or re-linked it) after the
+        // batch was read, the row no longer matches and nothing is claimed.
+        `insert into public.team_event_deliveries (event_id, link_id, state)
+         select e.id, l.id, 'unknown' from public.team_events e
+           join public.team_discord_links l on l.id = $2 and l.team_id = e.team_id and e.created_at >= l.linked_at
+          where e.id = $1
          on conflict (event_id, link_id) do update set state = 'unknown', attempts = team_event_deliveries.attempts + 1,
            last_error = null, updated_at = now()
            where team_event_deliveries.state = 'failed' and team_event_deliveries.attempts < $3`, [eventId, linkId, TEAM_EVENT_MAX_ATTEMPTS]);
