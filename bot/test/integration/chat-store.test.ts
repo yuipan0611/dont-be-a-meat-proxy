@@ -196,6 +196,21 @@ test('bot chat store: ready sources, batches, auto-post to the board, failures',
     await held.query('commit');
     assert.equal((await racing).status, 'posted');
   } finally { held.release(); }
+  // Web inbox order (board, then the item) overlapping a re-pin of that item: the pin waits, no deadlock.
+  const web = await owner.connect();
+  try {
+    await web.query('begin');
+    await web.query(`select 1 from pawprint_team.boards where team_id = $1 and board_id = 'main' for update`, [team.id]);
+    await web.query(`select 1 from public.chat_items where id = $1 for update`, [first.itemId]);
+    const repinning = store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: pinMsg, accountId: acct.id });
+    await new Promise(r => setTimeout(r, 300));
+    await web.query(`update public.chat_items set status = 'proposed', note_id = null where id = $1`, [first.itemId]);
+    await web.query('commit');
+    assert.equal((await repinning).status, 'posted');
+  } finally { web.release(); }
+  // A long single line keeps its overflow in the detail.
+  const long = await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(1), message: { ...incoming(6, 'x'), body: '甲'.repeat(60) + '週五交', externalKey: snowflake(106) }, accountId: acct.id });
+  assert.deepEqual(Object.values((await owner.query(`select title, detail from public.chat_items where id = $1`, [long.itemId])).rows[0]), ['甲'.repeat(60), '…週五交']);
   // A new message in a channel without a source: the source is created switched off.
   const fresh = await store.pinDiscord({ teamId: team.id, guildId: snowflake(2), channelId: snowflake(4), message: { ...incoming(9, '新頻道的決定\n第二行'), externalKey: snowflake(109) }, accountId: acct.id });
   assert.equal(fresh.status, 'posted');

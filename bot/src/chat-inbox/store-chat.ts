@@ -85,8 +85,11 @@ export function createPgChatStore({ pool }: { pool: pg.Pool }): ChatStore & Disc
         where im.message_id = $1 and i.status = 'posted' limit 1`, [msg.id]);
       if (posted) return { status: 'already' as const, itemId: posted.id };
       const lines = message.body.split('\n').map(l => l.trim()).filter(Boolean);
-      const title = Array.from(lines[0] ?? message.body).slice(0, 60).join('') || '（沒有文字）';
-      const detail = Array.from(lines.slice(1).join('\n')).slice(0, 1000).join('');
+      // 標題取第一行前 60 字；超出的部分放進細節開頭，整則訊息不會被截掉。
+      const first = Array.from(lines[0] ?? message.body);
+      const title = first.slice(0, 60).join('') || '（沒有文字）';
+      const overflow = first.length > 60 ? '…' + first.slice(60).join('') : '';
+      const detail = Array.from([overflow, ...lines.slice(1)].filter(Boolean).join('\n')).slice(0, 1000).join('');
       const key = createHash('sha256').update(JSON.stringify([source.id, message.externalKey, 'pin'])).digest('hex');
       const { rows: [item] } = await c.query(`
         insert into public.chat_items (team_id, source_id, batch_id, item_key, kind, title, detail, confidence, origin, decided_by, decided_at)
