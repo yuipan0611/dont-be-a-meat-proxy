@@ -5,6 +5,9 @@
 //   node ops/memory-bridge/main.mjs once     one tick, then exit (operators / smoke tests)
 //   node ops/memory-bridge/main.mjs status   counts by status + records not indexed (no credentials)
 //   node ops/memory-bridge/main.mjs reindex <mailId> [--force]   re-queue / backfill one Mail message
+//   node ops/memory-bridge/main.mjs discord-backfill --channel <id> [--channel <id>…] [--dry-run]
+//        design §4.7: earlier chat of project channels → one masked document per channel per day
+//        (needs <private-dir>/discord.token and DISCORD_GUILD_ID; see docs/ops/L02b-memory-bridge.md)
 //
 // Credentials (files, mode 600, never argv/output):
 //   <private-dir>/mail-a.env                  HTTP_BEARER_TOKEN=… (Mail upstream, inside mail_a_net)
@@ -20,6 +23,7 @@ import { createFileStore, LockLostError } from '../lifecycle/store-file.mjs';
 import { createBridge } from './bridge.mjs';
 import { createHindsightClient } from './hindsight-client.mjs';
 import { errorDiagnostic, redactLegacyError } from './diagnostics.mjs';
+import { backfillChannels, createDiscordHistoryClient, DiscordHistoryError } from './discord-history.ts';
 
 const systemClock = { nowMs: () => Date.now() };
 const log = (obj) => console.log(JSON.stringify({ t: new Date().toISOString(), svc: 'memory-bridge', ...obj }));
@@ -74,6 +78,10 @@ export async function main(argv = process.argv.slice(2)) {
       'interval-s': { type: 'string', default: process.env.BRIDGE_INTERVAL_S ?? '15' },
       'lease-s': { type: 'string', default: '60' },
       force: { type: 'boolean', default: false },
+      channel: { type: 'string', multiple: true, default: (process.env.BRIDGE_DISCORD_CHANNELS ?? '').split(',').map((c) => c.trim()).filter(Boolean) },
+      guild: { type: 'string', default: process.env.DISCORD_GUILD_ID ?? '' },
+      'discord-token-file': { type: 'string' },
+      'dry-run': { type: 'boolean', default: false },
     },
   });
   const cmd = positionals[0] ?? 'run';
@@ -90,8 +98,8 @@ export async function main(argv = process.argv.slice(2)) {
     console.log(JSON.stringify({ cursor: s.cursor, byStatus: by, lastIndexedAt: lastIndexed ? new Date(lastIndexed).toISOString() : null, notIndexed }, null, 2));
     return 0;
   }
-  if (!['run', 'once', 'reindex'].includes(cmd)) {
-    console.error('usage: main.mjs run | once | status | reindex <mailId> [--force]');
+  if (!['run', 'once', 'reindex', 'discord-backfill'].includes(cmd)) {
+    console.error('usage: main.mjs run | once | status | reindex <mailId> [--force] | discord-backfill --channel <id>… [--dry-run]');
     return 2;
   }
 
@@ -111,6 +119,36 @@ export async function main(argv = process.argv.slice(2)) {
     if (cmd !== 'run') return 3;
   }
 
+  const tokenFile = values['discord-token-file'] ?? join(values['private-dir'], 'discord.token');
+  /** One pass over the configured channels; returns true when it finished without error. */
+  async function discordBackfill() {
+    try {
+      const token = (await privateText(tokenFile)).trim();
+      if (!token) throw new Error('discord token file is empty');
+      const results = await backfillChannels(values.channel, {
+        discord: createDiscordHistoryClient({ token }), hindsight, bank, guildId: values.guild,
+        dataDir: values['data-dir'], log, renewLock: () => store.renewLock(), dryRun: values['dry-run'],
+      });
+      log({ ev: 'discord_backfill_done', channels: results.length });
+      return true;
+    } catch (e) {
+      if (e instanceof LockLostError) throw e;
+      if (e instanceof DiscordHistoryError) log({ ev: 'discord_backfill_failed', code: e.code, status: e.status });
+      else log({ ev: 'discord_backfill_failed', ...errorDiagnostic('DISCORD_BACKFILL_FAILED', e) });
+      return false;
+    }
+  }
+
+  if (cmd === 'discord-backfill') {
+    try {
+      if (!values.channel.length || !values.guild) { console.error('discord-backfill needs --channel <id> and --guild / DISCORD_GUILD_ID'); return 2; }
+      await checkWriterState(store, bank);
+      return (await discordBackfill()) ? 0 : 1;
+    } finally {
+      await store.releaseLock();
+    }
+  }
+
   if (cmd === 'reindex') {
     try {
       await checkWriterState(store, bank);
@@ -125,6 +163,12 @@ export async function main(argv = process.argv.slice(2)) {
   }
 
   const intervalMs = Number(values['interval-s']) * 1000;
+  // The running writer also refreshes configured channels (BRIDGE_DISCORD_CHANNELS) every few hours,
+  // so new chat keeps reaching Hindsight. Off unless channels, guild and the token file are all present.
+  const discordEveryMs = Number(process.env.BRIDGE_DISCORD_INTERVAL_H ?? '6') * 3600_000;
+  let discordOn = cmd === 'run' && values.channel.length > 0 && Boolean(values.guild);
+  if (discordOn) discordOn = await stat(tokenFile).then(() => true, () => false);
+  let nextDiscordAt = 0;
   let stopping = false;
   const stop = () => { stopping = true; };
   process.on('SIGTERM', stop);
@@ -141,6 +185,10 @@ export async function main(argv = process.argv.slice(2)) {
         try {
           const r = await bridge.tick();
           log({ ev: 'tick', ...r });
+          if (discordOn && Date.now() >= nextDiscordAt) {
+            const ok = await discordBackfill();
+            nextDiscordAt = Date.now() + (ok ? discordEveryMs : Math.min(discordEveryMs, 15 * 60_000));
+          }
         } catch (e) {
           if (e instanceof LockLostError) { log({ ev: 'lock_lost', holder: e.holder }); return 4; }
           if (e instanceof MailError && e.code === 'E-AUTH') { log({ ev: 'fatal', code: e.code, msg: 'Mail rejected bridge credentials' }); return 2; }

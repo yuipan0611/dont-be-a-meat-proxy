@@ -91,3 +91,41 @@ docker compose -f deploy/compose.yaml -f deploy/hubclock/compose.hubclock.yaml -
 - 只索引 `handoff`、`decision`。`help`／`task` 不進記憶（SDS：交接與決策）。
 - 撤回／刪除 Mail（上線批次不做撤回）不會連動刪除 Hindsight 文件；到期清除另票。
 - bridge 讀 Mail 用自己的收件匣；client 沒設 `memory_agent` 時不會 CC，需要 `reindex` 補。
+
+## 7. Discord 以前的聊天紀錄回填（設計文件 §4.7）
+
+把專案頻道以前的聊天放進同一個群組 bank，Agent 中途加入也讀得到。仍然只有 bridge 寫 Hindsight。
+
+- 程式：`ops/memory-bridge/discord-history.ts`，指令 `main.mjs discord-backfill --channel <id>… [--dry-run]`。
+- 一個頻道一天一份文件，`document_id` 是 `discord-<頻道 id>-<台北日期>`，開頭寫明頻道、日期，並提醒「以前的聊天可能過時，以最新狀態為準」。重跑會覆蓋同一份文件；內容沒變的日子不再送（state 存在 `<data-dir>/discord-backfill.json`）。
+- 送出前先遮蔽：Mail 的金鑰規則再加 Discord／Slack／AWS／Google key、JWT、Bearer、`密碼：…` 這類標籤值、email、電話。提及改成 @名字，不留 Discord id。bot 自己的訊息和系統訊息不收（通知本來就從 Mail 進記憶）。
+- 只收 `DISCORD_GUILD_ID` 這個伺服器的頻道；別的伺服器的頻道直接拒絕。
+- 服務運行時（`run`）若有設定頻道與 token，每 `BRIDGE_DISCORD_INTERVAL_H`（預設 6）小時重抓一次，新聊天也會進去；失敗 15 分鐘後再試，不影響 Mail 索引。
+
+前置（要人做）：
+
+1. Discord Developer Portal → yui貓 的 Application → Bot → 打開 **Message Content Intent**。沒開時 Discord 會回空白內容，bridge 會報 `DISCORD_MESSAGE_CONTENT_INTENT_OFF`，不會寫入。
+2. yui貓 在每個專案頻道要有 View Channel 與 Read Message History。
+
+部署：
+
+```bash
+cd /opt/neighbor-hub
+OWNER=$(stat -c %u:%g /var/lib/neighbor-hub/private/memorybridge.sender.json)
+# bot token 給 bridge 一份唯讀副本（擁有者＝bridge，600）；路徑看 deploy/bot 的 DISCORD_TOKEN_FILE 來源
+install -m 600 -o "${OWNER%%:*}" -g "${OWNER##*:}" <bot 的 discord.token> /var/lib/neighbor-hub/private/memorybridge.discord.token
+export DISCORD_GUILD_ID=<伺服器 id> BRIDGE_DISCORD_CHANNELS=<頻道 id>,<頻道 id>
+F="-f deploy/compose.yaml -f deploy/hubclock/compose.hubclock.yaml -f deploy/memory-bridge/compose.bridge.yaml -f deploy/memory-bridge/compose.discord-history.yaml"
+# 先試跑（不寫 Hindsight）：服務運行時會 standby，所以先停
+HUB_OPS_UID=${OWNER%%:*} HUB_OPS_GID=${OWNER##*:} docker compose $F stop memory-bridge
+HUB_OPS_UID=${OWNER%%:*} HUB_OPS_GID=${OWNER##*:} docker compose $F run --rm --no-deps memory-bridge \
+  node /app/ops/memory-bridge/main.mjs discord-backfill --dry-run    # 每個頻道一行 discord_channel_done
+# 正式啟動：第一個 tick 後就會回填，之後每 6 小時
+HUB_OPS_UID=${OWNER%%:*} HUB_OPS_GID=${OWNER##*:} docker compose $F up -d memory-bridge
+docker compose $F logs --tail 20 memory-bridge | grep discord_
+```
+
+驗收（§4.7）：問 Agent 一個只有以前聊天才知道的問題（例如之前定的資料格式或分工），它答得出來並說得出是哪個頻道、哪一天講的。
+
+限制：Discord 私訊、討論串（thread）、沒給 bot 權限的頻道都不收；刪掉或改過的 Discord 訊息會在下次重抓時反映到當天文件，但 Hindsight 已萃取的舊記憶要等該文件被覆蓋後才更新。
+
