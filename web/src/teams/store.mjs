@@ -18,6 +18,9 @@ export function createTeamStore(pool) {
     },
     endSession: token => pool.query('select pawprint_team.end_session($1)', [token]),
     session: token => first('select * from pawprint_team.session_account($1)', [token]),
+    async rename(token, name) {
+      return (await first('select pawprint_team.set_display_name($1,$2) as ok', [token, name])).ok;
+    },
     list: token => rows('select * from pawprint_team.my_teams($1)', [token]),
     get: (token, team) => first('select * from pawprint_team.team_for($1,$2)', [token, team]),
     members: (token, team) => rows('select * from pawprint_team.team_members($1,$2)', [token, team]),

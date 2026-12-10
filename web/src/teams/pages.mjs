@@ -40,7 +40,7 @@ function teamOnboardingPage(res, title, content, head = false) {
   return teamDocument(res, title, content, { assets: teamStyles + renderTeamOnboardingHead(), bodyClass: 'pp-page', head });
 }
 
-export function directoryPage(res, { account, teams, auth, head, cancelled }) {
+export function directoryPage(res, { account, teams, auth, head, cancelled, renamed }) {
   if (!account) {
     const controls = `${cancelled ? '<p class="pp-notice" role="status">已取消登入。你可以再試一次。</p>' : ''}
       ${auth.teamLoginLinks(undefined, onboardingProviderClass)}
@@ -54,6 +54,10 @@ export function directoryPage(res, { account, teams, auth, head, cancelled }) {
     </section><section class="pw-panel"><h2>建立小組</h2>
       ${action('/teams', '建立小組', `<input type="hidden" name="request" value="${randomUUID()}">
       <label>小組名稱 <input name="name" required maxlength="80" autocomplete="off"></label>`, true)}
+    </section><section class="pw-panel"><h2>你的名字</h2>
+      <p>組員在成員名單和白板上看到的名字。</p>
+      ${renamed ? '<p role="status">已更新名字。</p>' : ''}
+      ${action('/teams/name', '儲存名字', `<label>名字 <input name="name" required maxlength="40" autocomplete="nickname" value="${e(account.display_name)}"></label>`)}
     </section></div>`, { account, head });
 }
 

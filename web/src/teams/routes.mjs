@@ -40,6 +40,7 @@ export function createTeamRoutes({ teams, auth, origin }) {
     if (path === '/teams' && !post) {
       return directoryPage(res, {
         account, teams: account ? await teams.list(token) : [], auth, head, cancelled: url.searchParams.has('cancelled'),
+        renamed: url.searchParams.has('renamed'),
       });
     }
     if (path === '/teams/logout' && post) {
@@ -50,6 +51,15 @@ export function createTeamRoutes({ teams, auth, origin }) {
     if (!account) {
       if (!post) return redirect(res, '/teams');
       fail(401, '請先登入。');
+    }
+    if (path === '/teams/name' && post) {
+      const form = await readForm(req);
+      const name = form.get('name')?.trim();
+      if (!name || Array.from(name).length > 40 || /[\x00-\x1f\x7f]/.test(name)) {
+        fail(400, '請輸入 1 到 40 字的名字，再送出。');
+      }
+      if (!await teams.rename(token, name)) fail(401, '登入已到期。請重新登入。');
+      return redirect(res, '/teams?renamed=1');
     }
     if (path === '/teams' && post) {
       const form = await readForm(req);
