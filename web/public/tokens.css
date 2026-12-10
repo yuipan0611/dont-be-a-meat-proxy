@@ -1,0 +1,68 @@
+/* nekonode shared colour tokens (MVP look: warm paper, charcoal ink, terracotta).
+ *
+ * This is the one place to change the site's colours. Each page stylesheet keeps its own
+ * variable names (--bg, --pp-paper, --paper, --pm-bg ...) but points them at these tokens,
+ * so a whole-site restyle edits this file first. See MVP.md for what still has hard-coded
+ * colours. Values here are exactly the ones the pages used before the move (no visual change).
+ *
+ * Loaded by @import at the top of each page stylesheet; ui/styles.css inlines it at build time.
+ */
+:root {
+  /* Paper: workspace board, chat inbox, sign-in and team onboarding. */
+  --nk-paper: #fbf8f2;
+  --nk-surface: #fffdf8;
+  --nk-soft: #f1ece2;
+  --nk-board: #f7f3ec;
+  --nk-hover: #ebe5d9;
+  --nk-line: #e7e0d3;
+  --nk-line-soft: #ece6da;
+  --nk-line-strong: #d6cdbd;
+  --nk-card-line: #e2dacb;
+  --nk-ink: #2b2722;
+  --nk-muted: #6b6359;
+  --nk-faint: #8a8174;
+  --nk-clay: #c8553d;
+  --nk-clay-text: #b84a32;
+  --nk-clay-text-deep: #a8432d;
+  --nk-clay-soft: rgba(200, 85, 61, 0.12);
+  --nk-primary: #191918;
+  --nk-on-primary: #fff;
+  --nk-on-primary-hover: rgba(255, 255, 255, 0.14);
+  --nk-paw-line: #5c504a;
+  --nk-paw-link: #a69d92;
+  --nk-note-yellow: #fbefc4;
+  --nk-note-pink: #f8ddd4;
+  --nk-note-green: #dcebd6;
+
+  /* Status. */
+  --nk-ok: #6fa57f;
+  --nk-busy: #c9a24a;
+  --nk-danger-strong: #8e3327;
+
+  /* Item kinds (chat inbox and board notes): marker, soft fill, text. */
+  --nk-kind-decision: #c8553d; --nk-kind-decision-soft: #fbeae4; --nk-kind-decision-text: #a3412b;
+  --nk-kind-task: #3f6fa8; --nk-kind-task-soft: #e7eef7; --nk-kind-task-text: #2f5a8c;
+  --nk-kind-question: #b0822a; --nk-kind-question-soft: #f8f0dc; --nk-kind-question-text: #85601a;
+  --nk-kind-progress: #4f8a63; --nk-kind-progress-soft: #e6f1e9; --nk-kind-progress-text: #356b48;
+  --nk-kind-meeting: #7a5ea8; --nk-kind-meeting-soft: #efeaf7; --nk-kind-meeting-text: #5e4590;
+
+  /* Classic: older warm set still used by /welcome, /teams pages and the PM workbench. */
+  --nk-classic-paper: #faf5ec;
+  --nk-classic-surface: #fffdf7;
+  --nk-classic-ink: #29201c;
+  --nk-classic-muted: #67554a;
+  --nk-classic-line: #dfd1c1;
+  --nk-classic-clay: #9c412d;
+  --nk-classic-clay-deep: #903d2b;
+  --nk-classic-clay-soft: #f6e1d4;
+
+  /* Chat page (/chat) on the classic set. */
+  --nk-chat-paper: #f8f0e5;
+  --nk-chat-line: #e4d7c9;
+  --nk-chat-soft: #f0e5d9;
+  --nk-chat-mine: #f2ded0;
+  --nk-chat-mine-ink: #3b281f;
+  --nk-chat-accent: #91412d;
+  --nk-chat-ok: #46593a;
+  --nk-chat-ok-soft: #e7ead7;
+}

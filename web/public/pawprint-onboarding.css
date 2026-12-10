@@ -1,3 +1,4 @@
+@import url("/tokens.css");
 /* Pawprint onboarding login + product tour.
  * Static, same-origin, CSP-safe (no inline style needed). Pairs with /pawprint-onboarding.js.
  *
@@ -7,20 +8,20 @@
  */
 
 .pp-onboarding {
-  --pp-paper: #fbf8f2;
-  --pp-surface: #fffdf8;
-  --pp-soft: #f1ece2;
-  --pp-line: #e7e0d3;
-  --pp-line-strong: #d6cdbd;
-  --pp-ink: #2b2722;
-  --pp-muted: #6b6359;
-  --pp-faint: #8a8174;
-  --pp-clay: #c8553d;
-  --pp-clay-text: #a8432d;
-  --pp-clay-soft: rgba(200, 85, 61, 0.12);
-  --pp-yellow: #fbefc4;
-  --pp-pink: #f8ddd4;
-  --pp-green: #dcebd6;
+  --pp-paper: var(--nk-paper);
+  --pp-surface: var(--nk-surface);
+  --pp-soft: var(--nk-soft);
+  --pp-line: var(--nk-line);
+  --pp-line-strong: var(--nk-line-strong);
+  --pp-ink: var(--nk-ink);
+  --pp-muted: var(--nk-muted);
+  --pp-faint: var(--nk-faint);
+  --pp-clay: var(--nk-clay);
+  --pp-clay-text: var(--nk-clay-text-deep);
+  --pp-clay-soft: var(--nk-clay-soft);
+  --pp-yellow: var(--nk-note-yellow);
+  --pp-pink: var(--nk-note-pink);
+  --pp-green: var(--nk-note-green);
   --pp-shadow: 0 1px 2px rgba(43, 39, 34, 0.08), 0 6px 18px rgba(43, 39, 34, 0.07);
   --pp-sans: Inter, -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
   --pp-dur: 6.5s;

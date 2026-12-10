@@ -1,3 +1,4 @@
+@import url("/tokens.css");
 :root {
   color-scheme: dark;
   --pm-bg: #11131a;
@@ -121,13 +122,13 @@
 /* Shared warm workbench palette. Status colours keep their original meaning. */
 :root {
   color-scheme: light;
-  --pm-bg: #faf5ec;
-  --pm-surface: #fffdf7;
-  --pm-text: #29201c;
-  --pm-muted: #67554a;
-  --pm-line: #dfd1c1;
-  --pm-accent: #903d2b;
-  --pm-ink: #fffdf7;
+  --pm-bg: var(--nk-classic-paper);
+  --pm-surface: var(--nk-classic-surface);
+  --pm-text: var(--nk-classic-ink);
+  --pm-muted: var(--nk-classic-muted);
+  --pm-line: var(--nk-classic-line);
+  --pm-accent: var(--nk-classic-clay-deep);
+  --pm-ink: var(--nk-classic-surface);
 }
 .pm-header { background: var(--pm-surface); }
 .pm a:hover, .pm-header a:hover { color: #703223; }
