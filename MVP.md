@@ -14,7 +14,7 @@ node web/scripts/style-audit.ts --json     # 給程式讀
 
 - 「變數裡的顏色」是調色盤本身，換風格時改這裡就能整片換色。
 - 「直接寫死的顏色」沒有走變數，要一個一個換成變數，否則換色會漏。
-- 2026-12-10 掃描結果：26 個檔案，直接寫死的顏色 968 處。最多的是 `web/git-board/public/board.css`（190）、`web/public/tech.css`（186）、`web/public/style.css`（123）、`web/public/pawprint-onboarding.css`（94）。
+- 2026-12-10 掃描結果：26 個檔案，直接寫死的顏色 975 處。最多的是 `web/git-board/public/board.css`（191）、`web/public/tech.css`（186）、`web/public/style.css`（123）、`web/public/pawprint-onboarding.css`（94）。
 
 ## 共用樣式在哪裡
 
@@ -64,16 +64,16 @@ node web/scripts/style-audit.ts --json     # 給程式讀
 
 | 元件 | 檔案 | 說明 |
 | --- | --- | --- |
-| 品牌列（貓頭 logo、副標、導覽） | `web/src/onboarding-login.mjs` → `renderBrandBar`；`web/ui/Logo.tsx` | Logo 有 2 個寫死的顏色 |
+| 品牌列（貓頭 logo、副標、導覽） | `web/src/onboarding-login.mjs` → `renderBrandBar`；`web/ui/Logo.tsx` | Logo 有 3 個寫死的顏色 |
 | 登入按鈕組（Discord／GitHub／Google） | `renderOnboardingLogin` | 各家品牌色在 `pawprint-onboarding.css` |
 | 功能導覽動畫（6 步示範） | `renderFeatureGuide`、`pawprint-onboarding.js` | |
 | 小組卡片、步驟卡、複製欄位、清單勾選 | `web/src/team-onboarding.mjs`（`copyField`、`journey`、`renderAgentSection`）、`team-onboarding.js` | 共用 `.pt-*` class |
-| 黑貓 QR Code | `web/src/teams/invite-qr.mjs` | 3 個寫死的顏色（QR 必須高對比，換色要測掃描） |
+| 黑貓 QR Code | `web/src/teams/invite-qr.mjs` | 5 個寫死的顏色（QR 必須高對比，換色要測掃描） |
 | 工作台導覽列、卡片、表格 | `web/src/pm/pages.mjs`（`navigation`、`html`） | |
 | 決策面板 | `web/ui/DecisionsPanel.tsx` → `DecisionsCard` | |
 | 無限畫布、便利貼、白板細節 | `web/ui/board/*`（`Board`、`BoardView`、`InfiniteCanvas`、`BoardOutline`、`BoardDiscussion`） | 全部走 `web/ui/styles.css` 變數 |
 | 貓爪 Git 樹 | `web/ui/git/GitTree.tsx`、`lanes.ts` | 分支顏色寫在 `lanes.ts`（16 處） |
-| Git 白板（卡片、箭頭、版本線、衝突面板） | `web/git-board/public/board.js`、`board.css`、`paw-history*.{js,css}` | 寫死最多的區塊，`paw-history-layout.js` 有 23 處 |
+| Git 白板（卡片、箭頭、版本線、衝突面板） | `web/git-board/public/board.js`、`board.css`、`paw-history*.{js,css}` | 寫死最多的區塊，`paw-history-layout.js` 有 24 處 |
 | 架構白板節點、連線、小地圖 | `web/public/board.jsx`、`board-edge.jsx`、`board.css` | |
 | 設計草稿編輯器 | `web/public/draft.jsx`、`draft.css` | `draft.css` 幾乎全寫死（56 處） |
 | .canvas／.drawio 匯出 | `web/public/canvas-file.js`、`drawio-file.js` | 匯出檔裡的顏色，換風格時決定要不要跟著換 |

@@ -31,15 +31,18 @@ export function auditText(file: string, text: string): FileAudit {
   const colors: FileAudit['colors'] = [];
   let varUses = 0, tokenColors = 0;
   text.split('\n').forEach((line, index) => {
-    let definesHere = false;
-    for (const m of line.matchAll(DEFINE)) { defines.add(m[1]); definesHere = true; }
+    for (const m of line.matchAll(DEFINE)) defines.add(m[1]);
     varUses += line.split('var(--').length - 1;
     for (const m of line.matchAll(COLOR)) {
-      // Skip URL fragments and HTML entities such as href="#top" or &#34;.
       const before = line.slice(0, m.index);
+      // Skip URL fragments and HTML entities such as href="#top" or &#34;.
       if (/&$/.test(before) || /(href|src|id)=["'][^"']*$/.test(before)) continue;
-      if (/^#[0-9]{3,8}$/.test(m[0]) && !/[:\s,(]$/.test(before)) continue;
-      if (definesHere) tokenColors++;
+      // A digits-only "#123" can be a colour (#000) or a reference such as "PR #123" or "第 #12 步".
+      if (/^#[0-9]+$/.test(m[0]) && (![3, 4, 6, 8].includes(m[0].length - 1)
+        || /[\p{L}\p{N}_]$/u.test(before) || /\b(PR|pr|issue|Issue|ticket|step|No\.?)\s*$/.test(before))) continue;
+      // Palette colour = inside the value of a custom property (--name: …) in the same declaration.
+      const declaration = before.slice(Math.max(before.lastIndexOf(';'), before.lastIndexOf('{'), before.lastIndexOf('}')) + 1);
+      if (/^\s*--[A-Za-z0-9-]+\s*:/.test(declaration)) tokenColors++;
       else colors.push({ line: index + 1, value: m[0] });
     }
   });
