@@ -160,10 +160,6 @@ begin
   if jsonb_typeof(p_messages) is distinct from 'array' or jsonb_array_length(p_messages) > 5000 then
     raise exception using errcode = '22023', message = 'Invalid chat export';
   end if;
-  if (select count(*) from public.chat_uploads u join public.chat_sources s on s.id = u.source_id
-       where s.team_id = p_team and u.created_at > statement_timestamp() - interval '1 hour') >= 30 then
-    raise exception using errcode = 'P4290', message = 'Chat upload limit reached';
-  end if;
   insert into public.chat_sources (team_id, kind, external_ref, label, created_by)
     values (p_team, 'line_upload', encode(sha256(convert_to(p_label, 'UTF8')), 'hex'), p_label, v_account)
     on conflict (team_id, kind, external_ref) do update set enabled = true
@@ -173,6 +169,11 @@ begin
   if v_upload is not null then
     return query select v_upload, v_source, v_total, v_inserted, true;
     return;
+  end if;
+  -- 重傳同一個檔案不算次數；新檔案每小時每組最多 30 段（Web 會把整個檔案放在同一個交易裡）。
+  if (select count(*) from public.chat_uploads u join public.chat_sources s on s.id = u.source_id
+       where s.team_id = p_team and u.created_at > statement_timestamp() - interval '1 hour') >= 30 then
+    raise exception using errcode = 'P4290', message = 'Chat upload limit reached';
   end if;
   v_total := jsonb_array_length(p_messages);
   insert into public.chat_uploads (source_id, uploaded_by, file_sha256, total, inserted)
