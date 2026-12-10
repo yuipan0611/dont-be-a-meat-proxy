@@ -33,10 +33,14 @@ export interface UploadResult {
 export function createChatInboxStore(pool: PoolLike) {
   const rows = async (sql: string, args: unknown[]) => (await pool.query(sql, args)).rows;
 
-  async function readBoard(client: Queryable, token: string, team: string): Promise<BoardState> {
+  // 鎖的順序（全部路徑一致，避免 deadlock）：先鎖白板，再動收件匣項目。bot 的自動貼上與 📌 也是這個順序。
+  async function lockBoard(client: Queryable, token: string, team: string): Promise<BoardState | null> {
     const [row] = (await client.query('select pawprint_team.read_board($1,$2,$3,true) as snapshot', [token, team, 'main'])).rows;
-    if (!row?.snapshot) throw new ChatInboxError(404, '找不到這個小組的白板。');
-    return row.snapshot;
+    return row?.snapshot ?? null;
+  }
+  function needBoard(board: BoardState | null): BoardState {
+    if (!board) throw new ChatInboxError(404, '找不到這個小組的白板。');
+    return board;
   }
   async function writeBoard(client: Queryable, token: string, team: string, board: BoardState) {
     const [row] = (await client.query('select pawprint_team.write_board($1,$2,$3,$4) as ok', [token, team, 'main', JSON.stringify(board)])).rows;
@@ -113,9 +117,9 @@ export function createChatInboxStore(pool: PoolLike) {
     /** proposed → posted：在白板上貼一張便利貼。 */
     post: (token: string, team: string, item: string) => transaction(async client => {
       const noteId = 'chat-' + item;
+      const board = needBoard(await lockBoard(client, token, team));
       const row = await decide(client, token, team, item, 'post', noteId);
       if (!row) throw new ChatInboxError(409, '這一項已經處理過了，請重新整理。');
-      const board = await readBoard(client, token, team);
       upsertNote(board, asNote(row), 'chat-post-' + randomUUID());
       await writeBoard(client, token, team, board);
       return itemRow(client, token, team, item);
@@ -123,9 +127,9 @@ export function createChatInboxStore(pool: PoolLike) {
 
     /** posted → proposed：從白板拿掉，退回收件匣。 */
     unpost: (token: string, team: string, item: string) => transaction(async client => {
+      const board = needBoard(await lockBoard(client, token, team));
       const row = await decide(client, token, team, item, 'unpost', null);
       if (!row) throw new ChatInboxError(409, '這一項已經不在白板上了，請重新整理。');
-      const board = await readBoard(client, token, team);
       removeNote(board, row.previous_note_id, 'chat-unpost-' + randomUUID());
       await writeBoard(client, token, team, board);
       return itemRow(client, token, team, item);
@@ -146,11 +150,11 @@ export function createChatInboxStore(pool: PoolLike) {
 
     /** 改類型、標題或細節；已經在白板上的，便利貼一起更新。 */
     edit: (token: string, team: string, item: string, kind: ChatKind, title: string, detail: string) => transaction(async client => {
+      const board = await lockBoard(client, token, team);
       const [ok] = (await client.query('select pawprint_team.chat_edit($1,$2,$3,$4,$5,$6) as ok', [token, team, item, kind, title, detail])).rows;
       if (!ok?.ok) throw new ChatInboxError(404, '找不到這一項。');
       const row = await itemRow(client, token, team, item);
-      if (row?.status === 'posted') {
-        const board = await readBoard(client, token, team);
+      if (row?.status === 'posted' && board) {
         if (board.items.some(i => i.id === row.note_id)) {
           upsertNote(board, asNote(row), 'chat-edit-' + randomUUID());
           await writeBoard(client, token, team, board);
