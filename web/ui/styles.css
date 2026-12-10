@@ -28,6 +28,22 @@
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --paw-line: #5c504a;
   --paw-link: #a69d92;
+  /* Shared shape and status tokens: change the look in one place. */
+  --on-primary: #fff;
+  --on-primary-hover: rgba(255, 255, 255, 0.14);
+  --radius-sm: 5px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-pill: 999px;
+  --ok: #6fa57f;
+  --busy: #c9a24a;
+  --danger-strong: #8e3327;
+  /* Item kinds (chat inbox and board notes): marker, soft fill, text. */
+  --kind-decision: #c8553d; --kind-decision-soft: #fbeae4; --kind-decision-text: #a3412b;
+  --kind-task: #3f6fa8; --kind-task-soft: #e7eef7; --kind-task-text: #2f5a8c;
+  --kind-question: #b0822a; --kind-question-soft: #f8f0dc; --kind-question-text: #85601a;
+  --kind-progress: #4f8a63; --kind-progress-soft: #e6f1e9; --kind-progress-text: #356b48;
+  --kind-meeting: #7a5ea8; --kind-meeting-soft: #efeaf7; --kind-meeting-text: #5e4590;
 }
 
 * { box-sizing: border-box; }

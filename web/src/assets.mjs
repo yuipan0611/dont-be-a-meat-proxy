@@ -52,5 +52,7 @@ export const assets=new Map([
  ['/board.css',['board.css',css,true]],
  ['/pawprint-team-board.js',['pawprint-team-board.js',js,true]],
  ['/pawprint-team-board.css',['pawprint-team-board.css',css,true]],
+ ['/pawprint-chat-inbox.js',['pawprint-chat-inbox.js',js,true]],
+ ['/pawprint-chat-inbox.css',['pawprint-chat-inbox.css',css,true]],
  ['/board-licenses.txt',['THIRD_PARTY_LICENSES.txt',text,true]],
 ]);
