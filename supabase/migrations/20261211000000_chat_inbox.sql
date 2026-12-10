@@ -351,6 +351,12 @@ declare
 begin
   select member_id into v_account from pawprint_team.team_for(p_token, p_team) where role = 'owner';
   if v_account is null then return false; end if;
+  -- 關掉一定可以（頻道已解除綁定也一樣）；打開需要頻道現在綁在這一組。
+  if not p_enabled then
+    update public.chat_sources set enabled = false
+     where team_id = p_team and kind = 'discord' and external_ref = p_channel;
+    return found;
+  end if;
   select l.guild_id into v_guild from public.team_discord_links l where l.team_id = p_team and l.channel_id = p_channel;
   if v_guild is null then return false; end if;
   insert into public.chat_sources (team_id, kind, external_ref, guild_id, label, enabled, created_by)
@@ -359,6 +365,21 @@ begin
   return true;
 end
 $$;
+
+-- /unlink-team（或頻道改綁到別組）時，舊那一組的這個頻道來源一起關掉，不再讀取。
+create function public.chat_disable_unlinked_source() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'DELETE' or new.team_id is distinct from old.team_id or new.channel_id is distinct from old.channel_id then
+    update public.chat_sources set enabled = false
+     where team_id = old.team_id and kind = 'discord' and external_ref = old.channel_id;
+  end if;
+  return null;
+end
+$$;
+revoke all on function public.chat_disable_unlinked_source() from public;
+create trigger team_discord_links_chat_source after update or delete on public.team_discord_links
+  for each row execute function public.chat_disable_unlinked_source();
 
 -- 已綁定的 Discord 頻道，和它們有沒有開成收件匣來源。
 create function pawprint_team.chat_discord_channels(p_token text, p_team uuid)
