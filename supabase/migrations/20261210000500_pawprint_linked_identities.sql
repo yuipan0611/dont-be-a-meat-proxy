@@ -102,10 +102,15 @@ $$;
 -- Removes the link and ends every session that signed in through it (including the caller's, if it did).
 create function pawprint_team.unlink_identity(p_token text, p_provider text) returns boolean
 language plpgsql security definer set search_path = '' as $$
-declare v_account uuid := pawprint_team.account_for(p_token);
+declare v_account uuid := pawprint_team.account_for(p_token); v_subject text;
 begin
   if v_account is null then return false; end if;
-  delete from pawprint_team.identities where account_id = v_account and provider = p_provider;
+  select subject into v_subject from pawprint_team.identities where account_id = v_account and provider = p_provider;
+  if v_subject is null then return false; end if;
+  -- Same lock as sign-in and linking, then re-check: an in-flight sign-in through this identity either
+  -- finishes first (its session is deleted below) or starts after (and no longer finds the link).
+  perform pawprint_team.lock_identity(p_provider, v_subject);
+  delete from pawprint_team.identities where account_id = v_account and provider = p_provider and subject = v_subject;
   if not found then return false; end if;
   delete from pawprint_team.sessions where account_id = v_account and via_provider = p_provider;
   return true;

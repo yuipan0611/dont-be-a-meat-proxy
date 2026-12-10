@@ -328,6 +328,15 @@ test('a Google/GitHub team lead links Discord, and the bot then knows them as th
     assert.equal((await waiting).rows[0].id, secondId);
     assert.equal(await botAccount(3), secondId);
     assert.equal((await f.admin.query(`select count(*)::int as n from pawprint_team.accounts where provider='discord' and subject=$1`, [discordId(3)])).rows[0].n, 0);
+    // And an unlink waits for an in-flight sign-in through that identity, then ends its session too.
+    const token = 'e'.repeat(64);
+    await signer.query('begin');
+    await signer.query(`select pawprint_team.start_session('discord', $1, 'Cat 3', $2, '')`, [discordId(3), token]);
+    const unlinking = linker.query('select pawprint_team.unlink_identity($1, $2) as ok', [tokenOf(second), 'discord']);
+    await sleep(300);
+    await signer.query('commit');
+    assert.equal((await unlinking).rows[0].ok, true);
+    assert.equal((await f.admin.query('select count(*)::int as n from pawprint_team.sessions where token_hash = $1', [token])).rows[0].n, 0);
   } finally {
     linker.release();
     signer.release();
