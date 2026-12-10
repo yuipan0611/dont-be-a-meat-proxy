@@ -86,6 +86,9 @@ const pad = (n: number) => String(n).padStart(2, '0');
 
 /** 「12/3」「12月3日」換成日期：以訊息日期為準，比訊息早超過 6 個月就算隔年。 */
 export function resolveMonthDay(text: string | null, sentAt: Date): string | null {
+  // 寫了年份（2027/12/3、2027年12月3日、2027-12-03）就照寫的。
+  const y = text && /(?<!\d)(\d{4})\s*[/／\-年.]\s*(\d{1,2})\s*[/／\-月.]\s*(\d{1,2})(?!\d)/.exec(text);
+  if (y) return calendarDate(Number(y[1]), Number(y[2]), Number(y[3]));
   const m = text && /(?<!\d)(\d{1,2})\s*[/／月]\s*(\d{1,2})(?!\d)/.exec(text);
   if (!m) return null;
   const month = Number(m[1]), day = Number(m[2]);
@@ -95,13 +98,26 @@ export function resolveMonthDay(text: string | null, sentAt: Date): string | nul
   const sentMonth = Number(sent.slice(5, 7));
   if (month - sentMonth < -6) year++;
   if (month - sentMonth > 6) year--;
+  return calendarDate(year, month, day);
+}
+
+/** 真的存在的日期才回傳 YYYY-MM-DD（2/30、13 月都不行）。 */
+function calendarDate(year: number, month: number, day: number): string | null {
+  if (year < 2000 || year > 2100 || month < 1 || month > 12 || day < 1) return null;
   const date = new Date(Date.UTC(year, month - 1, day));
-  if (date.getUTCMonth() !== month - 1) return null;
+  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
   return `${year}-${pad(month)}-${pad(day)}`;
 }
 
-const validDate = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v + 'T00:00:00Z')) ? v : null;
-const validMinute = (v: unknown) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) && !Number.isNaN(Date.parse(v + ':00Z')) ? v : null;
+// Date.parse 會把 2026-02-30 默默變成 3/2，所以逐欄位檢查；不合法的欄位丟掉，免得整批寫入失敗。
+const validDate = (v: unknown) => {
+  const m = typeof v === 'string' && /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  return m ? calendarDate(Number(m[1]), Number(m[2]), Number(m[3])) : null;
+};
+const validMinute = (v: unknown) => {
+  const m = typeof v === 'string' && /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/.exec(v);
+  return m && validDate(m[1]) && Number(m[2]) < 24 && Number(m[3]) < 60 ? v as string : null;
+};
 const withinDays = (iso: string, from: Date, days: number) => Math.abs(Date.parse(iso.slice(0, 10) + 'T00:00:00Z') - Date.parse(taipei(from).slice(0, 10) + 'T00:00:00Z')) <= days * 86400_000;
 
 export const itemKey = (sourceId: string, externalKeys: string[], kind: string, title: string) =>

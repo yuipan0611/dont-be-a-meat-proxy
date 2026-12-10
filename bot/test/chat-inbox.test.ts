@@ -29,6 +29,10 @@ test('month/day deadlines resolve relative to the message date, across the year 
   assert.equal(resolveMonthDay('12月9日', nov), '2026-12-09');
   assert.equal(resolveMonthDay('2/30', nov), null);
   assert.equal(resolveMonthDay('週五前', nov), null);
+  // A written year wins over the nearest-date guess.
+  assert.equal(resolveMonthDay('2027/12/3', nov), '2027-12-03');
+  assert.equal(resolveMonthDay('2027年1月5日', nov), '2027-01-05');
+  assert.equal(resolveMonthDay('2026/2/30', nov), null);
   // Taipei date, not UTC: 23:30 UTC on 11/30 is already 12/1 in Taipei.
   assert.equal(resolveMonthDay('12/1', new Date('2026-11-30T23:30:00Z')), '2026-12-01');
 });
@@ -67,6 +71,10 @@ test('parseItems validates, splits by reference, recomputes dates, drops low con
   const far = parseItems(JSON.stringify({ items: [{ kind: 'task', title: 'x', detail: '', owners: [], due_text: '下週', due_date: '2030-01-01',
     meeting_at: '2026-12-03T14:00', message_ids: ['m1'], confidence: 0.5 }] }), batch, 's');
   assert.deepEqual([far?.[0].dueDate, far?.[0].meetingAt], [null, '2026-12-03T14:00']);
+  // Impossible calendar dates from the model never reach the board.
+  const bad = parseItems(JSON.stringify({ items: [{ kind: 'meeting', title: 'x', detail: '', owners: [], due_text: null, due_date: '2026-11-31',
+    meeting_at: '2026-11-31T10:00', message_ids: ['m1'], confidence: 0.9 }] }), batch, 's');
+  assert.deepEqual([bad?.[0].dueDate, bad?.[0].meetingAt], [null, null]);
 });
 
 test('packBatch keeps a continuous slice up to the character budget', () => {
