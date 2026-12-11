@@ -1,1 +1,1 @@
-export * from '../../project-management/decisions.mjs';
+export * from '../../project-management/decisions.ts';

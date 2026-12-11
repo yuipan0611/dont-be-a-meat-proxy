@@ -1,9 +1,9 @@
-// notify-format.mjs — turns one saved Mail message into a Discord notification (SR-NTF-02, AC-09.1).
+// notify-format.ts — turns one saved Mail message into a Discord notification (SR-NTF-02, AC-09.1).
 // Pure functions; no I/O. Labels follow client/hub-hook.mjs (L-00) so Discord and the agent
 // inbox say the same thing.
 
 import { detectSecrets } from '../client/mail-client.mjs';
-import { catLine, isLateNight, pickMood } from './persona.mjs';
+import { catLine, isLateNight, pickMood, type Mood } from './persona.ts';
 
 export const SUMMARY_MAX = 200; // SRS §4.5 #9
 export const CLOCK_STATUS = Object.freeze({
@@ -22,7 +22,7 @@ function parseBody(bodyMd) {
 }
 
 /** Code-point aware clip; never splits an emoji. */
-export function clip(s, max) {
+export function clip(s: unknown, max: number) {
   const cps = [...String(s ?? '')];
   return cps.length <= max ? cps.join('') : `${cps.slice(0, max - 1).join('')}…`;
 }
@@ -31,19 +31,16 @@ export function clip(s, max) {
  * Discord-safe text: neutralises @everyone/@here, user/role/channel mentions and markdown links.
  * Delivery also sends allowed_mentions: { parse: [] }, this is the second layer.
  */
-export function escapeDiscord(s) {
+export function escapeDiscord(s: unknown) {
   return String(s ?? '')
     .replace(/@(everyone|here)/g, '@​$1')
     .replace(/<(@[!&]?|#)(\d+)>/g, '<$1​$2>')
     .replace(/([\\*_~`|>\[\]()])/g, '\\$1');
 }
 
-const oneLine = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+const oneLine = (s: unknown) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
-/**
- * @returns {null | {label, sender, subject, summary, mailId, createdTs, isClockResult, text, isDecision}}
- *   null = do not notify (HubClock control traffic, unknown control records).
- */
+/** null = do not notify (HubClock control traffic, unknown control records). */
 export function classifyMessage(message) {
   const env = parseBody(message.body_md);
   if (env?.kind === 'decision_status') return null;
@@ -61,8 +58,7 @@ export function classifyMessage(message) {
   return build(message, label, env.summary || env.text || '', false, env.text, env.kind === 'decision' || message.topic === 'decision');
 }
 
-/** @param {string | null} [fullText] @param {boolean} [isDecision] */
-function build(message, label, rawSummary, isClockResult, fullText = null, isDecision = false) {
+function build(message, label: string, rawSummary: string, isClockResult: boolean, fullText: string | null = null, isDecision = false) {
   // AC-09.1: no sensitive full text. If the summary looks like it carries a secret, hide it entirely.
   const hidden = detectSecrets(rawSummary, message.subject ?? '').length > 0;
   const summary = hidden ? '（摘要疑似含密鑰，已隱藏；請在 agent 收件匣查看）' : clip(oneLine(rawSummary), SUMMARY_MAX);
@@ -83,30 +79,29 @@ const TPE = new Intl.DateTimeFormat('en-CA', {
   timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
 });
 /** "2026-11-20 09:00（台北）" — built from parts so ICU spacing quirks never leak into IDs/tests. */
-export function taipeiTime(iso) {
+export function taipeiTime(iso: string | number | Date) {
   const p = Object.fromEntries(TPE.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}（台北）`;
 }
 
-/**
- * A notification row as rendered (pg and memory stores both return this).
- * @typedef {{ label: string, sender: string, sender_member?: string|null, member_name?: string|null,
- *   recipient_agent?: string, recipientAgent?: string, subject?: string|null, summary?: string|null,
- *   mail_id?: number, mailId?: number, mail_created_at?: string, createdTs?: string }} NotificationRow
- * boardUrl = Web App board link for the 打開白板 button (omitted = no button); nowMs = "now" for the late-night check.
- * @typedef {{ boardUrl?: string|null, nowMs?: number }} RenderOptions
- * @typedef {{ content: string, components?: Array<{ type: 1, components: Array<Record<string, unknown>> }> }} DiscordPayload
- */
+/** A notification row as rendered (pg and memory stores both return this). */
+export type NotificationRow = {
+  label: string, sender: string, sender_member?: string | null, member_name?: string | null,
+  recipient_agent?: string, recipientAgent?: string, subject?: string | null, summary?: string | null,
+  mail_id?: number, mailId?: number, mail_created_at?: string, createdTs?: string,
+};
+/** boardUrl = Web App board link for the 打開白板 button (omitted = no button); nowMs = "now" for the late-night check. */
+export type RenderOptions = { boardUrl?: string | null, nowMs?: number };
+export type DiscordPayload = { content: string, components?: Array<{ type: 1, components: Array<Record<string, unknown>> }> };
 
-const mailIdOf = (n) => Number(n.mail_id ?? n.mailId ?? 0);
-const whoFrom = (n) => escapeDiscord(n.sender_member || n.sender || '有人');
+const mailIdOf = (n: NotificationRow) => Number(n.mail_id ?? n.mailId ?? 0);
+const whoFrom = (n: NotificationRow) => escapeDiscord(n.sender_member || n.sender || '有人');
 /** Persona rule 1: the first sentence names the person. */
-const greet = (n) => (n.member_name ? `${escapeDiscord(n.member_name)}，` : '喵，');
-const titleOf = (n) => escapeDiscord(clip(n.subject || n.summary || '（沒有標題）', 80));
+const greet = (n: NotificationRow) => (n.member_name ? `${escapeDiscord(n.member_name)}，` : '喵，');
+const titleOf = (n: NotificationRow) => escapeDiscord(clip(n.subject || n.summary || '（沒有標題）', 80));
 
 /** Only an http(s) URL becomes a link button; anything else is dropped. */
-/** @param {string | null} [boardUrl] @returns {DiscordPayload['components']} */
-export function boardButton(boardUrl) {
+export function boardButton(boardUrl?: string | null): DiscordPayload['components'] {
   if (!boardUrl) return undefined;
   let url;
   try { url = new URL(boardUrl); } catch { return undefined; }
@@ -115,8 +110,7 @@ export function boardButton(boardUrl) {
 }
 
 /** First sentence + mood for one notification. Plain language; no Mail ids or system words. */
-/** @returns {{ mood: import('./persona.mjs').Mood, line: string, extra: string | null }} */
-export function describe(n) {
+export function describe(n: NotificationRow): { mood: Mood, line: string, extra: string | null } {
   const label = String(n.label ?? '');
   const from = whoFrom(n);
   const title = titleOf(n);
@@ -139,7 +133,7 @@ export function describe(n) {
   return { mood: 'playful', line: `${from} 傳來一則訊息：「${title}」。`, extra: action };
 }
 
-function moodAt(base, n, nowMs) {
+function moodAt(base: Mood, n: NotificationRow, nowMs?: number): Mood {
   const at = nowMs ?? Date.parse(n.mail_created_at ?? n.createdTs ?? '');
   return Number.isFinite(at) && isLateNight(at) ? pickMood([base, 'caring']) : base;
 }
@@ -148,7 +142,7 @@ function moodAt(base, n, nowMs) {
  * One DM in yui貓's voice (persona v0.3 fixed template). Says who needs to do what, the summary,
  * and where to look; never the full text (AC-09.1).
  */
-export function renderNotification(n, opts = {}) {
+export function renderNotification(n: NotificationRow, opts: RenderOptions = {}): DiscordPayload {
   const { mood: base, line, extra } = describe(n);
   const mood = moodAt(base, n, opts.nowMs);
   // The title falls back to the summary (clipped to 80); show the summary itself unless the title
@@ -166,7 +160,7 @@ export function renderNotification(n, opts = {}) {
 }
 
 /** Decision notification with Confirm / Reject buttons (SR-DEC-01～03, TC-20). */
-export function renderDecisionNotification(n, opts = {}) {
+export function renderDecisionNotification(n: NotificationRow, opts: RenderOptions = {}): DiscordPayload {
   const mood = moodAt('playful', n, opts.nowMs);
   const content = [
     `${greet(n)}有一件事要你拍板：「${titleOf(n)}」（${whoFrom(n)} 提的）。`,
@@ -175,7 +169,7 @@ export function renderDecisionNotification(n, opts = {}) {
   ].filter(Boolean).join('\n');
 
   const id = mailIdOf(n);
-  const components = [
+  const components: NonNullable<DiscordPayload['components']> = [
     {
       type: 1, // ActionRow
       components: [
@@ -189,7 +183,7 @@ export function renderDecisionNotification(n, opts = {}) {
 }
 
 /** The single "while you were away" digest (§4.5 #9): count + a short list, not each item. */
-export function renderDigest(rows, { listMax = 5, boardUrl = null } = {}) {
+export function renderDigest(rows: NotificationRow[], { listMax = 5, boardUrl = null }: { listMax?: number, boardUrl?: string | null } = {}): DiscordPayload {
   const first = rows[0];
   const lines = [`${first ? greet(first) : '喵，'}你不在的時候有 ${rows.length} 則通知，我幫你整理好了（不會一則一則補發）：`];
   for (const r of rows.slice(0, listMax)) {

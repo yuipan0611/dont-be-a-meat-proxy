@@ -1,10 +1,10 @@
 import { AccountError } from '../auth/store.ts';
 import { safeLink } from '../data.ts';
 import { detectSecrets, validateItem } from '../../../client/mail-client.mjs';
-import { canDecide, decisionLabels, decisionStatuses } from '../../../project-management/decision-action.mjs';
-import { DecisionError } from '../../../project-management/decision-store.mjs';
-import { notificationKey } from '../../../project-management/deliver.mjs';
-import { createTaskIssue, taskStatuses, taskTitle } from '../../../project-management/task.mjs';
+import { canDecide, decisionLabels, decisionStatuses } from '../../../project-management/decision-action.ts';
+import { DecisionError } from '../../../project-management/decision-store.ts';
+import { notificationKey } from '../../../project-management/deliver.ts';
+import { createTaskIssue, taskStatuses, taskTitle } from '../../../project-management/task.ts';
 import { platformActor } from './store.ts';
 
 export const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;

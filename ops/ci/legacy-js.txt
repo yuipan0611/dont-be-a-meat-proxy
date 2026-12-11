@@ -107,17 +107,6 @@ ops/test/validator-latency.mjs
 ops/test/validator-local-stack.mjs
 ops/verify-h02.mjs
 ops/verify-l07.mjs
-project-management/assistant.mjs
-project-management/budget.mjs
-project-management/decision-action.mjs
-project-management/decision-mail.mjs
-project-management/decision-store.mjs
-project-management/decisions.mjs
-project-management/deliver.mjs
-project-management/github.mjs
-project-management/notify-format.mjs
-project-management/persona.mjs
-project-management/task.mjs
 spikes/h04/hub-up-isolated.mjs
 spikes/h04/hub-up.mjs
 spikes/h04a/analyze.mjs

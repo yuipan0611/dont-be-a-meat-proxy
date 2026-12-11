@@ -1,1 +1,1 @@
-export * from '../../project-management/task.mjs';
+export * from '../../project-management/task.ts';

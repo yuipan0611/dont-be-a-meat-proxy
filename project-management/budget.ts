@@ -1,4 +1,4 @@
-// budget.mjs — /status daily cost cap (SR-AST-04, AC-08.5, GAP-18: Haiku 5.5, 0.50 USD/day shared).
+// budget.ts — /status daily cost cap (SR-AST-04, AC-08.5, GAP-18: Haiku 5.5, 0.50 USD/day shared).
 //
 // Before every LLM call we reserve the worst case (input estimate + max_tokens of output) in one
 // atomic DB statement; if spent + reserved + estimate would pass the cap, the call is refused
@@ -7,37 +7,40 @@
 
 // Claude Haiku 5.5 list price (claude-api skill table, cached 2026-11-03): USD per 1M tokens,
 // prompts ≤100K tokens; above that 0.50 / 2.50. Re-check before changing the model.
-export const PRICES = Object.freeze({
+type Price = { inShort: number, outShort: number, inLong: number, outLong: number, longAbove: number };
+export const PRICES: Readonly<Record<string, Price>> = Object.freeze({
   'claude-haiku-5-5': { inShort: 0.10, outShort: 0.50, inLong: 0.50, outLong: 2.50, longAbove: 100_000 },
 });
 
-export function priceOf(model) {
+export function priceOf(model: string): Price {
   const p = PRICES[model];
   if (!p) throw new Error(`no price table for ${model}; refusing to run without a cost cap`);
   return p;
 }
 
-export function costUsd(model, { inputTokens, outputTokens }) {
+export function costUsd(model: string, { inputTokens, outputTokens }: { inputTokens: number, outputTokens: number }) {
   const p = priceOf(model);
   const long = inputTokens > p.longAbove;
   return (inputTokens * (long ? p.inLong : p.inShort) + outputTokens * (long ? p.outLong : p.outShort)) / 1e6;
 }
 
 /** Usage → billed tokens. Cache writes cost 1.25x, cache reads 0.1x of input (we do not cache; kept for safety). */
-export function usageTokens(u = {}) {
+type Usage = { input_tokens?: number, output_tokens?: number, cache_creation_input_tokens?: number, cache_read_input_tokens?: number };
+export function usageTokens(u: Usage = {}) {
   const input = (u.input_tokens ?? 0) + Math.ceil((u.cache_creation_input_tokens ?? 0) * 1.25) + Math.ceil((u.cache_read_input_tokens ?? 0) * 0.1);
   return { inputTokens: input, outputTokens: u.output_tokens ?? 0 };
 }
 
 /** Upper-bound token estimate for a request body: ≤1 token per UTF-8 byte is a safe ceiling. */
-export function estimateInputTokens(params) {
+export function estimateInputTokens(params: { system?: unknown, messages?: unknown, tools?: unknown }) {
   return Buffer.byteLength(JSON.stringify({ s: params.system, m: params.messages, t: params.tools }), 'utf8');
 }
 
 const DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit' });
-export const taipeiDay = (ms) => DAY.format(new Date(ms)); // YYYY-MM-DD
+export const taipeiDay = (ms: number) => DAY.format(new Date(ms)); // YYYY-MM-DD
 
 export class QuotaExceeded extends Error {
+  declare code: string;
   constructor() {
     super('E-QUOTA');
     this.code = 'E-QUOTA';
@@ -45,8 +48,11 @@ export class QuotaExceeded extends Error {
 }
 
 // F-11: the gateway owns the shared durable request ledger. Do not keep a second USD cap here.
-/** @param {{ store: any, clock: any, onCapReached: (e: { groupId: string, day: string }) => Promise<void>, onAuthRequired?: (e: { groupId: string }) => Promise<void> }} opts */
-export function createGatewayBudget({ store, clock, onCapReached, onAuthRequired = async () => {} }) {
+export function createGatewayBudget({ store, clock, onCapReached, onAuthRequired = async () => {} }: {
+  store: any, clock: any,
+  onCapReached?: (e: { groupId: string, day: string }) => Promise<void>,
+  onAuthRequired?: (e: { groupId: string }) => Promise<void>,
+}) {
   let authNotified = false;
   const observeBackend = async ({ groupId, backend }) => {
     if (backend === 'ready') authNotified = false;
@@ -72,7 +78,10 @@ export function createGatewayBudget({ store, clock, onCapReached, onAuthRequired
   };
 }
 
-export function createBudget({ store, clock, capUsd, model, onCapReached = async () => {} }) {
+export function createBudget({ store, clock, capUsd, model, onCapReached = async () => {} }: {
+  store: any, clock: any, capUsd: number, model: string,
+  onCapReached?: (e: { groupId: string, day: string, capUsd: number }) => Promise<void>,
+}) {
   if (!(capUsd >= 0)) throw new Error('capUsd must be a number ≥ 0');
   priceOf(model);
 

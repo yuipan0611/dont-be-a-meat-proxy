@@ -1,8 +1,9 @@
 import { createHubDb } from '../client/hub-db.mjs';
-import { canDecide, decisionAction, decisionStatuses } from './decision-action.mjs';
+import { canDecide, decisionAction, decisionStatuses } from './decision-action.ts';
 
 export class DecisionError extends Error {
-  constructor(status, message) {
+  declare status: number;
+  constructor(status: number, message: string) {
     super(message);
     this.status = status;
   }
@@ -43,7 +44,7 @@ export function createDecisionStore({ pool, groupId: boundGroup, policy = 's1' }
       return r.rows[0] ?? null;
     },
 
-    async listDecisions(groupId, { status, limit = 50 } = {}) {
+    async listDecisions(groupId, { status, limit = 50 }: { status?: string, limit?: number } = {}) {
       if (groupId !== boundGroup) return [];
       if (status) {
         const r = await q(

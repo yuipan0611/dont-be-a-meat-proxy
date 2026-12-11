@@ -1,1 +1,1 @@
-export * from '../../project-management/notify-format.mjs';
+export * from '../../project-management/notify-format.ts';

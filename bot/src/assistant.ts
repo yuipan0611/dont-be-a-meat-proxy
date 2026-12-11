@@ -1,1 +1,1 @@
-export * from '../../project-management/assistant.mjs';
+export * from '../../project-management/assistant.ts';

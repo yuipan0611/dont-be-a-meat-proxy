@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { taipeiTime } from '../../../project-management/notify-format.mjs';
-import { decisionLabels } from '../../../project-management/decision-action.mjs';
-import { taskStatuses } from '../../../project-management/task.mjs';
+import { taipeiTime } from '../../../project-management/notify-format.ts';
+import { decisionLabels } from '../../../project-management/decision-action.ts';
+import { taskStatuses } from '../../../project-management/task.ts';
 import { workReportSourceLinks } from '../../public/pages.js';
 import { onboardingPage } from '../onboarding-page.ts';
 

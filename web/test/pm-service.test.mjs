@@ -1,9 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createProjectManagement } from '../src/pm/service.ts';
-import { createAssistant } from '../../project-management/assistant.mjs';
-import { classifyMessage } from '../../project-management/notify-format.mjs';
-import { createBudget } from '../../project-management/budget.mjs';
+import { createAssistant } from '../../project-management/assistant.ts';
+import { classifyMessage } from '../../project-management/notify-format.ts';
+import { createBudget } from '../../project-management/budget.ts';
 import { createMemoryStore } from '../../bot/test/helpers/store-memory.ts';
 
 const groupId = 'group-a';
