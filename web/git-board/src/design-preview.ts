@@ -29,7 +29,7 @@ const anchors = {
   left: [0, 0.5],
 };
 export const sides = Object.keys(anchors);
-export function anchor(card, side) {
+export function anchor(card, side?) {
   const [x, y] = anchors[side] ?? [0.5, 0.5];
   return { x: card.x + card.w * x, y: card.y + card.h * y };
 }

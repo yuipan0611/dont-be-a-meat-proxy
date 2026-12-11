@@ -1,2 +1,4 @@
 node_modules/
 .generated/
+# Built from git-board/src/*.ts by scripts/build-git-board.ts
+git-board/public/board.js

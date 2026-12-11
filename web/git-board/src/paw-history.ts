@@ -1,10 +1,10 @@
-import { ARM_WIDTH, assignCoats, GRAPH_INSET, LANE_WIDTH, layoutHistory, PAW_COATS, traceBranch } from './paw-history-layout.js';
+import { ARM_WIDTH, assignCoats, GRAPH_INSET, LANE_WIDTH, layoutHistory, PAW_COATS, traceBranch } from './paw-history-layout.ts';
 /** Render the approved Pawprint geometry into the existing Hub board's world layer. */
 export function renderPawHistory(history, coats, state, notify) {
     assignCoats(history.branches, coats);
     const layout = layoutHistory(history);
     const commits = new Map(history.commits.map((commit) => [commit.id, commit]));
-    const branches = new Map(history.branches.map((branch) => [branch.ref, branch]));
+    const branches = new Map<string, any>(history.branches.map((branch) => [branch.ref, branch]));
     const stage = element('div', 'git-stage');
     stage.style.height = layout.height + 'px';
     const branchButtons = new Map();
