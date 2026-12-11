@@ -215,7 +215,7 @@
     },
     {
       "fact": "For Agents serves fixed public onboarding assets; WebMCP exposes only session-checked architecture metadata and in-tab navigation, reusing the whiteboard page index.",
-      "source": "web/public/webmcp.js; web/public/app.js; web/src/server.ts; deploy/web/caddy.routes"
+      "source": "web/public/webmcp.ts; web/public/app.ts; web/src/server.ts; deploy/web/caddy.routes"
     },
     {
       "fact": "L09 accepts the namespaced Groq model, copies only the provider key into the gateway, and rehearses with synthetic Groq credentials; the gateway tmpfs is one quoted mount preserving nosuid/noexec/size; fixtures do not prove model readiness.",

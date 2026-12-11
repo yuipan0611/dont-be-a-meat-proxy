@@ -96,7 +96,7 @@ components:
 
 # nekonode 架構白板設計
 
-以 YUI 11-18 原稿為白板基準。系統首頁與 VPS 分區採 `hub-map.yaml` 的座標、服務群組與來源註記。同一畫布也讀取其他組的快照和靜態輸出。線條、卡片與工具列見 `public/board.css`、`public/tech.css` 和 `public/board.jsx`。
+以 YUI 11-18 原稿為白板基準。系統首頁與 VPS 分區採 `hub-map.yaml` 的座標、服務群組與來源註記。同一畫布也讀取其他組的快照和靜態輸出。線條、卡片與工具列見 `public/board.css`、`public/tech.css` 和 `public/board.tsx`。
 
 ## 色彩與字型
 

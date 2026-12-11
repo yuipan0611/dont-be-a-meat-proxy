@@ -1,4 +1,4 @@
-import {architectureTools, supportsWebMcp} from './webmcp.js';
+import {architectureTools, supportsWebMcp} from './webmcp.ts';
 
 const browserStatus = document.querySelector('#browser-status');
 const codingPrompt = document.querySelector('#coding-prompt');

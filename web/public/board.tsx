@@ -14,7 +14,7 @@ export {openDesignDraft} from './draft.tsx';
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const duration = () => reducedMotion() ? 0 : 280;
-const fitOptions = {padding:'10%', maxZoom:1.2};
+const fitOptions: any = {padding:'10%', maxZoom:1.2};
 
 function readingViewport(bounds, viewportWidth, compact) {
  const margin=compact?24:38;
@@ -76,7 +76,7 @@ function ComponentMark({mark}) {
  return <Icon aria-hidden="true"/>;
 }
 
-const PageCard = memo(function PageCard({data, selected}) {
+const PageCard = memo(function PageCard({data, selected}: any) {
  const n = data.original;
  const mark=componentMark(n);
  return <article className={`rf-page-card${selected ? ' is-selected' : ''}${data.active ? ' is-active' : ''}${data.highlighted ? ' is-highlighted' : ''}`} data-node={n.id} data-component={mark.kind} onPointerEnter={()=>data.hover(n)} onPointerLeave={()=>data.hover(null)}>
@@ -92,13 +92,13 @@ const PageCard = memo(function PageCard({data, selected}) {
   <Handle type="target" id="target-bottom" position={Position.Bottom}/><Handle type="target" id="target-right" position={Position.Right}/>
  </article>;
 });
-const GroupFrame = memo(function GroupFrame({data}) {return <div className="rf-group-frame" data-tone={data.tone}><span>{data.label}</span></div>;});
+const GroupFrame = memo(function GroupFrame({data}: any) {return <div className="rf-group-frame" data-tone={data.tone}><span>{data.label}</span></div>;});
 const nodeTypes = {page:PageCard, boundary:GroupFrame};
 const highlightedIds = (model,hovered) => new Set([...(model.highlightNodeIds??[]),...(model.highlightedPageId?[model.highlightedPageId]:[]),...(hovered?[hovered]:[])]);
-const empty = {pageId:'initial',nodes:[],edges:[],bounds:[]};
+const empty: Record<string, any> = {pageId:'initial',nodes:[],edges:[],bounds:[]};
 
 function adaptNodes(model, previous, memory, callbacks, hover, highlights) {
- const prev = new Map(previous.map(n => [n.id,n]));
+ const prev = new Map<string, any>(previous.map(n => [n.id,n]));
  const frames = (model.bounds ?? []).map((b,i) => ({
   id:`__boundary:${b.id ?? i}`,type:'boundary',position:{x:b.x,y:b.y},data:{label:b.label,tone:b.tone},
   width:b.w,height:b.h,style:{width:b.w,height:b.h},selectable:false,draggable:false,connectable:false,focusable:false,zIndex:-10,
@@ -115,8 +115,8 @@ function adaptNodes(model, previous, memory, callbacks, hover, highlights) {
  return [...frames,...nodes];
 }
 function adaptEdges(model, highlights, reduce, visible, previous=[]) {
- const prev=new Map(previous.map(e=>[e.id,e]));
- const lookup = new Map((model.nodes ?? []).map(n => [n.id,n]));
+ const prev=new Map<string, any>(previous.map(e=>[e.id,e]));
+ const lookup = new Map<string, any>((model.nodes ?? []).map(n => [n.id,n]));
  return (model.edges ?? []).filter(e=>lookup.has(e.from)&&lookup.has(e.to)).map((e,i) => {
   const a=lookup.get(e.from),b=lookup.get(e.to), vertical=Math.abs((a.y??0)-(b.y??0))>Math.abs((a.x??0)-(b.x??0));
   const crossColumns=model.dense&&a.x!==b.x;
@@ -213,7 +213,7 @@ function Board({model, bridge}) {
   }
  }
  const onMoveEnd=useCallback((event,viewport)=>{bridge.memoryFor(current.current.pageId).viewport=viewport;bridge.callbacks.onViewportChange?.(viewport);},[bridge]);
- return <div ref={container} className={`rf-board-root ${phase}`} data-board-page={model.pageId} onFocusCapture={event=>{const id=event.target.closest('.react-flow__node-page')?.dataset.id;setFocused(id??null);bridge.callbacks.onNodeHover?.(model.nodes.find(n=>n.id===id)??null);}} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget)){setFocused(null);bridge.callbacks.onNodeHover?.(null);}}} onKeyDownCapture={activateDiagramItem}>
+ return <div ref={container} className={`rf-board-root ${phase}`} data-board-page={model.pageId} onFocusCapture={event=>{const id=(event.target as any).closest('.react-flow__node-page')?.dataset.id;setFocused(id??null);bridge.callbacks.onNodeHover?.(model.nodes.find(n=>n.id===id)??null);}} onBlurCapture={event=>{if(!event.currentTarget.contains(event.relatedTarget)){setFocused(null);bridge.callbacks.onNodeHover?.(null);}}} onKeyDownCapture={activateDiagramItem}>
   <ReactFlow id="architecture-whiteboard" nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes}
    onNodesChange={onNodesChange} onEdgesChange={onEdgesChange} onInit={ready}
    onNodeClick={(event,node)=>node.type==='page'&&bridge.callbacks.onNodeSelect?.(node.data.original)}
@@ -252,7 +252,7 @@ function Board({model, bridge}) {
 
 export function mountBoard(element, callbacks={}) {
  const root=createRoot(element),memories=new Map();
- const bridge={instance:null,prepareViewport:null,nodesReady:false,pendingPage:null,callbacks:{onNodeOpen:()=>{},...callbacks},memoryFor(id){if(!memories.has(id))memories.set(id,{positions:new Map(),viewport:null});return memories.get(id);}};
+ const bridge: Record<string, any>={instance:null,prepareViewport:null,nodesReady:false,pendingPage:null,callbacks:{onNodeOpen:()=>{},...callbacks},memoryFor(id){if(!memories.has(id))memories.set(id,{positions:new Map(),viewport:null});return memories.get(id);}};
  let model=empty,destroyed=false,inspectorOpen=false,previousViewport=null;
  bridge.fitInspector=()=>{
   const api=bridge.instance;

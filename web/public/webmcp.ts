@@ -1,4 +1,4 @@
-import {pageAncestors, pageHash, searchPages} from './pages.js';
+import {pageAncestors, pageHash, searchPages} from './pages.ts';
 
 const text = (maxLength) => ({type:'string', minLength:1, maxLength});
 const schema = (properties, required = []) => ({
@@ -182,7 +182,7 @@ export function createArchitectureActions({map, pages, flows, origin, currentPag
     search_architecture({query, limit = 6}) {
       return {matches:searchPages(pages, query, limit).map(summary), snapshot:provenance};
     },
-    get_architecture_page({page_id}) {
+    get_architecture_page({page_id}: {page_id?: string}) {
       return read(page_id);
     },
     open_architecture_page({page_id}) {
