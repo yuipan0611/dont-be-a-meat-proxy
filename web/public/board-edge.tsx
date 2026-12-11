@@ -1,7 +1,10 @@
 import React,{memo} from 'react';
-import {BaseEdge,getSmoothStepPath,Position} from '@xyflow/react';
+import {BaseEdge,getSmoothStepPath,Position,type Edge,type EdgeProps} from '@xyflow/react';
 
-const FlowEdge = memo(function FlowEdge({id,sourceX,sourceY,targetX,targetY,sourcePosition,targetPosition,data,style,markerEnd,markerStart,label,labelStyle,labelBgStyle,labelBgPadding,labelBgBorderRadius,interactionWidth}) {
+// data: routing from the draft (crossColumns, offset) plus the board's moving-signal flag.
+type SignalEdge=Edge<{crossColumns?:boolean;offset?:number;moving?:boolean},'signal'>;
+
+const FlowEdge = memo(function FlowEdge({id,sourceX,sourceY,targetX,targetY,sourcePosition,targetPosition,data,style,markerEnd,markerStart,label,labelStyle,labelBgStyle,labelBgPadding,labelBgBorderRadius,interactionWidth}:EdgeProps<SignalEdge>) {
  let [path,labelX,labelY]=getSmoothStepPath({sourceX,sourceY,targetX,targetY,sourcePosition,targetPosition,borderRadius:7,offset:18});
  // Long connections use the space between rows so intervening components stay readable.
  if(data?.crossColumns && Math.abs(targetX-sourceX)>300 && (targetX>sourceX)===(sourcePosition===Position.Right)){

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {exportedDrawio} from '../public/drawio-file.js';
+import {exportedDrawio} from '../public/drawio-file.ts';
 
 test('draw.io keeps editable labels and separates user IDs from native layer IDs',()=>{
  const pos={x:-21.5,y:13,width:200,height:80};
@@ -20,7 +20,7 @@ test('draw.io keeps editable labels and separates user IDs from native layer IDs
 // ---- L-13：draw.io → 設計草稿（匯入、來回轉換）----
 import {DOMParser as XmlParser} from '@xmldom/xmldom';
 import {deflateRawSync} from 'node:zlib';
-import {importedDrawio,drawioSignature} from '../public/drawio-file.js';
+import {importedDrawio,drawioSignature} from '../public/drawio-file.ts';
 const parser=new XmlParser();
 const kinds=['server','frontend','storage','queue','messaging','security','workstation','discord','github','timer','source','file','link','note','group'];
 const sample={nodes:[

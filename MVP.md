@@ -58,7 +58,7 @@ node web/scripts/style-audit.ts --json     # 給程式讀
 | `/git-boards/main` | Hub 原本的 Git 白板 | `web/src/git-board-page.ts` | `git-board-host.css`、`git-board/public/board.css` |
 | `/`（已登入）、`/tasks`、`/decisions`、`/status`、`/notifications`、`/items/:id` | 工作台：總覽、任務、決策、專案助理、通知、紀錄 | `web/src/pm/pages.ts`、`pm.ts` | `pm.css` |
 | `/chat` | Agent／成員聊天 | `web/src/pm/pages.ts` → `chatPage`、`chat.ts` | `chat.css` |
-| `/architecture` | 架構白板、設計草稿、draw.io 入口 | `web/public/index.html`、`app.js` `explorer.js` `board.jsx` `draft.jsx` | `pm.css` `style.css` `board.css` `tech.css` `draft.css` |
+| `/architecture` | 架構白板、設計草稿、draw.io 入口 | `web/public/index.html`、`app.js` `explorer.js` `board.jsx` `draft.tsx` | `pm.css` `style.css` `board.css` `tech.css` `draft.css` |
 | `/auth/settings`、`/auth/invites`、`/auth/devices` | 帳號設定、工作台邀請、裝置 token | `web/src/auth/pages.ts` | `pm.css` `style.css` `tech.css` |
 | `/drawio/` | 自架 draw.io（第三方介面，不換風格） | 外部程式 | — |
 | `/teams/:id/inbox` | 聊天收件匣（2026-12-10 上線，`CHAT_INBOX=1` 才開）：LINE 上傳、Discord 頻道開關、待確認／已上白板／已略過 | `web/ui/chat-inbox.tsx`、`web/ui/chat-inbox/ChatInbox.tsx` | `web/ui/chat-inbox/chat-inbox.css`，只用 `web/ui/styles.css` 的變數 |
@@ -77,9 +77,9 @@ node web/scripts/style-audit.ts --json     # 給程式讀
 | 無限畫布、便利貼、白板細節 | `web/ui/board/*`（`Board`、`BoardView`、`InfiniteCanvas`、`BoardOutline`、`BoardDiscussion`） | 全部走 `web/ui/styles.css` 變數 |
 | 貓爪 Git 樹 | `web/ui/git/GitTree.tsx`、`lanes.ts` | 分支顏色寫在 `lanes.ts`（16 處） |
 | Git 白板（卡片、箭頭、版本線、衝突面板） | `web/git-board/src/board.ts`、`paw-history*.ts`、`public/board.css`、`public/paw-history.css` | 寫死最多的區塊，`paw-history-layout.ts` 有 24 處 |
-| 架構白板節點、連線、小地圖 | `web/public/board.jsx`、`board-edge.jsx`、`board.css` | |
-| 設計草稿編輯器 | `web/public/draft.jsx`、`draft.css` | `draft.css` 幾乎全寫死（56 處） |
-| .canvas／.drawio 匯出 | `web/public/canvas-file.js`、`drawio-file.js` | 匯出檔裡的顏色，換風格時決定要不要跟著換 |
+| 架構白板節點、連線、小地圖 | `web/public/board.jsx`、`board-edge.tsx`、`board.css` | |
+| 設計草稿編輯器 | `web/public/draft.tsx`、`draft.css` | `draft.css` 幾乎全寫死（56 處） |
+| .canvas／.drawio 匯出 | `web/public/canvas-file.ts`、`drawio-file.ts` | 匯出檔裡的顏色，換風格時決定要不要跟著換 |
 | 聊天泡泡、頭像、送達狀態 | `web/public/chat.ts`、`chat.css` | 貓咪頭像 9 種花色 |
 | 聊天收件匣 | `web/ui/chat-inbox/ChatInbox.tsx` | 分頁、類型色標（`--kind-*` 變數）、原文前後文、上傳 LINE 匯出、Discord 頻道卡；「到白板看」帶 `#item=<便利貼 id>` |
 

@@ -1,13 +1,17 @@
+import type {Canvas} from './canvas-file.ts';
+
+interface DraftRecord {version:number;revision:number;canvas:Canvas}
+
 // Each read/write comparison runs inside one IndexedDB transaction.
-export async function loadDraft(key, seed) {
- const db=await new Promise((resolve,reject)=>{
+export async function loadDraft(key:string, seed:()=>Canvas) {
+ const db=await new Promise<IDBDatabase>((resolve,reject)=>{
   const request=indexedDB.open('hub-design-drafts',1);
   request.onupgradeneeded=()=>request.result.createObjectStore('pages');
   request.onsuccess=()=>resolve(request.result);
   request.onerror=()=>reject(request.error);
  });
- function transaction(update){
-  return new Promise((resolve,reject)=>{
+ function transaction(update:(old:DraftRecord|undefined)=>DraftRecord){
+  return new Promise<DraftRecord>((resolve,reject)=>{
    const tx=db.transaction('pages','readwrite'),store=tx.objectStore('pages');
    let record,error;
    const request=store.get(key);
@@ -29,7 +33,7 @@ export async function loadDraft(key, seed) {
  let revision=record.revision;
  return {
   canvas:record.canvas,
-  save(canvas){
+  save(canvas:Canvas){
    return transaction(old=>{
      if(old?.revision!==revision)throw Error('其他分頁已修改這份草稿，請匯出目前的版本後重新開啟');
      return {version:1,revision:revision+1,canvas};
