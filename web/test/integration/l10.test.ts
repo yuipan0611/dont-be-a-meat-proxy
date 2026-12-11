@@ -11,6 +11,9 @@ import pg from 'pg';
 import { createApp } from '../../src/server.ts';
 import { agentAuthenticator } from '../../src/git-board-agents.ts';
 import { createBoardStore } from '../../git-board/store.ts';
+import type { AddressInfo } from 'node:net';
+
+type FlowOptions = { invite?: string, link?: string, legacy?: boolean, claims?: Record<string, unknown> };
 
 const container = 'l10-test-' + process.pid;
 const image = 'pgvector/pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782';
@@ -112,14 +115,16 @@ async function fixture(t, groupId = 'group-a') {
   let offset = 0;
   const app = createApp({ data: { snapshot: async () => ({ items: [groupId] }) }, accounts, devices, map: {},
     groupId, origin, providerConfig: config, fetchImpl: oauth.fetchImpl, now: () => clock + offset });
-  await new Promise(resolve => app.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>(resolve => app.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => { app.close(resolve); app.closeAllConnections(); }));
-  const get = (path, headers = {}) => fetch(`http://127.0.0.1:${app.address().port}${path}`, { redirect: 'manual', headers });
-  const post = (path, cookie, data = {}, sendOrigin = origin) => fetch(`http://127.0.0.1:${app.address().port}${path}`, {
+  const get = (path: string, headers: Record<string, string> = {}) =>
+    fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}${path}`, { redirect: 'manual', headers });
+  const post = (path: string, cookie: string, data: Record<string, any> = {}, sendOrigin = origin) =>
+    fetch(`http://127.0.0.1:${(app.address() as AddressInfo).port}${path}`, {
     redirect: 'manual', method: 'POST', headers: { origin: sendOrigin, cookie }, body: new URLSearchParams(data),
   });
   const session = response => response.headers.getSetCookie().find(c => c.startsWith('hub_session='))?.split(';')[0];
-  async function flow(provider, subject, { invite, link, legacy, claims } = {}) {
+  async function flow(provider, subject, { invite, link, legacy, claims }: FlowOptions = {}) {
     const path = legacy ? '/auth/login' : '/auth/login/' + provider;
     const response = link ? await post('/auth/link/' + provider, link) : invite
       ? await post('/invite/' + invite, '', { provider }) : await get(path);
@@ -129,16 +134,16 @@ async function fixture(t, groupId = 'group-a') {
     oauth.issued.set(code, { location, provider, subject, claims });
     const headers = { cookie: [response.headers.getSetCookie()[0].split(';')[0], link].filter(Boolean).join('; ') };
     const callback = legacy ? '/auth/callback' : '/auth/callback/' + provider;
-    return { done: (route = callback, h = headers) => get(`${route}?code=${code}&state=${state}`, h), state, headers };
+    return { done: (route = callback, h: Record<string, string> = headers) => get(`${route}?code=${code}&state=${state}`, h), state, headers };
   }
-  async function login(provider = 'discord', subject = '200000000000000001', opts = { legacy: true }) {
+  async function login(provider = 'discord', subject = '200000000000000001', opts: FlowOptions = { legacy: true }) {
     const response = await (await flow(provider, subject, opts)).done();
     assert.equal(response.status, 302, await response.text());
     const cookie = session(response);
     assert.ok(cookie);
     return cookie;
   }
-  async function invite(cookie, name, hours) {
+  async function invite(cookie: string, name: string, hours?: string) {
     const res = await post('/auth/invites', cookie, { name, ...(hours === undefined ? {} : { hours }) });
     assert.equal(res.status, 201, await res.clone().text());
     return (await res.text()).match(/\/invite\/([A-Za-z0-9_-]{43})/)[1];

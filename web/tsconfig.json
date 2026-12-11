@@ -17,7 +17,40 @@
     "types": ["node"]
   },
   "include": ["ui", "src/chat-inbox/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"],
-  "exclude": ["test/integration/chat-inbox-api.test.ts", "test/canvas-file.test.ts", "test/drawio-file.test.ts",
-    "test/architecture.test.ts", "test/pm-service.test.ts", "test/helpers/l11-local.ts",
-    "test/browser/l11.test.ts", "test/browser/l12.test.ts", "test/integration/l11.test.ts", "test/integration/l14.test.ts"]
+  // Tests that import the loosely typed web server (or other loose code) are type-checked by
+  // tsconfig.server.json instead, because a strict config would also check everything they import.
+  "exclude": [
+    "test/agent-brief.test.ts",
+    "test/architecture.test.ts",
+    "test/browser/l11.test.ts",
+    "test/browser/l12.test.ts",
+    "test/browser/l13.test.ts",
+    "test/browser/l14.test.ts",
+    "test/browser/pawprint-onboarding.test.ts",
+    "test/browser/work-report-source.test.ts",
+    "test/canvas-file.test.ts",
+    "test/chat-page.test.ts",
+    "test/chat.test.ts",
+    "test/data.test.ts",
+    "test/drawio-file.test.ts",
+    "test/drawio-static.test.ts",
+    "test/fetch-drawio.test.ts",
+    "test/group-map.test.ts",
+    "test/helpers/l11-local.ts",
+    "test/integration/chat-inbox-api.test.ts",
+    "test/integration/l10.test.ts",
+    "test/integration/l11.test.ts",
+    "test/integration/l14.test.ts",
+    "test/integration/pawprint-teams.test.ts",
+    "test/map-init.test.ts",
+    "test/pages.test.ts",
+    "test/pawprint-board-design.test.ts",
+    "test/pm-service.test.ts",
+    "test/pm.test.ts",
+    "test/providers-issuer.test.ts",
+    "test/server.test.ts",
+    "test/template.test.ts",
+    "test/webmcp.test.ts",
+    "test/work-context.test.ts"
+  ]
 }

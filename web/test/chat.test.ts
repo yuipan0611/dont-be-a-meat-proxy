@@ -27,7 +27,10 @@ const history = [
 ];
 
 async function fixture({ pages = [history.slice(0, 4), history.slice(4)], receiptRows = {}, writerError,
-  savedReceipt = { messageId: 95, createdTs: at(95) } } = {}) {
+  savedReceipt = { messageId: 95, createdTs: at(95) } }: {
+  pages?: typeof history[], receiptRows?: Record<string, object[]>, writerError?: Error,
+  savedReceipt?: { messageId?: number, createdTs: string },
+} = {}) {
   const { createChat } = await import('../src/chat/service.ts');
   const devices = [device('BlueLake', me.member_id, 'YUI', 'macos'), device('RedStone', me.member_id, 'YUI', 'windows'),
     device('PinkRose', 'member-ann', 'Ann', 'macos'), device('WhiteCloud', 'member-ann', 'Ann', 'linux'),

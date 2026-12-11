@@ -1,3 +1,4 @@
+import type { AddressInfo } from 'node:net';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
@@ -9,7 +10,7 @@ import {exampleEnvKeys} from '../scripts/map-files.mjs';
 import {readMapNotes} from '../scripts/map-notes.mjs';
 import {createBankProxy} from '../../ops/bank-proxy/bank-proxy.mjs';
 
-async function fixture(t, files) {
+async function fixture(t, files: Record<string, string | Buffer>) {
  const dir=await mkdtemp(join(tmpdir(),'hub-map-init-'));
  t.after(()=>rm(dir,{recursive:true,force:true}));
  for(const [path,body] of Object.entries(files)){
@@ -21,9 +22,9 @@ async function fixture(t, files) {
 
 async function listen(t, handler) {
  const server=createServer(handler);
- await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ await new Promise<void>(resolve=>server.listen(0,'127.0.0.1',resolve));
  t.after(()=>new Promise(resolve=>{server.close(resolve);server.closeAllConnections();}));
- return new URL('http://127.0.0.1:'+server.address().port);
+ return new URL('http://127.0.0.1:'+(server.address() as AddressInfo).port);
 }
 
 const files={
@@ -58,7 +59,7 @@ test('init writes a validated annotated draft, infers connections and previews i
  const notes=await readMapNotes(dir);
  assert.match(notes.description,/查詢課程/);
  assert(notes.flows.length>=2&&notes.flows.length<=3);
- const map=await (await fetch('http://127.0.0.1:'+server.address().port+'/map.json')).json();
+ const map=await (await fetch('http://127.0.0.1:'+(server.address() as AddressInfo).port+'/map.json')).json();
  for(const [from,to,protocol] of [['web','api','HTTP'],['api','db','PostgreSQL'],['web','api','Compose'],['web','api','import']]){
   assert(map.atlas.connections.some(e=>e.from===from&&e.to===to&&e.protocol.includes(protocol)),protocol);
  }

@@ -1,3 +1,4 @@
+import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/server.ts';
@@ -20,10 +21,10 @@ async function fixture(t, overrides = {}) {
       [provider, { clientId: 'test-id', clientSecret: 'test-secret' }])),
     fetchImpl: async url => Response.json(url.endsWith('/user') ? { id: 42, login: 'test-user' } : { access_token: 'test-access' }),
   });
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
-  const base = 'http://127.0.0.1:' + server.address().port;
-  const request = (path, options) => fetch(base + path, { redirect: 'manual', ...options });
+  const base = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
+  const request = (path: string, options?: RequestInit) => fetch(base + path, { redirect: 'manual', ...options });
   async function login() {
     const start = await request('/auth/login/github');
     const state = new URL(start.headers.get('location')).searchParams.get('state');
@@ -32,7 +33,7 @@ async function fixture(t, overrides = {}) {
     assert.equal(callback.status, 302);
     assert.equal(callback.headers.get('location'), '/');
     const cookie = callback.headers.getSetCookie().find(c => c.startsWith('hub_session=')).split(';')[0];
-    return (path, opts = {}) => request(path, { ...opts, headers: { cookie, ...opts.headers } });
+    return (path: string, opts: Omit<RequestInit, 'headers'> & { headers?: Record<string, string> } = {}) => request(path, { ...opts, headers: { cookie, ...opts.headers } });
   }
   return { request, login, calls, member };
 }

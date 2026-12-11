@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {createPageIndex} from '../public/pages.js';
 import {architectureTools, connectArchitectureTools, createArchitectureActions} from '../public/webmcp.js';
 
-function fakeContext({failAt}={}) {
+function fakeContext({failAt}: {failAt?: string}={}) {
   const tools=new Map();
   const context={
     async registerTool(tool,{signal}){
@@ -18,7 +18,7 @@ function fakeContext({failAt}={}) {
 test('WebMCP validates bounded arguments and rechecks authorization before each valid call',async ()=>{
   const {context,tools}=fakeContext();
   let active=true, checks=0, calls=0;
-  await new Promise(resolve=>{
+  await new Promise<void>(resolve=>{
     connectArchitectureTools({
       context,
       async authorize(){

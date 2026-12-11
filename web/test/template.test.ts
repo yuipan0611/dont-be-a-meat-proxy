@@ -6,7 +6,7 @@ import {join,dirname} from 'node:path';
 import {scanArchitecture} from '../scripts/scan-architecture.mjs';
 import {createPageIndex} from '../public/pages.js';
 
-async function fixture(t, files) {
+async function fixture(t, files: Record<string, string | Buffer>) {
  const dir = await mkdtemp(join(tmpdir(),'hub-map-test-'));
  t.after(() => rm(dir,{recursive:true,force:true}));
  for (const [path,content] of Object.entries(files)) {

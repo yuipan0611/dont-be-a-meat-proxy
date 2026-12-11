@@ -1,3 +1,4 @@
+import type { AddressInfo } from 'node:net';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
@@ -32,7 +33,7 @@ test('work reports show unmatched components and open cited function snapshots',
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => server.close(resolve)));
-  const origin = 'http://127.0.0.1:' + server.address().port;
+  const origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
   const browser = await chromium.launch({ channel: process.env.L11_CHROME_CHANNEL ?? 'chrome' });
   t.after(() => browser.close());
   const page = await browser.newPage({ locale: 'zh-TW' });
