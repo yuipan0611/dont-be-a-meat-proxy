@@ -2,7 +2,9 @@ const root = document.getElementById('git-board-root');
 const team = root.dataset.team;
 const boardId = team ? 'main' : location.pathname.split('/').pop();
 try {
-  const { mountBoard } = await import('/git-board-assets/board.js');
+  // The web server serves the Git board bundle built from web/git-board/src/board.ts at this URL.
+  // @ts-expect-error -- TypeScript cannot resolve a URL path; the cast gives the bundle's real type.
+  const { mountBoard } = await import('/git-board-assets/board.js') as typeof import('../git-board/src/board.ts');
   const me = team ? null : await fetch('/api/me', { signal: AbortSignal.timeout?.(2500) })
     .then((response) => response.ok ? response.json() : null)
     .catch(() => null);

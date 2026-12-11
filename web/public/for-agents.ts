@@ -4,7 +4,7 @@ const browserStatus = document.querySelector('#browser-status');
 const codingPrompt = document.querySelector('#coding-prompt');
 codingPrompt.append(' 文件網址：' + new URL('/for-agents.md', location.origin).href);
 
-for (const button of document.querySelectorAll('[data-copy]')) {
+for (const button of document.querySelectorAll<HTMLElement>('[data-copy]')) {
   if (!navigator.clipboard?.writeText) continue;
   button.hidden = false;
   button.addEventListener('click', async () => {

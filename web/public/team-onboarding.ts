@@ -32,7 +32,7 @@
     item.querySelector('.pt-check-state').textContent = ok ? '已複製' : '已選取，請手動複製';
   }
 
-  for (const btn of root.querySelectorAll('[data-pt-copy]')) {
+  for (const btn of root.querySelectorAll<HTMLElement>('[data-pt-copy]')) {
     const target = document.getElementById(btn.getAttribute('data-pt-copy'));
     if (!target) continue;
     const label = btn.textContent;
@@ -40,7 +40,7 @@
     const kind = field ? field.getAttribute('data-pt-copy-field') : '';
     btn.hidden = false;
     btn.addEventListener('click', async () => {
-      const text = 'value' in target ? target.value : target.textContent;
+      const text = 'value' in target ? target.value as string : target.textContent;
       let ok = false;
       try {
         if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); ok = true; }
@@ -61,7 +61,7 @@
   }
 
   // Readonly boxes select themselves on focus, so a tap or Tab is enough to copy by hand.
-  for (const box of root.querySelectorAll('.pt-readonly')) box.addEventListener('focus', () => box.select());
+  for (const box of root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.pt-readonly')) box.addEventListener('focus', () => box.select());
 
   // ── Agent name: live hint against the rule the Hub enforces (the Hub still decides) ──
   const wrap = root.querySelector('[data-pt-agent-name]');

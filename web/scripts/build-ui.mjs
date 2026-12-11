@@ -3,6 +3,9 @@ import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve,dirname} from 'node:path';
 const web=resolve(dirname(fileURLToPath(import.meta.url)),'..');
+// Browser page scripts written in TypeScript (public/<name>.ts). Each file only has its types stripped,
+// without bundling, so it stays the same classic or module script and is served at /<name>.js.
+export const pageScripts=['welcome','pawprint-team','pawprint-onboarding','team-onboarding','git-board-host','chat','pm','for-agents'];
 export async function buildUI(outdir=resolve(web,'.generated/ui'),logLevel='info'){
  await mkdir(outdir,{recursive:true});
 const shared={metafile:true,outdir,bundle:true,minify:true,format:'esm',target:['es2022'],legalComments:'inline',define:{'process.env.NODE_ENV':'"production"'},logLevel};
@@ -10,6 +13,7 @@ const results=await Promise.all([
  build({...shared,entryPoints:{board:resolve(web,'public/board.jsx')}}),
  build({...shared,entryPoints:{'pawprint-team-board':resolve(web,'ui/team-board.tsx')},jsx:'automatic',external:['/fonts/*']}),
  build({...shared,entryPoints:{'pawprint-chat-inbox':resolve(web,'ui/chat-inbox.tsx')},jsx:'automatic',external:['/fonts/*','/brand/*']}),
+ build({metafile:true,outdir,bundle:false,target:['es2022'],charset:'utf8',logLevel,entryPoints:pageScripts.map(name=>resolve(web,`public/${name}.ts`))}),
 ]);
 const inputs=results.flatMap(result=>Object.keys(result.metafile.inputs));
 const packageNames=[...new Set(inputs.map(path=>path.match(/(?:^|\/)node_modules\/((?:@[^/]+\/)?[^/]+)/)?.[1]).filter(Boolean))].sort();
