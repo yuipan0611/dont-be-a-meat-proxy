@@ -1,4 +1,5 @@
 // Shared by the HTTPS bootstrap and the installed updater. No external Node dependencies.
+/// <reference path="./json-buffer.d.ts" />
 import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import { chmodSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -52,7 +53,7 @@ export async function download(base, name, max = 2 * 1024 * 1024) {
   if (declared > max) throw new Error(`${name} is too large`);
   const chunks = [];
   let length = 0;
-  for await (const chunk of response.body) {
+  for await (const chunk of response.body as unknown as AsyncIterable<Uint8Array>) {
     length += chunk.length;
     if (length > max) throw new Error(`${name} is too large`);
     chunks.push(chunk);
