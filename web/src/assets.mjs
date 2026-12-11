@@ -3,22 +3,23 @@ const js='text/javascript; charset=utf-8',css='text/css; charset=utf-8',text='te
 export const agentGuideAssets=new Map([
  ['/for-agents',['for-agents.html','text/html; charset=utf-8']],
  ['/for-agents.md',['for-agents.md','text/markdown; charset=utf-8']],
- ['/for-agents.js',['for-agents.js',js]],
+ ['/for-agents.js',['for-agents.js',js,true]],
  ['/llms.txt',['llms.txt',text]],
 ]);
 // L-14 聊天頁的貓咪頭像（9 種毛色，來源 nekonode-site）：頭像 <id>.png 與走路連續圖 <id>-walk.png（8 格）。
 export const catCoats=['original','black','white','blue','orange-tabby','tuxedo','calico','tortoiseshell','colorpoint'];
 const catAssets=catCoats.flatMap(id=>[[`/brand/cats/${id}.png`,[`brand/cats/${id}.png`,'image/png']],[`/brand/cats/${id}-walk.png`,[`brand/cats/${id}-walk.png`,'image/png']]]);
+// [file, content type, built?]: built files come from .generated/ui (scripts/build-ui.mjs), the rest from public/.
 export const assets=new Map([
  ['/tokens.css',['tokens.css',css]],
  ['/welcome.css',['welcome.css',css]],
- ['/welcome.js',['welcome.js',js]],
- ['/pawprint-team.js',['pawprint-team.js',js]],
+ ['/welcome.js',['welcome.js',js,true]],
+ ['/pawprint-team.js',['pawprint-team.js',js,true]],
  ['/pawprint-team.css',['pawprint-team.css',css]],
- ['/pawprint-onboarding.js',['pawprint-onboarding.js',js]],
+ ['/pawprint-onboarding.js',['pawprint-onboarding.js',js,true]],
  ['/pawprint-onboarding.css',['pawprint-onboarding.css',css]],
  ['/team-onboarding.css',['team-onboarding.css',css]],
- ['/team-onboarding.js',['team-onboarding.js',js]],
+ ['/team-onboarding.js',['team-onboarding.js',js,true]],
  ['/brand/black.png',['brand/cats/black.png','image/png']],
  ['/brand/calico.png',['brand/cats/calico.png','image/png']],
  ['/brand/black-walk.png',['brand/cats/black-walk.png','image/png']],
@@ -26,16 +27,16 @@ export const assets=new Map([
  ['/brand/pointer.svg',['brand/pointer.svg','image/svg+xml']],
  ['/brand/pawprint-cat.svg',['brand/pawprint-cat.svg','image/svg+xml']],
  ['/brand/paw.svg',['brand/paw.svg','image/svg+xml']],
- ['/git-board-host.js',['git-board-host.js',js]],
+ ['/git-board-host.js',['git-board-host.js',js,true]],
  ['/git-board-host.css',['git-board-host.css',css]],
  ...catAssets,
- ['/chat.js',['chat.js',js]],
+ ['/chat.js',['chat.js',js,true]],
  ['/chat.css',['chat.css',css]],
  ['/manifest.webmanifest',['manifest.webmanifest','application/manifest+json; charset=utf-8']],
  ...agentGuideAssets,
  ['/webmcp.js',['webmcp.js',js]],
  ['/pm.css',['pm.css',css]],
- ['/pm.js',['pm.js',js]],
+ ['/pm.js',['pm.js',js,true]],
  ['/favicon.ico',['brand/nekonode-app-icon.svg','image/svg+xml']],
  ['/brand/nekonode-app-icon.svg',['brand/nekonode-app-icon.svg','image/svg+xml']],
  ['/brand/nekonode-round-face.svg',['brand/nekonode-round-face.svg','image/svg+xml']],

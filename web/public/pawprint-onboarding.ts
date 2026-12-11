@@ -1,12 +1,12 @@
 // Pawprint onboarding tour controller. Static asset, no inline code, no network, no audio.
 // Without this file the login controls still work; the tour shows step 1 as a still frame.
 (() => {
-  const tour = document.querySelector('[data-pp-tour]');
+  const tour = document.querySelector<HTMLElement>('[data-pp-tour]');
   if (!tour) return;
 
-  const steps = [...tour.querySelectorAll('[data-pp-step]')];
+  const steps = [...tour.querySelectorAll<HTMLElement>('[data-pp-step]')];
   const scenes = [...tour.querySelectorAll('[data-pp-scene]')];
-  const toggle = tour.querySelector('[data-pp-toggle]');
+  const toggle = tour.querySelector<HTMLElement>('[data-pp-toggle]');
   const toggleText = toggle.querySelector('.pp-toggle-text');
   const status = tour.querySelector('[data-pp-status]');
   const join = tour.querySelector('[data-pp-join]');
@@ -184,7 +184,7 @@
 
   // Delegated: task buttons jump to their first step; decision buttons change only the demo picture.
   tour.addEventListener('click', e => {
-    const el = e.target && e.target.closest && e.target.closest('[data-pp-goto], [data-pp-choice], [data-pp-commit], [data-pp-peek-close]');
+    const el = e.target && (e.target as Element).closest && (e.target as Element).closest('[data-pp-goto], [data-pp-choice], [data-pp-commit], [data-pp-peek-close]');
     if (!el) return;
     if (el.hasAttribute('data-pp-peek-close')) { closePeek({ back: true }); return; }
     if (el.hasAttribute('data-pp-commit')) {

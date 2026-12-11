@@ -1,0 +1,14 @@
+{
+  // Browser page scripts (public/*.ts). scripts/build-ui.mjs has esbuild strip the types
+  // into .generated/ui/<name>.js, served at /<name>.js. Checked loosely for now
+  // (strict off, provisional), like tsconfig.server.json; tighten file by file later.
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "strict": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
+    "moduleDetection": "force",
+    "types": []
+  },
+  "include": ["*.ts"]
+}

@@ -2,15 +2,15 @@
 // plus an autoplay that walks handoff → verify and stops where a person has to decide.
 // Static asset: no inline code, no network, no storage. Without it the page shows the first panel.
 (() => {
-  const demo = document.querySelector('.relay');
+  const demo = document.querySelector<HTMLElement>('.relay');
   if (!demo) return;
 
-  const steps = [...demo.querySelectorAll('[data-relay-step]')];
-  const panels = [...demo.querySelectorAll('[data-relay-panel]')];
+  const steps = [...demo.querySelectorAll<HTMLElement>('[data-relay-step]')];
+  const panels = [...demo.querySelectorAll<HTMLElement>('[data-relay-panel]')];
   const next = demo.querySelector('[data-relay-next]');
   const content = demo.querySelector('.relay-content');
-  const progress = demo.querySelector('.relay-progress');
-  const bars = progress ? [...progress.children] : [];
+  const progress = demo.querySelector<HTMLElement>('.relay-progress');
+  const bars = progress ? [...progress.children] as HTMLElement[] : [];
   // The footer link is the manual path; at the end it goes back to scene 1 by hand (the header button replays).
   const nextLabels = ['看驗收結果', '輪到你決定', '回第一幕'];
   const DECIDE = steps.length - 1;
@@ -177,7 +177,7 @@
   });
 
   choice.addEventListener('click', e => {
-    const b = e.target.closest('[data-relay-choice]');
+    const b = (e.target as Element).closest<HTMLElement>('[data-relay-choice]');
     if (!b) return;
     const again = b.getAttribute('aria-pressed') === 'true';
     resetChoice();

@@ -1,6 +1,6 @@
 const copy = document.querySelector('[data-copy-invite]');
 if (copy) copy.addEventListener('click', async () => {
-  const source = document.querySelector('#pw-invite-url');
+  const source = document.querySelector<HTMLInputElement>('#pw-invite-url');
   const status = document.querySelector('[data-copy-status]');
   try {
     await navigator.clipboard.writeText(source.value);
