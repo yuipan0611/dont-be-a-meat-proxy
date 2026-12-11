@@ -110,9 +110,4 @@ spikes/h04a/long-task.mjs
 spikes/h04a/test/watch.test.mjs
 spikes/h04a/trigger.mjs
 spikes/h04a/watch.mjs
-web/public/app.js
-web/public/board.jsx
-web/public/explorer.js
-web/public/pages.js
-web/public/webmcp.js
 web/scripts/map-summary.mjs

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {createPageIndex} from '../public/pages.js';
-import {architectureTools, connectArchitectureTools, createArchitectureActions} from '../public/webmcp.js';
+import {createPageIndex} from '../public/pages.ts';
+import {architectureTools, connectArchitectureTools, createArchitectureActions} from '../public/webmcp.ts';
 
 function fakeContext({failAt}: {failAt?: string}={}) {
   const tools=new Map();

@@ -1,11 +1,11 @@
 import {mountBoard,openDesignDraft} from './board.js';
-import {createPageIndex,pageAncestors,searchPages,cardPageId,pageHash} from './pages.js';
-import {createArchitectureActions} from './webmcp.js';
+import {createPageIndex,pageAncestors,searchPages,cardPageId,pageHash} from './pages.ts';
+import {createArchitectureActions} from './webmcp.ts';
 // C4 context/container/component/code + a project-specific protocol level.
 // Relationships are source-backed design facts, never live traffic telemetry.
-const $ = s => document.querySelector(s);
+const $ = (s: string): any => document.querySelector(s);
 const NS = 'http://www.w3.org/2000/svg';
-const el = (tag, text, cls) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
+const el = (tag: string, text?: any, cls?: string): any => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; if (cls) n.className = cls; return n; };
 const svg = (tag, attrs = {}) => { const n = document.createElementNS(NS, tag); for (const [k,v] of Object.entries(attrs)) n.setAttribute(k,v); return n; };
 const button = (text, fn, cls = 'secondary') => { const b = el('button', text, cls); b.type = 'button'; b.addEventListener('click', fn); return b; };
 const icons = {
@@ -30,8 +30,8 @@ export function createExplorer({map,api,draftOwner,onItem,onClear=()=>{},onOpenA
  const atlas=map.atlas,presentation=map.board??{},flows=map.flows??[];
  const contextNodes=presentation.contextNodes??[],servicePage=presentation.servicePage;
  if(!atlas?.services?.length)throw Error('架構模型尚未建置，請先執行 npm run build。');
- const pages=createPageIndex(map),services=new Map(atlas.services.map(s=>[s.id,s]));
- const modules=new Map(atlas.modules.map(m=>[m.id,m]));
+ const pages=createPageIndex(map),services=new Map<string, any>(atlas.services.map(s=>[s.id,s]));
+ const modules=new Map<string, any>(atlas.modules.map(m=>[m.id,m]));
  const panel=$('#architecture');panel.replaceChildren();panel.className='workbench board-workbench';
  document.body.classList.add('board-shell');
  const mobile=matchMedia('(max-width: 760px)'),reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -157,7 +157,7 @@ export function createExplorer({map,api,draftOwner,onItem,onClear=()=>{},onOpenA
   menu.title=open?'收起架構目錄':'展開架構目錄';
   menu.setAttribute('aria-label',menu.title);
  }
- function toggleInspector(open){
+ function toggleInspector(open?){
   const wasOpen=panel.classList.contains('inspector-open');
   const next=open??!wasOpen;
   panel.classList.toggle('inspector-open',next);
@@ -308,7 +308,7 @@ export function createExplorer({map,api,draftOwner,onItem,onClear=()=>{},onOpenA
   if(currentPage().kind==='services'){const d=el('details');d.append(el('summary',`資料表 · ${atlas.tables.length}`));for(const t of atlas.tables)d.append(button(t.name,()=>{inspectItem(t);},'module-row'));catalogBody.append(d);}
   if(currentPage().kind==='flow'){const d=el('details');d.append(el('summary',`訊息種類 · ${atlas.messages.length}`));for(const m of atlas.messages)d.append(button(m.title,()=>{inspectItem(m);},'module-row'));catalogBody.append(d);}
  }
- function renderPlayer(){const active=document.activeElement?.dataset.playerControl;player.replaceChildren();player.hidden=currentPage().kind!=='flow';if(player.hidden)return;
+ function renderPlayer(){const active=(document.activeElement as HTMLElement | null)?.dataset.playerControl;player.replaceChildren();player.hidden=currentPage().kind!=='flow';if(player.hidden)return;
   const bar=el('div',undefined,'player-bar');const play=button(playing?'暫停':'播放流程',()=>{if(playing){stop();renderPlayer();draw();}else startFlow();},'play-button');play.dataset.playerControl='play';play.prepend(icon(playing?'pause':'play'));const pick=el('select');pick.dataset.playerControl='flow';pick.setAttribute('aria-label','選擇教學流程');for(const f of flows){const o=el('option',f.name);o.value=f.id;pick.append(o);}pick.value=activeFlow.id;pick.addEventListener('change',()=>go('flow:'+pick.value));
   const prev=button('上一步',()=>manualStep(Math.max(0,step-1)),'step-navigation'),next=button('下一步',()=>manualStep(Math.min(activeFlow.steps.length-1,step+1)),'step-navigation');prev.dataset.playerControl='previous';next.dataset.playerControl='next';prev.disabled=step<=0;next.disabled=step>=activeFlow.steps.length-1;bar.append(play,pick,prev,next);player.append(bar);
   const seq=el('div',undefined,'player-sequence');activeFlow.steps.forEach((s,i)=>{const b=button('',()=>manualStep(i),'step-chip'+(step===i?' active':''));b.dataset.playerControl='step-'+i;b.append(el('span',String(i+1)),el('span',s[1]));seq.append(b);});const cap=el('div',undefined,'player-caption');cap.setAttribute('aria-live','polite');cap.append(el('strong',step>=0?activeFlow.steps[step][1]:'教學步驟先後 · 非即時流量'),el('span',step>=0?activeFlow.steps[step][2]:activeFlow.description));player.append(seq,cap);if(active)player.querySelector(`[data-player-control="${active}"]:not(:disabled)`)?.focus({preventScroll:true});

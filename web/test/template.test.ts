@@ -4,7 +4,7 @@ import {mkdtemp, mkdir, rm, symlink, writeFile, readFile} from 'node:fs/promises
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
 import {scanArchitecture} from '../scripts/scan-architecture.ts';
-import {createPageIndex} from '../public/pages.js';
+import {createPageIndex} from '../public/pages.ts';
 
 async function fixture(t, files: Record<string, string | Buffer>) {
  const dir = await mkdtemp(join(tmpdir(),'hub-map-test-'));
@@ -108,7 +108,7 @@ test('static export runs through the Hub CLI and bundles only allowed source',as
  const html=await readFile(join(out,'index.html'),'utf8');
  assert.match(html,/\.\/app\.js/);
  assert.doesNotMatch(html,/\.\/pm\.js/);
- assert.match(await readFile(join(out,'webmcp.js'),'utf8'),/from '\.\/pages\.js'/);
+ assert.match(await readFile(join(out,'webmcp.js'),'utf8'),/from ['"]\.\/pages\.js['"]/);
  assert.equal(await readFile(join(out,'.nojekyll'),'utf8'),'');
  assert(!JSON.stringify(JSON.parse(await readFile(join(out,'map.json'),'utf8'))).includes('PRIVATE_MARKER'));
  assert.match(await readFile(join(out,'map.json'),'utf8'),/src\/main.js#start/);
