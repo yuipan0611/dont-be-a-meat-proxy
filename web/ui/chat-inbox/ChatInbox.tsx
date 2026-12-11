@@ -242,7 +242,7 @@ function ItemCard({ item, api, busy, boardHref, onAct, onEdited, onError }: {
               <button className="btn btn-sm" disabled={busy} onClick={() => onAct('dismiss')}>略過</button>
             </> : null}
             {item.status === 'posted' ? <>
-              <a className="btn btn-sm" href={boardHref}>到白板看</a>
+              <a className="btn btn-sm" href={item.noteId ? `${boardHref}#item=${encodeURIComponent(item.noteId)}` : boardHref}>到白板看</a>
               <button className="btn btn-sm" disabled={busy} onClick={() => onAct('unpost')}>從白板撤下</button>
             </> : null}
             {item.status === 'dismissed' ? (
