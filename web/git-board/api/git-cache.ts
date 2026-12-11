@@ -1,5 +1,5 @@
-import { readGitSnapshotPages } from '../git.mjs';
-import { fail } from './operations.mjs';
+import { readGitSnapshotPages, type GitCommitRow, type GitSnapshotHeader } from '../git.ts';
+import { fail } from './operations.ts';
 
 export const MAX_BYTES = 10 * 1024 * 1024;
 const hash = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -53,14 +53,14 @@ export async function localCache(repoPath) {
   if (!repoPath) fail(503, 'No local repository configured');
   try {
     const pages = readGitSnapshotPages(repoPath);
-    const { value } = await pages.next();
+    const { value } = await pages.next() as IteratorYieldResult<GitSnapshotHeader>;
     if (value.total > 10000) fail(413, 'Maximum 10000 commits');
     const data = { ...value, commits: [] };
     let bytes = Buffer.byteLength(JSON.stringify(data));
     for await (const page of pages) {
       bytes += Buffer.byteLength(JSON.stringify(page));
       if (bytes > MAX_BYTES) fail(413, 'Maximum Git snapshot size is 10 MiB');
-      data.commits.push(...page);
+      data.commits.push(...page as GitCommitRow[]);
     }
     return gitCache(data);
   } catch (error) {
@@ -70,7 +70,7 @@ export async function localCache(repoPath) {
   }
 }
 
-export function gitPage(cache, offset, limit, includeLinked) {
+export function gitPage(cache, offset, limit, includeLinked?) {
   const { commits = [], refs = [], tags = [], remote = null, lastSyncAt = null, total = 0, head } = cache ?? {};
   let end = offset + limit;
   if (offset === 0 && includeLinked) {

@@ -3,7 +3,7 @@
 // it passes those in as trusted HTML (qrHtml, loginControls, joinControls, nav, hiddenFields, ownerControls,
 // member.managementHtml, agent.managementHtml)
 // or as plain data, which this module escapes. Load TEAM_ONBOARDING_ASSETS (static, CSP-safe).
-import { renderBrandBar } from './onboarding-login.mjs';
+import { renderBrandBar } from './onboarding-login.ts';
 
 export const TEAM_ONBOARDING_ASSETS = Object.freeze({
   css: ['/pawprint-onboarding.css', '/team-onboarding.css'],
@@ -89,7 +89,7 @@ function journey(current) {
   }).join('')}</ol>`;
 }
 
-function copyField({ id, label, value, env, rows = 3, kind = 'url', hint = '' }) {
+function copyField({ id, label, value, env, rows = 3, kind = 'url', hint = '' }: { id: string; label: string; value: any; env?: string; rows?: number; kind?: string; hint?: string }) {
   return `<div class="pt-field pt-copy" data-pt-copy-field="${kind}">
       <div class="pt-field-head"><label for="${id}">${label}</label>${env ? `<code class="pt-env" title="建議的環境變數名稱">${env}</code>` : ''}</div>
       <textarea id="${id}" class="pt-readonly" readonly rows="${rows}" spellcheck="false" autocapitalize="off" autocomplete="off">${esc(value)}</textarea>
@@ -194,7 +194,9 @@ const STATUS = {
  *            href?, managementHtml? (trusted: e.g. the Hub's disable form, only for people allowed to use it) }].
  * agentForm: { action, method = 'post', hiddenFields (trusted, e.g. CSRF), fieldName = 'name', value, error }.
  */
-export function renderAgentSection({ agents = [], agentForm = {} } = {}) {
+export interface AgentForm { action?: string; method?: string; hiddenFields?: string; fieldName?: string; value?: string; error?: string; title?: string }
+
+export function renderAgentSection({ agents = [], agentForm = {} }: { agents?: any[]; agentForm?: AgentForm } = {}) {
   const takenNames = agents.map(a => a.name);
   const form = agentForm;
   return `

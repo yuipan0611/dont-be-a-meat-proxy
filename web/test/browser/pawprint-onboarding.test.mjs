@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 import test from 'node:test';
 import { chromium } from 'playwright';
-import { createApp } from '../../src/server.mjs';
+import { createApp } from '../../src/server.ts';
 
 test('both Hub logins preserve the provider controls and the tour remains a local demo', { timeout: 45_000 }, async t => {
   const server = createServer();

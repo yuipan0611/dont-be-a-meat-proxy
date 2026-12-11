@@ -1,4 +1,4 @@
-import { renderFeatureGuide, renderOnboardingHead, renderOnboardingLogin } from './onboarding-login.mjs';
+import { renderFeatureGuide, renderOnboardingHead, renderOnboardingLogin } from './onboarding-login.ts';
 
 export const onboardingProviderClass = index => index === 0 ? 'pp-btn pp-btn-primary' : 'pp-btn';
 

@@ -28,7 +28,7 @@ const history = [
 
 async function fixture({ pages = [history.slice(0, 4), history.slice(4)], receiptRows = {}, writerError,
   savedReceipt = { messageId: 95, createdTs: at(95) } } = {}) {
-  const { createChat } = await import('../src/chat/service.mjs');
+  const { createChat } = await import('../src/chat/service.ts');
   const devices = [device('BlueLake', me.member_id, 'YUI', 'macos'), device('RedStone', me.member_id, 'YUI', 'windows'),
     device('PinkRose', 'member-ann', 'Ann', 'macos'), device('WhiteCloud', 'member-ann', 'Ann', 'linux'),
     ...['HubBot', 'HubGuide', 'MemoryBridge', 'HubClock'].map(agent => device(agent, 'system', '系統', 'linux'))];

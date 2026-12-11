@@ -5,11 +5,11 @@ const MAX_OUTPUT = 8 * 1024 * 1024;
 const TIMEOUT_MS = 10_000;
 const OID = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
 
-function git(repoPath, args, input = '', expectedMissing = false) {
+function git(repoPath: string, args: string[], input = '', expectedMissing = false): Promise<Buffer> {
   const env = Object.fromEntries(
     Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_')),
   );
-  return new Promise((resolve, reject) => {
+  return new Promise<Buffer>((resolve, reject) => {
     const child = spawn('git', ['--no-pager', '--no-replace-objects', '-C', repoPath, ...args], {
       env: {
         ...env,
@@ -153,7 +153,7 @@ async function readCommits(repoPath, input, remote, selection) {
   }));
 }
 
-export async function readGitHistory({ repoPath, offset = 0, limit = 200 } = {}) {
+export async function readGitHistory({ repoPath, offset = 0, limit = 200 }: { repoPath?: string; offset?: number; limit?: number } = {}) {
   validateRepoPath(repoPath);
   if (!Number.isSafeInteger(offset) || offset < 0 || offset > 2_147_483_647
       || !Number.isInteger(limit) || limit < 1 || limit > 200) {
@@ -173,7 +173,17 @@ export async function readGitHistory({ repoPath, offset = 0, limit = 200 } = {})
   };
 }
 
-export async function* readGitSnapshotPages(repoPath) {
+export interface GitCommitRow { sha: string; parents: string[]; subject: string; author: string; authoredAt: string; url: string | null }
+export interface GitSnapshotHeader {
+  refs: { name: string; sha: string }[];
+  tags: { name: string; sha: string; annotated: boolean }[];
+  remote: string | null;
+  total: number;
+  head?: string;
+}
+
+/** Yields the header first, then pages of up to 200 commits in topological order. */
+export async function* readGitSnapshotPages(repoPath: string): AsyncGenerator<GitSnapshotHeader | GitCommitRow[], void> {
   validateRepoPath(repoPath);
   const { input, refs, tags, remote, head } = await captureRoots(repoPath);
   const order = input

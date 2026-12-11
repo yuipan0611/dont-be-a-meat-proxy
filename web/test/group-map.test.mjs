@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {create} from 'tar';
 import {refreshGroupMap} from '../scripts/group-map.mjs';
-import {loadGroupMap} from '../src/group-map.mjs';
+import {loadGroupMap} from '../src/group-map.ts';
 
 test('GitHub snapshot is bound to its configured group and token stays at the API origin',async t=>{
  const root=await mkdtemp(join(tmpdir(),'hub-group-map-test-'));

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApp } from '../src/server.mjs';
+import { createApp } from '../src/server.ts';
 
 const map={symbols:{},codeSnapshot:{revision:'fixture'},repo:'owner/repo',nodes:[],edges:[]};
 function drawioDir(){

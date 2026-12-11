@@ -67,7 +67,7 @@ hub map "../my-team-repo" --out "./hub-map-site" --serve
 
 在工作台開啟「架構白板 → Git 白板」，或直接開啟 `/git-boards/main`。兩個入口讀寫同一張團隊白板。可將獨立網址收藏在 Orca 分頁，隊友由自己的 DBMP 帳號登入。白板原始碼由 open-heptabase 維護，更新時在該專案執行 `node bin/install-dbmp.mjs PATH_TO_DBMP_WEB`。
 
-Git 歷史由持有 `git:sync` 權限的本機工具上傳。設定 `GIT_BOARD_ORIGIN`、`GIT_BOARD_REPO_PATH` 與 `GIT_BOARD_TOKEN` 後執行 `node git-board/bin/git-board-sync.mjs`。上傳包含提交摘要、作者、父節點、分支和 Git 標籤。倉庫來源離線後，工作台仍從 PostgreSQL 讀取上次快照。每次最多匯入 10,000 筆提交和 10 MiB 資料，初始顯示 200 筆。草案和討論只存於白板。
+Git 歷史由持有 `git:sync` 權限的本機工具上傳。設定 `GIT_BOARD_ORIGIN`、`GIT_BOARD_REPO_PATH` 與 `GIT_BOARD_TOKEN` 後執行 `node git-board/bin/git-board-sync.ts`。上傳包含提交摘要、作者、父節點、分支和 Git 標籤。倉庫來源離線後，工作台仍從 PostgreSQL 讀取上次快照。每次最多匯入 10,000 筆提交和 10 MiB 資料，初始顯示 200 筆。草案和討論只存於白板。
 
 正式環境使用 DBMP 的 PostgreSQL 遷移與各組既有的資料庫登入身分。操作員可在可連線到 hub 資料庫的授權環境執行 `node scripts/grant-board-agent.mjs GROUP SPONSOR_MEMBER_UUID main AGENT_NAME read,write,reply NEW_TOKEN_FILE`，將新建的 0600 檔案交給指定代理。匯入工具可另配 `read,git:sync`。授權七日到期，停止贊助成員帳號或將該筆 `git_board.agent_grants.revoked_at` 設為 `now()` 即可撤銷；已連上的事件流最長 18 秒後重新認證。
 

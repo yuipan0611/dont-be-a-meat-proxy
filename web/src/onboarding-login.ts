@@ -285,7 +285,7 @@ const LOGIN_STEPS = STEPS.map((s, i) => ({ ...s, scene: SCENES[i], cls: `pp-scen
 // so the provider sign-in stays the only primary action on the page.
 const TOUR_LINK = '<a class="pp-tour-link" href="/tour"><span class="pp-tour-link-icon" aria-hidden="true"></span><span class="pp-tour-link-text"><b>還沒準備好？先看功能導覽</b><small>不用登入・3 個任務的操作示範</small></span></a>';
 
-export function renderOnboardingLogin({ mode, controls, showGuide = true } = {}) {
+export function renderOnboardingLogin({ mode, controls, showGuide = true }: { mode?: string; controls?: string; showGuide?: boolean } = {}) {
   if (!MODES.has(mode)) throw new TypeError(`renderOnboardingLogin: mode must be "team" or "hub", got ${JSON.stringify(mode)}`);
   if (typeof controls !== 'string') throw new TypeError('renderOnboardingLogin: controls must be a trusted HTML string');
   const copy = COPY[mode];

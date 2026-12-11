@@ -14,7 +14,7 @@ COPY project-management/ /app/project-management/
 COPY ops/chat-inbox/ /app/ops/chat-inbox/
 # Discord 來源：讀頻道訊息與遮蔽規則（和 memory bridge 共用）。
 COPY ops/memory-bridge/discord-history.ts /app/ops/memory-bridge/discord-history.ts
-COPY web/git-board/api/operations.mjs /app/web/git-board/api/operations.mjs
+COPY web/git-board/api/operations.ts /app/web/git-board/api/operations.ts
 COPY bot/src /app/bot/src
 USER node
 ENV NODE_ENV=production TZ=UTC

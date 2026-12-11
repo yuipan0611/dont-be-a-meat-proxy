@@ -164,7 +164,7 @@ function inside(p, poly) {
     return c;
 }
 const f = (n) => Number(n.toFixed(3)).toString();
-export function renderInviteQrSvg(url, opts = {}) {
+export function renderInviteQrSvg(url, opts: { minVersion?: number; catWidthRatio?: number; sizePx?: number } = {}) {
     if (!url)
         throw new Error("invite url is empty");
     const auto = QRCode.create(url, { errorCorrectionLevel: "H" });

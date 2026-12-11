@@ -3,6 +3,12 @@ import { createRemoteJWKSet, customFetch, jwtVerify } from 'jose';
 
 export const PROVIDER_NAMES = Object.freeze({ discord: 'Discord', github: 'GitHub', google: 'Google' });
 
+interface ProviderDefinition {
+  issuer: string; authorize: string; token: string; profile?: string; scope: string;
+  pkce?: boolean; oidc?: boolean;
+  subject?: (user: any) => string | null; hint?: (user: any) => string | null;
+}
+
 export function createProviders({ config, origin, fetchImpl = fetch, now = Date.now }) {
   const json = async (url, opts) => {
     const response = await fetchImpl(url, { ...opts, redirect: 'error', signal: AbortSignal.timeout(8000) });
@@ -12,7 +18,7 @@ export function createProviders({ config, origin, fetchImpl = fetch, now = Date.
   const jwks = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'), {
     [customFetch]: fetchImpl, timeoutDuration: 8000,
   });
-  const definitions = {
+  const definitions: Record<string, ProviderDefinition> = {
     discord: {
       issuer: 'https://discord.com',
       authorize: 'https://discord.com/oauth2/authorize',
@@ -52,9 +58,10 @@ export function createProviders({ config, origin, fetchImpl = fetch, now = Date.
       issuers,
       pkce: d.pkce,
       oidc: d.oidc,
-      authorizeUrl({ state, verifier, nonce }) {
+      authorizeUrl({ state, verifier, nonce }: { state: string; verifier?: string; nonce?: string }) {
         const url = new URL(d.authorize);
-        url.search = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri, response_type: 'code', scope: d.scope, state });
+        // The search setter stringifies the parameters.
+        url.search = new URLSearchParams({ client_id: clientId, redirect_uri: redirectUri, response_type: 'code', scope: d.scope, state }) as unknown as string;
         if (d.pkce) {
           url.searchParams.set('code_challenge', createHash('sha256').update(verifier).digest('base64url'));
           url.searchParams.set('code_challenge_method', 'S256');

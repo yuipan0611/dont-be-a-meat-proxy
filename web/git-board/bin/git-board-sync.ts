@@ -1,4 +1,4 @@
-import { readGitSnapshotPages } from '../git.mjs';
+import { readGitSnapshotPages, type GitSnapshotHeader } from '../git.ts';
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -27,7 +27,7 @@ async function main() {
   }
 
   const pages = readGitSnapshotPages(repoPath);
-  const { value: metadata } = await pages.next();
+  const { value: metadata } = await pages.next() as IteratorYieldResult<GitSnapshotHeader>;
   const prefix = JSON.stringify(metadata).slice(0, -1) + ',"commits":[';
   const suffix = ']}';
   const parts = [prefix];

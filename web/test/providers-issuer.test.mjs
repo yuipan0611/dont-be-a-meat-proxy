@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createProviders } from '../src/auth/providers.mjs';
+import { createProviders } from '../src/auth/providers.ts';
 
 // GitHub began sending RFC 9207 `iss=https://github.com/login/oauth` on OAuth callbacks (2026-04).
 // The callback rejects any iss not in adapter.issuers, so this value must be accepted or every GitHub login/link fails.

@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
@@ -16,5 +16,6 @@
     "noUnusedParameters": true,
     "types": ["node"]
   },
-  "include": ["ui", "src/chat-inbox/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"]
+  "include": ["ui", "src/chat-inbox/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"],
+  "exclude": ["test/integration/chat-inbox-api.test.ts"]
 }

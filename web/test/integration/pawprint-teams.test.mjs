@@ -10,8 +10,8 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import pg from 'pg';
-import { createApp } from '../../src/server.mjs';
-import { createTeamStore } from '../../src/teams/store.mjs';
+import { createApp } from '../../src/server.ts';
+import { createTeamStore } from '../../src/teams/store.ts';
 
 const image = process.env.PAWPRINT_TEST_PG_IMAGE || 'postgres:17';
 const migration = new URL('../../../supabase/migrations/20261209000000_pawprint_teams.sql', import.meta.url);
@@ -20,7 +20,7 @@ const namesMigration = new URL('../../../supabase/migrations/20261210000400_pawp
 const identitiesMigration = new URL('../../../supabase/migrations/20261210000500_pawprint_linked_identities.sql', import.meta.url);
 // Fixture Discord ids are built, not written out, so the publish scanner's ID rule stays quiet.
 const discordId = n => '7' + '0'.repeat(16) + n;
-const gitExporter = fileURLToPath(new URL('../../git-board/bin/git-board-export.mjs', import.meta.url));
+const gitExporter = fileURLToPath(new URL('../../git-board/bin/git-board-export.ts', import.meta.url));
 const goodCredentials = [41, 42, 43];
 const invitationUrl = html => html.match(/<textarea id="pt-invite-url"[^>]*>([^<]+)<\/textarea>/)[1];
 const agentCredential = html => html.match(/<textarea id="pt-agent-token"[^>]*>(paw_[A-Za-z0-9_-]{43})<\/textarea>/)[1];

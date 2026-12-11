@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { escapeHtml } from './auth/pages.mjs';
+import { escapeHtml } from './auth/pages.ts';
 import { csp } from './assets.mjs';
 
 // Only a canonical board deep link can be carried through the OAuth round trip.
@@ -7,7 +7,7 @@ export function boardPath(path) {
   return typeof path === 'string' && /^\/git-boards\/[a-zA-Z0-9_-]{1,64}$/.test(path) ? path : '';
 }
 
-export function boardPage(res, head, { team, viewScope, canvasPreview, chatInbox = false } = {}) {
+export function boardPage(res, head, { team, viewScope, canvasPreview, chatInbox = false }: { team?: any; viewScope?: string; canvasPreview?: boolean; chatInbox?: boolean } = {}) {
   res.setHeader('Content-Security-Policy', csp.replace("img-src 'self'", "img-src 'self' data:").replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   if (team && canvasPreview) {
