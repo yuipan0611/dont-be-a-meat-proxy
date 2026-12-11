@@ -11,11 +11,10 @@ import { gzipSync } from 'node:zlib';
 import { runtimeFiles, mapRuntimeFile, installerFiles, releaseManifest } from '../../client/hub-release.mts';
 
 const files = [...runtimeFiles].sort();
+// The map tool's own code. Its site assets and UI sources (web/public, web/ui) are added from git below,
+// because build-ui bundles every web page and the export copies every asset except images.
 const mapFiles = [
-  'package.json', 'package-lock.json',
-  'public/app.js', 'public/explorer.js', 'public/pages.js', 'public/index.html',
-  'public/board.jsx', 'public/board.css', 'public/style.css', 'public/tech.css',
-  'public/fonts/LICENSES.txt', 'public/fonts/inter-latin.woff2', 'public/fonts/geist-mono-latin.woff2',
+  'package.json', 'package-lock.json', 'tsconfig.json',
   'scripts/build-ui.mjs', 'scripts/map-cli.mjs', 'scripts/map-files.mjs',
   'scripts/map-notes.mjs', 'scripts/scan-architecture.mjs', 'scripts/python-symbols.py',
   'src/assets.mjs',
@@ -78,15 +77,17 @@ try {
     const encoded: Record<string, string> = {};
     const draftFiles = git('ls-tree', commit, '--', 'web/' + mapSource('scripts/map-init.mjs')).length
       ? ['scripts/map-init.mjs', 'scripts/map-inference.mjs', 'scripts/map-summary.mjs'] : [];
-    const brandFiles = git('ls-tree', commit, '--', 'web/public/pm.css').length
-      ? ['public/pm.css', 'public/brand/nekonode-app-icon.svg', 'public/brand/nekonode-round-face.svg'] : [];
-    for (const file of [...mapFiles, ...draftFiles, ...brandFiles]) {
-      const path = 'web/' + mapSource(file);
+    // esbuild reads tsconfig.json for the JSX runtime; the exporter skips .png assets.
+    const siteFiles = git('ls-tree', '-r', '--name-only', commit, '--', 'web/public', 'web/ui').toString().split('\n')
+      .filter((path) => path && !path.endsWith('.png') && /\.[A-Za-z0-9]+$/.test(path)).map((path) => path.slice('web/'.length));
+    for (const file of [...mapFiles, ...draftFiles, ...siteFiles]) {
+      const source = mapSource(file), path = 'web/' + source;
       if (!/^100(?:644|755) blob /.test(git('ls-tree', commit, '--', path).toString())) {
         throw Error('Expected a committed regular file: ' + path);
       }
       const blob = git('show', commit + ':' + path);
-      encoded[file] = (path.endsWith('.ts') ? compile(blob.toString(), path) : blob).toString('base64');
+      // Only the tool's own scripts are compiled; web/public and web/ui sources go to esbuild as they are.
+      encoded[file] = (source !== file ? compile(blob.toString(), path) : blob).toString('base64');
     }
     const bytes = Buffer.from(dump(encoded));
     writeFileSync(bundle, bytes, { mode: 0o644 });
