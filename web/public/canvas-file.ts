@@ -1,5 +1,22 @@
 // JSON Canvas 1.0 uses text nodes for both architecture components and notes.
 // Hub-specific display hints are optional, so other editors can use the same file.
+
+// A design draft as the editor keeps it (draft-store saves it as is). In a .canvas file the
+// Hub-only fields (kind, caption, tone, routing, quietLabel) move under each item's hub key.
+export interface CanvasNode {
+ id:string;type:string;kind?:string;x:number;y:number;width:number;height:number;
+ text?:string;label?:string;file?:string;subpath?:string;url?:string;background?:string;backgroundStyle?:string;
+ color?:string;caption?:string;tone?:string;
+}
+export interface CanvasEdge {
+ id:string;fromNode:string;toNode:string;fromSide?:string;toSide?:string;fromEnd?:string;toEnd?:string;
+ label?:string;color?:string;quietLabel?:boolean;routing?:{crossColumns:boolean;offset:number};
+}
+export interface Canvas {
+ nodes:CanvasNode[];edges:CanvasEdge[];viewport?:{x:number;y:number;zoom:number};
+ // The last XML draw.io saved, kept while the draft still matches it (sig = drawioSignature).
+ drawio?:{xml:string;sig:string};
+}
 const nodeTypes=new Set(['text','group','file','link']);
 const sides=new Set(['top','right','bottom','left']);
 const ends=new Set(['none','arrow']);
@@ -11,14 +28,14 @@ export function canvasColor(color){
  if(/^[1-6]$/.test(color))return presetColors[Number(color)];
  if(/^#(?:[\da-f]{3,4}|[\da-f]{6}|[\da-f]{8})$/i.test(color))return color;
 }
-function fields(source,keys){
+function fields(source:Record<string,any>,keys:string[]):Record<string,any>{
  return Object.fromEntries(keys.filter(k=>source[k]!==undefined).map(k=>[k,source[k]]));
 }
 const nodeFields=['id','type','x','y','width','height','color'];
 const contentFields={text:['text'],group:['label','background','backgroundStyle'],file:['file','subpath'],link:['url']};
 const edgeFields=['id','fromNode','toNode','fromSide','toSide','fromEnd','toEnd','label','color'];
 
-export function exportedCanvas(canvas){
+export function exportedCanvas(canvas:Canvas){
  const nodes=canvas.nodes.map(item=>{
   const node=fields(item,[...nodeFields,...contentFields[item.type]]);
   for(const k of ['x','y','width','height'])node[k]=Math.round(node[k]);
@@ -26,13 +43,13 @@ export function exportedCanvas(canvas){
   return node;
  });
  const edges=canvas.edges.map(item=>{
-  const edge={...fields(item,edgeFields),toEnd:item.toEnd??'arrow'};
+  const edge:Record<string,any>={...fields(item,edgeFields),toEnd:item.toEnd??'arrow'};
   if(item.routing||item.quietLabel)edge.hub=fields(item,['routing','quietLabel']);
   return edge;
  });
  return {nodes,edges};
 }
-export function importedCanvas(text,knownNodes=[],knownKinds=[]){
+export function importedCanvas(text:string,knownNodes:CanvasNode[]=[],knownKinds:string[]=[]){
  let raw;
  try{raw=JSON.parse(text.replace(/^\uFEFF/,''));}catch{throw Error('檔案不是有效的 JSON。');}
  if(!record(raw)||(!('nodes' in raw)&&!('edges' in raw)&&Object.keys(raw).length))throw Error('找不到 JSON Canvas 的節點或連線。');

@@ -127,13 +127,7 @@ spikes/h04a/test/watch.test.mjs
 spikes/h04a/trigger.mjs
 spikes/h04a/watch.mjs
 web/public/app.js
-web/public/board-edge.jsx
 web/public/board.jsx
-web/public/canvas-file.js
-web/public/draft-store.js
-web/public/draft.jsx
-web/public/drawio-embed.js
-web/public/drawio-file.js
 web/public/explorer.js
 web/public/pages.js
 web/public/webmcp.js

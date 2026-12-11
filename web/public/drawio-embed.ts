@@ -14,8 +14,8 @@ export async function drawioAvailable(fetchImpl = fetch) {
 }
 
 // host：要放面板的元素（設計草稿的 <dialog>，它在瀏覽器最上層）。回傳儲存的 XML；直接離開則回傳 null。
-export function openDrawioEditor({ host, xml, title }) {
-  return new Promise((resolve, reject) => {
+export function openDrawioEditor({ host, xml, title }: { host: Element; xml: string; title: string }) {
+  return new Promise<string | null>((resolve, reject) => {
     const overlay = document.createElement('div');
     overlay.className = 'drawio-overlay';
     overlay.setAttribute('role', 'dialog');
@@ -32,7 +32,7 @@ export function openDrawioEditor({ host, xml, title }) {
 
     let done = false, lastSaved = null;
     const post = message => frame.contentWindow?.postMessage(JSON.stringify(message), location.origin);
-    function finish(result, error) {
+    function finish(result: string | null, error?: Error) {
       if (done) return;
       done = true;
       clearTimeout(timer);
