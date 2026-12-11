@@ -47,7 +47,9 @@ export function projectItem(m, map) {
     verification: testResult.trim() ? `AI 回報：${testResult}` : '尚無測試結果',
   };
 }
-export function createData({ map, mailConfig, githubToken, fetchImpl = fetch, now = () => Date.now() }) {
+export function createData({ map, mailConfig, githubToken, fetchImpl = fetch, now = () => Date.now() }: {
+  map: any, mailConfig: any, githubToken?: string, fetchImpl?: typeof fetch, now?: () => number,
+}) {
   let cached = null;
   let pending = null;
   let mailCache = null;

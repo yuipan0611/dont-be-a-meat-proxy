@@ -4,7 +4,7 @@
 import pg from 'pg';
 import { createHubDb } from '../../client/hub-db.mjs';
 import { createDeviceStore } from '../../client/device-store.mjs';
-import { createDecisionStore, DECISION_COLS } from '../../project-management/decision-store.mjs';
+import { createDecisionStore, DECISION_COLS } from '../../project-management/decision-store.ts';
 
 // yui貓 talks to people by name: the DM's member, and the member whose device runs the sending agent.
 const NOTIF_NAMED_COLS = `n.id, n.group_id, n.member_id, n.mail_id::int as mail_id, n.recipient_agent, n.label, n.sender, n.subject, n.summary,

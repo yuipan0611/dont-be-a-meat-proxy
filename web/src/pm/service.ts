@@ -1,10 +1,10 @@
 import { AccountError } from '../auth/store.ts';
 import { safeLink } from '../data.ts';
 import { detectSecrets, validateItem } from '../../../client/mail-client.mjs';
-import { canDecide, decisionLabels, decisionStatuses } from '../../../project-management/decision-action.mjs';
-import { DecisionError } from '../../../project-management/decision-store.mjs';
-import { notificationKey } from '../../../project-management/deliver.mjs';
-import { createTaskIssue, taskStatuses, taskTitle } from '../../../project-management/task.mjs';
+import { canDecide, decisionLabels, decisionStatuses } from '../../../project-management/decision-action.ts';
+import { DecisionError } from '../../../project-management/decision-store.ts';
+import { notificationKey } from '../../../project-management/deliver.ts';
+import { createTaskIssue, taskStatuses, taskTitle } from '../../../project-management/task.ts';
 import { platformActor } from './store.ts';
 
 export const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -30,7 +30,11 @@ function decisionView(draft) {
 }
 
 export function createProjectManagement({ groupId, map, store, data, decisions, writer, github, assistant,
-  policy = 's1', issueEnabled = false, now = Date.now }) {
+  policy = 's1', issueEnabled = false, now = Date.now }: {
+  // Tests pass only the dependencies the call under test uses.
+  groupId: string, map: any, store?: any, data?: any, decisions?: any, writer?: any, github?: any, assistant?: any,
+  policy?: string, issueEnabled?: boolean, now?: () => number,
+}) {
   const mayDecide = member => canDecide(member, policy);
   const activity = () => (data.projectSnapshot ?? data.snapshot)(groupId);
   let lastItems;

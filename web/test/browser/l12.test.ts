@@ -3,7 +3,7 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
-import { localWorkspace } from '../helpers/l11-local.mjs';
+import { localWorkspace } from '../helpers/l11-local.ts';
 
 const artifacts = process.env.L12_ARTIFACT_DIR ?? resolve(import.meta.dirname, '../../../docs/ui');
 const original = process.env.L12_ORIGINAL_URL;
@@ -32,7 +32,7 @@ test('whiteboard through hosted login on desktop and mobile', { timeout: 240_000
     if (exposeTools && !nativeWebMcp) {
       await page.addInitScript(() => {
         const tools = {};
-        window.fixtureTools = tools;
+        (window as any).fixtureTools = tools;
         Object.defineProperty(document, 'modelContext', { value: {
           registerTool(tool, { signal }) {
             tools[tool.name] = tool;
@@ -89,10 +89,10 @@ test('whiteboard through hosted login on desktop and mobile', { timeout: 240_000
       await page.mouse.up();
     }
     await page.waitForFunction(old =>
-      document.querySelector('#infinite-board .react-flow__node[data-id="person"]').style.transform !== old, start);
+      document.querySelector<HTMLElement>('#infinite-board .react-flow__node[data-id="person"]').style.transform !== old, start);
     return start;
   };
-  const fullscreen = async (page, name) => {
+  const fullscreen = async (page, name?: string) => {
     await page.getByRole('button', { name: '白板全螢幕', exact: true }).click();
     await page.getByRole('button', { name: '離開白板全螢幕' }).waitFor();
     await page.waitForFunction(() => {
@@ -166,8 +166,8 @@ test('whiteboard through hosted login on desktop and mobile', { timeout: 240_000
 
   await desktop.locator('[data-webmcp="ready"]').waitFor();
   const execute = (page, name, input) => page.evaluate(async ({name, input, nativeWebMcp}) => {
-    if (!nativeWebMcp) return window.fixtureTools[name].execute(input);
-    const ctx = document.modelContext;
+    if (!nativeWebMcp) return (window as any).fixtureTools[name].execute(input);
+    const ctx = (document as any).modelContext;
     const tool = (await ctx.getTools()).find(item => item.name === name);
     const result = await ctx.executeTool(tool, input);
     return typeof result === 'string' ? JSON.parse(result) : result;
@@ -219,7 +219,7 @@ test('whiteboard through hosted login on desktop and mobile', { timeout: 240_000
   if (result) assert.equal(result.error.code, 'SIGN_IN_REQUIRED');
 
   if (original) {
-    for (const [name, options] of [['desktop', desktopOptions], ['mobile', mobileOptions]]) {
+    for (const [name, options] of [['desktop', desktopOptions], ['mobile', mobileOptions]] as const) {
       const demo = await browser.newPage({ locale: 'zh-TW', ...options });
       await demo.goto(original);
       await card(demo).waitFor();

@@ -1,1 +1,1 @@
-export * from '../../project-management/budget.mjs';
+export * from '../../project-management/budget.ts';

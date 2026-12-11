@@ -1,1 +1,1 @@
-export * from '../../project-management/persona.mjs';
+export * from '../../project-management/persona.ts';

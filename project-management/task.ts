@@ -1,4 +1,4 @@
-// task.mjs — Task creation service with two-step confirmation (SR-TASK-01~05, §4.5 #10, TC-19).
+// task.ts — Task creation service with two-step confirmation (SR-TASK-01~05, §4.5 #10, TC-19).
 //
 // Rules:
 // 1. GitHub Issue is the single source of truth. The Issue must be created first to get its number;
@@ -155,7 +155,7 @@ export function createTaskService({
     }
 
     // 2. Hub sync: save item into Hub (Agent Mail) with kind: 'task' and issue URL in links
-    let mailReceipt = null;
+    let mailReceipt: { messageId: number } | null = null;
     if (mailClient) {
       try {
         let to = task.assignee ? [task.assignee] : null;

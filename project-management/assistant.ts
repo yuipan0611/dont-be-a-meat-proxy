@@ -1,12 +1,12 @@
-// assistant.mjs — /status project assistant (US-08, SR-AST-01～04).
+// assistant.ts — /status project assistant (US-08, SR-AST-01～04).
 //
 // Manual tool loop on the Messages API (pattern from js-llmcord's `stopWhen: stepCountIs(max_steps)`,
 // MIT, c5615eb) so that EVERY model call goes through the budget guard first. Only read-only tools
 // can be registered (SR-AST-01); the answer is checked deterministically against what the tools
 // actually returned (SR-AST-02): an answer that cites nothing it saw becomes「記憶中沒有這項資訊」.
 
-import { QuotaExceeded } from './budget.mjs';
-import { taipeiTime } from './notify-format.mjs';
+import { QuotaExceeded } from './budget.ts';
+import { taipeiTime } from './notify-format.ts';
 
 export const MODEL = 'hub-llm';
 export const NO_INFO = '記憶中沒有這項資訊。';
@@ -60,7 +60,7 @@ export function createAssistant({ llm, tools, budget, model = MODEL, maxSteps = 
 
   async function answer({ groupId, question }) {
     const seen = new Map();
-    const messages = [{ role: 'user', content: String(question).slice(0, 2000) }];
+    const messages: { role: 'user' | 'assistant', content: unknown }[] = [{ role: 'user', content: String(question).slice(0, 2000) }];
     try {
       for (let step = 0; step < maxSteps; step++) {
         const params = {
@@ -71,7 +71,7 @@ export function createAssistant({ llm, tools, budget, model = MODEL, maxSteps = 
         if (res.stop_reason === 'refusal') return { kind: 'error', text: '助理無法回答這個問題。' };
         if (res.stop_reason === 'tool_use') {
           messages.push({ role: 'assistant', content: res.content });
-          const results = [];
+          const results: { type: 'tool_result', tool_use_id: string, content: string, is_error?: boolean }[] = [];
           for (const b of res.content.filter((c) => c.type === 'tool_use')) {
             const tool = registry.get(b.name);
             if (!tool) {

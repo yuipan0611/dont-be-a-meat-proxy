@@ -1,4 +1,4 @@
-// deliver.mjs — sends queued notifications as Discord DMs (US-09, SR-NTF-04, SRS §4.5 #9).
+// deliver.ts — sends queued notifications as Discord DMs (US-09, SR-NTF-04, SRS §4.5 #9).
 //
 // Rules:
 //  - member offline (presence) → pending rows become `held`; nothing is sent.
@@ -8,13 +8,14 @@
 //  - a send whose outcome is unknown (timeout) is recorded `unknown` and never resent.
 //  - DM failure never falls back to a public channel.
 
-import { renderNotification, renderDigest, renderDecisionNotification } from './notify-format.mjs';
+import { renderNotification, renderDigest, renderDecisionNotification } from './notify-format.ts';
 
 export const notificationKey = (type, mailId) => `${type}:${mailId}`;
 
 export class DiscordSendError extends Error {
-  /** @param {string} message @param {{ outcome?: string, code?: unknown }} [opts] */
-  constructor(message, { outcome = 'failed', code = undefined } = {}) {
+  declare outcome: string;
+  declare code: unknown;
+  constructor(message: string, { outcome = 'failed', code = undefined }: { outcome?: string, code?: unknown } = {}) {
     super(message);
     this.outcome = outcome; // 'failed' = definitely not delivered; 'unknown' = may have been delivered
     this.code = code;

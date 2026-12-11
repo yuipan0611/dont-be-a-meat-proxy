@@ -29,7 +29,7 @@
 | `bot/src/token-applier.ts` | TokenApplier 的 bot 端（spool 檔案協定，見 §4） |
 | `bot/src/assistant.ts` | `/status` 助理：唯讀工具、引用檢查 |
 | `bot/src/budget.ts` | 價格表、台北日界、預留／結算 |
-| `bot/src/bridge.ts`、`deliver.mjs`、`notify-format.mjs` | 通知：讀 Mail → outbox → DM／彙總 |
+| `bot/src/bridge.ts`、`project-management/deliver.ts`、`notify-format.ts` | 通知：讀 Mail → outbox → DM／彙總 |
 | `bot/src/store-pg.ts` | 唯一的 DB 存取（hub DB，hub_app→service_role） |
 | `bot/src/discord.ts`、`main.ts` | discord.js Gateway adapter、進入點（`run`／`once`／`register-commands`／`check-config`） |
 | `bot/Dockerfile`、`deploy/bot/compose.bot.yaml` | 容器（node:24-alpine 同 HubClock digest）與 Compose override |

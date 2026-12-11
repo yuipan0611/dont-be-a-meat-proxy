@@ -164,7 +164,7 @@ export function createMemoryStore({ groups = [], members = [], links = [], devic
       const d = db.decisions.find((x) => x.draft_id === String(draftId) || String(x.draft_mail_id) === String(draftId));
       return d ? { ...d } : null;
     },
-    async listDecisions(groupId, { status, limit = 50 } = {}) {
+    async listDecisions(groupId, { status, limit = 50 }: { status?: string, limit?: number } = {}) {
       return db.decisions
         .filter((d) => d.group_id === groupId && (!status || d.status === status))
         .sort((a, b) => (a.created_at === b.created_at ? b.id - a.id : b.created_at.localeCompare(a.created_at)))

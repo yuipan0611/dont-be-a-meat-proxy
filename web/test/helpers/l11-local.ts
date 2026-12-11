@@ -14,10 +14,10 @@ import { createChat } from '../../src/chat/service.ts';
 import { createAccountStore } from '../../src/auth/store.ts';
 import { createProjectManagement, projectAssistantStore } from '../../src/pm/service.ts';
 import { createProjectStore } from '../../src/pm/store.ts';
-import { createAssistant, createReadOnlyTools, projectAssistantInstructions, MODEL } from '../../../project-management/assistant.mjs';
-import { createGatewayBudget } from '../../../project-management/budget.mjs';
-import { createDecisionMailWriter } from '../../../project-management/decision-mail.mjs';
-import { createDecisionStore } from '../../../project-management/decision-store.mjs';
+import { createAssistant, createReadOnlyTools, projectAssistantInstructions, MODEL } from '../../../project-management/assistant.ts';
+import { createGatewayBudget } from '../../../project-management/budget.ts';
+import { createDecisionMailWriter } from '../../../project-management/decision-mail.ts';
+import { createDecisionStore } from '../../../project-management/decision-store.ts';
 import { createMailClient } from '../../../client/mail-client.mjs';
 import { createGateway } from '../../../ops/llm-gateway/gateway.mjs';
 import { createGatewayClient } from '../../../ops/llm-gateway/client.mjs';
@@ -42,7 +42,7 @@ function close(server) {
   return new Promise(resolve => { server.close(resolve); server.closeAllConnections(); });
 }
 
-export async function localWorkspace(t, { architecture = false, dataNow } = {}) {
+export async function localWorkspace(t, { architecture = false, dataNow }: { architecture?: boolean, dataNow?: () => number } = {}) {
   const dir = await mkdtemp(join(tmpdir(), 'nekonode-l11-fixture-'));
   const name = 'nekonode-l11-' + randomBytes(5).toString('hex');
   const privateDir = join(dir, 'private');
@@ -56,7 +56,7 @@ export async function localWorkspace(t, { architecture = false, dataNow } = {}) 
     HUB_GROUP_ID: groupId, HUB_MAIL_PORT: String(mailPort), HUB_OPS_UID: String(process.getuid()), HUB_OPS_GID: String(process.getgid()),
     HUB_VALIDATOR_IMAGE: 'nekonode-l11-validator:local',
     HUB_VALIDATOR_PLATFORM: process.arch === 'arm64' ? 'linux/arm64' : 'linux/amd64' };
-  function run(command, args, input) {
+  function run(command: string, args: string[], input?: string | Buffer) {
     const result = spawnSync(command, args, { cwd: root, env, encoding: 'utf8', timeout: 170_000, input });
     if (result.status !== 0) throw new Error(`Local fixture command failed (${command} ${args[0]}, status ${result.status}): ${result.stderr?.trim().split('\n').at(-1) ?? ''}`);
     return result.stdout.trim();
@@ -197,12 +197,12 @@ export async function localWorkspace(t, { architecture = false, dataNow } = {}) 
 }
 
 export async function loginFixture(origin, code = 42) {
-  const get = (path, opts) => fetch(origin + path, { redirect: 'manual', ...opts });
+  const get = (path: string, opts?: RequestInit) => fetch(origin + path, { redirect: 'manual', ...opts });
   const response = await get('/auth/login/github');
   const state = new URL(response.headers.get('location')).searchParams.get('state');
   const callback = await get(`/auth/callback/github?state=${state}&code=${code}`, { headers: { cookie: 'hub_oauth=' + state } });
   assert.equal(callback.status, 302);
   const cookie = callback.headers.getSetCookie().find(val => val.startsWith('hub_session=')).split(';')[0];
-  return (path, fields) => get(path, fields === undefined ? { headers: { cookie } } :
+  return (path: string, fields?: Record<string, string>) => get(path, fields === undefined ? { headers: { cookie } } :
     { method: 'POST', headers: { cookie, origin }, body: new URLSearchParams(fields) });
 }

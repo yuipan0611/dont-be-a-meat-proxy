@@ -1,1 +1,1 @@
-export * from '../../project-management/github.mjs';
+export * from '../../project-management/github.ts';
