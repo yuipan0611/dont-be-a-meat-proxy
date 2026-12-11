@@ -169,6 +169,10 @@ class InstallerTest(unittest.TestCase):
             with tarfile.open(first / manifest['archives']['tar.gz']['name']) as archive:
                 tool = json.load(archive.extractfile('client/map-runtime.json'))
             self.assertIn('scripts/map-cli.mjs', tool)
+            # build-ui bundles every web page, so the map export needs the UI sources and esbuild's tsconfig.
+            for site_file in ('tsconfig.json', 'ui/team-board.tsx', 'ui/chat-inbox.tsx', 'public/draft.tsx', 'public/chat.ts'):
+                self.assertIn(site_file, tool)
+            self.assertFalse([name for name in tool if name.endswith('.png')])
             for draft_module in ('map-init', 'map-inference', 'map-summary'):
                 self.assertIn(f'scripts/{draft_module}.mjs', tool)
             self.assertIn('package-lock.json', tool)

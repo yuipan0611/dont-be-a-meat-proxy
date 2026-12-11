@@ -383,7 +383,7 @@ async function mapRepository(args, state) {
   try {
     const files = readJSON(fileURLToPath(payload));
     for (const [path, encoded] of Object.entries<string>(files)) {
-      if (!/^(?:package(?:-lock)?\.json|(?:public|scripts|src)\/(?:fonts\/)?[A-Za-z0-9_-]+\.[A-Za-z0-9]+)$/.test(path)) {
+      if (!/^(?:(?:package(?:-lock)?|tsconfig)\.json|(?:public|scripts|src|ui)\/(?:[A-Za-z0-9_-]+\/){0,3}[A-Za-z0-9_-]+(?:\.[A-Za-z0-9]+)+)$/.test(path)) {
         throw Error('Invalid nekonode map runtime file');
       }
       const destination = join(tools, path);
