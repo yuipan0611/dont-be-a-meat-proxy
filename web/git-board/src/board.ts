@@ -1,12 +1,12 @@
-import { anchor, designPreview, nearestSide, sides } from "./design-preview.js";
-import { renderPawHistory } from "./paw-history.js";
-import { outlineRows, readViews } from "./board-navigation.js";
+import { anchor, designPreview, nearestSide, sides } from "./design-preview.ts";
+import { renderPawHistory } from "./paw-history.ts";
+import { outlineRows, readViews } from "./board-navigation.ts";
 
 const NS = "http://www.w3.org/2000/svg";
-const el = (tag, cls, text) => {
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string | number): HTMLElementTagNameMap[K] => {
   const n = document.createElement(tag);
   if (cls) n.className = cls;
-  if (text != null) n.textContent = text;
+  if (text != null) n.textContent = text as string;
   return n;
 };
 const svg = (tag) => document.createElementNS(NS, tag);
@@ -19,9 +19,12 @@ const clean = (item) => {
 export function mountBoard(container, {
   boardId = "main", viewScope, apiRoot = "/api/git-boards",
   allowGitImport = false, allowLocalGitSync = true,
+}: {
+  boardId?: string; viewScope?: string; apiRoot?: string;
+  allowGitImport?: boolean; allowLocalGitSync?: boolean;
 } = {}) {
   const base = `${apiRoot}/${encodeURIComponent(boardId)}`;
-  let snapshot = { revision: 0, items: [], conflicts: [], git: null };
+  let snapshot: { revision: number; items: any[]; conflicts: any[]; git: any; viewerId?: string } = { revision: 0, items: [], conflicts: [], git: null };
   let commits = [],
     refs = [],
     tags = [],
@@ -45,24 +48,24 @@ export function mountBoard(container, {
     nextDesignFrom = null;
   const cardTypes = ["note", "section", "commit", "design"];
   const graphCoats = new Map();
-  const graphSelection = {};
+  const graphSelection: { ref?: string; sha?: string } = {};
   const root = el("section", "gb");
   root.lang = "zh-Hant";
   root.setAttribute("aria-label", "Git 白板");
   root.innerHTML = `<header class="gb-header"><div><strong>Git 白板</strong><span class="gb-sub">Git 倉庫尚未載入</span></div><div class="gb-status" role="status" aria-live="polite">連線中…</div></header><div class="gb-toolbar" role="toolbar" aria-label="畫布工具"><div class="gb-tools"></div><span class="gb-divider"></span><button type="button" data-action="undo">復原</button><button type="button" data-action="zoomout" aria-label="縮小">−</button><span class="gb-zoom">100%</span><button type="button" data-action="zoomin" aria-label="放大">＋</button><button type="button" data-action="home">重設視角</button><label class="gb-filter">標籤篩選 <select><option value="">全部標籤</option></select></label></div><div class="gb-offline" hidden role="status"></div><div class="gb-layout"><div class="gb-stage" tabindex="0" aria-label="白板畫布，拖曳空白處平移，滾輪縮放"><div class="gb-world"><div class="gb-git-tree" aria-label="畫布上的 Git 樹"></div><svg class="gb-lines" aria-hidden="true"></svg><div class="gb-items"></div></div><div class="gb-hint">貓掌：分支最新提交　·　虛線：參考關係　·　滾輪縮放</div></div><aside class="gb-side"><div class="gb-inspector"></div><div class="gb-git"></div><div class="gb-conflicts"></div></aside></div>`;
   container.replaceChildren(root);
   // The canvas remains the central work surface; side panels can be collapsed independently.
-  const layout = root.querySelector(".gb-layout");
-  const side = root.querySelector(".gb-side");
+  const layout = root.querySelector<HTMLElement>(".gb-layout");
+  const side = root.querySelector<HTMLElement>(".gb-side");
   const gitSide = el("aside", "gb-git-side");
-  const gitContent = root.querySelector(".gb-git");
+  const gitContent = root.querySelector<HTMLElement>(".gb-git");
   const outline = el("div", "gb-outline");
   outline.hidden = true;
   gitSide.setAttribute("aria-label", "Git 歷史");
   gitSide.append(gitContent, outline);
   layout.prepend(gitSide);
   side.setAttribute("aria-label", "物件詳情與討論");
-  const header = root.querySelector(".gb-header");
+  const header = root.querySelector<HTMLElement>(".gb-header");
   const controls = el("div", "gb-panel-controls");
   const toggleOutline = el("button", "gb-panel-toggle", "大綱");
   const toggleGit = el("button", "gb-panel-toggle", "Git 歷史");
@@ -110,7 +113,7 @@ export function mountBoard(container, {
     }
   });
   panelObserver.observe(root);
-  const toolbarShell = root.querySelector(".gb-toolbar");
+  const toolbarShell = root.querySelector<HTMLElement>(".gb-toolbar");
   const viewControls = el("div", "gb-view-controls");
   for (const node of [...toolbarShell.children]) {
     if (node.matches("[data-action], .gb-zoom")) viewControls.append(node);
@@ -178,7 +181,7 @@ export function mountBoard(container, {
     if (open) {
       renderOutline();
       renderViews();
-      const previous = results.querySelector('[aria-current="true"]');
+      const previous = results.querySelector<HTMLElement>('[aria-current="true"]');
       (previous || outlineSearch).focus();
     }
   });
@@ -186,7 +189,7 @@ export function mountBoard(container, {
   results.addEventListener("keydown", (event) => {
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
     const rows = [...results.querySelectorAll("button")];
-    const index = rows.indexOf(event.target);
+    const index = rows.indexOf(event.target as HTMLButtonElement);
     if (index < 0) return;
     event.preventDefault();
     const next = {
@@ -201,7 +204,7 @@ export function mountBoard(container, {
   function renderOutline() {
     const rows = outlineRows(snapshot.items, outlineSearch.value);
     const focusedId = results.contains(document.activeElement)
-      ? document.activeElement.dataset.itemId
+      ? (document.activeElement as HTMLElement).dataset.itemId
       : null;
     const isSearch = Boolean(outlineSearch.value.trim());
     resultStatus.textContent = isSearch
@@ -219,7 +222,7 @@ export function mountBoard(container, {
         button.dataset.itemId = item.id;
         if (item.id === focusedId) focusedButton = button;
         if (item.id === selected) button.setAttribute("aria-current", "true");
-        button.style.setProperty("--outline-depth", Math.min(depth, 5));
+        button.style.setProperty("--outline-depth", String(Math.min(depth, 5)));
         button.append(el("span", "gb-outline-kind", kind), el("span", "gb-outline-title", title));
         if (hiddenByTag) button.append(el("small", "", "清除標籤篩選並定位"));
         li.append(button);
@@ -768,7 +771,7 @@ export function mountBoard(container, {
       return false;
     }
   }
-  function moveItem(i, dx, dy, versions) {
+  function moveItem(i, dx, dy, versions?) {
     if (i.type === "section") return moveSection(i, dx, dy, versions);
     return upsert({ ...i, x: i.x + dx, y: i.y + dy });
   }
@@ -1047,7 +1050,9 @@ export function mountBoard(container, {
       items.append(card);
     }
   }
-  function field(label, value, tag = "input") {
+  function field(label: string, value: string, tag?: "input"): [HTMLLabelElement, HTMLInputElement];
+  function field(label: string, value: string, tag: "textarea"): [HTMLLabelElement, HTMLTextAreaElement];
+  function field(label: string, value: string, tag: "input" | "textarea" = "input"): [HTMLLabelElement, HTMLInputElement | HTMLTextAreaElement] {
     const wrap = el("label", "gb-field");
     wrap.append(el("span", "", label));
     const input = el(tag);
@@ -1316,7 +1321,7 @@ export function mountBoard(container, {
       } else say(`Git 無法更新，保留已有資料：${e.message}`);
     }
   }
-  function renderGit(data = {}) {
+  function renderGit(data: { remote?: string; total?: number; lastSyncAt?: string } = {}) {
     gitPanel.replaceChildren();
     gitPanel.append(el("h2", "", "Git 歷史"));
     const remote = data.remote || snapshot.git?.remote || "未設定倉庫";
@@ -1502,7 +1507,7 @@ export function mountBoard(container, {
       card.append(handle);
     }
   }
-  function beginConnection(item, side, pointerId) {
+  function beginConnection(item, side, pointerId?) {
     linkChooser.hidden = true;
     const start = anchor(item, side);
     gesture = { type: "connect", item, side, start, last: start, pointerId };
@@ -1742,9 +1747,9 @@ export function mountBoard(container, {
         );
       }
     });
-  root.querySelector('[data-action="zoomin"]').onclick = () => zoom(1.2);
-  root.querySelector('[data-action="zoomout"]').onclick = () => zoom(1 / 1.2);
-  root.querySelector('[data-action="home"]').onclick = () => {
+  root.querySelector<HTMLElement>('[data-action="zoomin"]').onclick = () => zoom(1.2);
+  root.querySelector<HTMLElement>('[data-action="zoomout"]').onclick = () => zoom(1 / 1.2);
+  root.querySelector<HTMLElement>('[data-action="home"]').onclick = () => {
     if (focusPrimaryNote()) return;
     pan = { x: 160, y: 120 };
     scale = 1;

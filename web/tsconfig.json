@@ -16,5 +16,5 @@
     "noUnusedParameters": true,
     "types": ["node"]
   },
-  "include": ["ui", "src/chat-inbox/**/*.ts", "test/**/*.ts"]
+  "include": ["ui", "src/chat-inbox/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"]
 }
