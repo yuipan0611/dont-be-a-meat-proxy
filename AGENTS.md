@@ -11,7 +11,7 @@
 - 不再新增手寫的 JavaScript。只有建置產出是 `.js`（例如 esbuild 打包給瀏覽器的檔案），而且不進 git。
 - 要改舊的 `.js`／`.mjs` 檔時，先把那個檔案轉成 TypeScript 再改：一次轉一個檔案或一個模組，只加型別、不改行為，用測試確認前後一致。不做一次全部重寫。
 - TypeScript 怎麼跑：伺服器、bot、腳本和測試由 Node 直接執行 `.ts`（Node 22.18 以上內建的 type stripping，不用先編譯）。所以只能用可以直接抹掉的型別語法：不用 `enum`、`namespace`、建構子參數屬性，`import` 要寫完整副檔名（`./x.ts`）。瀏覽器程式由 esbuild 打包。各套件的 `npm test` 會跑 `tsc` 檢查型別。
-- 暫時例外：會在組員電腦上執行的 nekonode client（`client/`、`install/`，以及 `ops/release/build.mjs` 打包進 client 的 web 檔案）目前支援 Node 22.0 以上，跑不了 `.ts`，先維持 JS；等最低版本提高到 22.18 再轉。
+- nekonode client（會在組員電腦上跑，支援 Node 22.0 以上）的原始碼也寫 TypeScript（`.mts`）。組員電腦跑不了 `.ts`，所以 `ops/release/build.mts` 發佈時把 `.mts` 抹掉型別、編譯成同路徑的 `.mjs` 放進壓縮檔，manifest 記的是編譯後的雜湊；編譯結果不進 git。還沒轉的 client 檔案和 `install/` 照舊列在舊檔清單裡，之後一批一批轉。
 - CI 會擋新增的 JS 檔：`ops/ci/no-new-js.ts` 對照 `ops/ci/legacy-js.txt`（現有舊檔清單，只減不增）。舊檔轉成 TypeScript 後，把那一行從清單刪掉；清單列了已不存在的檔案，CI 也會失敗。
 
 ## 協作通道

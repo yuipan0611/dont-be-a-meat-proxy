@@ -65,8 +65,8 @@
   "architecture": {
     "entry_points": [
       "client/mail-client.mjs#createMailClient",
-      "client/launch.mjs (P-7 installed CLI; verified release selected by state.json)",
-      "ops/release/build.mjs and ops/release/publish.sh (P-7 public client releases)",
+      "client/launch.mts (P-7 installed CLI, shipped as launch.mjs; verified release selected by state.json)",
+      "ops/release/build.mts and ops/release/publish.sh (P-7 public client releases)",
       "ops/init-secrets",
       "ops/render-caddy",
       "ops/revoke",
@@ -171,7 +171,7 @@
   "evidence": [
     {
       "fact": "P-7 verifies versioned archives and per-file hashes in staging, then atomically switches state after a read-only readiness and inbox check. Caddy isolates the whitelisted public paths before private auth.",
-      "source": "client/hub-release.mjs; client/hub.mjs; deploy/caddy/client-downloads.routes; docs/ops/runbook-P7-client-release.md"
+      "source": "client/hub-release.mts; client/hub.mts; deploy/caddy/client-downloads.routes; docs/ops/runbook-P7-client-release.md"
     },
     {
       "fact": "system Caddy and existing office service; loopback-only Mail approved by PM",

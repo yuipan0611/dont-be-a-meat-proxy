@@ -12,7 +12,7 @@ import { createMailClient } from './mail-client.mjs';
 import { runHookCLI } from './hub-hook.mjs';
 import {
   bin, distURL, groupProfile, ps, readJSON, root, stageRelease, statePath, windows, withLock, writeJSON,
-} from './hub-release.mjs';
+} from './hub-release.mts';
 
 const credentialsPath = join(root, 'device.json');
 const launcher = join(root, 'launch.mjs');
@@ -22,7 +22,7 @@ const agentPattern = /^[A-Za-z][A-Za-z0-9]{0,63}$/;
 const tokenPattern = /^mph_[A-Za-z0-9_-]{43}$/;
 const tokenIsSafe = (value) => typeof value === 'string' && tokenPattern.test(value);
 
-function readOptional(path, fallback) {
+function readOptional(path: string, fallback?: any): any {
   try {
     return readJSON(path);
   } catch (error) {
@@ -99,7 +99,7 @@ function appCommand(command, args, options) {
 
 function hookGroups() {
   const template = readJSON(new URL('./templates/claude-settings.json', import.meta.url));
-  return Object.fromEntries(Object.entries(template.hooks).map(([name, [group]]) => [name, {
+  return Object.fromEntries(Object.entries<any>(template.hooks).map(([name, [group]]) => [name, {
     hooks: group.hooks.map(({ args, ...hook }) => ({
       ...hook, command: process.execPath, args: [launcher, 'hook', args[1]],
     })),
@@ -126,7 +126,7 @@ function fallbackSettings(url) {
 function setupClaude(url) {
   const cwd = realpathSync(process.cwd());
   const probe = appCommand('claude', ['--version'], { encoding: 'utf8', timeout: 10000 });
-  if (probe.error?.code === 'ENOENT' || probe.status === 127) {
+  if ((probe.error as NodeJS.ErrnoException | undefined)?.code === 'ENOENT' || probe.status === 127) {
     fallbackSettings(url);
     return;
   }
@@ -135,7 +135,7 @@ function setupClaude(url) {
   const files = projectFiles(cwd);
   const settings = readOptional(files.hooks, {});
   const shared = readOptional(join(cwd, '.claude', 'settings.json'), {});
-  const legacyHooks = [shared, settings].some((data) => Object.values(data.hooks ?? {}).flat()
+  const legacyHooks = [shared, settings].some((data) => Object.values<any>(data.hooks ?? {}).flat()
     .some((group) => group?.hooks?.some((hook) => hook.args?.some((arg) => arg.endsWith('/client/hub-hook.mjs')) ||
       hook.command?.includes('client/hub-hook.mjs'))));
   if (legacyHooks) throw new Error('This project has legacy nekonode hooks. See onboarding-S1 and run nekonode setup after migrating them.');
@@ -327,7 +327,7 @@ function removeProject(cwd, info, url) {
   const settings = readOptional(files.hooks, null);
   if (settings?.hooks) {
     let changed = false;
-    for (const [name, entries] of Object.entries(settings.hooks)) {
+    for (const [name, entries] of Object.entries<any>(settings.hooks)) {
       const keep = entries.filter((entry) => !ownHookGroup(entry));
       if (keep.length === entries.length) continue;
       changed = true;
@@ -382,7 +382,7 @@ async function mapRepository(args, state) {
   const tools = await mkdtemp(join(tmpdir(), 'hub-map-tools-'));
   try {
     const files = readJSON(fileURLToPath(payload));
-    for (const [path, encoded] of Object.entries(files)) {
+    for (const [path, encoded] of Object.entries<string>(files)) {
       if (!/^(?:package(?:-lock)?\.json|(?:public|scripts|src)\/(?:fonts\/)?[A-Za-z0-9_-]+\.[A-Za-z0-9]+)$/.test(path)) {
         throw Error('Invalid nekonode map runtime file');
       }

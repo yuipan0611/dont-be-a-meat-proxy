@@ -27,7 +27,7 @@ export const mapRuntimeFile = 'client/map-runtime.json';
 export const installerFiles = Object.freeze(['install/install.sh', 'install/install.ps1']);
 const filePattern = /^(?:client\/|ops\/lifecycle\/)(?:[a-z0-9-]+\/)*[a-z0-9-]+\.(?:mjs|json)$/;
 const canonicalName = (value) => typeof value === 'string' && /^[A-Za-z][A-Za-z0-9]{0,63}$/.test(value);
-const record = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
+const record = (x: unknown): x is Record<string, any> => x !== null && typeof x === 'object' && !Array.isArray(x);
 export const readJSON = (path) => JSON.parse(readFileSync(path, 'utf8').replace(/^\uFEFF/, ''));
 
 export function writeJSON(path, value, mode = 0o600) {
@@ -74,7 +74,12 @@ export function publicConfig(value) {
   return value.groups;
 }
 
-export function releaseManifest(value) {
+export type ReleaseManifest = {
+  version: string, commit: string, bootstrap_sha256: string, id: string,
+  files: Record<string, string>, archives: Record<'tar.gz' | 'zip', { name: string, sha256: string }>,
+};
+
+export function releaseManifest(value: unknown): ReleaseManifest {
   if (!record(value) || Object.keys(value).sort().join() !== 'archives,bootstrap_sha256,commit,files,version' ||
       typeof value.version !== 'string' || value.version.length > 64 || !version.test(value.version) ||
       typeof value.commit !== 'string' || !/^[a-f0-9]{40}$/.test(value.commit) || !digest(value.bootstrap_sha256) ||
@@ -96,7 +101,7 @@ export function releaseManifest(value) {
     if (!Object.hasOwn(value.files, file)) throw new Error('Incomplete nekonode manifest');
   }
   if (value.bootstrap_sha256 !== value.files['client/hub-release.mjs']) throw new Error('nekonode bootstrap metadata differs');
-  return { ...value, id };
+  return { ...value, id } as ReleaseManifest;
 }
 
 export function checkHash(bytes, expected, name) {
