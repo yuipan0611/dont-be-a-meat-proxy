@@ -37,6 +37,8 @@ jobs:
             command: node --test ops/acceptance/test/*.test.mjs
           - suite: lifecycle-eval-readiness
             command: node --test ops/lifecycle/test/*.test.mjs ops/eval/test/*.test.mjs ops/test/readiness.test.mjs
+          - suite: no-new-js
+            command: node ops/ci/no-new-js.ts
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
