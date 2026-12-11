@@ -1,7 +1,7 @@
-import { AccountError } from '../auth/store.mjs';
-import { readForm } from '../auth/routes.mjs';
-import { mailId, uuid } from './service.mjs';
-import { assistantPage, chatPage, dashboard, decisionsPage, html, itemPage, notificationsPage, tasksPage } from './pages.mjs';
+import { AccountError } from '../auth/store.ts';
+import { readForm } from '../auth/routes.ts';
+import { mailId, uuid } from './service.ts';
+import { assistantPage, chatPage, dashboard, decisionsPage, html, itemPage, notificationsPage, tasksPage } from './pages.ts';
 
 export const workspacePages = new Set(['/', '/chat', '/tasks', '/decisions', '/status', '/notifications', '/architecture']);
 
@@ -42,7 +42,7 @@ export function createProjectRoutes({ pm, data, auth, origin, groupId, send }) {
       } catch (error) {
         const expected = error instanceof AccountError;
         const status = expected ? error.status : 503;
-        const message = { error: expected ? error.message : '操作暫時無法完成，請稍後重試。' };
+        const message: { error: string; code?: string; retryable?: boolean } = { error: expected ? error.message : '操作暫時無法完成，請稍後重試。' };
         if (path === 'chat/send') {
           if (status === 413) return send(res, 400, { error: '訊息太長。請縮短或分成幾則送出。', code: 'too_long' });
           const codes = { 401: 'sign_in', 403: 'forbidden', 405: 'method', 415: 'form', 429: 'rate_limited' };

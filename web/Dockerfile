@@ -17,4 +17,4 @@ ARG SOURCE_REVISION=unavailable
 ENV SOURCE_REVISION=$SOURCE_REVISION
 RUN npm run build
 EXPOSE 8080
-CMD ["node","src/main.mjs"]
+CMD ["node","src/main.ts"]

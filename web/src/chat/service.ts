@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { detectSecrets } from '../../../client/mail-client.mjs';
-import { AccountError } from '../auth/store.mjs';
-import { mailId, uuid } from '../pm/service.mjs';
+import { AccountError } from '../auth/store.ts';
+import { mailId, uuid } from '../pm/service.ts';
 
 const platforms = { macos: 'Mac', windows: 'Windows', linux: 'Linux' };
 const cats = ['original', 'black', 'white', 'blue', 'orange-tabby', 'tuxedo', 'calico', 'tortoiseshell', 'colorpoint'];
@@ -69,7 +69,7 @@ export function createChat({ groupId, pool, data, writer }) {
     return item.author === writer.agentName && item.chatSender !== null;
   }
 
-  async function* exchanges(context, onlyPeer) {
+  async function* exchanges(context, onlyPeer?) {
     const { own, peers, sender } = context;
     const relevant = agent => onlyPeer ? agent === onlyPeer : peers.has(agent);
     const seen = new Set();

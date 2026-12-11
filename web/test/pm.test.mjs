@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createApp } from '../src/server.mjs';
+import { createApp } from '../src/server.ts';
 
 const origin = 'https://project.example';
 const groupId = 'group-a';

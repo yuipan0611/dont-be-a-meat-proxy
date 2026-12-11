@@ -3,7 +3,7 @@ import { taipeiTime } from '../../../project-management/notify-format.mjs';
 import { decisionLabels } from '../../../project-management/decision-action.mjs';
 import { taskStatuses } from '../../../project-management/task.mjs';
 import { workReportSourceLinks } from '../../public/pages.js';
-import { onboardingPage } from '../onboarding-page.mjs';
+import { onboardingPage } from '../onboarding-page.ts';
 
 export const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
@@ -25,7 +25,7 @@ export function navigation(current, { logout = false, forAgents = false } = {}) 
   </div></header>`;
 }
 
-export function html(res, title, body, { status = 200, head = false, current, publicPage = false } = {}) {
+export function html(res, title, body, { status = 200, head = false, current, publicPage = false }: { status?: number; head?: boolean; current?: string; publicPage?: boolean } = {}) {
   const header = publicPage ? `<header class="pm-header"><div class="pm-header-inner">${brand}</div></header>` : navigation(current, { logout: true });
   res.setHeader('Referrer-Policy', 'strict-origin');
   res.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -37,7 +37,7 @@ export function html(res, title, body, { status = 200, head = false, current, pu
     <footer class="pm-footer"><span>nekonode</span><a href="/privacy">隱私權政策</a></footer></body></html>`);
 }
 
-export function loginPage(res, oauthLinks, { cancelled, head, showGuide } = {}) {
+export function loginPage(res, oauthLinks, { cancelled, head, showGuide }: { cancelled?: boolean; head?: boolean; showGuide?: boolean } = {}) {
   const controls = `${cancelled ? '<p class="pp-notice" role="status">你已取消登入。準備好後可以再試一次。</p>' : ''}
     ${oauthLinks}
     <details><summary>有邀請連結？</summary><form id="pm-invite-form">
@@ -52,11 +52,11 @@ const date = value => value && Number.isFinite(Date.parse(value)) ? taipeiTime(v
 const hidden = (key, value) => `<input type="hidden" name="${key}" value="${e(value)}">`;
 const operation = () => hidden('operation', randomUUID());
 const submit = (label, secondary = false, attrs = '') => `<button type="submit" class="pm-button${secondary ? ' pm-secondary' : ''}" ${attrs}>${e(label)}</button>`;
-const form = (action, fields, { next, className = '', answer = false } = {}) => `<form method="post" action="${action}" data-pm-form
+const form = (action, fields, { next, className = '', answer = false }: { next?: string; className?: string; answer?: boolean } = {}) => `<form method="post" action="${action}" data-pm-form
   ${next ? `data-next="${next}"` : ''} ${answer ? 'data-answer="true"' : ''} class="${className}">
   ${fields}<p class="pm-message" role="status" aria-live="polite"></p></form>`;
 const blank = text => `<p class="pm-empty">${e(text)}</p>`;
-const card = (title, rows, empty, all) => `<section class="pm-panel"><div class="pm-panel-title"><h2>${e(title)}</h2>${all ?? ''}</div>
+const card = (title, rows, empty, all?) => `<section class="pm-panel"><div class="pm-panel-title"><h2>${e(title)}</h2>${all ?? ''}</div>
   ${rows.length ? `<ul class="pm-list">${rows.join('')}</ul>` : blank(empty)}</section>`;
 const taskLink = t => `<li><a href="/tasks#task-${e(t.id)}">${e(t.title)}</a>
   <span class="pm-pill ${e(t.status)}">${statusLabels[t.status]}</span></li>`;
@@ -82,7 +82,7 @@ export function dashboard(res, member, view, head) {
 function statusOptions(selected) {
   return taskStatuses.map(s => `<option value="${s}"${s === selected ? ' selected' : ''}>${statusLabels[s]}</option>`).join('');
 }
-function memberOptions(members, selected) {
+function memberOptions(members, selected?) {
   return members.map(m => `<option value="${e(m.id)}"${m.id === selected ? ' selected' : ''}>${e(m.display_name)}</option>`).join('');
 }
 

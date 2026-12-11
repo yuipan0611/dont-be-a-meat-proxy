@@ -1,6 +1,6 @@
-import { createBoardStore } from './store.mjs';
-import { activeItems, applyOp, fail, graphOrigin, snapshot } from './api/operations.mjs';
-import { gitCache, gitPage, localCache, MAX_BYTES } from './api/git-cache.mjs';
+import { createBoardStore } from './store.ts';
+import { activeItems, applyOp, fail, graphOrigin, snapshot } from './api/operations.ts';
+import { gitCache, gitPage, localCache, MAX_BYTES } from './api/git-cache.ts';
 
 const loopback = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const base = '/api/git-boards';
@@ -59,7 +59,20 @@ function events(res, initial, subscribe, refresh, viewerId) {
   publish(initial);
 }
 
-export function createGitBoard({ pool, groupId, origin, demo = false, repoPath, boardIds = ['main'], authenticateAgent, store: suppliedStore, allowOwnerUpload = false }) {
+export interface GitBoardOptions {
+  pool?: any;
+  groupId: string;
+  origin: string;
+  /** Local demo only: a file-backed store and fixed bearer tokens. */
+  demo?: false | { filePath: string; credentials?: Map<string, any> };
+  repoPath?: string;
+  boardIds?: string[];
+  authenticateAgent?: (token: string, request: { groupId: string; boardId: string; scope: string }) => any;
+  store?: { get(boardId: string): Promise<any>; transact(boardId: string, fn: (state: any) => any): Promise<any> };
+  allowOwnerUpload?: boolean;
+}
+
+export function createGitBoard({ pool, groupId, origin, demo = false, repoPath, boardIds = ['main'], authenticateAgent, store: suppliedStore, allowOwnerUpload = false }: GitBoardOptions) {
   const site = new URL(origin);
   if (!groupId || !Array.isArray(boardIds) || boardIds.some(id => typeof id !== 'string' || !/^[\w-]{1,64}$/.test(id))) {
     throw new Error('Invalid group or board configuration');

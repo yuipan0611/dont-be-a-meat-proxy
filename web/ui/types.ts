@@ -110,7 +110,7 @@ export interface GitSnapshot {
 }
 
 /**
- * GET <board base>/git?offset=&limit=&includeLinked=1 — gitPage() in the Hub's git-board/api/git-cache.mjs.
+ * GET <board base>/git?offset=&limit=&includeLinked=1 — gitPage() in the Hub's git-board/api/git-cache.ts.
  * Board base: /api/git-boards/:boardId (personal) or /api/teams/:teamId/git-boards/main (team).
  */
 export interface GitBoardPage {

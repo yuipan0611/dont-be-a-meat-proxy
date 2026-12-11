@@ -1,6 +1,6 @@
 // Pure rules for the shared board: where an arrow leaves and enters a card, what a dragged arrow
 // snaps to, and which link types the Hub accepts between two endpoints. Mirrors checkArrow in the
-// Hub's git-board/api/operations.mjs so the UI never offers a link the server would reject.
+// Hub's git-board/api/operations.ts so the UI never offers a link the server would reject.
 import type { HubItem, Relation, Side } from './hub.ts';
 import type { Point, Rect } from './viewport.ts';
 

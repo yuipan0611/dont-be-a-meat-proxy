@@ -15,7 +15,7 @@ const freePort = () => new Promise(done => { const s = createServer(); s.listen(
 
 test('chat page user flow: delivered and read lights, retry, secret guard, IME-safe Enter', { timeout: 180_000 }, async t => {
   const port = await freePort(), origin = `http://127.0.0.1:${port}`;
-  const demo = spawn(process.execPath, ['src/demo.mjs'], { cwd: web, env: { ...process.env, DEMO_PORT: String(port) }, stdio: ['ignore', 'pipe', 'inherit'] });
+  const demo = spawn(process.execPath, ['src/demo.ts'], { cwd: web, env: { ...process.env, DEMO_PORT: String(port) }, stdio: ['ignore', 'pipe', 'inherit'] });
   t.after(() => demo.kill());
   await new Promise((done, fail) => { demo.stdout.on('data', d => String(d).includes('DEMO ONLY') && done()); demo.on('exit', c => fail(Error('demo exited ' + c))); });
   const browser = await chromium.launch({ channel: process.env.L11_CHROME_CHANNEL ?? 'chrome' });

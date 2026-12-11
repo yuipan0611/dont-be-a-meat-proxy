@@ -49,7 +49,7 @@ test('whole-repository snapshot has valid source ranges and no dangling architec
   assert(item.sources?.length);for(const source of item.sources){const text=await readFile(resolve(root,source.path),'utf8');assert(source.line>0&&source.line<=text.split('\n').length,JSON.stringify(source));}
  }
  assert(atlas.messages.some(m=>m.name==='handoff'));assert(atlas.messages.some(m=>m.name==='auto.executed'));
- assert(atlas.imports.some(i=>i.from==='web/src/data.mjs'&&i.to==='client/mail-client.mjs'));
+ assert(atlas.imports.some(i=>i.from==='web/src/data.ts'&&i.to==='client/mail-client.mjs'));
  assert(atlas.coverage.warnings.some(w=>w.includes('不宣稱 Go AST')));
  assert.match(map.codeSnapshot.snapshotHash,/^[a-f0-9]{64}$/);
 });

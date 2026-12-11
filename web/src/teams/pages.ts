@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import { escapeHtml } from '../auth/pages.mjs';
-import { renderInviteQrSvg } from './invite-qr.mjs';
-import { onboardingPage, onboardingProviderClass } from '../onboarding-page.mjs';
+import { escapeHtml } from '../auth/pages.ts';
+import { renderInviteQrSvg } from './invite-qr.ts';
+import { onboardingPage, onboardingProviderClass } from '../onboarding-page.ts';
 import {
   renderAgentConnect, renderTeamHome, renderTeamInvite, renderTeamJoin, renderTeamOnboardingHead,
-} from '../team-onboarding.mjs';
+} from '../team-onboarding.ts';
 
 const e = escapeHtml;
 const time = value => new Intl.DateTimeFormat('zh-TW', {
@@ -28,7 +28,7 @@ function teamDocument(res, title, content, { assets, bodyClass, status = 200, he
   <footer class="pw-footer"><a href="/privacy">隱私權政策</a></footer></body></html>`);
 }
 
-export function teamPage(res, title, markup, { account, status, head } = {}) {
+export function teamPage(res, title, markup, { account, status, head }: { account?: any; status?: number; head?: boolean } = {}) {
   const content = `<header class="pw-header"><a class="pw-brand" href="/teams"><img src="/brand/pawprint-cat.svg" width="36" height="36" alt="">Pawprint</a>
   <nav aria-label="工作區"><a href="/teams">我的小組</a><a href="/">Hub 工作台</a></nav>
   ${account ? action('/teams/logout', '登出') : ''}</header>

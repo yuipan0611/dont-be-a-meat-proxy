@@ -1,13 +1,13 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { PLATFORMS } from '../../../client/device-access.mjs';
-import { createProviders, PROVIDER_NAMES } from './providers.mjs';
-import { AccountError } from './store.mjs';
-import { validInviteCode } from '../teams/store.mjs';
-import { boardPath } from '../git-board-page.mjs';
+import { createProviders, PROVIDER_NAMES } from './providers.ts';
+import { AccountError } from './store.ts';
+import { validInviteCode } from '../teams/store.ts';
+import { boardPath } from '../git-board-page.ts';
 import {
   createdInvitePage, deviceIssuedPage, devicesPage, errorPage, escapeHtml, invitePage, invitesPage, loginLinks, page,
   settingsPage,
-} from './pages.mjs';
+} from './pages.ts';
 
 const digest = value => createHash('sha256').update(value).digest('hex');
 const random = () => randomBytes(32).toString('base64url');
@@ -19,7 +19,7 @@ const signIn = () => new AccountError(401, '請先登入；若資格已撤銷請
 const invalidInvite = () => new AccountError(403, '這個邀請連結已失效。請向組長取得新的連結。');
 const busy = () => new AccountError(429, '操作次數過多，請稍後重試。');
 
-function redirect(res, location, status = 302, cookies) {
+function redirect(res, location, status = 302, cookies?) {
   if (cookies) res.setHeader('Set-Cookie', cookies);
   res.writeHead(status, { Location: location });
   res.end();
@@ -275,7 +275,7 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
   return {
     teamToken, clearTeamCookie,
     teamProviders: () => [...providers.keys()].map(provider => ({ provider, name: PROVIDER_NAMES[provider] })),
-    teamLoginLinks: (code, linkClass = () => 'pw-button pw-primary') => [...providers.keys()].map((provider, index) =>
+    teamLoginLinks: (code, linkClass: (index: number) => string = () => 'pw-button pw-primary') => [...providers.keys()].map((provider, index) =>
       `<a class="${linkClass(index)}" href="/auth/team-login/${provider}${code ? '?join=' + encodeURIComponent(code) : ''}">使用 ${PROVIDER_NAMES[provider]} 登入</a>`).join(''),
     loginLinks: (returnTo, linkClass) => loginLinks(providers, boardPath(returnTo), linkClass), session, prune, rate,
     async handle(req, res, url) {

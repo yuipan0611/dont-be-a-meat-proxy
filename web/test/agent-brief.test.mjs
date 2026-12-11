@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentBrief, renderAgentConnect, AGENT_ENV } from '../src/team-onboarding.mjs';
+import { agentBrief, renderAgentConnect, AGENT_ENV } from '../src/team-onboarding.ts';
 
 test('agent brief teaches the to:<Agent> handoff with variable names only', () => {
   const brief = agentBrief('CalicoQA');

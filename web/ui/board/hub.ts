@@ -1,4 +1,4 @@
-// Client for the Hub Git board contract (web/git-board/server.mjs in the Hub repo):
+// Client for the Hub Git board contract (web/git-board/server.ts in the Hub repo):
 //   personal  /api/git-boards/:boardId
 //   team      /api/teams/:teamId/git-boards/main
 // Each base serves GET (snapshot), GET /git, POST /ops and GET /events (SSE of snapshots).

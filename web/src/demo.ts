@@ -1,8 +1,8 @@
-import { createGitBoard } from '../git-board/server.mjs';
+import { createGitBoard } from '../git-board/server.ts';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import {readFile} from 'node:fs/promises';
-import {createApp} from './server.mjs';
+import {createApp} from './server.ts';
 import {fileURLToPath} from 'node:url';
 const map=JSON.parse(await readFile(new URL('../.generated/architecture.json',import.meta.url),'utf8'));
 const port=Number(process.env.DEMO_PORT??8080);

@@ -66,7 +66,7 @@ export function createData({ map, mailConfig, githubToken, fetchImpl = fetch, no
       chatCache = { expires: now() + 5000, pages: new Map() };
     }
     const { pages } = chatCache;
-    return async ({ cursor, threadId, sender } = {}) => {
+    return async ({ cursor, threadId, sender }: { cursor?: string; threadId?: string; sender?: string } = {}) => {
       const key = JSON.stringify([cursor, threadId, sender]);
       if (!pages.has(key)) {
         // Mail requires a query filter even when browsing the whole project.
@@ -150,7 +150,7 @@ export function createData({ map, mailConfig, githubToken, fetchImpl = fetch, no
     return mailPending;
   }
   async function refresh() {
-    const source = { mail: { ok: true }, github: { ok: true } };
+    const source: { mail: any; github: { ok: boolean; message?: string; updatedAt?: string | null } } = { mail: { ok: true }, github: { ok: true } };
     const mail = await projectSnapshot(mailConfig.groupId);
     const items = mail.items.slice(0, 100);
     source.mail = mail.sources.mail;
@@ -188,7 +188,7 @@ export function createData({ map, mailConfig, githubToken, fetchImpl = fetch, no
       return items[0];
     },
     invalidateChat() { chatCache = undefined; },
-    async receipts(ids) {
+    async receipts(ids: unknown[]) {
       const valid = [...new Set(ids.map(String))].filter(id => /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id)));
       const values = await Promise.all(valid.map(receipt));
       return new Map(valid.map((id, index) => [id, values[index]]));

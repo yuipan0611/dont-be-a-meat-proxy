@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { applyOp, snapshot } from '../git-board/api/operations.mjs';
+import { applyOp, snapshot } from '../git-board/api/operations.ts';
 
 const img = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR4nGMAAQAABQABDQottAAAAABJRU5ErkJggg==';
 const actor = { id: 'owner', name: 'Owner' };

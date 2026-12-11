@@ -3,8 +3,8 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { chromium } from 'playwright';
-import { projectItem } from '../../src/data.mjs';
-import { createApp } from '../../src/server.mjs';
+import { projectItem } from '../../src/data.ts';
+import { createApp } from '../../src/server.ts';
 
 test('work reports show unmatched components and open cited function snapshots', { timeout: 30_000 }, async t => {
   const map = JSON.parse(await readFile(new URL('../../.generated/architecture.json', import.meta.url), 'utf8'));

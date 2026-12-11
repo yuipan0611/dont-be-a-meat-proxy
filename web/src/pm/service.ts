@@ -1,11 +1,11 @@
-import { AccountError } from '../auth/store.mjs';
-import { safeLink } from '../data.mjs';
+import { AccountError } from '../auth/store.ts';
+import { safeLink } from '../data.ts';
 import { detectSecrets, validateItem } from '../../../client/mail-client.mjs';
 import { canDecide, decisionLabels, decisionStatuses } from '../../../project-management/decision-action.mjs';
 import { DecisionError } from '../../../project-management/decision-store.mjs';
 import { notificationKey } from '../../../project-management/deliver.mjs';
 import { createTaskIssue, taskStatuses, taskTitle } from '../../../project-management/task.mjs';
-import { platformActor } from './store.mjs';
+import { platformActor } from './store.ts';
 
 export const uuid = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export const mailId = /^[1-9][0-9]{0,15}$/;
@@ -162,7 +162,7 @@ export function createProjectManagement({ groupId, map, store, data, decisions, 
 
     async changeTask(member, id, form) {
       const operation = requireOperation(form);
-      const input = {};
+      const input: Record<string, any> = {};
       const status = form.get('status');
       if (status) {
         if (!taskStatuses.includes(status)) throw invalid('狀態無效。');
@@ -284,7 +284,7 @@ export function projectAssistantStore({ groupId, data, decisions }) {
     const [snapshot, rows] = await Promise.all([
       (data.projectSnapshot ?? data.snapshot)(groupId), decisions.listDecisions(groupId),
     ]);
-    const indexed = new Map(rows.map(d => [String(d.draft_mail_id), d]));
+    const indexed = new Map<string, any>(rows.map(d => [String(d.draft_mail_id), d]));
     const entries = snapshot.items.filter(i => handoff(i) || i.kind === 'decision').map(i => ({
       mail_id: Number(i.id), mail_created_at: i.createdAt, sender: i.author, subject: i.subject, summary: i.summary,
       label: handoff(i) ? '交接' : '決策', decision_status: handoff(i) ? null : decisionLabels[indexed.get(i.id)?.status ?? 'draft'],

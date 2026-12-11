@@ -5,8 +5,8 @@ import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import test from 'node:test';
-import { createApp } from '../../src/server.mjs';
-import { createTeamStore } from '../../src/teams/store.mjs';
+import { createApp } from '../../src/server.ts';
+import { createTeamStore } from '../../src/teams/store.ts';
 import { createChatInboxStore } from '../../src/chat-inbox/store.ts';
 import { chatDb, discordId, sha, skip } from './chat-db.ts';
 
