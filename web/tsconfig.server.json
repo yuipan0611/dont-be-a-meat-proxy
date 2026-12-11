@@ -5,6 +5,7 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false
   },
-  "include": ["src/**/*.ts", "git-board/*.ts", "git-board/api/*.ts", "git-board/bin/*.ts", "test/integration/chat-inbox-api.test.ts"],
+  "include": ["src/**/*.ts", "git-board/*.ts", "git-board/api/*.ts", "git-board/bin/*.ts", "test/integration/chat-inbox-api.test.ts",
+    "test/canvas-file.test.ts", "test/drawio-file.test.ts"],
   "exclude": ["src/chat-inbox/ambient.d.ts"]
 }

@@ -103,6 +103,8 @@ interface XmlNode {
  nodeType:number;nodeName:string;parentNode?:XmlNode|null;childNodes?:ArrayLike<XmlNode>;
  getAttribute(name:string):string|null;getElementsByTagName(name:string):ArrayLike<XmlNode>;
 }
+// DOMParser in the browser; tests pass @xmldom/xmldom's parser, which has the same parseFromString.
+type XmlParser={parseFromString(text:string,type:'text/xml'):unknown};
 function child(element:XmlNode,name:string):XmlNode|undefined{
  for(const node of Array.from(element.childNodes??[]))if(node.nodeType===1&&node.nodeName===name)return node;
 }
@@ -134,7 +136,7 @@ async function graphModel(parser,xml):Promise<XmlNode>{
 }
 
 // 把 draw.io 存回來的 XML 轉成設計草稿的 nodes／edges。沒有兩端的線段無法放進草稿，計入 dropped。
-export async function importedDrawio(xml:string,{knownNodes=[] as CanvasNode[],kinds=[] as string[],parser=new DOMParser()}={}){
+export async function importedDrawio(xml:string,{knownNodes=[],kinds=[],parser=new DOMParser()}:{knownNodes?:CanvasNode[];kinds?:string[];parser?:XmlParser}={}){
  if(typeof xml!=='string')throw Error('draw.io 資料格式錯誤');
  if(xml.length>MAX_XML)throw Error('draw.io 圖檔太大（上限 5 MB）');
  const model=await graphModel(parser,xml);

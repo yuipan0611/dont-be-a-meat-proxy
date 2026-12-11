@@ -152,11 +152,9 @@ web/test/browser/l13.test.mjs
 web/test/browser/l14.test.mjs
 web/test/browser/pawprint-onboarding.test.mjs
 web/test/browser/work-report-source.test.mjs
-web/test/canvas-file.test.mjs
 web/test/chat-page.test.mjs
 web/test/chat.test.mjs
 web/test/data.test.mjs
-web/test/drawio-file.test.mjs
 web/test/drawio-static.test.mjs
 web/test/fetch-drawio.test.mjs
 web/test/group-map.test.mjs
