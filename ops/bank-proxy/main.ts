@@ -10,10 +10,10 @@
 import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { createBankProxy } from './bank-proxy.mjs';
+import { createBankProxy } from './bank-proxy.ts';
 import { createPgRegistry } from './registry-pg.mjs';
-import { createMapDraftGateway } from './map-draft.mjs';
-import { createMailIngress } from './mail-ingress.mjs';
+import { createMapDraftGateway } from './map-draft.ts';
+import { createMailIngress } from './mail-ingress.ts';
 
 const env = process.env;
 const SECRETS = env.SECRETS_DIR ?? '/run/secrets';
@@ -29,7 +29,7 @@ if (mode === 'budget-status') {
   throw new Error('F-11: read authenticated GET llm-gateway:8790/status for the shared request budget');
 }
 if (mode !== 'serve' && mode !== 'serve-mail-iam') {
-  console.error('usage: main.mjs serve|serve-mail-iam');
+  console.error('usage: main.ts serve|serve-mail-iam');
   process.exit(2);
 }
 

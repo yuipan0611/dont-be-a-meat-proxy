@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { parseControl } from '../lifecycle/protocol.mjs';
-import { readBoundedJSON } from '../../web/scripts/map-summary.mjs';
+import { readBoundedJSON } from '../../web/scripts/map-summary.ts';
 
 const maxRequest = 256 * 1024;
 const maxReply = 2 * 1024 * 1024;
@@ -16,7 +16,7 @@ const tools = new Map([
 ]);
 const handshake = new Set(['initialize', 'notifications/initialized', 'ping', 'tools/list']);
 
-function send(res, status, body, headers = {}) {
+function send(res, status, body?, headers = {}) {
   res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers });
   res.end(body === undefined ? undefined : JSON.stringify(body));
 }
@@ -68,7 +68,9 @@ function mayRead(result, agents) {
 }
 
 /** Opt-in member MCP endpoint; operations still run on the native Mail backend. */
-export function createMailIngress({ registry, groupId, upstreamUrl, upstreamKey, fetchImpl = fetch, now = Date.now }) {
+export function createMailIngress({ registry, groupId, upstreamUrl, upstreamKey, fetchImpl = fetch, now = Date.now }: {
+  registry: any, groupId: string, upstreamUrl: string, upstreamKey: string, fetchImpl?: (url: any, options?: any) => Promise<any>, now?: () => number,
+}) {
   if (!/^[a-z][a-z0-9-]{1,62}$/.test(groupId)) throw new Error('Invalid Mail group');
   const upstream = new URL(upstreamUrl);
   if (!['http:', 'https:'].includes(upstream.protocol) || upstream.username || upstream.password ||

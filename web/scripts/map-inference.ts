@@ -5,7 +5,7 @@ import {readmeSummary} from './scan-architecture.ts';
 import {exampleEnvKeys, pathWithin, readSource, validPath} from './map-files.ts';
 import {
  connectionKinds, filenames, functionNames, languages, maxSummaryConnections, maxSummaryServices, record,
-} from './map-summary.mjs';
+} from './map-summary.ts';
 
 const roleCopy={
  web:['網頁介面','呈現畫面和資料給使用者，並處理頁面導覽。'],
@@ -300,9 +300,9 @@ function makeSummary(map,facts,services,edges,truncated) {
   services:ids.map(id=>{
    const {role,modules}=services.get(id);
    return {id:aliases.get(id),role,count:modules.length,
-    languages:unique(modules.map(m=>m.language)).filter(value=>languages.includes(value)).slice(0,4),
-    files:unique(modules.map(m=>m.name)).filter(value=>filenames.includes(value)).slice(0,3),
-    functions:unique(modules.flatMap(m=>m.symbolIds.map(id=>map.symbols[id].name))).filter(value=>functionNames.includes(value)).slice(0,3)};
+    languages:unique(modules.map(m=>m.language)).filter(value=>languages.includes(value as string)).slice(0,4),
+    files:unique(modules.map(m=>m.name)).filter(value=>filenames.includes(value as string)).slice(0,3),
+    functions:unique(modules.flatMap(m=>m.symbolIds.map(id=>map.symbols[id].name))).filter(value=>functionNames.includes(value as string)).slice(0,3)};
   }),
   connections:connections.slice(0,maxSummaryConnections),
   env:facts.env,

@@ -26,6 +26,7 @@
     "scripts/grant-board-agent.ts",
     "scripts/group-map.ts",
     "scripts/map-cli.ts",
+    "scripts/map-summary.ts",
     "scripts/map-files.ts",
     "scripts/map-inference.ts",
     "scripts/map-init.ts",

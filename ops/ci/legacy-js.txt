@@ -38,17 +38,11 @@ ops/acceptance/tc-21.mjs
 ops/acceptance/test/judge.test.mjs
 ops/acceptance/test/runner.test.mjs
 ops/agents/gui-intent-hook.mjs
-ops/bank-proxy/bank-proxy.mjs
 ops/bank-proxy/budget.mjs
 ops/bank-proxy/llm-gateway.mjs
-ops/bank-proxy/mail-ingress.mjs
-ops/bank-proxy/main.mjs
-ops/bank-proxy/map-draft.mjs
 ops/bank-proxy/registry-pg.mjs
-ops/bank-proxy/test/bank-proxy.test.mjs
 ops/bank-proxy/test/budget.test.mjs
 ops/bank-proxy/test/llm-gateway.test.mjs
-ops/bank-proxy/test/mail-ingress.integration.mjs
 ops/eval/eval-classify.mjs
 ops/eval/test/eval-classify.test.mjs
 ops/lifecycle/lifecycle.mjs
@@ -110,4 +104,3 @@ spikes/h04a/long-task.mjs
 spikes/h04a/test/watch.test.mjs
 spikes/h04a/trigger.mjs
 spikes/h04a/watch.mjs
-web/scripts/map-summary.mjs

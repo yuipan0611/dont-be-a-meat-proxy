@@ -4,11 +4,12 @@ import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import { createMailClient } from '../../../client/mail-client.mjs';
 import { mailBinAvailable, startLocalMail } from '../../../client/test/helpers/local-mail-server.mjs';
-import { createMailIngress } from '../mail-ingress.mjs';
+import { createMailIngress } from '../mail-ingress.ts';
 import { createPgRegistry } from '../registry-pg.mjs';
 
 const groupId = 'group-a';
@@ -77,8 +78,8 @@ test('native Mail operations are scoped to the device and independent member in 
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
-  const url = 'http://127.0.0.1:' + server.address().port + '/mcp/';
-  const client = (device, agentName, senderToken) => createMailClient({ url, token: device, projectKey, agentName, senderToken });
+  const url = 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/mcp/';
+  const client = (device, agentName, senderToken?) => createMailClient({ url, token: device, projectKey, agentName, senderToken });
   const register = (device, name) => client(device, name).callTool('register_agent', {
     project_key: projectKey, name, program: 'mail-iam-test', model: 'test',
   });
