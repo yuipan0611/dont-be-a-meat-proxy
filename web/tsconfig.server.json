@@ -7,9 +7,8 @@
     // test/integration/l11.test.ts pulls in bot/src/store-pg.ts, and CI installs only web's packages.
     "paths": { "pg": ["./node_modules/pg"] }
   },
-  "include": ["src/**/*.ts", "git-board/*.ts", "git-board/api/*.ts", "git-board/bin/*.ts", "test/integration/chat-inbox-api.test.ts",
-    "test/canvas-file.test.ts", "test/drawio-file.test.ts",
-    "test/architecture.test.ts", "test/pm-service.test.ts", "test/helpers/l11-local.ts",
-    "test/browser/l11.test.ts", "test/browser/l12.test.ts", "test/integration/l11.test.ts", "test/integration/l14.test.ts"],
-  "exclude": ["src/chat-inbox/ambient.d.ts"]
+  // All tests, loosely: the ones tsconfig.json excludes are only checked here.
+  "include": ["src/**/*.ts", "git-board/*.ts", "git-board/api/*.ts", "git-board/bin/*.ts", "test/**/*.ts"],
+  // The ambient module declarations under test/ describe JS modules for the strict tests only.
+  "exclude": ["src/chat-inbox/ambient.d.ts", "test/web-modules.d.ts", "test/integration/pg.d.ts"]
 }

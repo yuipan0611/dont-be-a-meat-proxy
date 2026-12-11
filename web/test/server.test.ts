@@ -1,18 +1,19 @@
+import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/server.ts';
 import { projectItem, safeLink } from '../src/data.ts';
 import { validateWorkContext } from '../../client/mail-client.mjs';
 const map={symbols:{'allowed.mjs#fn':{id:'allowed.mjs#fn',code:'function fn() {}'}},codeSnapshot:{revision:'fixture'},repo:'owner/repo',nodes:[{id:'client',paths:['client/']}],edges:[]};
-async function fixture(t,{groupId='group-a',ownMap=map}={}){
+async function fixture(t,{groupId='group-a',ownMap=map}:{groupId?:string,ownMap?:object}={}){
  let memberGroup=groupId;
  let active=true,clock=0,calls=0;
  const member=()=>active?{member_id:'test-member',identity_id:'test-discord-link',group_id:memberGroup,display_name:'Member'}:null;
  const accounts={async login(provider,id){assert.equal(provider,'discord');return id==='200000000000000001'?member():null;},async session(s){assert.equal(s.memberId,'test-member');assert.equal(s.provider,'discord');return member();}};
  const data={async snapshot(group){assert.equal(group,groupId);calls++;return {items:[{id:'1'}]};}};
  const server=createApp({map:ownMap,data,accounts,groupId,origin:'https://hub.example',providerConfig:{discord:{clientId:'id',clientSecret:'secret'}},now:()=>clock,fetchImpl:async url=>new Response(JSON.stringify(url.endsWith('/token')?{access_token:'private'}:{id:'200000000000000001'}))});
- await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
- const base=`http://127.0.0.1:${server.address().port}`;
+ await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
+ const base=`http://127.0.0.1:${(server.address() as AddressInfo).port}`;
  const get=(path,opts={})=>fetch(base+path,{redirect:'manual',...opts});
  async function login(){const r=await get('/auth/login');const state=new URL(r.headers.get('location')).searchParams.get('state');const done=await get('/auth/callback?code=code&state='+state,{headers:{cookie:'hub_oauth='+state}});assert.equal(done.status,302);return {cookie:done.headers.get('set-cookie').match(/hub_session=[^;]+/)[0],state};}
  return {get,login,changeGroup(group){memberGroup=group;},revoke(){active=false;},expire(){clock=5*3600_000;},calls:()=>calls};
@@ -153,7 +154,7 @@ test('work report stages agree with the sending client, including legacy records
     assert.equal(projectItem({ id: 1, body_md: JSON.stringify({ work_context: work }) }, map).stage, stage);
   }
   for (const stage of ['verified', 'unreported', null, 1]) {
-    assert.throws(() => validateWorkContext({ stage }), e => e.details.field === 'workContext.stage');
+    assert.throws(() => validateWorkContext({ stage }), (e: { details: { field: string } }) => e.details.field === 'workContext.stage');
     const body = JSON.stringify({ work_context: { stage, test_result: 'passed' } });
     assert.equal(projectItem({ id: 1, body_md: body }, map).stage, 'unreported');
   }
@@ -178,7 +179,7 @@ test('work reports preserve valid references in legacy mail and resolve Windows 
   const badPaths = ['/tmp/a', 'C:\\temp\\a', '\\\\server\\share\\a', 'D:local', '../parent',
     'client/a\nb', '  ', 'x'.repeat(241), 2];
   for (const path of badPaths) {
-    assert.throws(() => validateWorkContext({ paths: [path] }), e => e.details.field === 'workContext.paths');
+    assert.throws(() => validateWorkContext({ paths: [path] }), (e: { details: { field: string } }) => e.details.field === 'workContext.paths');
   }
   const workContext = { paths: ['client\\hook.mjs', 'web/src/main.mjs'],
     components: ['unknown'], symbols: ['client\\hook.mjs#run', 'missing.mjs#run'] };
@@ -196,7 +197,7 @@ test('work reports cap legacy references at the sending limit', () => {
   const components = Array.from({ length: 41 }, (_, index) => `component-${index}`);
   const symbols = paths.map(path => `${path}#run`);
   for (const [key, values] of Object.entries({ paths, components, symbols })) {
-    assert.throws(() => validateWorkContext({ [key]: values }), e => e.details.field === 'workContext.' + key);
+    assert.throws(() => validateWorkContext({ [key]: values }), (e: { details: { field: string } }) => e.details.field === 'workContext.' + key);
   }
   const workMap = { ...map, nodes: components.map(id => ({ id, paths: [] })),
     symbols: Object.fromEntries(symbols.map(id => [id, {}])) };
@@ -209,7 +210,7 @@ test('work reports cap legacy references at the sending limit', () => {
 });
 
 test('work reports distinguish unmatched component IDs from missing annotations', () => {
-  const project = workContext => projectItem({
+  const project = (workContext?: unknown) => projectItem({
     id: 1, body_md: JSON.stringify({ work_context: workContext }),
   }, map);
   assert.deepEqual(project().unmatchedComponents, []);

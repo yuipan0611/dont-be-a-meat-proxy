@@ -1,3 +1,4 @@
+import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/server.ts';
@@ -6,9 +7,9 @@ import { catCoats } from '../src/assets.mjs';
 async function demoServer(t) {
   const server = createApp({ map: { nodes: [], edges: [] }, groupId: 'group-a', demo: true, origin: 'http://127.0.0.1',
     data: { async snapshot() { return { items: [] }; } } });
-  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  await new Promise<void>(r => server.listen(0, '127.0.0.1', r));
   t.after(() => new Promise(r => { server.close(r); server.closeAllConnections(); }));
-  return path => fetch(`http://127.0.0.1:${server.address().port}${path}`);
+  return path => fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}${path}`);
 }
 
 test('chat page is an installable app-like shell', async t => {

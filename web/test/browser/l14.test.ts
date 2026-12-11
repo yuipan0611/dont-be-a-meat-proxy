@@ -1,3 +1,4 @@
+import type { AddressInfo } from 'node:net';
 // L-14：聊天頁的使用者流程（demo 模式，瀏覽器內假資料；不需要資料庫或 Mail）。
 // 驗證新手最在意的事：送出後看得到「傳送中 → 已送達 → 已讀」，失敗時能重試，危險內容會被擋並說明原因。
 import assert from 'node:assert/strict';
@@ -11,13 +12,13 @@ import { chromium } from 'playwright';
 
 const web = fileURLToPath(new URL('../../', import.meta.url));
 const artifacts = process.env.L14_ARTIFACT_DIR ?? resolve(web, '../docs/ui');
-const freePort = () => new Promise(done => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => done(port)); }); });
+const freePort = () => new Promise(done => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address() as AddressInfo; s.close(() => done(port)); }); });
 
 test('chat page user flow: delivered and read lights, retry, secret guard, IME-safe Enter', { timeout: 180_000 }, async t => {
   const port = await freePort(), origin = `http://127.0.0.1:${port}`;
   const demo = spawn(process.execPath, ['src/demo.ts'], { cwd: web, env: { ...process.env, DEMO_PORT: String(port) }, stdio: ['ignore', 'pipe', 'inherit'] });
   t.after(() => demo.kill());
-  await new Promise((done, fail) => { demo.stdout.on('data', d => String(d).includes('DEMO ONLY') && done()); demo.on('exit', c => fail(Error('demo exited ' + c))); });
+  await new Promise<void>((done, fail) => { demo.stdout.on('data', d => String(d).includes('DEMO ONLY') && done()); demo.on('exit', c => fail(Error('demo exited ' + c))); });
   const browser = await chromium.launch({ channel: process.env.L11_CHROME_CHANNEL ?? 'chrome' });
   t.after(() => browser.close());
   await mkdir(artifacts, { recursive: true });

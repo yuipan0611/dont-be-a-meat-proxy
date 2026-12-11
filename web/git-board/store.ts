@@ -124,7 +124,9 @@ function sqliteStore(filePath, groupId) {
   };
 }
 
-export function createBoardStore({ pool, groupId, demo }) {
+export function createBoardStore({ pool, groupId, demo }: {
+  pool?: any, groupId: string | number, demo?: { filePath: string } | false | null,
+}) {
   const group = checkId(Number.isSafeInteger(groupId) ? String(groupId) : groupId, 'groupId');
   let run;
   if (demo != null && demo !== false) {

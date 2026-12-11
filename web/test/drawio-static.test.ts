@@ -1,3 +1,4 @@
+import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
@@ -20,8 +21,8 @@ async function fixture(t,{dir=drawioDir()}={}){
  const server=createApp({map,data:{async snapshot(){return {items:[]};}},accounts,groupId:'group-a',origin:'https://hub.example',
   providerConfig:{discord:{clientId:'id',clientSecret:'secret'}},drawioDir:dir,
   fetchImpl:async url=>new Response(JSON.stringify(url.endsWith('/token')?{access_token:'private'}:{id:'200000000000000001'}))});
- await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
- const base=`http://127.0.0.1:${server.address().port}`;
+ await new Promise<void>(r=>server.listen(0,'127.0.0.1',r));t.after(()=>new Promise(r=>server.close(r)));
+ const base=`http://127.0.0.1:${(server.address() as AddressInfo).port}`;
  const get=(path,opts={})=>fetch(base+path,{redirect:'manual',...opts});
  async function login(){const r=await get('/auth/login');const state=new URL(r.headers.get('location')).searchParams.get('state');const done=await get('/auth/callback?code=code&state='+state,{headers:{cookie:'hub_oauth='+state}});return done.headers.get('set-cookie').match(/hub_session=[^;]+/)[0];}
  return {get,login};

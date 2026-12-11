@@ -13,6 +13,11 @@ import pg from 'pg';
 import { createApp } from '../../src/server.ts';
 import { createTeamStore } from '../../src/teams/store.ts';
 
+// What the mobile fixture page adds to window to fake the clipboard.
+declare global {
+  interface Window { clipboardWrites: string[], rejectClipboard: boolean }
+}
+
 const image = process.env.PAWPRINT_TEST_PG_IMAGE || 'postgres:17';
 const migration = new URL('../../../supabase/migrations/20261209000000_pawprint_teams.sql', import.meta.url);
 const connectMigration = new URL('../../../supabase/migrations/20261209000100_pawprint_database_connect.sql', import.meta.url);
@@ -45,7 +50,7 @@ const fakeProvider = async (url, config) => {
 async function fixture(t) {
   const container = 'pawprint-teams-test-' + randomBytes(5).toString('hex');
   const password = randomBytes(18).toString('hex');
-  const docker = (args, input) => execFileSync('docker', args, { encoding: 'utf8', input, timeout: 30_000 });
+  const docker = (args: string[], input?: string) => execFileSync('docker', args, { encoding: 'utf8', input, timeout: 30_000 });
   docker(['run', '--detach', '--rm', '--name', container, '-p', '127.0.0.1::5432', '-e', 'POSTGRES_PASSWORD=' + password, image]);
   let admin, appPool, legacy, app;
   t.after(async () => {
@@ -134,10 +139,10 @@ async function fixture(t) {
 
 test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard writes and revocation', async t => {
   const f = await fixture(t);
-  await assert.rejects(f.legacy.query('select * from pawprint_team.accounts'), error => error.code === '42501');
-  await assert.rejects(f.appPool.query('select * from public.legacy_private'), error => error.code === '42501');
-  await assert.rejects(f.appPool.query('select * from pawprint_team.accounts'), error => error.code === '42501');
-  await assert.rejects(f.appPool.query('select pawprint_team.account_for($1)', ['x']), error => error.code === '42501');
+  await assert.rejects(f.legacy.query('select * from pawprint_team.accounts'), (error: { code?: string }) => error.code === '42501');
+  await assert.rejects(f.appPool.query('select * from public.legacy_private'), (error: { code?: string }) => error.code === '42501');
+  await assert.rejects(f.appPool.query('select * from pawprint_team.accounts'), (error: { code?: string }) => error.code === '42501');
+  await assert.rejects(f.appPool.query('select pawprint_team.account_for($1)', ['x']), (error: { code?: string }) => error.code === '42501');
   assert.match(await (await f.req('/')).text(), /href="\/teams"/);
   assert.equal((await f.req('/teams', { method: 'POST', headers: { origin: f.origin } })).status, 401);
 
@@ -485,7 +490,7 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   assert.match(endpoint, /\/api\/teams\/.+\/git-boards\/main$/);
   assert.ok(/^paw_[A-Za-z0-9_-]{43}$/.test(credential), 'a new Agent receives a credential');
   assert.equal(await member.evaluate(() => document.documentElement.scrollWidth), 320);
-  const urlLayout = await member.getByLabel('白板 API 網址').evaluate(field => {
+  const urlLayout = await member.getByLabel('白板 API 網址').evaluate((field: HTMLTextAreaElement) => {
     const value = field.value;
     field.value = value.replace(location.origin, 'https://hub.nekonode.cloud');
     field.style.setProperty('field-sizing', 'fixed');
@@ -509,7 +514,7 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   assert.ok(samplesAreSafe, 'examples exist and never embed the credential');
   await member.evaluate(() => { window.rejectClipboard = true; });
   await member.getByRole('button', { name: /複製.*白板 API 網址/ }).click();
-  const manuallySelected = await member.getByLabel('白板 API 網址').evaluate(field =>
+  const manuallySelected = await member.getByLabel('白板 API 網址').evaluate((field: HTMLTextAreaElement) =>
     document.activeElement === field && field.selectionStart === 0 && field.selectionEnd === field.value.length);
   assert.ok(manuallySelected, 'manual fallback fully selects the URL');
   assert.ok(copyRequests.every(method => method === 'GET'), 'copying fields does not send data to the backend');

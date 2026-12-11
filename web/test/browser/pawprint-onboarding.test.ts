@@ -1,6 +1,7 @@
+import type { AddressInfo } from 'node:net';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
-import { createServer } from 'node:http';
+import { createServer, type RequestListener } from 'node:http';
 import { join } from 'node:path';
 import test from 'node:test';
 import { chromium } from 'playwright';
@@ -10,13 +11,13 @@ test('both Hub logins preserve the provider controls and the tour remains a loca
   const server = createServer();
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  const origin = 'http://127.0.0.1:' + server.address().port;
+  const origin = 'http://127.0.0.1:' + (server.address() as AddressInfo).port;
   const app = createApp({
     origin, groupId: 'group-a', accounts: {}, data: {}, map: {},
     teams: { session: async () => null },
     providerConfig: { github: { clientId: 'fixture', clientSecret: 'fixture-only' } },
   });
-  server.on('request', app.listeners('request')[0]);
+  server.on('request', app.listeners('request')[0] as RequestListener);
   t.after(() => new Promise(resolve => { server.close(resolve); server.closeAllConnections(); }));
 
   const browser = await chromium.launch({ channel: process.env.PAWPRINT_CHROME_CHANNEL || 'chrome' });
@@ -37,12 +38,12 @@ test('both Hub logins preserve the provider controls and the tour remains a loca
   const tour = desktop.locator('[data-pp-tour]');
   const activeStep = tour.locator('[aria-current=step]');
   const clock = () => activeStep.locator('.pp-step-bar').evaluate(bar => {
-    const progress = bar.getAnimations().find(animation => animation.animationName === 'pp-progress');
-    return progress ? { position: progress.currentTime, state: progress.playState } : null;
+    const progress = bar.getAnimations().find(animation => (animation as CSSAnimation).animationName === 'pp-progress');
+    return progress ? { position: progress.currentTime as number, state: progress.playState } : null;
   });
   await tour.getByRole('button', { name: /暫停/ }).waitFor();
   await desktop.waitForFunction(() => document.querySelector('[aria-current=step] .pp-step-bar')
-    ?.getAnimations().some(animation => animation.currentTime > 250));
+    ?.getAnimations().some(animation => (animation.currentTime as number) > 250));
   const activeBefore = await activeStep.getAttribute('data-pp-step');
   await tour.getByRole('button', { name: /暫停/ }).click();
   await desktop.waitForFunction(() => document.querySelector('[aria-current=step] .pp-step-bar')
@@ -200,12 +201,12 @@ test('both Hub logins preserve the provider controls and the tour remains a loca
   const relay = landing.locator('.relay');
   const toggle = relay.locator('.relay-toggle');
   const relayClock = () => relay.evaluate(element => {
-    const animation = element.getAnimations({ subtree: true }).find(item => item.animationName === 'relay-fill');
-    return animation && { position: animation.currentTime, state: animation.playState };
+    const animation = element.getAnimations({ subtree: true }).find(item => (item as CSSAnimation).animationName === 'relay-fill');
+    return animation && { position: animation.currentTime as number, state: animation.playState };
   });
   await landing.waitForFunction(() => document.querySelector('.relay')
-    ?.getAnimations({ subtree: true }).some(animation => animation.animationName === 'relay-fill'
-      && animation.playState === 'running' && animation.currentTime > 250));
+    ?.getAnimations({ subtree: true }).some(animation => (animation as CSSAnimation).animationName === 'relay-fill'
+      && animation.playState === 'running' && (animation.currentTime as number) > 250));
   await toggle.click();
   const stopped = await relayClock();
   assert.equal(stopped.state, 'paused');
@@ -223,10 +224,10 @@ test('both Hub logins preserve the provider controls and the tour remains a loca
   await landing.waitForFunction(() => !document.querySelector('.relay').classList.contains('is-running'));
   assert.equal((await relayClock()).state, 'paused');
   await landing.evaluate(() => {
-    delete document.hidden;
+    delete (document as { hidden?: boolean }).hidden;
     document.dispatchEvent(new Event('visibilitychange'));
   });
-  await landing.waitForFunction(() => document.querySelector('.relay-toggle')?.dataset.state === 'waiting', null, { timeout: 15_000 });
+  await landing.waitForFunction(() => document.querySelector<HTMLElement>('.relay-toggle')?.dataset.state === 'waiting', null, { timeout: 15_000 });
   const decision = relay.getByRole('button', { name: '現在發布' });
   assert.equal(await decision.getAttribute('aria-pressed'), 'false');
   if (screenshots) await landing.screenshot({ path: join(screenshots, 'hub-home-desktop-waiting.png'), animations: 'disabled' });

@@ -42,6 +42,6 @@ test('GitHub snapshot is bound to its configured group and token stays at the AP
   fetchImpl:(url,options)=>String(url).startsWith('https://codeload.github.com/')
    ? new Response(archive.subarray(0,-2))
    : fetchImpl(url,options),
- }),error=>error.code==='Z_BUF_ERROR');
+ }),(error: NodeJS.ErrnoException)=>error.code==='Z_BUF_ERROR');
  assert.equal((await loadGroupMap(out,'group-a')).codeSnapshot.revision,commit);
 });
