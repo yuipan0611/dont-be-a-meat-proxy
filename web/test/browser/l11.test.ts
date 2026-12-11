@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolve } from 'node:path';
 import { chromium } from 'playwright';
-import { localWorkspace } from '../helpers/l11-local.mjs';
+import { localWorkspace } from '../helpers/l11-local.ts';
 
 const artifacts = resolve(import.meta.dirname, '../../../docs/ui');
 test('GitHub sign-in through project management and notifications on desktop and mobile', { timeout: 240_000 }, async t => {

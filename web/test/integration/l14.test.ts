@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { localWorkspace, loginFixture } from '../helpers/l11-local.mjs';
+import { localWorkspace, loginFixture } from '../helpers/l11-local.ts';
 
 test('chat runs through group-scoped Postgres, validator and Mail from save to acknowledged receipt',
   { timeout: 240_000 }, async t => {

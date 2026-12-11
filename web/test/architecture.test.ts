@@ -36,7 +36,7 @@ test('whole-repository snapshot has valid source ranges and no dangling architec
  assert.deepEqual(atlas.coverage.roots,['client','ops','server','bot','project-management','web','deploy','supabase']);for(const sourceRoot of atlas.coverage.roots)assert(atlas.coverage.byRoot[sourceRoot]>0,sourceRoot);
  assert(Object.keys(map.symbols).length>300);assert(atlas.services.length>=12);assert(atlas.tables.some(t=>t.name==='devices'));assert(atlas.tables.some(t=>t.name==='decisions'));
  const files=new Map();
- for(const[id,s]of Object.entries(map.symbols)){
+ for(const[id,s]of Object.entries<any>(map.symbols)){
   assert.equal(id,s.id);assert.match(s.fileHash,/^[a-f0-9]{64}$/);assert(s.endLine>=s.startLine);assert(!blockedPath(s.path)&&!/(?:^|\/)(?:tests?|spikes)(?:\/|$)/.test(s.path));
   if(!files.has(s.path))files.set(s.path,(await readFile(resolve(root,s.path),'utf8')).split('\n'));
   const range=files.get(s.path).slice(s.startLine-1,s.endLine).join('\n');assert(range.includes(s.code),id);

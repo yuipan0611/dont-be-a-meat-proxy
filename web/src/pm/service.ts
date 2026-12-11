@@ -30,7 +30,11 @@ function decisionView(draft) {
 }
 
 export function createProjectManagement({ groupId, map, store, data, decisions, writer, github, assistant,
-  policy = 's1', issueEnabled = false, now = Date.now }) {
+  policy = 's1', issueEnabled = false, now = Date.now }: {
+  // Tests pass only the dependencies the call under test uses.
+  groupId: string, map: any, store?: any, data?: any, decisions?: any, writer?: any, github?: any, assistant?: any,
+  policy?: string, issueEnabled?: boolean, now?: () => number,
+}) {
   const mayDecide = member => canDecide(member, policy);
   const activity = () => (data.projectSnapshot ?? data.snapshot)(groupId);
   let lastItems;

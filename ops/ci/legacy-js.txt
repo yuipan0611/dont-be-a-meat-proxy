@@ -148,9 +148,6 @@ web/scripts/map-summary.mjs
 web/scripts/scan-architecture.mjs
 web/src/assets.mjs
 web/test/agent-brief.test.mjs
-web/test/architecture.test.mjs
-web/test/browser/l11.test.mjs
-web/test/browser/l12.test.mjs
 web/test/browser/l13.test.mjs
 web/test/browser/l14.test.mjs
 web/test/browser/pawprint-onboarding.test.mjs
@@ -163,15 +160,11 @@ web/test/drawio-file.test.mjs
 web/test/drawio-static.test.mjs
 web/test/fetch-drawio.test.mjs
 web/test/group-map.test.mjs
-web/test/helpers/l11-local.mjs
 web/test/integration/l10.test.mjs
-web/test/integration/l11.test.mjs
-web/test/integration/l14.test.mjs
 web/test/integration/pawprint-teams.test.mjs
 web/test/map-init.test.mjs
 web/test/pages.test.mjs
 web/test/pawprint-board-design.test.mjs
-web/test/pm-service.test.mjs
 web/test/pm.test.mjs
 web/test/providers-issuer.test.mjs
 web/test/server.test.mjs

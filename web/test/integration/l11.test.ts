@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { localWorkspace, loginFixture, groupId, demoOwnerId } from '../helpers/l11-local.mjs';
+import { localWorkspace, loginFixture, groupId, demoOwnerId } from '../helpers/l11-local.ts';
 import { createMailClient } from '../../../client/mail-client.mjs';
 import { createPgStore } from '../../../bot/src/store-pg.ts';
 
