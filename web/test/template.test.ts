@@ -102,7 +102,7 @@ test('unknown language stays browsable and malformed supported files retain file
 
 test('static export runs through the Hub CLI and bundles only allowed source',async t=>{
  const dir=await fixture(t,{'src/main.js':'export function start() {}','src/.env':'PRIVATE_MARKER'});
- const {main}=await import('../../client/hub.mjs');
+ const {main}=await import('../../client/hub.mts');
  const out=join(dir,'site');
  await main(null,['map',dir,'--out',out]);
  const html=await readFile(join(out,'index.html'),'utf8');

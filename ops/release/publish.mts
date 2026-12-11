@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { lstatSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
-import { checkHash, publicConfig, releaseManifest, runtimeFiles, mapRuntimeFile, installerFiles } from '../../client/hub-release.mjs';
+import { checkHash, publicConfig, releaseManifest, runtimeFiles, mapRuntimeFile, installerFiles } from '../../client/hub-release.mts';
 
 function regular(path) {
   if (!lstatSync(path).isFile()) throw new Error('Expected a regular release input file');

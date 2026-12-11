@@ -5,9 +5,6 @@ client/device-store.mjs
 client/generated/handoff.mjs
 client/hub-db.mjs
 client/hub-hook.mjs
-client/hub-release.mjs
-client/hub.mjs
-client/launch.mjs
 client/mail-client.mjs
 client/private-files.mjs
 client/scripts/check-contracts.mjs
@@ -90,8 +87,6 @@ ops/memory-bridge/test/bridge.test.mjs
 ops/memory-bridge/test/discord-history.test.mjs
 ops/memory-bridge/test/hindsight-client.test.mjs
 ops/memory-bridge/test/main.test.mjs
-ops/release/build.mjs
-ops/release/publish.mjs
 ops/test/group-db.mjs
 ops/test/group-isolation-stack.mjs
 ops/test/local-stack.mjs

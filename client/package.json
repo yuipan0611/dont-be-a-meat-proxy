@@ -10,9 +10,11 @@
     "test:integration": "node --test test/mail-client.integration.test.mjs",
     "test:all": "node --test test/mail-client.test.mjs test/mail-client.integration.test.mjs",
     "build:contracts": "tsc -p tsconfig.json",
-    "check:contracts": "node scripts/check-contracts.mjs"
+    "check:contracts": "node scripts/check-contracts.mjs",
+    "typecheck": "tsc -p tsconfig.check.json"
   },
   "devDependencies": {
+    "@types/node": "22.20.0",
     "typescript": "5.9.3"
   }
 }

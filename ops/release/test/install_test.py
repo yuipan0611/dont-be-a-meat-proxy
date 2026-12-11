@@ -125,7 +125,7 @@ class InstallerTest(unittest.TestCase):
 
     def build(self, version):
         out = self.base / f'build-{version}'
-        run('node', str(REPO / 'ops/release/build.mjs'), '--ref', 'HEAD',
+        run('node', str(REPO / 'ops/release/build.mts'), '--ref', 'HEAD',
             '--version', version, '--out', str(out), cwd=self.source)
         return out
 
@@ -305,7 +305,7 @@ fs.writeFileSync('.mcp.json', JSON.stringify(settings));
                 self.assertEqual(json.loads(installed.read_text())['token'], TOKEN)
 
                 # The archive and per-file hashes are valid, but the candidate cannot run.
-                with (self.source / 'client/hub.mjs').open('a') as file:
+                with (self.source / 'client/hub.mts').open('a') as file:
                     file.write('\nthrow new Error("broken candidate");\n')
                 run('git', '-c', 'user.name=P7 Fixture', '-c', 'user.email=test@example.invalid',
                     'commit', '-qam', 'fault injection for candidate self-check', cwd=self.source)
