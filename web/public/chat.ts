@@ -3,8 +3,8 @@
 const CATS = ['original', 'black', 'white', 'blue', 'orange-tabby', 'tuxedo', 'calico', 'tortoiseshell', 'colorpoint'];
 const KIND_LABEL = { handoff: '交接', help: '求助', task: '任務', decision: '決策' };
 const THREAD_POLL_MS = 5000, LIST_POLL_MS = 15000, GROUP_GAP_MS = 5 * 60_000, MAX_LEN = 2000;
-const $ = id => document.getElementById(id);
-const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
+const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string): HTMLElementTagNameMap[K] => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const catSrc = (cat, walk = false) => `/brand/cats/${CATS.includes(cat) ? cat : 'original'}${walk ? '-walk' : ''}.png`;
 const demo = document.body.dataset.demo === '1';
 
@@ -57,7 +57,7 @@ const api = demo ? demoApi() : {
 // ---- 狀態 ----
 const state = { me: null, conversations: [], peer: null, peerView: null, messages: [], pending: [], dividerAfter: null, lastListError: false };
 const app = $('chat-app'), list = $('chat-conversations'), scroller = $('chat-scroll'), box = $('chat-messages');
-const input = $('chat-input'), sendBtn = $('chat-send'), composer = $('chat-composer'), jump = $('chat-jump'), banner = $('chat-banner');
+const input = $<HTMLTextAreaElement>('chat-input'), sendBtn = $<HTMLButtonElement>('chat-send'), composer = $<HTMLFormElement>('chat-composer'), jump = $('chat-jump'), banner = $('chat-banner');
 
 function showBanner(text) { banner.textContent = text; banner.hidden = !text; }
 
@@ -138,7 +138,7 @@ async function openThread(peer, { push = true } = {}) {
 }
 function setPeerHeader(p) {
   $('chat-peer-name').textContent = p.name; $('chat-peer-sub').textContent = p.subtitle || '';
-  const img = $('chat-peer-cat'); img.src = catSrc(p.cat); img.hidden = false;
+  const img = $<HTMLImageElement>('chat-peer-cat'); img.src = catSrc(p.cat); img.hidden = false;
   document.title = p.name + ' · nekonode';
 }
 async function loadThread(first = false) {
@@ -178,6 +178,7 @@ function renderThread(forceBottom = false) {
     const at = new Date(m.at || Date.now()), d = dayKey(at);
     if (d !== prevDay) { out.push(el('li', 'chat-day', dayLabel(at))); prevDay = d; prev = null; }
     if (state.dividerAfter && m.id === state.dividerAfter) { out.push(el('li', 'chat-new', '以下是新訊息')); prev = null; }
+    // @ts-expect-error -- Date minus Date is the gap in milliseconds.
     const follow = prev && prev.mine === m.mine && prev.authorName === m.authorName && (at - new Date(prev.at || Date.now())) < GROUP_GAP_MS;
     out.push(message(m, follow));
     prev = m;
