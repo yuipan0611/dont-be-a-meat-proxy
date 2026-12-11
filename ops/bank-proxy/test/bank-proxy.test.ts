@@ -3,14 +3,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { createHash } from 'node:crypto';
-import { createBankProxy, READ_TOOLS } from '../bank-proxy.mjs';
+import { createBankProxy, READ_TOOLS } from '../bank-proxy.ts';
 
-const listen = (handler) => new Promise((res) => {
+const listen = (handler): Promise<any> => new Promise((res) => {
   const s = http.createServer(handler);
-  s.listen(0, '127.0.0.1', () => res({ server: s, url: `http://127.0.0.1:${s.address().port}` }));
+  s.listen(0, '127.0.0.1', () => res({ server: s, url: `http://127.0.0.1:${(s.address() as AddressInfo).port}` }));
 });
-const close = (s) => new Promise((r) => { s.closeAllConnections?.(); s.close(() => r()); });
+const close = (s) => new Promise<void>((r) => { s.closeAllConnections?.(); s.close(() => r()); });
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 
 const ALICE = 'alice-device-token-0123456789abcdef0123456789abcdef'; // group-a
@@ -21,8 +22,8 @@ const TOOLS = ['retain', 'sync_retain', 'recall', 'reflect', 'list_memories', 'g
   .map((name) => ({ name, description: name, inputSchema: { type: 'object' } }));
 
 /** Fake Hindsight MCP: records requests; tools/list returns every tool; GET opens an SSE stream. */
-async function fakeHindsight({ sseList = false } = {}) {
-  const seen = [];
+async function fakeHindsight({ sseList = false } = {}): Promise<any> {
+  const seen: any[] = [];
   const up = await listen((req, res) => {
     let b = '';
     req.on('data', (c) => { b += c; });
@@ -63,17 +64,17 @@ function memRegistry() {
   };
 }
 
-async function setup(opts) {
+async function setup(opts?: { sseList?: boolean }) {
   const up = await fakeHindsight(opts);
   const registry = memRegistry();
-  const logs = [];
+  const logs: any[] = [];
   const proxy = await listen(createBankProxy({ registry, upstreamUrl: up.url, upstreamKey: MASTER, log: (e) => logs.push(e) }));
-  const call = (path, { token = ALICE, method = 'POST', body, headers = {} } = {}) => fetch(`${proxy.url}${path}`, {
+  const call = (path: string, { token = ALICE, method = 'POST', body, headers = {} }: { token?: string, method?: string, body?: any, headers?: Record<string, string> } = {}) => fetch(`${proxy.url}${path}`, {
     method,
     headers: { ...(token ? { authorization: `Bearer ${token}` } : {}), 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...headers },
     body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
   });
-  const rpc = (method, params, id = 1) => ({ jsonrpc: '2.0', id, method, params });
+  const rpc = (method: string, params?: any, id = 1) => ({ jsonrpc: '2.0', id, method, params });
   const cleanup = async () => { await close(proxy.server); await close(up.server); };
   return { up, registry, logs, call, rpc, cleanup };
 }
@@ -96,7 +97,7 @@ test('own bank: forwarded to /mcp/<bank>/ with the master key; bank/identity hea
   const r = await s.call('/mcp/group-a', { body, headers: { 'x-bank-id': 'group-b', 'mcp-session-id': 'sess-1', 'x-tenant-id': 'evil', 'mcp-protocol-version': '2025-06-18' } });
   assert.equal(r.status, 200);
   assert.equal(r.headers.get('mcp-session-id'), 'sess-1');
-  assert.match((await r.json()).result.content[0].text, /ok recall/);
+  assert.match((await r.json() as any).result.content[0].text, /ok recall/);
   const [got] = s.up.seen;
   assert.equal(got.url, '/mcp/group-a/');
   assert.equal(got.headers.authorization, `Bearer ${MASTER}`);
@@ -133,7 +134,7 @@ test('write / destructive / LLM tools are refused with TOOL_NOT_ALLOWED and neve
   for (const name of ['retain', 'sync_retain', 'reflect', 'delete_bank', 'clear_memories', 'update_bank', 'no_such_tool']) {
     const r = await s.call('/mcp/group-a/', { body: s.rpc('tools/call', { name, arguments: {} }, 7) });
     assert.equal(r.status, 200, name);
-    const j = await r.json();
+    const j = await r.json() as any;
     assert.equal(j.id, 7);
     assert.equal(j.error.data.reason, 'TOOL_NOT_ALLOWED', name);
   }

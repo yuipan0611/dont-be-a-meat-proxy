@@ -76,7 +76,7 @@ services:
     input: 裝置 token、記憶查詢、模型請求
     output: 限定 bank 的查詢結果或拒絕
     errors: 撤銷、跨組、資料庫失聯或超額時拒絕。
-    path: ops/bank-proxy/bank-proxy.mjs
+    path: ops/bank-proxy/bank-proxy.ts
     anchor: export function createBankProxy
     icon: lock
   memory:
@@ -215,7 +215,7 @@ modules:
     description: 讀取唯服務使用的身分，組裝輪詢與重試。
     input: run／once／reindex 命令
     output: 處理進度／結束碼
-  ops/bank-proxy/bank-proxy.mjs:
+  ops/bank-proxy/bank-proxy.ts:
     name: 記憶查詢門禁
     description: 依裝置雜湊查詢組別，限制允許的記憶讀取工具。
     input: HTTP 請求／裝置 token
@@ -235,7 +235,7 @@ modules:
     description: 預留最壞成本，完成後再依實際用量結算。
     input: 模型／token 用量／每日上限
     output: 預留／結算／超額結果
-  ops/bank-proxy/main.mjs:
+  ops/bank-proxy/main.ts:
     name: 記憶代理啟動入口
     description: 連接裝置資料庫，啟動查詢門禁與模型代理。
     input: 環境設定／私密檔路徑
@@ -516,7 +516,7 @@ connections:
     input: 允許的查詢／固定 bank
     output: 記憶結果與來源
     description: 限定該組 bank 的唯讀查詢。這是由原始碼核對的設計關係，不是即時流量。
-    path: ops/bank-proxy/bank-proxy.mjs
+    path: ops/bank-proxy/bank-proxy.ts
     anchor: export function createBankProxy
   - id: connection-11
     from: memory

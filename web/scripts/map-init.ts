@@ -5,7 +5,7 @@ import {Document,isMap,isScalar,isSeq} from 'yaml';
 import {isInside,limits,safeSourceText} from './map-files.ts';
 import {readMapNotes,parseMapNotes} from './map-notes.ts';
 import {inferDraft} from './map-inference.ts';
-import {readBoundedJSON,record,summaryBytes,validMapSummary} from './map-summary.mjs';
+import {readBoundedJSON,record,summaryBytes,validMapSummary} from './map-summary.ts';
 import {scanArchitecture} from './scan-architecture.ts';
 
 const annotation=' 草稿：請確認';

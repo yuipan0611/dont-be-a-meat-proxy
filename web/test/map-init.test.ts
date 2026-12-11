@@ -8,7 +8,7 @@ import {dirname, join} from 'node:path';
 import {runMap} from '../scripts/map-cli.ts';
 import {exampleEnvKeys} from '../scripts/map-files.ts';
 import {readMapNotes} from '../scripts/map-notes.ts';
-import {createBankProxy} from '../../ops/bank-proxy/bank-proxy.mjs';
+import {createBankProxy} from '../../ops/bank-proxy/bank-proxy.ts';
 
 async function fixture(t, files: Record<string, string | Buffer>) {
  const dir=await mkdtemp(join(tmpdir(),'hub-map-init-'));
@@ -119,7 +119,7 @@ test('large projects send only bounded, allowlisted facts; invalid LLM output fa
 });
 
 test('member route forwards only the bounded draft task to the shared gateway', async t=>{
- const {createMapDraftGateway}=await import('../../ops/bank-proxy/map-draft.mjs');
+ const {createMapDraftGateway}=await import('../../ops/bank-proxy/map-draft.ts');
  const calls=[];
  const gateway=await listen(t,async(req,res)=>{
   let raw='';for await(const chunk of req)raw+=chunk;

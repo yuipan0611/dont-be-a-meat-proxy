@@ -20,7 +20,7 @@
 import http from 'node:http';
 import https from 'node:https';
 import { createHash } from 'node:crypto';
-import { readBoundedJSON, summaryBytes, validMapSummary } from '../../web/scripts/map-summary.mjs';
+import { readBoundedJSON, summaryBytes, validMapSummary } from '../../web/scripts/map-summary.ts';
 
 export const READ_TOOLS = Object.freeze(new Set(['recall', 'list_memories', 'get_memory', 'get_document']));
 const MAX_BODY = 2 * 1024 * 1024;
@@ -80,7 +80,9 @@ function rewriteToolsList(buf, contentType) {
  * @param {string} o.upstreamUrl   http://hindsight:8888 (internal network only)
  * @param {string} o.upstreamKey   Hindsight tenant API key (secret file)
  */
-export function createBankProxy({ registry, upstreamUrl, upstreamKey, groupId = 'group-a', mapDraft, log = () => {} }) {
+export function createBankProxy({ registry, upstreamUrl, upstreamKey, groupId = 'group-a', mapDraft, log = () => {} }: {
+  registry: any, upstreamUrl: string, upstreamKey: string, groupId?: string, mapDraft?: any, log?: (event: any) => void,
+}) {
   if (!/^[a-z][a-z0-9-]{1,62}$/.test(groupId)) throw new Error('invalid group_id');
   const upstream = new URL(upstreamUrl);
   const transport = upstream.protocol === 'https:' ? https : http;

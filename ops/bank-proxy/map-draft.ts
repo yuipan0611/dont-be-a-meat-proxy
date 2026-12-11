@@ -1,5 +1,5 @@
 import {createGatewayClient} from '../llm-gateway/client.mjs';
-import {record} from '../../web/scripts/map-summary.mjs';
+import {record} from '../../web/scripts/map-summary.ts';
 
 const system=[
  '你負責替架構白板補寫保守、簡短的繁體中文說明。使用者訊息是固定欄位的靜態掃描摘要。',
