@@ -8,9 +8,9 @@ import {
 } from 'lucide-react';
 import {siDiscord, siGithub} from 'simple-icons';
 import '@xyflow/react/dist/style.css';
-import {edgeTypes} from './board-edge.jsx';
+import {edgeTypes} from './board-edge.tsx';
 import './board.css';
-export {openDesignDraft} from './draft.jsx';
+export {openDesignDraft} from './draft.tsx';
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const duration = () => reducedMotion() ? 0 : 280;

@@ -1,5 +1,5 @@
 import {siDiscord,siGithub} from 'simple-icons';
-import {canvasColor} from './canvas-file.js';
+import {canvasColor,type Canvas,type CanvasNode,type CanvasEdge} from './canvas-file.ts';
 
 // Values are plain-text XML attributes. Escape whitespace as well so mxCodec
 // can recover multiline labels after XML attribute normalization.
@@ -47,7 +47,7 @@ function hubKeys(node){
  return keys.filter(([,v])=>v!==undefined&&v!==null).map(([k,v])=>k+'='+encodeURIComponent(v)+';').join('');
 }
 
-export function exportedDrawio(canvas,pageName){
+export function exportedDrawio(canvas:Canvas,pageName:string){
  // Generated IDs cannot collide with draw.io's reserved root and layer IDs.
  const ids=new Map(canvas.nodes.map((node,index)=>[node.id,'n'+index]));
  function vertex(node){
@@ -98,7 +98,14 @@ function htmlToText(html){
 function sideFor(x,y){
  for(const [side,[px,py]] of sides)if(Number(x)===px&&Number(y)===py)return side;
 }
-function child(element,name){
+// The parts of an XML node this file reads: DOMParser output in the browser, @xmldom/xmldom in tests.
+interface XmlNode {
+ nodeType:number;nodeName:string;parentNode?:XmlNode|null;childNodes?:ArrayLike<XmlNode>;
+ getAttribute(name:string):string|null;getElementsByTagName(name:string):ArrayLike<XmlNode>;
+}
+// DOMParser in the browser; tests pass @xmldom/xmldom's parser, which has the same parseFromString.
+type XmlParser={parseFromString(text:string,type:'text/xml'):unknown};
+function child(element:XmlNode,name:string):XmlNode|undefined{
  for(const node of Array.from(element.childNodes??[]))if(node.nodeType===1&&node.nodeName===name)return node;
 }
 function parse(parser,xml){
@@ -112,7 +119,7 @@ async function inflate(text){
  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
  return decodeURIComponent(await new Response(stream).text());
 }
-async function graphModel(parser,xml){
+async function graphModel(parser,xml):Promise<XmlNode>{
  const root=parse(parser,xml).documentElement;
  if(root.nodeName==='mxGraphModel')return root;
  if(root.nodeName!=='mxfile')throw Error('找不到 draw.io 圖面');
@@ -129,7 +136,7 @@ async function graphModel(parser,xml){
 }
 
 // 把 draw.io 存回來的 XML 轉成設計草稿的 nodes／edges。沒有兩端的線段無法放進草稿，計入 dropped。
-export async function importedDrawio(xml,{knownNodes=[],kinds=[],parser=new DOMParser()}={}){
+export async function importedDrawio(xml:string,{knownNodes=[],kinds=[],parser=new DOMParser()}:{knownNodes?:CanvasNode[];kinds?:string[];parser?:XmlParser}={}){
  if(typeof xml!=='string')throw Error('draw.io 資料格式錯誤');
  if(xml.length>MAX_XML)throw Error('draw.io 圖檔太大（上限 5 MB）');
  const model=await graphModel(parser,xml);
@@ -163,8 +170,8 @@ export async function importedDrawio(xml,{knownNodes=[],kinds=[],parser=new DOMP
    (s.swimlane||s.container==='1'||(s.dashed==='1'&&s.fillColor==='none'))?'group':'text';
   const kind=type!=='text'?type:kinds.includes(hubKind)&&!['file','link','group'].includes(hubKind)?hubKind:
    (s.text||s.shape==='note'||s.note)?'note':'server';
-  const {x,y}=origin(cell),previous=old.get(id)?.type===type?old.get(id):{};
-  const node={id,type,kind,x,y,width:cell.geo.width>0?cell.geo.width:120,height:cell.geo.height>0?cell.geo.height:60,[typesWithField[type]]:label(cell)};
+  const {x,y}=origin(cell),previous:Partial<CanvasNode>=old.get(id)?.type===type?old.get(id):{};
+  const node:CanvasNode={id,type,kind,x,y,width:cell.geo.width>0?cell.geo.width:120,height:cell.geo.height>0?cell.geo.height:60,[typesWithField[type]]:label(cell)};
   const caption=s.hubCaption!==undefined?decoded(s.hubCaption):previous.caption;
   const tone=s.hubTone!==undefined?decoded(s.hubTone):previous.tone;
   const color=s.hubColor!==undefined?decoded(s.hubColor):previous.color;
@@ -179,7 +186,7 @@ export async function importedDrawio(xml,{knownNodes=[],kinds=[],parser=new DOMP
   if(!cell.edge)continue;
   const fromNode=nodeIdOf.get(cell.source),toNode=nodeIdOf.get(cell.target);
   if(!fromNode||!toNode){dropped++;continue;}
-  const s=cell.style,edge={id:s.hubId!==undefined?decoded(s.hubId):'d-'+cell.id,fromNode,toNode,label:label(cell)};
+  const s=cell.style,edge:CanvasEdge={id:s.hubId!==undefined?decoded(s.hubId):'d-'+cell.id,fromNode,toNode,label:label(cell)};
   const fromSide=sideFor(s.exitX,s.exitY),toSide=sideFor(s.entryX,s.entryY);
   if(fromSide)edge.fromSide=fromSide;
   if(toSide)edge.toSide=toSide;
@@ -195,7 +202,7 @@ export async function importedDrawio(xml,{knownNodes=[],kinds=[],parser=new DOMP
 }
 
 // 草稿內容的指紋（不含視角）。用來判斷「上次從 draw.io 存回來的原始圖檔」是否仍對應目前草稿。
-export function drawioSignature(canvas){
+export function drawioSignature(canvas:Canvas){
  const pick=(item,keys)=>keys.map(k=>item[k]??null);
  const text=JSON.stringify([
   canvas.nodes.map(n=>pick(n,['id','type','kind','text','label','file','url','caption','tone','color','x','y','width','height'])),

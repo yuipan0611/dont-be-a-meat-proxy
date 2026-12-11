@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {importedCanvas,exportedCanvas} from '../public/canvas-file.js';
+import {importedCanvas,exportedCanvas} from '../public/canvas-file.ts';
 
 const geometry={x:-80,y:50,width:200,height:80};
 const note={id:'memo',type:'text',text:'Redis',...geometry};

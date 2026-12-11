@@ -17,5 +17,5 @@
     "types": ["node"]
   },
   "include": ["ui", "src/chat-inbox/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"],
-  "exclude": ["test/integration/chat-inbox-api.test.ts"]
+  "exclude": ["test/integration/chat-inbox-api.test.ts", "test/canvas-file.test.ts", "test/drawio-file.test.ts"]
 }

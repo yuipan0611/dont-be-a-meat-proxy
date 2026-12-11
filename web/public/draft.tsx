@@ -3,11 +3,11 @@ import {createRoot} from 'react-dom/client';
 import {ReactFlow,Background,Controls,Handle,Position,ConnectionMode,MarkerType,NodeResizer,getViewportForBounds} from '@xyflow/react';
 import {Server,AppWindow,Database,Layers,ShieldCheck,Laptop,Mail,Timer,FileCode,MessageCircle,ArrowLeft,Undo2,Redo2,StickyNote,Group,Download,Upload,File,Link,Copy,Trash2,PenTool} from 'lucide-react';
 import {siDiscord,siGithub} from 'simple-icons';
-import {edgeTypes} from './board-edge.jsx';
-import {exportedCanvas,importedCanvas,canvasColor} from './canvas-file.js';
-import {exportedDrawio,importedDrawio,drawioSignature} from './drawio-file.js';
-import {openDrawioEditor,drawioAvailable} from './drawio-embed.js';
-import {loadDraft} from './draft-store.js';
+import {edgeTypes} from './board-edge.tsx';
+import {exportedCanvas,importedCanvas,canvasColor,type Canvas} from './canvas-file.ts';
+import {exportedDrawio,importedDrawio,drawioSignature} from './drawio-file.ts';
+import {openDrawioEditor,drawioAvailable} from './drawio-embed.ts';
+import {loadDraft} from './draft-store.ts';
 import './draft.css';
 
 const kinds={
@@ -86,7 +86,7 @@ function DraftEditor({store,name,close,dialog}){
   const flow=api.current;
   if(flow){
    flow.setNodes(old=>{
-    const byId=new Map(old.map(n=>[n.id,n]));
+    const byId=new Map<string,any>(old.map(n=>[n.id,n]));
     return next.nodes.map(item=>{
      const existing=byId.get(item.id);
      if(existing?.data.item===item)return existing;
@@ -139,7 +139,7 @@ function DraftEditor({store,name,close,dialog}){
   const doc=live.current;commit({...doc,edges:[...doc.edges,edge]});choose(edge.id);focusText();
  }
  function move(_,node,dragged){
-  const moved=new Map((dragged?.length?dragged:[node]).map(n=>[n.id,n.position])),doc=live.current;
+  const moved=new Map<string,{x:number;y:number}>((dragged?.length?dragged:[node]).map(n=>[n.id,n.position])),doc=live.current;
   if(!doc.nodes.some(n=>moved.has(n.id)&&(n.x!==moved.get(n.id).x||n.y!==moved.get(n.id).y)))return;
   commit({...doc,nodes:doc.nodes.map(n=>moved.has(n.id)?{...n,...moved.get(n.id)}:n)});
  }
@@ -192,7 +192,7 @@ function DraftEditor({store,name,close,dialog}){
    const saved=await openDrawioEditor({host:dialog,xml,title:name});
    if(saved==null||!mounted.current)return;
    const back=await importedDrawio(saved,{knownNodes:doc.nodes,kinds:Object.keys(kinds)});
-   const next={nodes:back.nodes,edges:back.edges,viewport:api.current?.getViewport()??doc.viewport};
+   const next:Canvas={nodes:back.nodes,edges:back.edges,viewport:api.current?.getViewport()??doc.viewport};
    next.drawio={xml:saved,sig:drawioSignature(next)};
    commit(next);choose(null);setTool('');
    setNotice(back.dropped?`已帶回 draw.io 的修改。有 ${back.dropped} 條沒有接上兩端的線段放不進草稿，仍保留在 draw.io 原始圖檔中，下次用 draw.io 開啟時會看到。`:'已帶回 draw.io 的修改，可以按「復原」回到修改前。');
@@ -262,7 +262,7 @@ function DraftEditor({store,name,close,dialog}){
    </Resize.Provider>
   </div>
   {item&&<div className="draft-properties"><label>{isEdge?'連線標籤':item.kind==='note'?'註解內容':item.type==='file'?'檔案路徑':item.type==='link'?'網址':'名稱'}
-   {item.kind==='note'?<textarea ref={input} rows="2" value={item[field]} onChange={e=>edit(e.target.value)} onBlur={()=>{history.current.typing=null;}}/>:
+   {item.kind==='note'?<textarea ref={input} rows={2} value={item[field]} onChange={e=>edit(e.target.value)} onBlur={()=>{history.current.typing=null;}}/>:
    <input ref={input} value={item[field]??''} onChange={e=>edit(e.target.value)} onBlur={()=>{history.current.typing=null;}}/>}</label>
    {!isEdge&&<button onClick={duplicate} title="複製元件" aria-label="複製元件"><Copy/></button>}
    <button onClick={remove} title="刪除所選項目" aria-label="刪除所選項目"><Trash2/></button>
