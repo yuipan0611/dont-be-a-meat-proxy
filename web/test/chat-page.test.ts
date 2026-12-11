@@ -2,7 +2,7 @@ import type { AddressInfo } from 'node:net';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/server.ts';
-import { catCoats } from '../src/assets.mjs';
+import { catCoats } from '../src/assets.ts';
 
 async function demoServer(t) {
   const server = createApp({ map: { nodes: [], edges: [] }, groupId: 'group-a', demo: true, origin: 'http://127.0.0.1',

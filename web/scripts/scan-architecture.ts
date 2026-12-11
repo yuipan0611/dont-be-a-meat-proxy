@@ -4,15 +4,16 @@ import {basename,extname,posix,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {parse} from 'acorn';
 import {parse as parseExtended} from '@babel/parser';
-import {discoverFiles,readSource,limits,pathWithin,repoSlug} from './map-files.mjs';
-import {readMapNotes,applyMapNotes,ownerFor} from './map-notes.mjs';
+import type {ParserPlugin} from '@babel/parser';
+import {discoverFiles,readSource,limits,pathWithin,repoSlug} from './map-files.ts';
+import {readMapNotes,applyMapNotes,ownerFor} from './map-notes.ts';
 
 const sha=s=>createHash('sha256').update(s).digest('hex');
 const lineAt=(text,offset)=>text.slice(0,offset).split('\n').length;
 export function extractJavaScript(text,path,{extended=false}={}){
  const extension=extname(path);
  const typed=['.ts','.tsx','.mts','.cts'].includes(extension);
- const plugins=['estree',...(typed?['typescript']:[]),...(['.jsx','.tsx','.js'].includes(extension)?['jsx']:[])];
+ const plugins: ParserPlugin[]=['estree',...(typed?['typescript']:[]) as ParserPlugin[],...(['.jsx','.tsx','.js'].includes(extension)?['jsx']:[]) as ParserPlugin[]];
  const ast=(typed||extension==='.jsx'||extended)
    ? parseExtended(text,{plugins,sourceType:'unambiguous'}).program
    : parse(text,{ecmaVersion:'latest',sourceType:'module',locations:true,allowHashBang:true});
@@ -40,7 +41,7 @@ export function extractJavaScript(text,path,{extended=false}={}){
   if(typeof node.source?.value==='string'&&['ImportDeclaration','ExportNamedDeclaration','ExportAllDeclaration','ImportExpression'].includes(node.type))imports.push({path,specifier:node.source.value,line:node.loc.start.line});
   if(node.type==='CallExpression'&&node.callee.name==='require'&&typeof node.arguments[0]?.value==='string')imports.push({path,specifier:node.arguments[0].value,line:node.loc.start.line});
   if(node.type==='CallExpression'&&node.callee.type==='Identifier')calls.push({path,from:scope.join('.'),callee:node.callee.name,line:node.loc.start.line});
-  for(const [key,value]of Object.entries(node))if(!['loc','start','end'].includes(key)){
+  for(const [key,value]of Object.entries<any>(node))if(!['loc','start','end'].includes(key)){
    if(key==='parent')continue;
    if(Array.isArray(value)){for(const child of value)if(child?.type)walk(child,next,node);}
    else if(value?.type)walk(value,next,node);
@@ -130,7 +131,7 @@ export function extractJava(text,path) {
 }
 
 function extractPython(text,path) {
- const commands=process.platform==='win32'?[['python3',[]],['py',['-3']],['python',[]]]:[['python3',[]]];
+ const commands: [string, string[]][]=process.platform==='win32'?[['python3',[]],['py',['-3']],['python',[]]]:[['python3',[]]];
  let result;
  for(const [cmd,args] of commands){
   try{
@@ -202,7 +203,7 @@ function inferredConnections(imports,modules){
 }
 
 function inferredFlows(services,connections,modules,imports) {
- const byId=new Map(services.map(s=>[s.id,s]));
+ const byId=new Map<string, any>(services.map(s=>[s.id,s]));
  const outbound=new Map();
  for(const edge of connections)if(!outbound.has(edge.from))outbound.set(edge.from,edge);
  const first=connections[0];
@@ -236,7 +237,12 @@ export function readmeSummary(text) {
  return {name:name?.slice(0,120),description:description?.slice(0,300)};
 }
 
-export async function scanArchitecture(path,{repo,revision,skip=[],sourceRevision,notesFile,notesOverride,onSource}={}) {
+export type ScanOptions = {
+ repo?: string, revision?: string, skip?: string[], sourceRevision?: string, notesFile?: string,
+ notesOverride?: any, onSource?: (path: string, text: string) => void,
+};
+
+export async function scanArchitecture(path,{repo,revision,skip=[],sourceRevision,notesFile,notesOverride,onSource}: ScanOptions={}) {
  const repository=await realpath(resolve(path));
  const notes=notesOverride??await readMapNotes(repository,notesFile);
  const {roots=[],hide=[]}=notes;
@@ -255,11 +261,11 @@ export async function scanArchitecture(path,{repo,revision,skip=[],sourceRevisio
   if(['hub-map.yaml','hub-map.draft.yaml'].includes(path))continue;
   const lang=language(path),test=isTest(path),eligible=Boolean(lang)&&!test;
   const serviceId=ownerFor(path,notes);
-  const row={path,language:lang??'file',category:test?'test-or-fixture':eligible?'source-or-deployment':'documentation-or-manifest',serviceId};
+  const row: Record<string, any>={path,language:lang??'file',category:test?'test-or-fixture':eligible?'source-or-deployment':'documentation-or-manifest',serviceId};
   files.push(row);
   if(notes.sourceOnly&&!eligible)continue;
   const name=posix.basename(path);
-  const module={id:`module:${path}`,path,serviceId,name,description:eligible?`開啟 ${path} 查看這個模組的來源與具名宣告。`:`瀏覽專案中的 ${path}。`,sources:[{path,line:1}],symbolIds:[],language:row.language};
+  const module: Record<string, any>={id:`module:${path}`,path,serviceId,name,description:eligible?`開啟 ${path} 查看這個模組的來源與具名宣告。`:`瀏覽專案中的 ${path}。`,sources:[{path,line:1}],symbolIds:[],language:row.language};
   modules.push(module);
   if(!eligible)continue;
   if(sourceBytes>=limits.sourceBytes){bounded=true;continue;}
@@ -271,7 +277,7 @@ export async function scanArchitecture(path,{repo,revision,skip=[],sourceRevisio
   onSource?.(path,text);
   const fileHash=sha(text);
   row.fileHash=fileHash;
-  let result={};
+  let result: any={};
   try{
    if(['javascript','jsx','typescript'].includes(lang)){
     try{result=extractJavaScript(text,path);}
@@ -291,7 +297,7 @@ export async function scanArchitecture(path,{repo,revision,skip=[],sourceRevisio
   }catch{warnings.push(`無法擷取語法，保留檔案原碼：${path}`);}
   imports.push(...(result.imports??[]));
   calls.push(...(result.calls??[]).slice(0,250));
-  for(const [id,symbol] of Object.entries(result.symbols??{})){
+  for(const [id,symbol] of Object.entries<any>(result.symbols??{})){
    const bytes=Buffer.byteLength(symbol.code);
    if(symbolCount===limits.symbols||snippetBytes+bytes>limits.snapshotCodeBytes){bounded=true;break;}
    snippetBytes+=bytes;
@@ -305,7 +311,7 @@ export async function scanArchitecture(path,{repo,revision,skip=[],sourceRevisio
  }
  const resolvedImports=resolveImports(imports,modules,javaClasses,goModule);
  const connections=inferredConnections(resolvedImports,modules);
- const curated=applyMapNotes({notes,modules,symbols,texts,connections,entrypoints,warnings});
+ const curated: Record<string, any>=applyMapNotes({notes,modules,symbols,texts,connections,entrypoints,warnings});
  const services=curated.services;
  if(!services.length)services.push({id:'root',name:'根目錄',description:'這份快照沒有可收錄的檔案。',modules:[]});
  const flows=curated.flows.length?curated.flows:inferredFlows(services,connections,modules,resolvedImports);

@@ -1,5 +1,5 @@
 import {parse} from 'yaml';
-import {readSource,regularFile,validPath,pathWithin,repoSlug} from './map-files.mjs';
+import {readSource,regularFile,validPath,pathWithin,repoSlug} from './map-files.ts';
 
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 const string=value=>typeof value==='string'&&value.trim()!==''&&value.length<=2000;
@@ -29,7 +29,7 @@ export function parseMapNotes(text) {
  for(const key of ['hide','roots'])if(!notes[key]?.every(validPath)&&Object.hasOwn(notes,key))invalid(key);
  for(const key of ['project','description','heading','ref','reviewedRevision'])if(Object.hasOwn(notes,key)&&!string(notes[key]))invalid(key);
  if(notes.repo!==undefined&&!repoSlug(notes.repo))invalid('repo');
- for(const [key,value] of Object.entries(notes.services??{}))if(!id(key)||!record(value)||noteFields.some(field=>Object.hasOwn(value,field)&&!string(value[field])))invalid('services');
+ for(const [key,value] of Object.entries<any>(notes.services??{}))if(!id(key)||!record(value)||noteFields.some(field=>Object.hasOwn(value,field)&&!string(value[field])))invalid('services');
  for(const [path,key] of Object.entries(notes.ownership??{}))if(!validPath(path)||!id(key))invalid('ownership');
  if(notes.defaultService!==undefined&&!id(notes.defaultService))invalid('defaultService');
  const flowIds=new Set();
@@ -83,7 +83,7 @@ function displayBoard(raw,known,paths) {
 }
 
 export function applyMapNotes({notes,modules,symbols,texts,connections,entrypoints,warnings}) {
- const evidence=(path,anchor,line)=>{
+ const evidence=(path,anchor,line?)=>{
   if(!validPath(path)||!texts.has(path))return null;
   const text=texts.get(path);
   if(anchor===undefined&&Number.isInteger(line)&&line>=1&&line<=text.split('\n').length)return {path,line};

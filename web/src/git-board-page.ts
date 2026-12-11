@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { escapeHtml } from './auth/pages.ts';
-import { csp } from './assets.mjs';
+import { csp } from './assets.ts';
 
 // Only a canonical board deep link can be carried through the OAuth round trip.
 export function boardPath(path) {

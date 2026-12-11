@@ -1,7 +1,7 @@
 import { PLATFORMS, deviceSetupContent } from '../../../client/device-access.mjs';
 import { PROVIDER_NAMES } from './providers.ts';
 import { brandIcon, discordSetting, navigation as workspaceNavigation } from '../pm/pages.ts';
-import { csp } from '../assets.mjs';
+import { csp } from '../assets.ts';
 
 const accountCsp = csp + ' https://discord.com https://github.com https://accounts.google.com';
 

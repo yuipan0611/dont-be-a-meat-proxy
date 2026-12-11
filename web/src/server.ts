@@ -1,5 +1,5 @@
 import { validGroup } from './group-map.ts';
-import { assets,csp } from './assets.mjs';
+import { assets,csp } from './assets.ts';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';

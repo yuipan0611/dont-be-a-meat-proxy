@@ -1,14 +1,16 @@
 import {constants} from 'node:fs';
 import {access,cp,lstat,mkdir,mkdtemp,readFile,readdir,realpath,rename,rm,writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
+import type {AddressInfo} from 'node:net';
 import {basename,dirname,join,relative,resolve,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {parseArgs} from 'node:util';
-import {scanArchitecture} from './scan-architecture.mjs';
-import {buildUI} from './build-ui.mjs';
-import {agentGuideAssets,assets,csp} from '../src/assets.mjs';
-import {isInside,regularFile} from './map-files.mjs';
-import {initMap} from './map-init.mjs';
+import {scanArchitecture} from './scan-architecture.ts';
+import {buildUI} from './build-ui.ts';
+import {agentGuideAssets,assets,csp} from '../src/assets.ts';
+import {isInside,regularFile} from './map-files.ts';
+import {initMap} from './map-init.ts';
+import type {InitOptions} from './map-init.ts';
 
 const marker='.hub-map-output';
 const pagesMarker='.nojekyll';
@@ -16,8 +18,8 @@ const staticAssets = new Map([
  ['/', ['index.html', 'text/html; charset=utf-8']],
  ...[...assets].filter(([path]) => !agentGuideAssets.has(path) && !['/pm.js','/favicon.ico'].includes(path) && !path.endsWith('.png')),
 ]);
-const siteFiles=new Map([
- ...[...staticAssets].map(([path,[,type]])=>[path==='/'?'index.html':path.slice(1),type]),
+const siteFiles=new Map<string, string>([
+ ...[...staticAssets].map(([path,[,type]]): [string, string]=>[path==='/'?'index.html':path.slice(1),type]),
  ['map.json','application/json; charset=utf-8'],
 ]);
 
@@ -46,7 +48,7 @@ async function mapPaths(repository,out) {
  return {root,destination};
 }
 
-export async function exportSite(repository,out,{notesFile}={}) {
+export async function exportSite(repository,out,{notesFile}: {notesFile?: string}={}) {
  const {root,destination}=await mapPaths(repository,out);
  const parent=dirname(destination);
  const skip=isInside(root,destination)?[relative(root,destination).split(sep).join('/')]:[];
@@ -104,12 +106,12 @@ export async function serveSite(directory) {
    res.end(req.method==='HEAD'?undefined:content);
   }catch{res.writeHead(404);res.end();}
  });
- await new Promise((ok,reject)=>server.once('error',reject).listen(0,'127.0.0.1',ok));
+ await new Promise<void>((ok,reject)=>server.once('error',reject).listen(0,'127.0.0.1',ok));
  return server;
 }
 
 export const mapUsage='Usage: nekonode map <repo-path> [--out dir] [--serve]\n       nekonode map init <repo-path> [--out dir] [--yes | --offline]';
-export async function runMap(args,{hub,log=console.log,confirm}={}) {
+export async function runMap(args,{hub,log=console.log,confirm}: Pick<InitOptions, 'hub' | 'log' | 'confirm'>={}) {
  const init=args[0]==='init';
  const {values,positionals}=parseArgs({args:init?args.slice(1):args,allowPositionals:true,options:{
   out:{type:'string'},serve:{type:'boolean'},help:{type:'boolean',short:'h'},
@@ -128,7 +130,7 @@ export async function runMap(args,{hub,log=console.log,confirm}={}) {
  log(`已輸出 ${map.project} · ${map.atlas.modules.length} 個模組 · ${destination}`);
  if(init||values.serve){
   const server=await serveSite(destination);
-  log(`http://127.0.0.1:${server.address().port}/`);
+  log(`http://127.0.0.1:${(server.address() as AddressInfo).port}/`);
   return server;
  }
 }

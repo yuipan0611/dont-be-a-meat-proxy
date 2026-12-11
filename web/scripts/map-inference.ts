@@ -1,8 +1,8 @@
 import {posix} from 'node:path';
 import {parse} from 'yaml';
-import {ownerFor} from './map-notes.mjs';
-import {readmeSummary} from './scan-architecture.mjs';
-import {exampleEnvKeys, pathWithin, readSource, validPath} from './map-files.mjs';
+import {ownerFor} from './map-notes.ts';
+import {readmeSummary} from './scan-architecture.ts';
+import {exampleEnvKeys, pathWithin, readSource, validPath} from './map-files.ts';
 import {
  connectionKinds, filenames, functionNames, languages, maxSummaryConnections, maxSummaryServices, record,
 } from './map-summary.mjs';
@@ -38,7 +38,7 @@ const validId=/^[\p{L}\p{N}_][\p{L}\p{N}_.-]{0,100}$/u;
 const datastore=/^(?:postgres(?:ql)?|pgvector|mysql|mariadb|mongo(?:db)?|redis|valkey|memcached|sqlite)(?:[._:-]|$)/i;
 const unique=values=>[...new Set(values)];
 
-const roles=[
+const roles: [string, RegExp][]=[
  ['web',/^(web|app|ui|front(?:end)?|pages?|photos?|templates?|static|public)$/i],
  ['api',/(?:^|[-_.])(api|back(?:end)?|server|routes?|handlers?|controller|auth|gateway|proxy|validator)$/i],
  ['database',/^(db|database|postgres|pg|mongo|sqlite|models?|migrations?|supabase)$/i],
@@ -60,7 +60,7 @@ async function metadata(root,map,hide=[]) {
   hide.includes('.env.example')?[]:exampleEnvKeys(root),
   readmePath?read(readmePath):Promise.all(['README.md','README.rst','README','README.txt','Readme.md'].map(read)).then(list=>list.find(Boolean)),
  ]);
- let node={};
+ let node: Record<string, any>={};
  try{node=JSON.parse(pkg)??{};}catch{}
  // Only use conventional scalar project metadata. The rest is irrelevant to the draft.
  const python=py?.match(/^\[project\]\s*\n([\s\S]*?)(?=^\[|(?![\s\S]))/m)?.[1]??'';
@@ -86,7 +86,7 @@ function containersIn(sources) {
   let services;
   try{services=parse(text,{maxAliasCount:0,logLevel:'silent'})?.services;}catch{continue;}
   if(!record(services))continue;
-  for(const [name,service] of Object.entries(services)){
+  for(const [name,service] of Object.entries<any>(services)){
    if(!record(service)||!validId.test(name))continue;
    const build=typeof service.build==='string'?service.build:service.build?.context;
    const context=typeof build==='string'?posix.normalize(posix.join(posix.dirname(path),build)):'';
@@ -233,7 +233,7 @@ function prioritize(edges) {
 function draftFlows(services,edges) {
  const flows=[],visited=new Set();
  const moduleCount=id=>services.get(id).modules.length;
- const step=(id,detail)=>[id,services.get(id).name,detail??services.get(id).description];
+ const step=(id,detail?)=>[id,services.get(id).name,detail??services.get(id).description];
  const add=(id,name,description,steps)=>flows.push({id,name,description,steps});
  for(const edge of edges){
   const key=[edge.from,edge.to].sort().join('/');

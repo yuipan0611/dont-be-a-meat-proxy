@@ -1,5 +1,5 @@
 // 提供自架的 draw.io（diagrams.net，Apache-2.0）網頁版靜態檔，給架構白板的「用 draw.io 編輯」嵌入使用。
-// 檔案由 scripts/fetch-drawio.mjs 下載並驗證 sha256；正式機以唯讀方式掛進容器。
+// 檔案由 scripts/fetch-drawio.ts 下載並驗證 sha256；正式機以唯讀方式掛進容器。
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import { extname, resolve, sep } from 'node:path';

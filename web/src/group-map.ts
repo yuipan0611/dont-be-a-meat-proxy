@@ -1,5 +1,5 @@
 import {readFile,stat} from 'node:fs/promises';
-import {repoSlug} from '../scripts/map-files.mjs';
+import {repoSlug} from '../scripts/map-files.ts';
 
 export const validGroup=id=>typeof id==='string'&&/^[a-z][a-z0-9-]{1,62}$/.test(id);
 export async function loadGroupMap(file,groupId,{bundled}: { bundled?: () => Promise<any> }={}) {

@@ -8,7 +8,7 @@ const scopes = permissions?.split(',') ?? [];
 if (process.argv.length !== 8 || !/^[\w-]{1,64}$/.test(board ?? '') ||
     !name?.trim() || name.length > 80 || !scopes.length ||
     scopes.some(scope => !['read','write','reply','git:sync'].includes(scope))) {
-  throw Error('Usage: node scripts/grant-board-agent.mjs GROUP SPONSOR_MEMBER_UUID BOARD AGENT_NAME read,write,reply NEW_TOKEN_FILE');
+  throw Error('Usage: node scripts/grant-board-agent.ts GROUP SPONSOR_MEMBER_UUID BOARD AGENT_NAME read,write,reply NEW_TOKEN_FILE');
 }
 const token = 'gb_' + randomBytes(32).toString('base64url');
 const digest = createHash('sha256').update(token).digest('hex');

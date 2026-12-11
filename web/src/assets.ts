@@ -1,6 +1,8 @@
 export const csp="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 const js='text/javascript; charset=utf-8',css='text/css; charset=utf-8',text='text/plain; charset=utf-8';
-export const agentGuideAssets=new Map([
+// [file, content type, built by esbuild?]
+export type Asset = readonly [file: string, type: string, built?: boolean];
+export const agentGuideAssets=new Map<string, Asset>([
  ['/for-agents',['for-agents.html','text/html; charset=utf-8']],
  ['/for-agents.md',['for-agents.md','text/markdown; charset=utf-8']],
  ['/for-agents.js',['for-agents.js',js,true]],
@@ -8,9 +10,9 @@ export const agentGuideAssets=new Map([
 ]);
 // L-14 聊天頁的貓咪頭像（9 種毛色，來源 nekonode-site）：頭像 <id>.png 與走路連續圖 <id>-walk.png（8 格）。
 export const catCoats=['original','black','white','blue','orange-tabby','tuxedo','calico','tortoiseshell','colorpoint'];
-const catAssets=catCoats.flatMap(id=>[[`/brand/cats/${id}.png`,[`brand/cats/${id}.png`,'image/png']],[`/brand/cats/${id}-walk.png`,[`brand/cats/${id}-walk.png`,'image/png']]]);
-// [file, content type, built?]: built files come from .generated/ui (scripts/build-ui.mjs), the rest from public/.
-export const assets=new Map([
+const catAssets=catCoats.flatMap((id): [string, Asset][]=>[[`/brand/cats/${id}.png`,[`brand/cats/${id}.png`,'image/png']],[`/brand/cats/${id}-walk.png`,[`brand/cats/${id}-walk.png`,'image/png']]]);
+// [file, content type, built?]: built files come from .generated/ui (scripts/build-ui.ts), the rest from public/.
+export const assets=new Map<string, Asset>([
  ['/tokens.css',['tokens.css',css]],
  ['/welcome.css',['welcome.css',css]],
  ['/welcome.js',['welcome.js',js,true]],

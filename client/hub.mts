@@ -374,7 +374,7 @@ async function mapRepository(args, state) {
       if (error.code !== 'ENOENT') console.error('nekonode 裝置憑證無法使用，將以規則產生草稿。');
     }
   }
-  const source = new URL('../web/scripts/map-cli.mjs', import.meta.url);
+  const source = new URL('../web/scripts/map-cli.ts', import.meta.url);
   if (existsSync(fileURLToPath(source))) return (await import(source.href)).runMap(args, { hub });
 
   const payload = new URL('./map-runtime.json', import.meta.url);
