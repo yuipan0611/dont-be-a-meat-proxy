@@ -4,6 +4,16 @@
 
 讓 Orca 裡的 Claude、Codex、Antigravity 透過可追蹤的派工與回報協作，不必讓使用者轉貼訊息。先把協作通道初始化並驗證；應用程式的功能、介面、部署另依使用者任務決定。
 
+## 程式語言（所有 agent 必讀）
+
+- 跟前端互動的程式一律用 TypeScript（YUI，2026-12-11）：瀏覽器 UI（React＋TypeScript）、UI 呼叫的 web 伺服器與 API、前後端共用的型別與 client，以及它們的測試。
+- 其他元件（bot、背景工作、ops 腳本、資料處理、CLI 工具）可以用 TypeScript、Rust 或 Python，挑適合的。既有的 Python 與 Go 照舊。
+- 不再新增手寫的 JavaScript。只有建置產出是 `.js`（例如 esbuild 打包給瀏覽器的檔案），而且不進 git。
+- 要改舊的 `.js`／`.mjs` 檔時，先把那個檔案轉成 TypeScript 再改：一次轉一個檔案或一個模組，只加型別、不改行為，用測試確認前後一致。不做一次全部重寫。
+- TypeScript 怎麼跑：伺服器、bot、腳本和測試由 Node 直接執行 `.ts`（Node 22.18 以上內建的 type stripping，不用先編譯）。所以只能用可以直接抹掉的型別語法：不用 `enum`、`namespace`、建構子參數屬性，`import` 要寫完整副檔名（`./x.ts`）。瀏覽器程式由 esbuild 打包。各套件的 `npm test` 會跑 `tsc` 檢查型別。
+- 暫時例外：會在組員電腦上執行的 nekonode client（`client/`、`install/`，以及 `ops/release/build.mjs` 打包進 client 的 web 檔案）目前支援 Node 22.0 以上，跑不了 `.ts`，先維持 JS；等最低版本提高到 22.18 再轉。
+- CI 會擋新增的 JS 檔：`ops/ci/no-new-js.ts` 對照 `ops/ci/legacy-js.txt`（現有舊檔清單，只減不增）。舊檔轉成 TypeScript 後，把那一行從清單刪掉；清單列了已不存在的檔案，CI 也會失敗。
+
 ## 協作通道
 
 - 使用 Orca 原生 `orchestration`，先讀 `orca skills get orchestration --json` 與 `orca skills get orca-cli --json`。依版本對應的指南行事。
