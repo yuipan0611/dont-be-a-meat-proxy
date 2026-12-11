@@ -8,12 +8,12 @@
   "scripts": {
     "start": "node src/main.mjs",
     "demo": "node src/demo.mjs",
-    "test": "tsc -p tsconfig.json && node --test test/*.test.mjs test/*.test.ts",
+    "test": "tsc -p tsconfig.json && tsc -p git-board/tsconfig.json && node --test test/*.test.mjs test/*.test.ts",
     "test:integration": "node --test test/integration/*.test.mjs test/integration/*.test.ts",
-    "build": "node scripts/build-architecture.mjs && node scripts/build-ui.mjs",
+    "build": "node scripts/build-architecture.mjs && node scripts/build-ui.mjs && node scripts/build-git-board.ts",
     "prestart": "npm run build",
     "predemo": "npm run build",
-    "test:browser": "node --test test/browser/*.test.mjs",
+    "test:browser": "node --test test/browser/*.test.mjs test/browser/*.test.ts",
     "pretest:browser": "npm run build"
   },
   "dependencies": {

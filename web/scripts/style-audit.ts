@@ -21,7 +21,7 @@ export interface FileAudit {
   colors: { line: number; value: string }[];
 }
 
-const SCAN = /^web\/(public|ui|src|git-board\/public)\/.+\.(css|tsx|ts|jsx|js|mjs|html)$/;
+const SCAN = /^web\/(public|ui|src|git-board\/(public|src))\/.+\.(css|tsx|ts|jsx|js|mjs|html)$/;
 const SKIP = /\/(vendor|fonts|brand)\/|\.d\.ts$/;
 const COLOR = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\([^)]*\)/g;
 const DEFINE = /(?<![\w-])(--[A-Za-z0-9-]+)\s*:/g;

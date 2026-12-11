@@ -53,7 +53,7 @@ node web/scripts/style-audit.ts --json     # 給程式讀
 | `/teams/:id/invites`（建立後） | 黑貓 QR 邀請 | `renderTeamInvite`、`web/src/teams/invite-qr.mjs` | 同上 |
 | `/j/:code` | 組員加入小組 | `renderTeamJoin` | 同上 |
 | `/teams/:id/agents`（建立後） | Agent 連接：網址、憑證、工作規則 | `renderAgentConnect` | 同上 |
-| `/teams/:id/board` | 小組預設白板（Git 白板） | `web/src/git-board-page.mjs`、`web/git-board/public/*` | `git-board-host.css`、`git-board/public/board.css` |
+| `/teams/:id/board` | 小組預設白板（Git 白板） | `web/src/git-board-page.mjs`、`web/git-board/src/*.ts`（打包成 `/git-board-assets/board.js`） | `git-board-host.css`、`git-board/public/board.css` |
 | `/teams/:id/board?layout=canvas` | 新版無限畫布（試用） | `web/ui/team-board.tsx` → `/pawprint-team-board.js` | `web/ui/styles.css`（打包成 `pawprint-team-board.css`） |
 | `/git-boards/main` | Hub 原本的 Git 白板 | `web/src/git-board-page.mjs` | `git-board-host.css`、`git-board/public/board.css` |
 | `/`（已登入）、`/tasks`、`/decisions`、`/status`、`/notifications`、`/items/:id` | 工作台：總覽、任務、決策、專案助理、通知、紀錄 | `web/src/pm/pages.mjs`、`pm.js` | `pm.css` |
@@ -76,7 +76,7 @@ node web/scripts/style-audit.ts --json     # 給程式讀
 | 決策面板 | `web/ui/DecisionsPanel.tsx` → `DecisionsCard` | |
 | 無限畫布、便利貼、白板細節 | `web/ui/board/*`（`Board`、`BoardView`、`InfiniteCanvas`、`BoardOutline`、`BoardDiscussion`） | 全部走 `web/ui/styles.css` 變數 |
 | 貓爪 Git 樹 | `web/ui/git/GitTree.tsx`、`lanes.ts` | 分支顏色寫在 `lanes.ts`（16 處） |
-| Git 白板（卡片、箭頭、版本線、衝突面板） | `web/git-board/public/board.js`、`board.css`、`paw-history*.{js,css}` | 寫死最多的區塊，`paw-history-layout.js` 有 24 處 |
+| Git 白板（卡片、箭頭、版本線、衝突面板） | `web/git-board/src/board.ts`、`paw-history*.ts`、`public/board.css`、`public/paw-history.css` | 寫死最多的區塊，`paw-history-layout.ts` 有 24 處 |
 | 架構白板節點、連線、小地圖 | `web/public/board.jsx`、`board-edge.jsx`、`board.css` | |
 | 設計草稿編輯器 | `web/public/draft.jsx`、`draft.css` | `draft.css` 幾乎全寫死（56 處） |
 | .canvas／.drawio 匯出 | `web/public/canvas-file.js`、`drawio-file.js` | 匯出檔裡的顏色，換風格時決定要不要跟著換 |
