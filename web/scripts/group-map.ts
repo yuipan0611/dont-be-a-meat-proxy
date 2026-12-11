@@ -8,8 +8,8 @@ import {createGunzip} from 'node:zlib';
 import {parseArgs} from 'node:util';
 import {fileURLToPath} from 'node:url';
 import {extract} from 'tar';
-import {blockedPath,limits,repoSlug} from './map-files.mjs';
-import {scanArchitecture} from './scan-architecture.mjs';
+import {blockedPath,limits,repoSlug} from './map-files.ts';
+import {scanArchitecture} from './scan-architecture.ts';
 import {validGroup} from '../src/group-map.ts';
 
 const sha=/^[a-f0-9]{40}$/;
@@ -71,7 +71,10 @@ async function downloadRepository({repo,ref,token,fetchImpl,root}) {
  return revision;
 }
 
-export async function refreshGroupMap({groupId,repo,ref='HEAD',token,out,fetchImpl=fetch}) {
+export async function refreshGroupMap({groupId,repo,ref='HEAD',token,out,fetchImpl=fetch}: {
+ groupId: string, repo: string, ref?: string, token?: string, out: string,
+ fetchImpl?: (url: string, options?: RequestInit) => Response | Promise<Response>,
+}) {
  if(!validGroup(groupId)||!repoSlug(repo)||typeof ref!=='string'||!ref||ref.length>200||/[\x00-\x20\x7f]/.test(ref)||!out)throw Error('請提供組別、owner/repo、版本和輸出路徑');
  if(token!==undefined&&token!==null&&(typeof token!=='string'||!/^[A-Za-z0-9_.-]{1,512}$/.test(token)))throw Error('GitHub token 格式不符');
  const root=await mkdtemp(join(tmpdir(),'hub-group-map-'));

@@ -2,11 +2,11 @@ import {link,lstat,mkdtemp,realpath,rm,writeFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {createInterface} from 'node:readline/promises';
 import {Document,isMap,isScalar,isSeq} from 'yaml';
-import {isInside,limits,safeSourceText} from './map-files.mjs';
-import {readMapNotes,parseMapNotes} from './map-notes.mjs';
-import {inferDraft} from './map-inference.mjs';
+import {isInside,limits,safeSourceText} from './map-files.ts';
+import {readMapNotes,parseMapNotes} from './map-notes.ts';
+import {inferDraft} from './map-inference.ts';
 import {readBoundedJSON,record,summaryBytes,validMapSummary} from './map-summary.mjs';
-import {scanArchitecture} from './scan-architecture.mjs';
+import {scanArchitecture} from './scan-architecture.ts';
 
 const annotation=' 草稿：請確認';
 const mapFile='hub-map.yaml';
@@ -19,7 +19,7 @@ function serialize(draft) {
   if(isMap(node)){
    for(const pair of node.items){
     if(isScalar(pair.value))pair.value.comment=annotation;
-    else pair.value.commentBefore=annotation;
+    else (pair.value as {commentBefore?: string}).commentBefore=annotation;
     mark(pair.value);
    }
   }
@@ -73,13 +73,18 @@ async function getCopy(hub,body) {
  return readBoundedJSON(response.body,32*1024);
 }
 
-export async function initMap(repository,{output,offline,yes,hub,log=console.log,confirm=confirmTTY}={}) {
+export type InitOptions = {
+ output?: string, offline?: boolean, yes?: boolean, hub?: {url: string | URL, token: string},
+ log?: (line: string) => void, confirm?: (question: string) => boolean | Promise<boolean>,
+};
+
+export async function initMap(repository,{output,offline,yes,hub,log=console.log,confirm=confirmTTY}: InitOptions={}) {
  const root=await realpath(resolve(repository));
  const file=(await exists(join(root,mapFile)))?draftFile:mapFile;
  const destination=join(root,file);
  if(await exists(destination))throw Error(`${file} 已存在。請先移動既有草稿或繼續編輯它。`);
  // Honor author-defined visibility in the comparison preview. Regenerate all descriptive fields.
- let previous={};
+ let previous: Record<string, any>={};
  if(file===draftFile){
   try{previous=await readMapNotes(root);}
   catch(error){

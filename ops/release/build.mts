@@ -24,12 +24,12 @@ const git = (...args: string[]) => execFileSync('git', args, { maxBuffer: 10 * 1
 const sha256 = (bytes: string | Buffer) => createHash('sha256').update(bytes).digest('hex');
 const dump = (value: unknown) => JSON.stringify(value, null, 2) + '\n';
 
-// Runtime files are TypeScript (.mts) in git, but installed clients (Node 22.0+) and their update
-// checks expect the same .mjs paths: strip the types and point relative .mts imports at the .mjs output.
+// Runtime files are TypeScript (.mts/.ts) in git, but installed clients (Node 22.0+) and their update
+// checks expect the same .mjs paths: strip the types and point relative .mts/.ts imports at the .mjs output.
+const relativeImport = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"\n]+)\.m?ts\2/g;
 function compile(source: string, name: string): Buffer {
-  const code = stripTypeScriptTypes(source, { mode: 'strip' })
-    .replace(/(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"\n]+)\.mts\2/g, '$1$2$3.mjs$2');
-  if (/\.mts\b/.test(code)) throw new Error('Unrewritten .mts reference in ' + name);
+  const code = stripTypeScriptTypes(source, { mode: 'strip' }).replace(relativeImport, '$1$2$3.mjs$2');
+  if (new RegExp(relativeImport.source).test(code)) throw new Error('Unrewritten TypeScript import in ' + name);
   return Buffer.from(code);
 }
 
@@ -66,19 +66,27 @@ try {
     manifest.files[file] = sha256(git('show', commit + ':' + file));
   }
   // Keep the artifact under the existing P-7 manifest path pattern so older Hub versions can update.
-  if (git('ls-tree', commit, '--', 'web/scripts/map-cli.mjs').length) {
+  // The map tool runs from the bundle on the member's Node too: its TypeScript files are compiled
+  // and stored under their old .mjs names, which older installed clients import.
+  const mapSource = (file: string) => {
+    const typed = file.replace(/\.mjs$/, '.ts');
+    return typed !== file && !git('ls-tree', commit, '--', 'web/' + file).length && git('ls-tree', commit, '--', 'web/' + typed).length
+      ? typed : file;
+  };
+  if (git('ls-tree', commit, '--', 'web/' + mapSource('scripts/map-cli.mjs')).length) {
     const bundle = join(scratch, mapRuntimeFile.split('/').at(-1));
     const encoded: Record<string, string> = {};
-    const draftFiles = git('ls-tree', commit, '--', 'web/scripts/map-init.mjs').length
+    const draftFiles = git('ls-tree', commit, '--', 'web/' + mapSource('scripts/map-init.mjs')).length
       ? ['scripts/map-init.mjs', 'scripts/map-inference.mjs', 'scripts/map-summary.mjs'] : [];
     const brandFiles = git('ls-tree', commit, '--', 'web/public/pm.css').length
       ? ['public/pm.css', 'public/brand/nekonode-app-icon.svg', 'public/brand/nekonode-round-face.svg'] : [];
     for (const file of [...mapFiles, ...draftFiles, ...brandFiles]) {
-      const path = 'web/' + file;
+      const path = 'web/' + mapSource(file);
       if (!/^100(?:644|755) blob /.test(git('ls-tree', commit, '--', path).toString())) {
         throw Error('Expected a committed regular file: ' + path);
       }
-      encoded[file] = git('show', commit + ':' + path).toString('base64');
+      const blob = git('show', commit + ':' + path);
+      encoded[file] = (path.endsWith('.ts') ? compile(blob.toString(), path) : blob).toString('base64');
     }
     const bytes = Buffer.from(dump(encoded));
     writeFileSync(bundle, bytes, { mode: 0o644 });

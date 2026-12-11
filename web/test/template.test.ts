@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {mkdtemp, mkdir, rm, symlink, writeFile, readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,dirname} from 'node:path';
-import {scanArchitecture} from '../scripts/scan-architecture.mjs';
+import {scanArchitecture} from '../scripts/scan-architecture.ts';
 import {createPageIndex} from '../public/pages.js';
 
 async function fixture(t, files: Record<string, string | Buffer>) {

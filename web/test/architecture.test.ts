@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {build,extractFunctions} from '../scripts/build-architecture.mjs';
-import {extractGo,extractCompose,extractTables} from '../scripts/scan-architecture.mjs';
+import {build,extractFunctions} from '../scripts/build-architecture.ts';
+import {extractGo,extractCompose,extractTables} from '../scripts/scan-architecture.ts';
 import {readFile} from 'node:fs/promises';
-import {blockedPath} from '../scripts/map-files.mjs';
+import {blockedPath} from '../scripts/map-files.ts';
 import {resolve} from 'node:path';
-import {root} from '../scripts/build-architecture.mjs';
+import {root} from '../scripts/build-architecture.ts';
 test('AST extracts exact nested function ranges; comments/strings do not create symbols',()=>{
  const code='// function fake() {}\nexport function parent(a){\n function nested(x={a:1}) { return x; }\n return nested(a);\n}';
  const symbols=extractFunctions(code,'allowed.mjs');assert.equal(Object.keys(symbols).length,2);const n=symbols['allowed.mjs#parent.nested'];assert.equal(n.startLine,3);assert.equal(n.endLine,3);assert.equal(n.code,'function nested(x={a:1}) { return x; }');assert.deepEqual(n.params,['x={a:1}']);assert.throws(()=>extractFunctions('bad syntax','file.mjs'));

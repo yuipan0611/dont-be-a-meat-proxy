@@ -88,7 +88,7 @@ export function repoSlug(value) {
 
 async function trackedFiles(root) {
  const child=spawn('git',['-c','core.fsmonitor=false','ls-files','-z','--cached','--','.'],{cwd:root,stdio:['ignore','pipe','ignore'],timeout:5000});
- const done=new Promise(ok=>{child.once('close',code=>ok({code}));child.once('error',error=>ok({error}));});
+ const done=new Promise<{code?: number, error?: NodeJS.ErrnoException}>(ok=>{child.once('close',code=>ok({code}));child.once('error',error=>ok({error}));});
  const files=[];
  let pending='',truncated=false;
  child.stdout.setEncoding('utf8');

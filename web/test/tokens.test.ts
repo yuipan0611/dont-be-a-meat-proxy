@@ -19,7 +19,7 @@ const users:[string,string][]=[
 ];
 
 test('tokens.css is served as a static asset', ()=>{
- assert.match(read('src/assets.mjs'),/\['\/tokens\.css',\['tokens\.css',css\]\]/);
+ assert.match(read('src/assets.ts'),/\['\/tokens\.css',\['tokens\.css',css\]\]/);
 });
 
 for(const [file,line] of users){

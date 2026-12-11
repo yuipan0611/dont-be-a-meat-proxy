@@ -1,5 +1,5 @@
 {
-  // Browser code in public/: the page scripts (scripts/build-ui.mjs has esbuild strip the types
+  // Browser code in public/: the page scripts (scripts/build-ui.ts has esbuild strip the types
   // into .generated/ui/<name>.js, served at /<name>.js) and the design-draft modules that
   // board.jsx pulls into the board.js bundle. Checked loosely for now
   // (strict off, provisional), like tsconfig.server.json; tighten file by file later.

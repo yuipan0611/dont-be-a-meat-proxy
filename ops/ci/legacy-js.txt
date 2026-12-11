@@ -115,16 +115,4 @@ web/public/board.jsx
 web/public/explorer.js
 web/public/pages.js
 web/public/webmcp.js
-web/scripts/build-architecture.mjs
-web/scripts/build-ui.mjs
-web/scripts/fetch-drawio.mjs
-web/scripts/grant-board-agent.mjs
-web/scripts/group-map.mjs
-web/scripts/map-cli.mjs
-web/scripts/map-files.mjs
-web/scripts/map-inference.mjs
-web/scripts/map-init.mjs
-web/scripts/map-notes.mjs
 web/scripts/map-summary.mjs
-web/scripts/scan-architecture.mjs
-web/src/assets.mjs

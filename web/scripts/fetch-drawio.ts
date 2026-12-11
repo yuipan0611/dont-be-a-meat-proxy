@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // 下載固定版本的 draw.io（diagrams.net，Apache-2.0）網頁版靜態檔，驗證 sha256 後解壓到指定目錄。
-// 用法：node scripts/fetch-drawio.mjs [輸出目錄，預設 web/.generated/drawio]
+// 用法：node scripts/fetch-drawio.ts [輸出目錄，預設 web/.generated/drawio]
 // 只取前端靜態檔：排除 Java 伺服器部分（WEB-INF、META-INF）、service worker（避免在本站註冊背景程式）與 plugins。
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';

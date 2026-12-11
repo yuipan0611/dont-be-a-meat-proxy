@@ -8,10 +8,10 @@
   "scripts": {
     "start": "node src/main.ts",
     "demo": "node src/demo.ts",
-    "pretest": "node scripts/build-ui.mjs",
+    "pretest": "node scripts/build-ui.ts",
     "test": "tsc -p tsconfig.json && tsc -p tsconfig.server.json && tsc -p public/tsconfig.json && tsc -p git-board/tsconfig.json && node --test test/*.test.ts",
     "test:integration": "node --test test/integration/*.test.ts",
-    "build": "node scripts/build-architecture.mjs && node scripts/build-ui.mjs && node scripts/build-git-board.ts",
+    "build": "node scripts/build-architecture.ts && node scripts/build-ui.ts && node scripts/build-git-board.ts",
     "prestart": "npm run build",
     "predemo": "npm run build",
     "test:browser": "node --test test/browser/*.test.ts",

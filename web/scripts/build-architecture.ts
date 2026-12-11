@@ -1,4 +1,4 @@
-import {extractJavaScript,scanArchitecture} from './scan-architecture.mjs';
+import {extractJavaScript,scanArchitecture} from './scan-architecture.ts';
 import {writeFile,mkdir} from 'node:fs/promises';
 import {resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';

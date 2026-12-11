@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { dirname, join } from 'node:path';
 import { mkdtempSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { stagingDirFor } from '../scripts/fetch-drawio.mjs';
+import { stagingDirFor } from '../scripts/fetch-drawio.ts';
 
 // 正式機的 /tmp 跟 /var/lib 不在同一個磁碟，跨磁碟 rename 會 EXDEV。暫存資料夾必須和目的地同一層。
 test('draw.io staging dir is created next to the destination (same filesystem, no EXDEV)', t => {

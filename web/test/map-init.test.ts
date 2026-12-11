@@ -5,9 +5,9 @@ import {createServer} from 'node:http';
 import {mkdir, mkdtemp, readFile, realpath, rm, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname, join} from 'node:path';
-import {runMap} from '../scripts/map-cli.mjs';
-import {exampleEnvKeys} from '../scripts/map-files.mjs';
-import {readMapNotes} from '../scripts/map-notes.mjs';
+import {runMap} from '../scripts/map-cli.ts';
+import {exampleEnvKeys} from '../scripts/map-files.ts';
+import {readMapNotes} from '../scripts/map-notes.ts';
 import {createBankProxy} from '../../ops/bank-proxy/bank-proxy.mjs';
 
 async function fixture(t, files: Record<string, string | Buffer>) {

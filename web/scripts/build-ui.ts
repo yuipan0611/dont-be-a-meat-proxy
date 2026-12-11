@@ -1,4 +1,5 @@
 import {build} from 'esbuild';
+import type {BuildOptions,LogLevel} from 'esbuild';
 import {mkdir,readFile,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve,dirname} from 'node:path';
@@ -6,9 +7,9 @@ const web=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 // Browser page scripts written in TypeScript (public/<name>.ts). Each file only has its types stripped,
 // without bundling, so it stays the same classic or module script and is served at /<name>.js.
 export const pageScripts=['welcome','pawprint-team','pawprint-onboarding','team-onboarding','git-board-host','chat','pm','for-agents'];
-export async function buildUI(outdir=resolve(web,'.generated/ui'),logLevel='info'){
+export async function buildUI(outdir=resolve(web,'.generated/ui'),logLevel: LogLevel='info'){
  await mkdir(outdir,{recursive:true});
-const shared={metafile:true,outdir,bundle:true,minify:true,format:'esm',target:['es2022'],legalComments:'inline',define:{'process.env.NODE_ENV':'"production"'},logLevel};
+const shared: BuildOptions={metafile:true,outdir,bundle:true,minify:true,format:'esm',target:['es2022'],legalComments:'inline',define:{'process.env.NODE_ENV':'"production"'},logLevel};
 const results=await Promise.all([
  build({...shared,entryPoints:{board:resolve(web,'public/board.jsx')}}),
  build({...shared,entryPoints:{'pawprint-team-board':resolve(web,'ui/team-board.tsx')},jsx:'automatic',external:['/fonts/*']}),

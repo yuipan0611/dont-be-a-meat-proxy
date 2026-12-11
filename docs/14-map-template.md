@@ -19,7 +19,7 @@
    hub map "./我的專案" --out "./我的白板" --serve
    ```
 
-   在開發 checkout 中，先在 Hub 專案執行 `npm ci --prefix web --ignore-scripts`，再用 `node web/scripts/map-cli.mjs` 代替 `hub map`。這個入口使用離線規則。安裝版會依發行包的鎖定版本準備 npm 依賴，可利用本機 npm 快取。
+   在開發 checkout 中，先在 Hub 專案執行 `npm ci --prefix web --ignore-scripts`，再用 `node web/scripts/map-cli.ts` 代替 `hub map`。這個入口使用離線規則。安裝版會依發行包的鎖定版本準備 npm 依賴，可利用本機 npm 快取。
 3. 開啟命令輸出的網址。要分享已可公開的地圖，可以把整份輸出目錄當作 GitHub Pages 的靜態網站，讓 `index.html` 位於發佈來源的頂層。輸出已包含分支發佈可用的 `.nojekyll`。GitHub Pages 上的讀者也能下載 `map.json` 內的原碼，發佈前請逐一確認地圖所含內容已有公開權限。 [GitHub Pages 發佈方式](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
 ### 選填的 hub-map.yaml
@@ -66,7 +66,7 @@ Hub 以 L-08 的同組 hostname、Compose project、Mail、憑證目錄與 loopb
    ```sh
    npm ci --prefix web --ignore-scripts
 
-   node web/scripts/group-map.mjs \
+   node web/scripts/group-map.ts \
      --group GROUP_ID --repo OWNER/REPO --ref main \
      --out "./private/GROUP_ID-map.json"
    ```

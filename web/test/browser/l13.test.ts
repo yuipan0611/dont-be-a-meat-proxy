@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net';
 // L-13：在真的瀏覽器裡，用真的自架 draw.io 走一次「設計草稿 → draw.io 編輯 → 儲存並退出 → 回到草稿 → 重新整理仍在」。
-// 需要先跑 node scripts/fetch-drawio.mjs；沒有安裝 draw.io 時略過。
+// 需要先跑 node scripts/fetch-drawio.ts；沒有安裝 draw.io 時略過。
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
@@ -16,7 +16,7 @@ const drawioDir = process.env.HUB_DRAWIO_DIR ?? resolve(web, '.generated/drawio'
 const artifacts = process.env.L13_ARTIFACT_DIR ?? resolve(web, '../docs/ui');
 const freePort = () => new Promise(done => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const { port } = s.address() as AddressInfo; s.close(() => done(port)); }); });
 
-test('design draft round-trips through the self-hosted draw.io editor', { timeout: 240_000, skip: !existsSync(resolve(drawioDir, 'index.html')) && '尚未安裝 draw.io（node scripts/fetch-drawio.mjs）' }, async t => {
+test('design draft round-trips through the self-hosted draw.io editor', { timeout: 240_000, skip: !existsSync(resolve(drawioDir, 'index.html')) && '尚未安裝 draw.io（node scripts/fetch-drawio.ts）' }, async t => {
   const port = await freePort(), origin = `http://127.0.0.1:${port}`;
   const demo = spawn(process.execPath, ['src/demo.ts'], { cwd: web, env: { ...process.env, DEMO_PORT: String(port), HUB_DRAWIO_DIR: drawioDir }, stdio: ['ignore', 'pipe', 'inherit'] });
   t.after(() => demo.kill());

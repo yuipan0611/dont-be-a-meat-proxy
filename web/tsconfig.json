@@ -17,9 +17,20 @@
     "types": ["node"]
   },
   "include": ["ui", "src/chat-inbox/**/*.ts", "test/**/*.ts", "scripts/**/*.ts"],
-  // Tests that import the loosely typed web server (or other loose code) are type-checked by
-  // tsconfig.server.json instead, because a strict config would also check everything they import.
+  // Tests that import the loosely typed web server (or other loose code), and the map tool scripts,
+  // are type-checked by tsconfig.server.json instead, because a strict config would also check everything they import.
   "exclude": [
+    "scripts/build-architecture.ts",
+    "scripts/build-ui.ts",
+    "scripts/fetch-drawio.ts",
+    "scripts/grant-board-agent.ts",
+    "scripts/group-map.ts",
+    "scripts/map-cli.ts",
+    "scripts/map-files.ts",
+    "scripts/map-inference.ts",
+    "scripts/map-init.ts",
+    "scripts/map-notes.ts",
+    "scripts/scan-architecture.ts",
     "test/agent-brief.test.ts",
     "test/architecture.test.ts",
     "test/browser/l11.test.ts",
