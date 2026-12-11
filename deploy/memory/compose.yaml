@@ -55,7 +55,8 @@ services:
       options: {max-size: 10m, max-file: "3"}
 
   bank-proxy:
-    image: neighbor-bank-proxy:${HUB_BANKPROXY_TAG:-l02}
+    # Default = the image live on the VPS (12/11). The old default l02 is the 11/18 build, kept only as a rollback.
+    image: neighbor-bank-proxy:${HUB_BANKPROXY_TAG:-eb4b25f}
     build:
       context: ../..
       dockerfile: ops/bank-proxy/Dockerfile
