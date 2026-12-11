@@ -28,7 +28,7 @@
 | `POST <白板路徑>/ops` 連線 | `kind: "upsert"` 與 `item.type: "arrow"`。端點用 `fromId`／`toId`，連到直接顯示在 Git 樹上的提交時用 `fromSha` 或 `toSha`。同一端只給 ID 或 SHA。方向欄位為 `fromSide`、`toSide`，值為 `top`、`right`、`bottom`、`left`。|
 | `GET <白板路徑>/events` | 原生 EventSource，事件 `data` 為更新後白板快照。正常斷線會重接，前端依較新的 `revision` 更新。|
 
-團隊頁沿用同源登入 cookie。401 表示需要登入，403 表示目前操作未獲授權，404 也可能表示登入者不是該小組成員。上述契約取自目前白板 API 與小組路由。 [白板 API](../../web/git-board/server.mjs) · [操作與快照](../../web/git-board/api/operations.mjs) · [小組路由](../../web/src/teams/routes.mjs)
+團隊頁沿用同源登入 cookie。401 表示需要登入，403 表示目前操作未獲授權，404 也可能表示登入者不是該小組成員。上述契約取自目前白板 API 與小組路由。 [白板 API](../../web/git-board/server.ts) · [操作與快照](../../web/git-board/api/operations.ts) · [小組路由](../../web/src/teams/routes.ts)
 
 ## 客戶端初步整合結果
 

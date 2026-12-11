@@ -23,7 +23,7 @@
 本機匯出可以使用：
 
 ```sh
-node web/git-board/bin/git-board-export.mjs /path/to/repository ./git-snapshot.json
+node web/git-board/bin/git-board-export.ts /path/to/repository ./git-snapshot.json
 ```
 
 ## 驗收

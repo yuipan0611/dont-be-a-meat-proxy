@@ -1,10 +1,10 @@
 import { writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { localCache } from '../api/git-cache.mjs';
+import { localCache } from '../api/git-cache.ts';
 
 const [repo, output, ...extra] = process.argv.slice(2);
 if (!repo || !output || extra.length) {
-  console.error('Usage: node web/git-board/bin/git-board-export.mjs <repo-path> <new-snapshot.json>');
+  console.error('Usage: node web/git-board/bin/git-board-export.ts <repo-path> <new-snapshot.json>');
   process.exitCode = 2;
 } else {
   try {

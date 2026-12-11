@@ -107,7 +107,7 @@ function sqliteStore(filePath, groupId) {
       await execWhenAvailable(db, fn ? 'BEGIN IMMEDIATE' : 'BEGIN');
       const row = db.prepare('SELECT snapshot FROM boards WHERE group_id = ? AND board_id = ?')
         .get(groupId, boardId);
-      let board = row ? JSON.parse(row.snapshot) : emptyBoard(boardId);
+      let board = row ? JSON.parse(row.snapshot as string) : emptyBoard(boardId);
       if (fn) {
         const encoded = encodeSnapshot(boardId, await fn(board));
         db.prepare(`INSERT INTO boards (group_id, board_id, snapshot) VALUES (?, ?, ?)

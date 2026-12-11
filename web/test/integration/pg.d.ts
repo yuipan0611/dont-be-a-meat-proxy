@@ -11,10 +11,3 @@ declare module 'pg' {
   export default pg;
   export type { Pool };
 }
-
-declare module '*/src/server.mjs' {
-  export function createApp(options: Record<string, unknown>): import('node:http').Server;
-}
-declare module '*/src/teams/store.mjs' {
-  export function createTeamStore(pool: unknown): any;
-}

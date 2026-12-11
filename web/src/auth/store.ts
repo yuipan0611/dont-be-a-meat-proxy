@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createHubDb } from '../../../client/hub-db.mjs';
 
 export class AccountError extends Error {
+  declare status: number;
   constructor(status, message) {
     super(message);
     this.status = status;
@@ -20,7 +21,7 @@ export function createAccountStore({ pool, groupId, guildId, discordPreferences 
   const lookup = async (client, provider, subject) =>
     (await logs(client, 'and provider = $3 and subject = $4', provider, subject)).rows[0];
   const actor = member => `${member.provider}:${member.subject}`;
-  const memberAudit = (client, member, action, targetTable, targetId, details) => audit({
+  const memberAudit = (client, member, action, targetTable, targetId, details?) => audit({
     actorType: 'member', actorId: actor(member), action, targetTable, targetId, details,
   }, client);
   const ownLogins = (memberId, client = pool) => logs(client, 'and member_id = $3 order by provider', memberId).then(r => r.rows);

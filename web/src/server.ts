@@ -1,19 +1,37 @@
-import { validGroup } from './group-map.mjs';
+import { validGroup } from './group-map.ts';
 import { assets,csp } from './assets.mjs';
 import { createServer } from 'node:http';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { createAuth } from './auth/routes.mjs';
-import { createProjectRoutes, workspacePages } from './pm/routes.mjs';
-import { chatPage, loginPage, navigation } from './pm/pages.mjs';
-import { serveDrawio } from './drawio-static.mjs';
-import { createTeamRoutes } from './teams/routes.mjs';
-import { boardAsset, boardPage, boardPath } from './git-board-page.mjs';
-import { featureGuidePage, onboardingProviderClass } from './onboarding-page.mjs';
+import { createAuth } from './auth/routes.ts';
+import { createProjectRoutes, workspacePages } from './pm/routes.ts';
+import { chatPage, loginPage, navigation } from './pm/pages.ts';
+import { serveDrawio } from './drawio-static.ts';
+import { createTeamRoutes } from './teams/routes.ts';
+import { boardAsset, boardPage, boardPath } from './git-board-page.ts';
+import { featureGuidePage, onboardingProviderClass } from './onboarding-page.ts';
 
-export function createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig = {}, fetchImpl = fetch, demo = false, now = Date.now, drawioDir = null, gitBoard = null, teams = null, chatInbox = null }) {
+export interface AppOptions {
+  groupId: string;
+  origin: string;
+  map: any;
+  data?: any;
+  accounts?: any;
+  devices?: any;
+  pm?: any;
+  providerConfig?: Record<string, any>;
+  fetchImpl?: typeof fetch;
+  demo?: boolean;
+  now?: () => number;
+  drawioDir?: string | null;
+  gitBoard?: any;
+  teams?: any;
+  chatInbox?: any;
+}
+
+export function createApp({ data, accounts, devices, map, pm, groupId, origin, providerConfig = {}, fetchImpl = fetch, demo = false, now = Date.now, drawioDir = null, gitBoard = null, teams = null, chatInbox = null }: AppOptions) {
   if(!validGroup(groupId))throw Error('invalid bound group');
-  const metadata=entries=>Object.fromEntries(Object.entries(entries??{}).map(([id,{code,...meta}])=>[id,meta]));
+  const metadata=(entries: Record<string, any>)=>Object.fromEntries(Object.entries(entries??{}).map(([id,{code,...meta}])=>[id,meta]));
   const publicMap={...map,symbols:metadata(map.symbols),sources:metadata(map.sources)};
   const auth = createAuth({ accounts, devices, groupId, origin, providerConfig, fetchImpl, now, demo, pm, teams });
   function send(res, status, value) {

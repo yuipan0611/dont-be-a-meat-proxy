@@ -1,10 +1,10 @@
 import { randomBytes } from 'node:crypto';
-import { readForm } from '../auth/routes.mjs';
-import { AccountError } from '../auth/store.mjs';
-import { boardPage, chatInboxPage } from '../git-board-page.mjs';
-import { createGitBoard } from '../../git-board/server.mjs';
-import { agentCreatedPage, directoryPage, invitationCreatedPage, joinPage, settingsPage, teamPage } from './pages.mjs';
-import { tokenDigest, uuid, validInviteCode } from './store.mjs';
+import { readForm } from '../auth/routes.ts';
+import { AccountError } from '../auth/store.ts';
+import { boardPage, chatInboxPage } from '../git-board-page.ts';
+import { createGitBoard } from '../../git-board/server.ts';
+import { agentCreatedPage, directoryPage, invitationCreatedPage, joinPage, settingsPage, teamPage } from './pages.ts';
+import { tokenDigest, uuid, validInviteCode } from './store.ts';
 import { createChatInboxRoutes } from '../chat-inbox/routes.ts';
 
 function redirect(res, path) {

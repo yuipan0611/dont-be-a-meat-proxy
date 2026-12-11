@@ -4,7 +4,9 @@
 // 刪掉後收件匣的「撤銷」照樣能把項目退回收件匣。
 // 位置：放在白板最左邊一欄，往下排，不蓋住大家已經放的東西。（暫定）
 
-import { applyOp } from '../../web/git-board/api/operations.mjs';
+import { applyOp, type BoardState } from '../../web/git-board/api/operations.ts';
+
+export type { BoardState };
 
 export const CHAT_ACTOR = { id: 'yui-cat', name: 'yui貓' } as const;
 export const CHAT_TAG = '聊天收件匣';
@@ -28,8 +30,6 @@ export interface ChatNoteItem {
   source_label: string;
   first_sent_at: string | Date | null;
 }
-interface BoardItem { id: string; type: string; x: number; y: number; w: number; h: number; tags?: string[]; version?: number; ownerId?: string }
-export interface BoardState { revision: number; items: BoardItem[]; [key: string]: unknown }
 
 export const noteIdFor = (itemId: string) => 'chat-' + itemId;
 

@@ -116,7 +116,7 @@ services:
     input: Discord／GitHub／Google 登入、架構快照、組別工作回報
     output: 網頁工作紀錄、Mail 寫入收據與架構圖
     errors: 登入失效回 401；來源失聯有明確錯誤，不假裝是空資料。
-    path: web/src/server.mjs
+    path: web/src/server.ts
     anchor: export function createApp
     icon: code
   postgres:
@@ -320,22 +320,22 @@ modules:
     description: 把通行證要求放進受控 spool，等待套用器回覆。
     input: 核發／撤銷請求
     output: 套用回執或逾時
-  web/src/data.mjs:
+  web/src/data.ts:
     name: 唯讀工作資料
     description: 限制組別並讀 Mail 主題與 GitHub Issue，保留來源失敗狀態。
     input: 組員身分／來源 API
     output: 工作列表／來源健康狀態
-  web/src/server.mjs:
+  web/src/server.ts:
     name: 登入與唯讀 API
     description: 處理 Discord OAuth、成員驗證與白名單程式碼查詢。
     input: 登入回呼／session cookie／GET
     output: 頁面／架構／原碼或授權錯誤
-  web/src/main.mjs:
+  web/src/main.ts:
     name: 正式網站入口
     description: 讀取設定與私密檔，組裝資料來源並啟動網站。
     input: HTTPS origin／資料庫設定
     output: 8080 網站服務
-  web/src/demo.mjs:
+  web/src/demo.ts:
     name: 本機示範入口
     description: 使用標記為範例的工作資料，載入真實建置架構。
     input: 本機啟動命令／架構快照
@@ -596,7 +596,7 @@ connections:
     input: topic_name／固定 project_key
     output: 交接／任務／求助／決策
     description: 唯讀取得各種工作回報。這是由原始碼核對的設計關係，不是即時流量。
-    path: web/src/data.mjs
+    path: web/src/data.ts
     anchor: client.callTool('fetch_topic'
   - id: connection-19
     from: web
@@ -606,7 +606,7 @@ connections:
     input: Discord user／guild／固定 group
     output: 有效組員或拒絕
     description: 登入後再次檢查成員與組別。這是由原始碼核對的設計關係，不是即時流量。
-    path: web/src/data.mjs
+    path: web/src/data.ts
     anchor: async member(
   - id: connection-20
     from: gateway
@@ -640,19 +640,19 @@ entrypoints:
   - serviceId: web
     route: /auth/login → /auth/callback
     method: GET
-    path: web/src/server.mjs
+    path: web/src/server.ts
     anchor: u.pathname === '/auth/login'
     description: Discord OAuth；登入後仍會重新核對固定組別的成員。
   - serviceId: web
     route: /api/architecture
     method: GET
-    path: web/src/server.mjs
+    path: web/src/server.ts
     anchor: u.pathname === '/api/architecture'
     description: 已登入成員的架構模型；原碼由另一個白名單端點提供。
   - serviceId: web
     route: /api/code/{symbolId}
     method: GET
-    path: web/src/server.mjs
+    path: web/src/server.ts
     anchor: const codeMatch=
     description: 已登入且符號位於建置白名單時才能讀取原碼。
 tableNotes:
@@ -938,7 +938,7 @@ board:
       sources:
         - path: bot/src/discord.ts
           line: 1
-        - path: web/src/server.mjs
+        - path: web/src/server.ts
           line: 1
       icon: message
       type: context

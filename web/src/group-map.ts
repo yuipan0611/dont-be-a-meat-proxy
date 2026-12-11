@@ -2,7 +2,7 @@ import {readFile,stat} from 'node:fs/promises';
 import {repoSlug} from '../scripts/map-files.mjs';
 
 export const validGroup=id=>typeof id==='string'&&/^[a-z][a-z0-9-]{1,62}$/.test(id);
-export async function loadGroupMap(file,groupId,{bundled}={}) {
+export async function loadGroupMap(file,groupId,{bundled}: { bundled?: () => Promise<any> }={}) {
  if(!validGroup(groupId))throw Error('組別快照與此網站的組別不符');
  const info=await stat(file);
  if(!info.isFile()||info.size>32*1024*1024)throw Error('組別快照大小或格式不符');

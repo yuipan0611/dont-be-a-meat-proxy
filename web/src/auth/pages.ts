@@ -1,6 +1,6 @@
 import { PLATFORMS, deviceSetupContent } from '../../../client/device-access.mjs';
-import { PROVIDER_NAMES } from './providers.mjs';
-import { brandIcon, discordSetting, navigation as workspaceNavigation } from '../pm/pages.mjs';
+import { PROVIDER_NAMES } from './providers.ts';
+import { brandIcon, discordSetting, navigation as workspaceNavigation } from '../pm/pages.ts';
 import { csp } from '../assets.mjs';
 
 const accountCsp = csp + ' https://discord.com https://github.com https://accounts.google.com';
@@ -9,11 +9,11 @@ export const escapeHtml = value => String(value).replace(/[&<>"']/g, char => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 })[char]);
 
-export const loginLinks = (providers, returnTo = '', linkClass = () => 'button') => [...providers.keys()].map((provider, index) =>
+export const loginLinks = (providers, returnTo = '', linkClass: (index: number) => string = () => 'button') => [...providers.keys()].map((provider, index) =>
   `<a class="${linkClass(index)}" href="/auth/login/${provider}${returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : ''}">使用 ${PROVIDER_NAMES[provider]} 登入</a>`).join('');
 
 const button = (label, style = 'button') => `<button type="submit" class="${style}">${label}</button>`;
-const form = (target, fields, label, style) => `<form method="post" action="${target}">${fields}${button(label, style)}</form>`;
+const form = (target, fields, label, style?) => `<form method="post" action="${target}">${fields}${button(label, style)}</form>`;
 const hidden = (name, value) => `<input type="hidden" name="${name}" value="${escapeHtml(value)}">`;
 const nav = '<nav class="account-actions" aria-label="帳號導覽"><a href="/">返回總覽</a><a href="/auth/settings">帳號設定</a><a href="/auth/devices">裝置 token</a></nav>';
 

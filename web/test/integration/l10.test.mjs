@@ -8,9 +8,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
-import { createApp } from '../../src/server.mjs';
-import { agentAuthenticator } from '../../src/git-board-agents.mjs';
-import { createBoardStore } from '../../git-board/store.mjs';
+import { createApp } from '../../src/server.ts';
+import { agentAuthenticator } from '../../src/git-board-agents.ts';
+import { createBoardStore } from '../../git-board/store.ts';
 
 const container = 'l10-test-' + process.pid;
 const image = 'pgvector/pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782';
@@ -98,7 +98,7 @@ async function fixture(t, groupId = 'group-a') {
   const spool = await mkdtemp(join(tmpdir(), 'l10-spool-'));
   t.after(() => pool.end());
   t.after(() => rm(spool, { recursive: true, force: true }));
-  const { createAccountStore } = await import('../../src/auth/store.mjs');
+  const { createAccountStore } = await import('../../src/auth/store.ts');
   const { createDeviceStore } = await import('../../../client/device-store.mjs');
   const { createDeviceAccess } = await import('../../../client/device-access.mjs');
   const { createSpoolApplier } = await import('../../../client/token-applier.mjs');

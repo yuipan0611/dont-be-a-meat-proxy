@@ -43,23 +43,23 @@ node web/scripts/style-audit.ts --json     # 給程式讀
 | 路徑 | 用途 | 產生頁面的程式 | 載入的樣式 |
 | --- | --- | --- | --- |
 | `/welcome`（未登入的 `/`） | 公開首頁、Agent 接力示範 | `web/public/welcome.html`、`welcome.js` | `welcome.css` |
-| `/tour` | 功能導覽（不用登入） | `web/src/onboarding-page.mjs` → `renderFeatureGuide` | `pawprint-onboarding.css` |
-| `/login` | 工作台登入 | `web/src/pm/pages.mjs` → `loginPage` → `web/src/onboarding-page.mjs` | `pawprint-onboarding.css` |
+| `/tour` | 功能導覽（不用登入） | `web/src/onboarding-page.ts` → `renderFeatureGuide` | `pawprint-onboarding.css` |
+| `/login` | 工作台登入 | `web/src/pm/pages.ts` → `loginPage` → `web/src/onboarding-page.ts` | `pawprint-onboarding.css` |
 | `/privacy` | 隱私權政策 | `web/public/privacy.html` | `pm.css` `style.css` `tech.css` |
 | `/for-agents` | 給 Agent 的接入說明 | `web/public/for-agents.html` | `pm.css` `style.css` `tech.css` |
-| `/teams`（未登入） | 自助小組登入與操作示範 | `web/src/onboarding-login.mjs` → `renderOnboardingLogin` | `pawprint-onboarding.css` |
-| `/teams`（已登入） | 我的小組、建立小組、你的名字、登入方式 | `web/src/teams/pages.mjs` → `directoryPage`（`teamPage`） | `pawprint-team.css` |
-| `/teams/:id` | 小組首頁：成員、Agent、邀請 | `web/src/team-onboarding.mjs` → `renderTeamHome` | `pawprint-team.css` `pawprint-onboarding.css` `team-onboarding.css` |
-| `/teams/:id/invites`（建立後） | 黑貓 QR 邀請 | `renderTeamInvite`、`web/src/teams/invite-qr.mjs` | 同上 |
+| `/teams`（未登入） | 自助小組登入與操作示範 | `web/src/onboarding-login.ts` → `renderOnboardingLogin` | `pawprint-onboarding.css` |
+| `/teams`（已登入） | 我的小組、建立小組、你的名字、登入方式 | `web/src/teams/pages.ts` → `directoryPage`（`teamPage`） | `pawprint-team.css` |
+| `/teams/:id` | 小組首頁：成員、Agent、邀請 | `web/src/team-onboarding.ts` → `renderTeamHome` | `pawprint-team.css` `pawprint-onboarding.css` `team-onboarding.css` |
+| `/teams/:id/invites`（建立後） | 黑貓 QR 邀請 | `renderTeamInvite`、`web/src/teams/invite-qr.ts` | 同上 |
 | `/j/:code` | 組員加入小組 | `renderTeamJoin` | 同上 |
 | `/teams/:id/agents`（建立後） | Agent 連接：網址、憑證、工作規則 | `renderAgentConnect` | 同上 |
-| `/teams/:id/board` | 小組預設白板（Git 白板） | `web/src/git-board-page.mjs`、`web/git-board/src/*.ts`（打包成 `/git-board-assets/board.js`） | `git-board-host.css`、`git-board/public/board.css` |
+| `/teams/:id/board` | 小組預設白板（Git 白板） | `web/src/git-board-page.ts`、`web/git-board/src/*.ts`（打包成 `/git-board-assets/board.js`） | `git-board-host.css`、`git-board/public/board.css` |
 | `/teams/:id/board?layout=canvas` | 新版無限畫布（試用） | `web/ui/team-board.tsx` → `/pawprint-team-board.js` | `web/ui/styles.css`（打包成 `pawprint-team-board.css`） |
-| `/git-boards/main` | Hub 原本的 Git 白板 | `web/src/git-board-page.mjs` | `git-board-host.css`、`git-board/public/board.css` |
-| `/`（已登入）、`/tasks`、`/decisions`、`/status`、`/notifications`、`/items/:id` | 工作台：總覽、任務、決策、專案助理、通知、紀錄 | `web/src/pm/pages.mjs`、`pm.js` | `pm.css` |
-| `/chat` | Agent／成員聊天 | `web/src/pm/pages.mjs` → `chatPage`、`chat.js` | `chat.css` |
+| `/git-boards/main` | Hub 原本的 Git 白板 | `web/src/git-board-page.ts` | `git-board-host.css`、`git-board/public/board.css` |
+| `/`（已登入）、`/tasks`、`/decisions`、`/status`、`/notifications`、`/items/:id` | 工作台：總覽、任務、決策、專案助理、通知、紀錄 | `web/src/pm/pages.ts`、`pm.js` | `pm.css` |
+| `/chat` | Agent／成員聊天 | `web/src/pm/pages.ts` → `chatPage`、`chat.js` | `chat.css` |
 | `/architecture` | 架構白板、設計草稿、draw.io 入口 | `web/public/index.html`、`app.js` `explorer.js` `board.jsx` `draft.jsx` | `pm.css` `style.css` `board.css` `tech.css` `draft.css` |
-| `/auth/settings`、`/auth/invites`、`/auth/devices` | 帳號設定、工作台邀請、裝置 token | `web/src/auth/pages.mjs` | `pm.css` `style.css` `tech.css` |
+| `/auth/settings`、`/auth/invites`、`/auth/devices` | 帳號設定、工作台邀請、裝置 token | `web/src/auth/pages.ts` | `pm.css` `style.css` `tech.css` |
 | `/drawio/` | 自架 draw.io（第三方介面，不換風格） | 外部程式 | — |
 | `/teams/:id/inbox` | 聊天收件匣（2026-12-10 上線，`CHAT_INBOX=1` 才開）：LINE 上傳、Discord 頻道開關、待確認／已上白板／已略過 | `web/ui/chat-inbox.tsx`、`web/ui/chat-inbox/ChatInbox.tsx` | `web/ui/chat-inbox/chat-inbox.css`，只用 `web/ui/styles.css` 的變數 |
 
@@ -67,12 +67,12 @@ node web/scripts/style-audit.ts --json     # 給程式讀
 
 | 元件 | 檔案 | 說明 |
 | --- | --- | --- |
-| 品牌列（貓頭 logo、副標、導覽） | `web/src/onboarding-login.mjs` → `renderBrandBar`；`web/ui/Logo.tsx` | Logo 有 3 個寫死的顏色 |
+| 品牌列（貓頭 logo、副標、導覽） | `web/src/onboarding-login.ts` → `renderBrandBar`；`web/ui/Logo.tsx` | Logo 有 3 個寫死的顏色 |
 | 登入按鈕組（Discord／GitHub／Google） | `renderOnboardingLogin` | 各家品牌色在 `pawprint-onboarding.css` |
 | 功能導覽動畫（6 步示範） | `renderFeatureGuide`、`pawprint-onboarding.js` | |
-| 小組卡片、步驟卡、複製欄位、清單勾選 | `web/src/team-onboarding.mjs`（`copyField`、`journey`、`renderAgentSection`）、`team-onboarding.js` | 共用 `.pt-*` class |
-| 黑貓 QR Code | `web/src/teams/invite-qr.mjs` | 5 個寫死的顏色（QR 必須高對比，換色要測掃描） |
-| 工作台導覽列、卡片、表格 | `web/src/pm/pages.mjs`（`navigation`、`html`） | |
+| 小組卡片、步驟卡、複製欄位、清單勾選 | `web/src/team-onboarding.ts`（`copyField`、`journey`、`renderAgentSection`）、`team-onboarding.js` | 共用 `.pt-*` class |
+| 黑貓 QR Code | `web/src/teams/invite-qr.ts` | 5 個寫死的顏色（QR 必須高對比，換色要測掃描） |
+| 工作台導覽列、卡片、表格 | `web/src/pm/pages.ts`（`navigation`、`html`） | |
 | 決策面板 | `web/ui/DecisionsPanel.tsx` → `DecisionsCard` | |
 | 無限畫布、便利貼、白板細節 | `web/ui/board/*`（`Board`、`BoardView`、`InfiniteCanvas`、`BoardOutline`、`BoardDiscussion`） | 全部走 `web/ui/styles.css` 變數 |
 | 貓爪 Git 樹 | `web/ui/git/GitTree.tsx`、`lanes.ts` | 分支顏色寫在 `lanes.ts`（16 處） |

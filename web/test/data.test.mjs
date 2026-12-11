@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
-import {createData, projectItem} from '../src/data.mjs';
+import {createData, projectItem} from '../src/data.ts';
 test('Mail integration uses only non-consuming topics; cache and failure preserve source age',async t=>{
  const calls=[];let fail=false,clock=0;
  const server=createServer(async(req,res)=>{let body='';for await(const part of req)body+=part;const rpc=JSON.parse(body);res.setHeader('content-type','application/json');if(rpc.method==='notifications/initialized'){res.writeHead(202);res.end();return;}if(rpc.method==='initialize'){res.end(JSON.stringify({jsonrpc:'2.0',id:rpc.id,result:{protocolVersion:'2024-11-05',capabilities:{},serverInfo:{name:'fake',version:'1'}}}));return;}calls.push(rpc.params);const result=fail?{isError:true,content:[{type:'text',text:'down'}]}:{content:[{type:'text',text:JSON.stringify([{id:1,created_ts:'2026-11-17T10:00:00Z',body_md:'{"kind":"handoff","summary":"saved"}'}])}]};res.end(JSON.stringify({jsonrpc:'2.0',id:rpc.id,result}));});

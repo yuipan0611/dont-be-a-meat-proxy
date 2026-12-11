@@ -10,7 +10,7 @@ import {fileURLToPath} from 'node:url';
 import {extract} from 'tar';
 import {blockedPath,limits,repoSlug} from './map-files.mjs';
 import {scanArchitecture} from './scan-architecture.mjs';
-import {validGroup} from '../src/group-map.mjs';
+import {validGroup} from '../src/group-map.ts';
 
 const sha=/^[a-f0-9]{40}$/;
 const compressedLimit=24*1024*1024,archiveLimit=96*1024*1024;

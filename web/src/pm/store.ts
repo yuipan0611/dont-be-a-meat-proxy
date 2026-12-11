@@ -1,5 +1,5 @@
 import { createHubDb } from '../../../client/hub-db.mjs';
-import { AccountError } from '../auth/store.mjs';
+import { AccountError } from '../auth/store.ts';
 
 export const platformActor = member => `${member.provider}:${member.subject}`;
 const unconfirmed = () => new AccountError(503, 'Mail 尚未確認保存。請重試這次操作。');
@@ -9,7 +9,7 @@ const changed = '這個任務已有待送出的操作。請重試原本的操作
 export function createProjectStore({ pool, groupId, guildId }) {
   const { tx, scope, audit } = createHubDb({ pool, groupId });
   const taskColumns = 'id, title, body, status, assignee_id, created_by, issue_url, original_mail_id, mail_id, assignment_mail_id, assignment_at, created_at, updated_at';
-  const q = (sql, args, client = pool) => client.query(sql, args);
+  const q = (sql, args?, client = pool) => client.query(sql, args);
   const one = async (sql, args, client) => (await q(sql, args, client)).rows[0];
   const log = (c, member, action, requestId, details) => audit({
     actorType: 'member', actorId: platformActor(member), action: 'web.' + action, requestId, details,
