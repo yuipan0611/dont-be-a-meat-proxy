@@ -1,4 +1,4 @@
-import { GatewayError } from './queue.mjs';
+import { GatewayError } from './queue.ts';
 
 const bad = () => { throw new GatewayError('INVALID_REQUEST', 400, 'only text and function tool messages are supported'); };
 const text = (content) => {
@@ -9,11 +9,11 @@ const text = (content) => {
 
 /** Preserve actual roles and tool IDs for native chat APIs; never execute a tool here. */
 export function chatMessages(body, protocol) {
-  const messages = [{ role: 'system', content: 'Reply in Traditional Chinese (zh-TW) unless another language is explicitly requested.' }];
+  const messages: any[] = [{ role: 'system', content: 'Reply in Traditional Chinese (zh-TW) unless another language is explicitly requested.' }];
   if (body.system !== undefined) messages.push({ role: 'system', content: text(body.system) });
   for (const m of body.messages) {
     if (protocol === 'openai') {
-      const message = { role: m.role, content: m.content == null && m.role === 'assistant' ? null : text(m.content) };
+      const message: any = { role: m.role, content: m.content == null && m.role === 'assistant' ? null : text(m.content) };
       if (m.tool_call_id !== undefined) message.tool_call_id = m.tool_call_id;
       if (m.tool_calls !== undefined) {
         if (!Array.isArray(m.tool_calls) || m.tool_calls.some((t) => t?.type !== 'function' || typeof t.id !== 'string' || typeof t.function?.name !== 'string' || typeof t.function.arguments !== 'string')) bad();

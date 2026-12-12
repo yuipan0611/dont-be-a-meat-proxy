@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { createQueue, GatewayError } from './queue.mjs';
-import { prepare } from './protocol.mjs';
-import { sendSse } from './sse.mjs';
+import { createQueue, GatewayError } from './queue.ts';
+import { prepare } from './protocol.ts';
+import { sendSse } from './sse.ts';
 
-export function createGateway({ budget, gemini, clientKeys, models = ['gemini-2.5-flash'], queue = createQueue(), log = () => {} }) {
+export function createGateway({ budget, gemini, clientKeys, models = ['gemini-2.5-flash'], queue = createQueue(), log = () => {} }: any) {
   const keys = new Map(Object.entries(clientKeys));
   if (!keys.size || [...keys.keys()].some((k) => !k)) throw new Error('client keys required');
   let backendState = 'unverified';

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, copyFileSync, chmodSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createBackend } from '../backends.mjs';
-import { createGeminiApi } from '../gemini-api.mjs';
-import { prepare } from '../protocol.mjs';
+import { createBackend } from '../backends.ts';
+import { createGeminiApi } from '../gemini-api.ts';
+import { prepare } from '../protocol.ts';
 
 const request = (fake = {}) => prepare({ model: 'hub-llm', max_tokens: 512, messages: [{ role: 'user', content: JSON.stringify({ fake }) }] }, 'anthropic', ['hub-llm']);
 const apiData = (text = '繁體中文測試。') => ({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text }] } }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 20 } });
@@ -33,10 +33,10 @@ test('configuration selects free / paid Gemini API without fallback and keeps th
 });
 
 test('Gemini API quota/auth/5xx/truncation failures never retry or expose upstream bodies', async () => {
-  for (const [status, code] of [[429, 'UPSTREAM_QUOTA'], [403, 'AUTH_REQUIRED'], [401, 'AUTH_REQUIRED'], [500, 'API_FAILED']]) {
+  for (const [status, code] of [[429, 'UPSTREAM_QUOTA'], [403, 'AUTH_REQUIRED'], [401, 'AUTH_REQUIRED'], [500, 'API_FAILED']] as [number, string][]) {
     let count = 0;
     const backend = createGeminiApi({ key: 'SECRET', fetchImpl: async () => { count++; return new Response('SECRET raw upstream body', { status }); } });
-    await assert.rejects(backend.generate(request()), (e) => e.code === code && !e.message.includes('SECRET'));
+    await assert.rejects(backend.generate(request()), (e: any) => e.code === code && !e.message.includes('SECRET'));
     assert.equal(count, 1);
   }
   for (const [data, code] of [[{ candidates: [{ finishReason: 'MAX_TOKENS' }] }, 'OUTPUT_TRUNCATED'], [{ candidates: [] }, 'API_NO_ANSWER'], [apiData(''), 'EMPTY_RESPONSE']]) {
@@ -64,7 +64,7 @@ test('Antigravity fixture uses documented stream-json stdin and refuses tool act
   const dir = mkdtempSync(join(tmpdir(), 'f11-agy-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const exe = join(dir, 'agy');
-  writeFileSync(exe, readFileSync(new URL('./fixtures/fake-gemini.mjs', import.meta.url), 'utf8').replace('#!/usr/bin/env node', `#!${process.execPath}`)); chmodSync(exe, 0o700);
+  writeFileSync(exe, readFileSync(new URL('./fixtures/fake-gemini.ts', import.meta.url), 'utf8').replace('#!/usr/bin/env node', `#!${process.execPath}`)); chmodSync(exe, 0o700);
   const profile = join(dir, 'profile'), settingsDir = join(profile, '.gemini/antigravity-cli');
   mkdirSync(settingsDir, { recursive: true });
   copyFileSync(new URL('../antigravity-settings.json', import.meta.url), join(settingsDir, 'settings.json'));
@@ -89,7 +89,7 @@ test('Gemini CLI can also be selected explicitly using the fake executable', asy
   const dir = mkdtempSync(join(tmpdir(), 'f11-cli-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const exe = join(dir, 'gemini');
-  writeFileSync(exe, readFileSync(new URL('./fixtures/fake-gemini.mjs', import.meta.url), 'utf8').replace('#!/usr/bin/env node', `#!${process.execPath}`)); chmodSync(exe, 0o700);
+  writeFileSync(exe, readFileSync(new URL('./fixtures/fake-gemini.ts', import.meta.url), 'utf8').replace('#!/usr/bin/env node', `#!${process.execPath}`)); chmodSync(exe, 0o700);
   const backend = createBackend({ type: 'gemini-cli', model: 'gemini-3.5-flash', command: exe, profileDir: dir });
   assert.equal((await backend.generate(request())).text, '已確認：繁體中文測試。');
 });

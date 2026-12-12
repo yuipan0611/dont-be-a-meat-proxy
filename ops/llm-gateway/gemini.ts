@@ -3,7 +3,7 @@ import { mkdtemp, rm, readFile, access } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GatewayError } from './queue.mjs';
+import { GatewayError } from './queue.ts';
 
 const POLICY = fileURLToPath(new URL('./deny-tools.toml', import.meta.url));
 const SETTINGS = fileURLToPath(new URL('./settings.json', import.meta.url));
@@ -17,10 +17,10 @@ function classifyError(text) {
 
 /** Only invokes the official binary; never reads or forwards OAuth tokens itself. */
 export function createGemini({ command = 'gemini', profileDir, timeoutMs = 90_000, maxOutput = MAX_OUTPUT, path = process.env.PATH,
-  kind = 'gemini', inheritedHome = process.env.HOME } = {}) {
+  kind = 'gemini', inheritedHome = process.env.HOME }: any = {}) {
   if (!profileDir || !Number.isFinite(timeoutMs) || timeoutMs < 1) throw new Error('profileDir and positive timeoutMs required');
   return {
-    async generate({ prompt, model, signal }) {
+    async generate({ prompt, model, signal }: any) {
       if (signal?.aborted) throw new GatewayError('CANCELLED', 499);
       if (kind === 'antigravity') {
         // The CLI has no documented per-request profile override: use its dedicated OS user's home.

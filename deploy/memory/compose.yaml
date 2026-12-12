@@ -91,7 +91,7 @@ services:
       options: {max-size: 10m, max-file: "3"}
 
   llm-gateway:
-    image: neighbor-llm-gateway:f11
+    image: neighbor-llm-gateway:${HUB_LLMGATEWAY_TAG:-f11}
     build:
       context: ../..
       dockerfile: ops/llm-gateway/Dockerfile

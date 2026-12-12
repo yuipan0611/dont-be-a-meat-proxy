@@ -1,4 +1,4 @@
-// ops/eval/test/eval-classify.test.mjs — Unit tests for EVAL-01 dataset and runner.
+// ops/eval/test/eval-classify.test.ts — Unit tests for EVAL-01 dataset and runner.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -10,7 +10,7 @@ import {
   createFakeProvider,
   runEval,
   DEFAULT_FIXTURES_PATH,
-} from '../eval-classify.mjs';
+} from '../eval-classify.ts';
 
 test('dataset: fixtures/eval-classify-v1.jsonl contains 30 valid samples with balanced categories', async () => {
   const fixtures = await loadFixtures(DEFAULT_FIXTURES_PATH);

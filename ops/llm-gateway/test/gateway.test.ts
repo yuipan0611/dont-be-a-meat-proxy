@@ -5,25 +5,25 @@ import { mkdtempSync, writeFileSync, chmodSync, readFileSync, existsSync, statSy
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
-import { createRequestBudget } from '../request-budget.mjs';
-import { createGemini } from '../gemini.mjs';
-import { createGateway } from '../gateway.mjs';
-import { createQueue } from '../queue.mjs';
-import { createGatewayClient } from '../client.mjs';
+import { createRequestBudget } from '../request-budget.ts';
+import { createGemini } from '../gemini.ts';
+import { createGateway } from '../gateway.ts';
+import { createQueue } from '../queue.ts';
+import { createGatewayClient } from '../client.ts';
 import { createAssistant, createReadOnlyTools, NO_INFO } from '../../../bot/src/assistant.ts';
 import { createGatewayBudget } from '../../../bot/src/budget.ts';
 import { createMemoryStore } from '../../../bot/test/helpers/store-memory.ts';
 import { createFakeMail, FakeClock, seed, itemBody } from '../../../bot/test/helpers/fakes.ts';
-import { createProvider, runEval } from '../../eval/eval-classify.mjs';
+import { createProvider, runEval } from '../../eval/eval-classify.ts';
 
 const model = 'gemini-2.5-flash';
 const key = 'test-internal-key';
 const msg = (fake = {}) => ({ model, max_tokens: 256, messages: [{ role: 'user', content: JSON.stringify({ fake }) }] });
 
-async function rig(t, { cap = 500, timeoutMs = 10_000, queue, command } = {}) {
+async function rig(t, { cap = 500, timeoutMs = 10_000, queue, command }: any = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'f11-test-'));
   const exe = join(dir, 'gemini');
-  writeFileSync(exe, readFileSync(new URL('./fixtures/fake-gemini.mjs', import.meta.url), 'utf8').replace('#!/usr/bin/env node', `#!${process.execPath}`)); chmodSync(exe, 0o700);
+  writeFileSync(exe, readFileSync(new URL('./fixtures/fake-gemini.ts', import.meta.url), 'utf8').replace('#!/usr/bin/env node', `#!${process.execPath}`)); chmodSync(exe, 0o700);
   const clock = { value: Date.parse('2026-11-17T15:59:59Z'), now() { return this.value; } };
   const file = join(dir, 'requests.json');
   const budget = createRequestBudget({ file, dailyLimit: cap, clock });
@@ -31,12 +31,12 @@ async function rig(t, { cap = 500, timeoutMs = 10_000, queue, command } = {}) {
   const gemini = createGemini({ command: command ?? exe, profileDir: join(dir, 'profile'), timeoutMs });
   const gateway = createGateway({ budget, gemini, clientKeys: { [key]: 'bot', 'test-hindsight-key': 'hindsight', 'test-eval-key': 'eval' }, queue, log: (o) => logs.push(o) });
   const server = http.createServer(gateway.handle);
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
+  const baseUrl = `http://127.0.0.1:${(server.address() as import('node:net').AddressInfo).port}`;
   t.after(async () => { server.closeAllConnections(); await new Promise((r) => server.close(r)); rmSync(dir, { recursive: true, force: true }); });
-  const request = async (body, { path = '/v1/messages', auth = key, signal } = {}) => {
+  const request = async (body, { path = '/v1/messages', auth = key, signal }: any = {}) => {
     const res = await fetch(baseUrl + path, { method: 'POST', headers: { 'content-type': 'application/json', ...(auth ? { 'x-api-key': auth } : {}) }, body: JSON.stringify(body), signal });
-    return { status: res.status, headers: res.headers, data: await res.json() };
+    return { status: res.status, headers: res.headers, data: (await res.json() as any) };
   };
   return { dir, file, budget, clock, logs, gateway, baseUrl, request, client: createGatewayClient({ baseUrl, key }) };
 }
@@ -150,7 +150,7 @@ test('missing executable releases reservation and readyz distinguishes liveness 
   await good.request(msg({ mode: 'error', error: 'authentication failed' }));
   assert.equal((await fetch(good.baseUrl + '/readyz')).status, 503);
   const status = await fetch(good.baseUrl + '/status', { headers: { authorization: `Bearer ${key}` } });
-  assert.equal((await status.json()).backend, 'auth_required');
+  assert.equal(((await status.json() as any)).backend, 'auth_required');
   assert.equal((await good.client.status()).backend, 'auth_required');
 });
 
@@ -186,7 +186,7 @@ test('real bot assistant loop uses shared gateway budget and keeps citation / re
   mail.deliver({ from: 'BlueLake', to: ['RedStone'], subject: '交接', body: itemBody({ summary: '完成' }), createdTs: clock.iso() });
   store.db.notifs.push({ id: 1, group_id: 'group-a', member_id: 1, mail_id: 1, recipient_agent: 'RedStone', label: '交接', sender: 'BlueLake', subject: '交接', summary: '完成', mail_created_at: clock.iso(), state: 'sent' });
   const notifications = [];
-  const budget = createGatewayBudget({ store, clock, onCapReached: async (x) => notifications.push(x) });
+  const budget = createGatewayBudget({ store, clock, onCapReached: async (x): Promise<any> => notifications.push(x) });
   const assistant = createAssistant({ llm: r.client, budget, model, tools: createReadOnlyTools({ store, mail }) });
   const answer = await assistant.answer({ groupId: 'group-a', question: '現在進度？' });
   assert.equal(answer.kind, 'answer'); assert.match(answer.text, /#1/);
@@ -245,7 +245,7 @@ test('active HTTP cancellation kills the CLI, charges the possible request and f
 test('oversized stdout is rejected without preserving partial generated text', async (t) => {
   const dir = (await rig(t)).dir;
   const gemini = createGemini({ command: join(dir, 'gemini'), profileDir: dir, maxOutput: 1024 });
-  const { prompt } = (await import('../protocol.mjs')).prepare(msg({ mode: 'overflow' }), 'anthropic', [model]);
+  const { prompt } = (await import('../protocol.ts')).prepare(msg({ mode: 'overflow' }), 'anthropic', [model]);
   await assert.rejects(gemini.generate({ prompt, model }), { code: 'OUTPUT_TOO_LARGE' });
 });
 

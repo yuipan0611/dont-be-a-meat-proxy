@@ -10,7 +10,7 @@ import test from 'node:test';
 import { createMailClient } from '../../../client/mail-client.mts';
 import { mailBinAvailable, startLocalMail } from '../../../client/test/helpers/local-mail-server.mts';
 import { createMailIngress } from '../mail-ingress.ts';
-import { createPgRegistry } from '../registry-pg.mjs';
+import { createPgRegistry } from '../registry-pg.ts';
 
 const groupId = 'group-a';
 const projectKey = '/data/projects/' + groupId;

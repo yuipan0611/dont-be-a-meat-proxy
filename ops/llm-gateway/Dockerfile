@@ -4,8 +4,8 @@ RUN npm install --global @google/gemini-cli@0.68.0 --no-audit --no-fund && npm c
 RUN addgroup -g 10004 gemini && adduser -D -u 10004 -G gemini gemini
 WORKDIR /app
 COPY ops/llm-gateway /app/ops/llm-gateway
-COPY ops/bank-proxy/budget.mjs /app/ops/bank-proxy/budget.mjs
+COPY ops/bank-proxy/budget.ts /app/ops/bank-proxy/budget.ts
 USER 10004:10004
 ENV HOME=/home/gemini
 EXPOSE 8790
-CMD ["node", "/app/ops/llm-gateway/main.mjs"]
+CMD ["node", "/app/ops/llm-gateway/main.ts"]

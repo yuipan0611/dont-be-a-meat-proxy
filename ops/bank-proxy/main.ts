@@ -11,7 +11,7 @@ import http from 'node:http';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createBankProxy } from './bank-proxy.ts';
-import { createPgRegistry } from './registry-pg.mjs';
+import { createPgRegistry } from './registry-pg.ts';
 import { createMapDraftGateway } from './map-draft.ts';
 import { createMailIngress } from './mail-ingress.ts';
 

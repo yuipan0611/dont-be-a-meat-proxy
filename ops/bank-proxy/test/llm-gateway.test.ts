@@ -1,19 +1,19 @@
 // L-02 LLM gateway: every paid call reserves from the global ledger before it is sent.
-// Run: node --test ops/bank-proxy/test/llm-gateway.test.mjs
+// Run: node --test ops/bank-proxy/test/llm-gateway.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createLedger } from '../budget.mjs';
-import { createLlmGateway } from '../llm-gateway.mjs';
+import { createLedger } from '../budget.ts';
+import { createLlmGateway } from '../llm-gateway.ts';
 
-const listen = (handler) => new Promise((res) => {
+const listen = (handler) => new Promise<any>((res) => {
   const s = http.createServer(handler);
-  s.listen(0, '127.0.0.1', () => res({ server: s, url: `http://127.0.0.1:${s.address().port}` }));
+  s.listen(0, '127.0.0.1', () => res({ server: s, url: `http://127.0.0.1:${(s.address() as import('node:net').AddressInfo).port}` }));
 });
-const close = (s) => new Promise((r) => { s.closeAllConnections?.(); s.close(() => r()); });
+const close = (s) => new Promise<void>((r) => { s.closeAllConnections?.(); s.close(() => r()); });
 
 /** Fake Anthropic: records what it got, answers with the configured reply. */
 async function fakeAnthropic() {
@@ -30,7 +30,7 @@ async function fakeAnthropic() {
   return { ...up, seen, setReply: (f) => { reply = f; } };
 }
 
-async function setup({ capMicros = 500_000 } = {}) {
+async function setup({ capMicros = 500_000 }: any = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'gw-'));
   const clock = { now: () => Date.parse('2026-11-20T03:00:00Z') };
   const ledger = createLedger({ file: join(dir, 'ledger.json'), capMicros, clock });
@@ -52,7 +52,7 @@ test('forwards to Anthropic with the real key (never the internal one) and settl
   t.after(s.cleanup);
   const r = await s.call(MSG);
   assert.equal(r.status, 200);
-  assert.equal((await r.json()).content[0].text, '好');
+  assert.equal(((await r.json() as any)).content[0].text, '好');
   const [got] = s.up.seen;
   assert.equal(got.url, '/v1/messages');
   assert.equal(got.headers['x-api-key'], 'sk-real-upstream');
@@ -77,7 +77,7 @@ test('only POST /v1/messages; an unpriced model or missing max_tokens is refused
   assert.equal((await s.call(MSG, { path: '/v1/models' })).status, 404);
   const bad = await s.call({ ...MSG, model: 'claude-opus-5-5' });
   assert.equal(bad.status, 400);
-  assert.match((await bad.json()).error.message, /not priced/);
+  assert.match(((await bad.json() as any)).error.message, /not priced/);
   assert.equal((await s.call({ ...MSG, max_tokens: undefined })).status, 400);
   assert.equal((await s.call('{not json')).status, 400);
   assert.equal(s.up.seen.length, 0);
@@ -90,7 +90,7 @@ test('over the daily cap → 429 rate_limit_error with x-should-retry: false, no
   const r = await s.call(MSG);
   assert.equal(r.status, 429);
   assert.equal(r.headers.get('x-should-retry'), 'false');
-  const body = await r.json();
+  const body = (await r.json() as any);
   assert.equal(body.type, 'error');
   assert.equal(body.error.type, 'rate_limit_error');
   assert.match(body.error.message, /今日/);

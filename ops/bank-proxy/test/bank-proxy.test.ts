@@ -1,5 +1,5 @@
 // L-02 bank-proxy: per-device token → exactly one Hindsight bank, read-only tools (SDS API-04).
-// Run: node --test ops/bank-proxy/test/bank-proxy.test.mjs
+// Run: node --test ops/bank-proxy/test/bank-proxy.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';

@@ -2,7 +2,7 @@
 // Secrets are read from FILES (Compose secrets); none is accepted from argv or printed.
 
 import { readFile } from 'node:fs/promises';
-import { createGatewayClient } from '../../ops/llm-gateway/client.mjs';
+import { createGatewayClient } from '../../ops/llm-gateway/client.ts';
 import { createMailClient } from '../../client/mail-client.mts';
 import { createPool, createPgStore } from './store-pg.ts';
 import { createBridge, createMailReader } from './bridge.ts';

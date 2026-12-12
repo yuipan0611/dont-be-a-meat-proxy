@@ -1,4 +1,4 @@
-import {createGatewayClient} from '../llm-gateway/client.mjs';
+import {createGatewayClient} from '../llm-gateway/client.ts';
 import {record} from '../../web/scripts/map-summary.ts';
 
 const system=[

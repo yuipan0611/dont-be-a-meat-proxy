@@ -1,4 +1,4 @@
-// ops/eval/eval-classify.mjs — EVAL-01 runner for question/action classification.
+// ops/eval/eval-classify.ts — EVAL-01 runner for question/action classification.
 //
 // Rules & Criteria:
 // - docs/06-test-plan.md EVAL-01 (line 284)
@@ -12,7 +12,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { createGatewayClient } from '../llm-gateway/client.mjs';
+import { createGatewayClient } from '../llm-gateway/client.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_FIXTURES_PATH = join(__dirname, '../../fixtures/eval-classify-v1.jsonl');
@@ -126,7 +126,7 @@ export function calculateMetrics(results) {
   };
 }
 
-export function formatReport({ metrics, results, providerName, fixturesPath }) {
+export function formatReport({ metrics, results, providerName, fixturesPath }: any) {
   const m = metrics;
   const lines = [
     '# EVAL-01 評測報告：收件端判斷 question／action',
@@ -198,7 +198,7 @@ export function createFakeProvider({ mode = 'ground_truth', overrides = {}, mock
   };
 }
 
-export function createGatewayProvider({ baseUrl = process.env.LLM_GATEWAY_URL, keyFile = process.env.LLM_GATEWAY_KEY_FILE, model = process.env.LLM_MODEL ?? 'hub-llm', client } = {}) {
+export function createGatewayProvider({ baseUrl = process.env.LLM_GATEWAY_URL, keyFile = process.env.LLM_GATEWAY_KEY_FILE, model = process.env.LLM_MODEL ?? 'hub-llm', client }: any = {}) {
   if (!client && (!baseUrl || !keyFile)) throw new Error('LLM_GATEWAY_URL and LLM_GATEWAY_KEY_FILE required');
   let gateway = client;
   return {
@@ -216,7 +216,7 @@ export function createGatewayProvider({ baseUrl = process.env.LLM_GATEWAY_URL, k
   };
 }
 
-export function createProvider({ type = process.env.EVAL_PROVIDER || 'fake', ...opts } = {}) {
+export function createProvider({ type = process.env.EVAL_PROVIDER || 'fake', ...opts }: any = {}) {
   if (type === 'gemini-gateway') return createGatewayProvider(opts);
   if (type === 'fake') return createFakeProvider(opts);
   throw new Error(`unsupported EVAL_PROVIDER: ${type}; use gemini-gateway or fake`);
@@ -266,7 +266,7 @@ export async function runEval({
     });
   }
 
-  const metrics = calculateMetrics(results);
+  const metrics: any = calculateMetrics(results);
   metrics.providerErrors = providerErrors;
   if (providerErrors) metrics.passed = false;
   const report = formatReport({

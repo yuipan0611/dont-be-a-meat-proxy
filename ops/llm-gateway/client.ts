@@ -1,5 +1,6 @@
 // Internal Messages client for bot/EVAL. It cannot reach a provider directly.
-export function createGatewayClient({ baseUrl, key, timeoutMs = 125_000, fetchImpl = fetch }) {
+export function createGatewayClient({ baseUrl, key, timeoutMs = 125_000, fetchImpl = fetch }:
+  { baseUrl: string; key: string; timeoutMs?: number; fetchImpl?: (url: string, init: any) => Promise<any> }) {
   const url = new URL(baseUrl);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.search || url.hash) throw new Error('invalid gateway URL');
   if (!key) throw new Error('gateway key required');
@@ -16,9 +17,9 @@ export function createGatewayClient({ baseUrl, key, timeoutMs = 125_000, fetchIm
         method: 'POST', headers: { 'content-type': 'application/json', 'x-api-key': key },
         body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs),
       });
-      const data = await response.json();
+      const data: any = await response.json();
       if (!response.ok) {
-        const e = new Error('LLM gateway unavailable'); e.status = response.status; e.code = data.error?.code ?? 'GATEWAY_ERROR'; throw e;
+        const e: any = new Error('LLM gateway unavailable'); e.status = response.status; e.code = data.error?.code ?? 'GATEWAY_ERROR'; throw e;
       }
       return data;
     },

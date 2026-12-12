@@ -1,4 +1,4 @@
-// llm-gateway.mjs — L-02 hard daily cap in front of the Anthropic Messages API (SDS D-4 / MOD-01).
+// llm-gateway.ts — L-02 hard daily cap in front of the Anthropic Messages API (SDS D-4 / MOD-01).
 //
 // Hindsight is configured with HINDSIGHT_API_LLM_BASE_URL=http://bank-proxy:8790 and an INTERNAL key;
 // its own Anthropic SDK then sends POST /v1/messages here. For each call:
@@ -14,7 +14,7 @@
 import http from 'node:http';
 import https from 'node:https';
 import { randomUUID } from 'node:crypto';
-import { PRICES, costMicros, maxCostMicros } from './budget.mjs';
+import { PRICES, costMicros, maxCostMicros } from './budget.ts';
 
 const MAX_BODY = 8 * 1024 * 1024;
 const FORWARD_HEADERS = ['content-type', 'accept', 'anthropic-version', 'anthropic-beta'];
@@ -70,7 +70,7 @@ function sseUsageTracker() {
  * @param {string} o.upstreamKey       real Anthropic key (from a secret file)
  * @param {Record<string,string>} o.clientKeys  internal key → role (e.g. hindsight, assistant)
  */
-export function createLlmGateway({ ledger, upstreamUrl, upstreamKey, clientKeys, prices = PRICES, log = () => {} }) {
+export function createLlmGateway({ ledger, upstreamUrl, upstreamKey, clientKeys, prices = PRICES, log = () => {} }: any) {
   const upstream = new URL(upstreamUrl);
   const transport = upstream.protocol === 'https:' ? https : http;
   const keys = new Map(Object.entries(clientKeys));
@@ -100,7 +100,7 @@ export function createLlmGateway({ ledger, upstreamUrl, upstreamKey, clientKeys,
     const headers = { 'x-api-key': upstreamKey, 'content-length': raw.length };
     for (const h of FORWARD_HEADERS) if (req.headers[h]) headers[h] = req.headers[h];
     let settled = false;
-    const finish = (how, micros) => {
+    const finish = (how, micros?) => {
       if (settled) return;
       settled = true;
       if (how === 'release') ledger.release(requestId);
@@ -136,7 +136,7 @@ export function createLlmGateway({ ledger, upstreamUrl, upstreamKey, clientKeys,
       });
       ures.on('error', () => { finish('settle', maxMicros); res.destroy(); });
     });
-    up.on('error', (e) => {
+    up.on('error', (e: any) => {
       // Refused before anything was sent → not billed; otherwise assume it may have been.
       finish(e.code === 'ECONNREFUSED' || e.code === 'ENOTFOUND' ? 'release' : 'settle', maxMicros);
       if (!res.headersSent) anthropicError(res, 502, 'api_error', `upstream unreachable (${e.code ?? e.message})`);

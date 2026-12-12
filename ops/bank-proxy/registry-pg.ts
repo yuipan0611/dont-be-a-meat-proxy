@@ -1,4 +1,4 @@
-// registry-pg.mjs — L-02 token registry backed by the L-01 hub database (docs/08 §devices).
+// registry-pg.ts — L-02 token registry backed by the L-01 hub database (docs/08 §devices).
 //
 // lookup(sha256 hex) → the active device of an active member whose group has a bank, or null.
 // Queried on every request (no cache) so revocation_pending / revoked take effect immediately.

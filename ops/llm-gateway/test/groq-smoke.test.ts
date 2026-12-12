@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, chmodSync, symlinkSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { runSmoke, privateKey } from '../groq-smoke.mjs';
+import { runSmoke, privateKey } from '../groq-smoke.ts';
 
 test('live-smoke private file reader rejects public modes and symlinks without printing keys', (t) => {
   const dir = mkdtempSync(join(tmpdir(), 'groq-smoke-')); t.after(() => rmSync(dir, { recursive: true, force: true }));
@@ -34,7 +34,7 @@ test('Hindsight failure still cleans up; HTTP errors do not disclose bodies or r
     if (url.includes('chat/completions')) return Response.json({ choices: [{ message: JSON.parse(options.body).tools ? { tool_calls: [{ function: { name: 'read_status', arguments: '{}' } }] } : { content: '成功。' } }] });
     if (url.endsWith('/memories')) return new Response('PRIVATE provider detail', { status: 500 });
     return Response.json({});
-  } }), (e) => e.message === 'sync retain: HTTP 500');
+  } }), (e: any) => e.message === 'sync retain: HTTP 500');
   assert.deepEqual(calls, ['POST', 'POST', 'PUT', 'POST', 'DELETE']);
 });
 
@@ -43,6 +43,6 @@ test('malformed smoke tool arguments are reported without echoing model content'
   await assert.rejects(runSmoke({ gatewayUrl: 'http://gateway', gatewayKey: 'FAKE', hindsightUrl: 'http://hindsight', hindsightKey: 'FAKE', log: () => {}, fetchImpl: async () => {
     calls++;
     return Response.json({ choices: [{ message: calls === 1 ? { content: '測試成功。' } : { tool_calls: [{ function: { name: 'read_status', arguments: 'PRIVATE invalid JSON' } }] } }] });
-  } }), (e) => e.message === 'tool smoke: invalid function arguments');
+  } }), (e: any) => e.message === 'tool smoke: invalid function arguments');
   assert.equal(calls, 2, 'failed tool stage does not write a Hindsight bank or retry');
 });

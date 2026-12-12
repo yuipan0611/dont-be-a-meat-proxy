@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { GatewayError } from './queue.mjs';
-import { chatMessages } from './openai-messages.mjs';
+import { GatewayError } from './queue.ts';
+import { chatMessages } from './openai-messages.ts';
 
 const bad = (message) => { throw new GatewayError('INVALID_REQUEST', 400, message); };
 const obj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -54,7 +54,7 @@ export function prepare(body, protocol, allowedModels) {
       ...(structured ? { response_format: format.type === 'json_schema' && !format.json_schema
         ? { type: 'json_schema', json_schema: { name: 'response', schema: format.schema, strict: false } } : format } : {}),
     },
-    finish({ text, stats = {} }) {
+    finish({ text, stats = {} }: any): any {
       let content = text, calls = [];
       if (envelope) {
         const parsed = parseJson(text);
@@ -67,7 +67,7 @@ export function prepare(body, protocol, allowedModels) {
         content = parsed.text;
       } else if (structured) content = JSON.stringify(parseJson(text));
       // Stats are observational, never used to release a request reservation.
-      const tokens = Object.values(stats.models ?? {}).map((m) => m.tokens ?? {});
+      const tokens = Object.values<any>(stats.models ?? {}).map((m) => m.tokens ?? {});
       const sum = (field) => tokens.reduce((s, t) => s + (Number.isSafeInteger(t[field]) && t[field] > 0 ? t[field] : 0), 0);
       const input = sum('prompt'), output = sum('candidates');
       if (protocol === 'anthropic') return {

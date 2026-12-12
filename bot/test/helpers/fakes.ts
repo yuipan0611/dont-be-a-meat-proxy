@@ -18,6 +18,7 @@ export function seed() {
 }
 
 export class FakeClock {
+  declare ms: number;
   constructor(iso = '2026-11-20T02:00:00.000Z') { this.ms = Date.parse(iso); }
   nowMs() { return this.ms; }
   advance(ms) { this.ms += ms; }
@@ -38,7 +39,7 @@ export function createFakeMail() {
     messages, inbox,
     setDown(v) { down = v; },
     /** Simulates a message the Hub has saved and delivered to `to` (and cc). */
-    deliver({ from = 'BlueLake', to = ['RedStone'], cc = [], subject = '交接', topic = 'handoff', body = itemBody(), createdTs, threadId }) {
+    deliver({ from = 'BlueLake', to = ['RedStone'], cc = [], subject = '交接', topic = 'handoff', body = itemBody(), createdTs, threadId }: any) {
       const id = nextMsg++;
       messages.set(id, { id, from, to, cc, subject, topic, body_md: body, created_ts: createdTs, thread_id: threadId ?? JSON.parse(body).client_event_id });
       for (const a of [...to, ...cc]) {

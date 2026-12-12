@@ -1,4 +1,4 @@
-// bank-proxy.mjs — L-02: per-device token → exactly one Hindsight bank (SDS API-04, F-05 §4).
+// bank-proxy.ts — L-02: per-device token → exactly one Hindsight bank (SDS API-04, F-05 §4).
 //
 // Caddy strips /memory and forwards /mcp/<bank>/ here with the device's own bearer. For every request:
 //   1. token → sha256 → registry (DB devices ⨝ members ⨝ groups, status active). Missing / unknown /
