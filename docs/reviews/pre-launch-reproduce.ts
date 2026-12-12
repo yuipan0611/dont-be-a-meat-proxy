@@ -5,22 +5,22 @@ import { mkdtempSync, writeFileSync, readFileSync, statSync, rmSync, readdirSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-const mod = p => import(pathToFileURL(join(process.cwd(),p)));
-const {createBankProxy}=await mod('ops/bank-proxy/bank-proxy.mjs');
-const {createHindsightClient}=await mod('ops/memory-bridge/hindsight-client.mjs');
-const {createTaskService}=await mod('bot/src/task.mjs');
-const {createRequestBudget}=await mod('ops/llm-gateway/request-budget.mjs');
-const {runHook}=await mod('client/hub-hook.mjs');
-const {createFakeHub}=await mod('client/test/helpers/fake-hub.mjs');
-const {FakeClock}=await mod('client/test/helpers/fakes.mjs');
-const listen=async h=>{const s=http.createServer(h); await new Promise(r=>s.listen(0,'127.0.0.1',r));return s;};
-const close=async s=>{s.closeAllConnections(); await new Promise(r=>s.close(r));};
-const addr=s=>'http://127.0.0.1:'+s.address().port;
-const logs=[];
+const mod = (p: string): Promise<any> => import(pathToFileURL(join(process.cwd(),p)));
+const {createBankProxy}=await mod('ops/bank-proxy/bank-proxy.ts');
+const {createHindsightClient}=await mod('ops/memory-bridge/hindsight-client.ts');
+const {createTaskService}=await mod('bot/src/task.ts');
+const {createRequestBudget}=await mod('ops/llm-gateway/request-budget.ts');
+const {runHook}=await mod('client/hub-hook.mts');
+const {createFakeHub}=await mod('client/test/helpers/fake-hub.mts');
+const {FakeClock}=await mod('client/test/helpers/fakes.mts');
+const listen=async (h: http.RequestListener)=>{const s=http.createServer(h); await new Promise<void>(r=>s.listen(0,'127.0.0.1',r));return s;};
+const close=async (s: http.Server)=>{s.closeAllConnections(); await new Promise(r=>s.close(r));};
+const addr=(s: http.Server)=>'http://127.0.0.1:'+(s.address() as import('node:net').AddressInfo).port;
+const logs: any[]=[];
 const proxy=await listen(createBankProxy({registry:{lookup:async()=>({tokenId:'tok_synthetic',groupId:'group-a',bankId:'group-a'})},upstreamUrl:'http://127.0.0.1:1',upstreamKey:'synthetic-upstream',log:x=>logs.push(x)}));
 try{await (await fetch(addr(proxy)+'/mcp/group-b/?key=SYNTHETIC_QUERY_SECRET',{headers:{authorization:'Bearer synthetic-device'}})).text(); console.log('bank-proxy_query_persisted_in_log='+logs.some(x=>JSON.stringify(x).includes('SYNTHETIC_QUERY_SECRET')));}finally{await close(proxy);}
 const hs=await listen((q,r)=>{r.writeHead(500);r.end('Bearer SYNTHETIC_BACKEND_SECRET');});
-try{await createHindsightClient({url:addr(hs),apiKey:'synthetic-only'}).retain('group-a',{content:'synthetic'});}catch(e){console.log('bridge_error_contains_backend_body='+e.message.includes('SYNTHETIC_BACKEND_SECRET'));}finally{await close(hs);}
+try{await createHindsightClient({url:addr(hs),apiKey:'synthetic-only'}).retain('group-a',{content:'synthetic'});}catch(e: any){console.log('bridge_error_contains_backend_body='+e.message.includes('SYNTHETIC_BACKEND_SECRET'));}finally{await close(hs);}
 let writes=0,checks=0;
 const task=createTaskService({store:{findMemberByDiscord:async()=>{checks++;return null;}},github:{createIssue:async()=>{writes++;return{number:1,url:'https://example.invalid/issues/1'};}}});
 const member={memberId:'synthetic',groupId:'group-a',status:'active'};

@@ -48,7 +48,7 @@
 | --- | --- | --- |
 | `npm test --prefix web` | **16/16 pass，0 fail、0 skip**；含來源範圍／對照、7 根目錄、無懸空參照、OAuth／撤銷／固定 group、來源白名單與穿越拒絕 | [web](ui/evidence/atlas-v3-web-test.txt) |
 | `node --test client/test/*.test.mjs` | **105 pass、13 既有環境依賴 skip、0 fail**；client 本次無修改 | [client](ui/evidence/atlas-v3-client-test.txt) |
-| Playwright Chromium | 桌面＋手機五層；三條播放／暫停、動畫、點邊、雙擊下鑽、搜尋 JS／Python／Go、hash 重載、縮放／重設、reduced-motion；頁面錯誤 0、水平溢位 0 | [結果 JSON](ui/evidence/atlas-v3-playwright.json)、[CLI scenario](ui/evidence/atlas-v3-browser-scenario.js) |
+| Playwright Chromium | 桌面＋手機五層；三條播放／暫停、動畫、點邊、雙擊下鑽、搜尋 JS／Python／Go、hash 重載、縮放／重設、reduced-motion；頁面錯誤 0、水平溢位 0 | [結果 JSON](ui/evidence/atlas-v3-playwright.json)、[CLI scenario](ui/evidence/atlas-v3-browser-scenario.ts) |
 | source API 實讀 | sendItem 43 行、PsqlDb.export 3 行、validator.ServeHTTP 148 行、createPgStore 320 行 | 同上 |
 | Docker `hub-guide:atlas-v3` | 建置成功；image 內 filesystem fallback 產生 13 服務／92 模組／541 符號，Python／Go 來源存在 | [build](ui/evidence/atlas-v3-docker-build.txt) |
 | image 離線解析 smoke | `--network none --memory 128m` 成功讀取模型；僅為快照解析檢查，不是完整服務負載測試 | 本報告 |

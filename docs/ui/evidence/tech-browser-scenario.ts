@@ -1,4 +1,8 @@
-async page => {
+// Playwright scenario kept as evidence. It was run as a JS function through the Playwright CLI run-code;
+// to run it again, strip the types (node:module stripTypeScriptTypes), drop the import and `export default`, and pass the function to run-code,
+// or import it from a Playwright script and call it with a page.
+import type { Page } from 'playwright';
+export default async (page: Page) => {
  const errors=[],csp=[],writes=[];page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(r.method()!=='GET')writes.push(r.method()+' '+r.url());});page.on('console',m=>{if(m.type()==='error'&&/Content Security Policy|violates the|Refused to/.test(m.text()))csp.push(m.text());});
  const assert=(x,m)=>{if(!x)throw Error(m);},wait=()=>page.waitForTimeout(540),base='http://127.0.0.1:8085/';
  const result={screenshots:[],checks:[],contrast:[],fonts:[],errors,csp,writes};

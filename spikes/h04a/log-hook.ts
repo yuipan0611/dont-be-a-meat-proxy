@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const state = process.env.H04A_STATE || join(dirname(fileURLToPath(import.meta.url)), 'sandbox', 'state');
 mkdirSync(state, { recursive: true });
-let input = {};
+let input: any = {};
 try { input = JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch {}
 appendFileSync(join(state, 'events.log'), JSON.stringify({
   t: Date.now(), ev: 'hook', hook: input.hook_event_name, tool: input.tool_name,

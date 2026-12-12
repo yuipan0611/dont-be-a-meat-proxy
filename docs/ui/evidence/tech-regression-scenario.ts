@@ -1,4 +1,8 @@
-async page=>{
+// Playwright scenario kept as evidence. It was run as a JS function through the Playwright CLI run-code;
+// to run it again, strip the types (node:module stripTypeScriptTypes), drop the import and `export default`, and pass the function to run-code,
+// or import it from a Playwright script and call it with a page.
+import type { Page } from 'playwright';
+export default async (page: Page)=>{
  const assert=(x,m)=>{if(!x)throw Error(m);},wait=()=>page.waitForTimeout(580);await page.setViewportSize({width:1600,height:1000});await page.goto('http://127.0.0.1:8085/');await page.reload();await page.locator('.rf-page-card').first().waitFor();await wait();await page.getByRole('button',{name:'適合畫面',exact:true}).click();await wait();
  const vp=()=>page.locator('.react-flow__viewport').getAttribute('style'),pane=page.locator('.react-flow__pane');let old=await vp();const b=await pane.boundingBox();await page.mouse.move(b.x+b.width*.45,b.y+b.height*.55);await page.mouse.wheel(0,-120);await wait();assert(await vp()!==old,'wheel regression');
  const empty=await pane.evaluate(e=>{const r=e.getBoundingClientRect();for(let y=80;y<r.height-130;y+=65)for(let x=45;x<r.width-160;x+=70){const t=document.elementFromPoint(r.x+x,r.y+y);if(t?.classList.contains('react-flow__pane'))return{x:r.x+x,y:r.y+y};}throw Error('no blank pane');});old=await vp();await page.mouse.move(empty.x,empty.y);await page.mouse.down();await page.mouse.move(empty.x+55,empty.y+20,{steps:8});await page.mouse.up();await wait();const saved=await vp();assert(saved!==old,'pan regression');

@@ -17,15 +17,15 @@ const lockFile = join(state, 'watch.lock');
 mkdirSync(inbox, { recursive: true });
 mkdirSync(staged, { recursive: true });
 
-const log = (ev, extra = {}) =>
+const log = (ev: string, extra: Record<string, unknown> = {}) =>
   appendFileSync(join(state, 'events.log'), JSON.stringify({ t: Date.now(), ev, pid: process.pid, ...extra }) + '\n');
 
 function readHookInput() {
   try { return JSON.parse(readFileSync(0, 'utf8') || '{}'); } catch { return {}; }
 }
 
-function alive(pid) {
-  try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+function alive(pid: number) {
+  try { process.kill(pid, 0); return true; } catch (e: any) { return e.code === 'EPERM'; }
 }
 
 function takeLock() {
@@ -41,7 +41,7 @@ function releaseLock() {
   try { if (Number(readFileSync(lockFile, 'utf8')) === process.pid) unlinkSync(lockFile); } catch {}
 }
 
-function finish(code, text, toStdout = false) {
+function finish(code: number, text: string, toStdout = false) {
   releaseLock();
   log('exit', { code });
   if (text) (toStdout ? process.stdout : process.stderr).write(text + '\n');

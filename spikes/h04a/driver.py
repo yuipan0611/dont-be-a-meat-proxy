@@ -101,7 +101,7 @@ def prompt_and_wait(s, text, timeout=180):
     return stop
 
 def trigger(i, mode=''):
-    subprocess.run(['node', os.path.join(HERE, 'trigger.mjs'), i, *([mode] if mode else [])], check=True)
+    subprocess.run(['node', os.path.join(HERE, 'trigger.ts'), i, *([mode] if mode else [])], check=True)
 
 def wait_ack(trigger_t, timeout=180):
     """The wake turn ends with a Stop hook. Returns that Stop event (or None)."""
@@ -126,7 +126,7 @@ def run(scenario, repeats):
             if not wait_for(lambda e: e.get('hook') == 'UserPromptSubmit', timeout=30, after=now() - 2000): print('no UserPromptSubmit seen')
             time.sleep(4); t = now(); trigger(eid)
         elif scenario == 'tool':
-            s.type('Run this exact Bash command in the foreground (do not use run_in_background): node ../long-task.mjs 45 — then reply with exactly: slept')
+            s.type('Run this exact Bash command in the foreground (do not use run_in_background): node ../long-task.ts 45 — then reply with exactly: slept')
             pre = wait_for(lambda e: e.get('hook') == 'PreToolUse', timeout=60, after=now() - 1000)
             print('tool started:', bool(pre)); time.sleep(3); t = now(); trigger(eid)
         elif scenario == 'multi':
@@ -159,7 +159,7 @@ def run(scenario, repeats):
     end_session(s, scenario)
 
 def watchers():
-    out = subprocess.run(['pgrep', '-fl', 'watch.mjs'], capture_output=True, text=True).stdout.strip()
+    out = subprocess.run(['pgrep', '-fl', 'watch.ts'], capture_output=True, text=True).stdout.strip()
     return out
 
 def end_session(s, how):

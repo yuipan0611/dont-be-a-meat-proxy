@@ -62,7 +62,7 @@
 ### R-05｜決策的成功訊息早於真正 Mail 寫回，writer 身份也尚未接好
 
 - **位置：** `bot/src/decisions.mjs:101`、`bot/src/decisions.mjs:126`、`bot/src/decisions.mjs:143`、`bot/src/decisions.mjs:153`；共用 reader 建立於 `bot/src/main.mjs:62`，task 的寫回錯誤也在 `bot/src/task.mjs:149` 被吞下。
-- **重現：** `node docs/reviews/pre-launch-mail-reproduce.mjs`，用正式 digest Mail image、合成 draft #1 和假的 owner interaction：DB 已 confirmed、出現 `decision.mail_sync_error`、使用者仍收到正式決策確認；真正 Mail 回傳 **INVALID_THREAD_ID**。再改成合法 thread 做獨立 writer probe，`sender_name=HubBot` 得 **DESCRIPTIVE_NAME**，顯示硬編碼名稱不是可用的註冊 writer。
+- **重現：** `node docs/reviews/pre-launch-mail-reproduce.ts`，用正式 digest Mail image、合成 draft #1 和假的 owner interaction：DB 已 confirmed、出現 `decision.mail_sync_error`、使用者仍收到正式決策確認；真正 Mail 回傳 **INVALID_THREAD_ID**。再改成合法 thread 做獨立 writer probe，`sender_name=HubBot` 得 **DESCRIPTIVE_NAME**，顯示硬編碼名稱不是可用的註冊 writer。
 - **影響：** DB／Discord 與 Mail 分歧，author agent 沒收到狀態。共用 client 沒載入註冊 writer 的 sender token；decision send 也沒有持久化 idempotency key。task 雖保留已建立的 GitHub Issue，卻未告知 Hub 同步失敗。L09 明訂無 GitHub token、TC-19 success path 待驗，因此不把既有 E-GITHUB gate 本身列為缺陷。
 - **建議修法：** 註冊並掛入專用 canonical bot sender／token；合法 thread 與穩定 idempotency key；以 durable outbox 重試、呈現「已確認／待同步」，直到 Mail 收據成功。新增 writer 後走 validator，不能沿用目前 reader 直連 raw Mail 的 URL 來繞過秘密掃描。
 
@@ -72,7 +72,7 @@
 
 - **位置：** `ops/bank-proxy/bank-proxy.mjs:100`；`ops/memory-bridge/hindsight-client.mjs:19`、`:49` → `ops/memory-bridge/bridge.mjs:123` → `ops/memory-bridge/main.mjs:70`。
 - **重現：** 有效的合成 device token 請求 `/mcp/group-b/?key=SYNTHETIC_QUERY_SECRET`，拒絕日誌仍保存完整 query。另用本機 Hindsight fixture 回 500 並在 body 放合成 secret，client 的 Error.message 包含它；bridge 會保存成 lastError，status 命令再印出。
-- **證據：** `node docs/reviews/pre-launch-reproduce.mjs` 印出 `bank-proxy_query_persisted_in_log=true`、`bridge_error_contains_backend_body=true`。沒有拿真 key 驗證外洩，也不假定 Hindsight 每次錯誤都會回顯 master key。
+- **證據：** `node docs/reviews/pre-launch-reproduce.ts` 印出 `bank-proxy_query_persisted_in_log=true`、`bridge_error_contains_backend_body=true`。沒有拿真 key 驗證外洩，也不假定 Hindsight 每次錯誤都會回顯 master key。
 - **建議修法：** path 只記路由類別或 pathname，刪 query；upstream 錯誤只保留 status／固定分類，`success:false` 同樣不拼接 JSON 原文；清理已存入 lastError 的歷史資料。
 
 ### R-07｜client staging／outbox／journal 的權限依賴使用者 umask

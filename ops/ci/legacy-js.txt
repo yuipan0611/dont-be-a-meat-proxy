@@ -1,15 +1,3 @@
 # 還沒轉成 TypeScript 的舊 JS 檔：只減不增。轉成 .ts 後刪掉那一行。
+# 2026-12-12 起已全部轉完，清單是空的；不要再加回任何檔案。
 # 規則見 AGENTS.md「程式語言」；CI 由 ops/ci/no-new-js.ts 檢查。
-docs/reviews/pre-launch-mail-reproduce.mjs
-docs/reviews/pre-launch-reproduce.mjs
-docs/ui/evidence/atlas-v3-browser-scenario.js
-docs/ui/evidence/board-browser-scenario.js
-docs/ui/evidence/tech-browser-scenario.js
-docs/ui/evidence/tech-regression-scenario.js
-ops/agents/gui-intent-hook.mjs
-spikes/h04a/analyze.mjs
-spikes/h04a/log-hook.mjs
-spikes/h04a/long-task.mjs
-spikes/h04a/test/watch.test.mjs
-spikes/h04a/trigger.mjs
-spikes/h04a/watch.mjs
