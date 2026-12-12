@@ -13,7 +13,6 @@ const shared: BuildOptions={metafile:true,outdir,bundle:true,minify:true,format:
 const results=await Promise.all([
  build({...shared,entryPoints:{board:resolve(web,'public/board.tsx')}}),
  build({...shared,entryPoints:{'pawprint-team-board':resolve(web,'ui/team-board.tsx')},jsx:'automatic',external:['/fonts/*']}),
- build({...shared,entryPoints:{'paste-demo':resolve(web,'ui/paste-demo.tsx')},jsx:'automatic',external:['/fonts/*','/brand/*']}),
  build({...shared,entryPoints:{'pawprint-chat-inbox':resolve(web,'ui/chat-inbox.tsx')},jsx:'automatic',external:['/fonts/*','/brand/*']}),
  build({metafile:true,outdir,bundle:false,target:['es2022'],charset:'utf8',logLevel,entryPoints:pageScripts.map(name=>resolve(web,`public/${name}.ts`))}),
 ]);

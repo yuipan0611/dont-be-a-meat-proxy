@@ -113,7 +113,7 @@ export function settingsPage(res, { account, team, members, invites, agents, hea
       expiresText: time(agent.expires_at),
       managementHtml: agent.manageable ? action(base + '/agents/' + agent.id + '/revoke', '停用') : '',
     })),
-    agentForm: { action: base + '/agents', title: '建立你的 Agent' },
+    agentForm: { action: base + '/agents', title: '替你的 Agent 取名' },
     boardHref: base + '/board',
     switchTeamHref: '/teams',
     ownerControls,

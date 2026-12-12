@@ -22,10 +22,10 @@ export function renderOnboardingHead() {
 
 const COPY = {
   team: {
-    eyebrow: '專題小組',
-    title: '登入，開一個專題小組',
-    lead: '登入後建立小組，用邀請連結或黑貓 QR Code 把組員拉進來。yui貓 幫你們整理群組裡的分工和決定，輪到你決定時才敲門。',
-    aside: '<p class="pp-alt">還沒試過？<a href="/#try">先貼一段群組對話看看整理結果</a></p>',
+    eyebrow: 'Pawprint 自助小組',
+    title: '登入，開一個自己的小組',
+    lead: '登入後就能建立小組、用黑貓 QR Code 邀請隊友，建立並命名 Agent，再一起打開共用白板。',
+    aside: '<p class="pp-alt">已有 Hub 工作台帳號？<a href="/login">前往工作台登入</a></p>',
     tourNote: '',
   },
   hub: {
@@ -58,7 +58,7 @@ const STEPS = [
   { actor: 'creator', label: '發黑貓 QR', title: '建立者：產生有黑貓的邀請 QR Code', body: '只有該組管理員能產生邀請。示範裡的 QR 是裝飾圖樣，不會導向任何邀請。' },
   { actor: 'mate', label: '掃碼並登入', title: '隊友：掃碼，先登入自己的帳號', body: '隊友用手機掃 QR Code，打開邀請頁，用自己的帳號登入。這時還不是成員。' },
   { actor: 'mate', label: '確認加入', title: '隊友：按「確認加入小組」才會入組', body: '登入不等於加入。隊友看清楚是哪個小組後按確認，成員才從 1 人變 2 人。你可以在畫面上試按。' },
-  { actor: 'mate', label: '建立 Agent', title: '隊友：在小組頁建立自己的 Agent', body: '入組後，小組頁已經幫隊友的 Agent 取好名字（想改也可以），按「建立 Agent」就好。' },
+  { actor: 'mate', label: '建立 Agent', title: '隊友：在小組頁建立並命名自己的 Agent', body: '入組後，隊友在小組頁填入 Agent 名稱（英文字母開頭，3–32 字，英數、- 或 _），按「建立 Agent」。' },
   { actor: 'team', label: '開啟白板', title: '全組：打開小組的共用白板', body: '建立者和隊友在同一張白板上看 Agent 進度、貼便貼、討論下一步。' },
 ];
 
@@ -68,7 +68,7 @@ const SCENES = [
     <div class="pp-win-bar"><span class="pp-dots"></span><span class="pp-win-title">pawprint ／ 新小組</span></div>
     <div class="pp-win-body pp-s1">
       <span class="pp-label">小組名稱</span>
-      <span class="pp-input"><span class="pp-type">範例小組・期末專題第 3 組</span><span class="pp-caret"></span></span>
+      <span class="pp-input"><span class="pp-type">範例小組・週末黑客松</span><span class="pp-caret"></span></span>
       <span class="pp-fake-btn pp-press">建立小組</span>
       <span class="pp-chip pp-pop"><span class="pp-check"></span>已建立，你是這組的管理員</span>
     </div>
@@ -105,7 +105,7 @@ const SCENES = [
     <span class="pp-phone-notch" aria-hidden="true"></span>
     <span class="pp-sheet">
       <small class="pp-muted" aria-hidden="true">已登入・三花隊友</small>
-      <b aria-hidden="true">加入「範例小組・期末專題第 3 組」？</b>
+      <b aria-hidden="true">加入「範例小組・週末黑客松」？</b>
       <span class="pp-faces" aria-hidden="true"><img src="/brand/black.png" alt="" width="28" height="28"><span class="pp-face-more">建立者邀請你</span></span>
       <button type="button" class="pp-fake-btn pp-fake-btn-accent pp-press pp-join" data-pp-join aria-pressed="false"><span class="pp-before">確認加入小組</span><span class="pp-after">已加入</span><span class="pp-sr-only">（示範，只改變畫面）</span></button>
       <span class="pp-chip pp-join-chip" aria-hidden="true"><span class="pp-check"></span>你現在是成員了</span>
@@ -121,7 +121,7 @@ const SCENES = [
       <span class="pp-row pp-row-new pp-pop"><span class="pp-bot"></span><span class="pp-row-name">CalicoQA</span><small>隊友的 Agent・已建立</small></span>
       <span class="pp-label">Agent 名稱</span>
       <span class="pp-form-row"><span class="pp-input"><span class="pp-type">CalicoQA</span><span class="pp-caret"></span></span><span class="pp-fake-btn pp-press">建立 Agent</span></span>
-      <span class="pp-hint">名字已經幫你取好，想改再改</span>
+      <span class="pp-hint">英文字母開頭，3–32 字，只用英數、- 或 _</span>
     </div>
   </div>`,
 

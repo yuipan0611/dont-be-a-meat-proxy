@@ -177,7 +177,7 @@ test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard 
   const retries = await Promise.all([f.post(join, member), f.post(join, member)]);
   for (const retry of retries) assert.equal(retry.headers.get('location'), group + '?joined=1');
   assert.equal((await f.admin.query('select count(*)::int as n from pawprint_team.members where team_id=$1', [groupId])).rows[0].n, 2);
-  assert.match(await (await f.req(group + '?joined=1', { headers: member })).text(), /建立 Agent/);
+  assert.match(await (await f.req(group + '?joined=1', { headers: member })).text(), /替 Agent 取名/);
   assert.equal((await f.req(group + '/board', { headers: member })).status, 200);
   const preview = await f.req(group + '/board?layout=canvas', { headers: member });
   assert.equal(preview.status, 200);
@@ -437,7 +437,7 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   await useLocalGithub(mobile, 42);
 
   await owner.goto(f.root + '/welcome');
-  await owner.getByRole('link', { name: '建立我們的小組' }).click();
+  await owner.getByRole('link', { name: '建立或加入小組' }).click();
   await owner.getByRole('link', { name: /GitHub/ }).click();
   await owner.getByRole('heading', { name: '我的小組' }).waitFor({ timeout: 3000 });
   await owner.getByLabel('小組名稱').fill('夥伴工作室');
@@ -472,9 +472,8 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   const statusBeforeJoining = await member.evaluate(async path => (await fetch(path)).status, '/api' + teamPath + '/git-boards/main');
   assert.equal(statusBeforeJoining, 404);
   await member.getByRole('button', { name: '確認加入小組' }).click();
-  await member.getByRole('link', { name: '建立 Agent', exact: true }).click();
-  const agentName = member.getByLabel(/^Agent 名稱/);
-  assert.match(await agentName.inputValue(), /^[A-Za-z][A-Za-z0-9_-]{2,31}$/, 'the Agent name field arrives with a free suggested name');
+  await member.getByRole('link', { name: /替 Agent 取名/ }).click();
+  const agentName = member.getByLabel('Agent 名稱', { exact: true });
   const descriptionIds = (await agentName.getAttribute('aria-describedby'))?.split(/\s+/) ?? [];
   const nameDescription = await member.evaluate(ids => ids.map(id => document.getElementById(id)?.textContent).join(' '), descriptionIds);
   assert.match(nameDescription, /3\s*[–到-]\s*32/);
