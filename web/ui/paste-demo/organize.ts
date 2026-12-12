@@ -156,8 +156,10 @@ export function organize(input: string): DemoResult {
     const item: DemoItem = { kind, text, speaker: line.speaker, time: line.time, owners: owners(line.body), due: findDue(line.body) };
     const g = grams(line.body);
     if (kind === 'decision' || kind === 'task') {
-      // 決定或分工如果接著前面的問題講，就當那個問題已經有答案，從「待決定」拿掉。
+      // 決定如果接著前面的問題或選項講，就當那件事已經有答案，從「待決定」拿掉。
+      // 分工只回答一般的請託（「可以幫忙做封面嗎？」）；「紅色還是藍色？」這種選項要等有人決定。
       for (let i = open.length - 1; i >= 0; i--) {
+        if (kind === 'task' && open[i].item.kind === 'choice') continue;
         if (overlap(open[i].grams, g) >= 2) { open[i].list.splice(open[i].list.indexOf(open[i].item), 1); open.splice(i, 1); }
       }
     }

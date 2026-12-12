@@ -58,3 +58,9 @@ test('assignments that say 寫完/做完 are tasks, not progress', () => {
   }
   assert.equal(organize('Mia：我把簡報寫完了').progress.length, 1);
 });
+
+test('an assignment on the same subject does not settle an open either-or choice, a decision does', () => {
+  const choice = '小安：簡報封面要用紅色還是藍色？\n';
+  assert.equal(organize(choice + '小安：@Mia 週五前把簡報封面做好').choices.length, 1);
+  assert.equal(organize(choice + '小安：簡報封面決定用藍色').choices.length, 0);
+});
