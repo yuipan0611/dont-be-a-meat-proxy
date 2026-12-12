@@ -22,11 +22,23 @@ def hub(): return json.load(open(os.path.join(STATE, 'hub.json')))
 def proj(side): return os.path.join(STATE, f'proj-{side}')
 def data(side): return os.path.join(STATE, f'data-{AGENTS[side]}')
 
+def link_client(p):
+    """client/ of a sandbox project: a symlink per repo file, plus client/hub-hook.mjs -> the .mts source.
+    The settings template and hook hints use the installed name client/hub-hook.mjs; Node runs the
+    symlink by its real .mts path (type stripping, Node >= 22.18)."""
+    d = os.path.join(p, 'client')
+    if os.path.islink(d): os.unlink(d)  # older sandboxes linked the whole folder
+    os.makedirs(d, exist_ok=True)
+    for name in os.listdir(os.path.join(REPO, 'client')) + ['hub-hook.mjs']:
+        target = os.path.join(REPO, 'client', 'hub-hook.mts' if name == 'hub-hook.mjs' else name)
+        if not os.path.lexists(os.path.join(d, name)): os.symlink(target, os.path.join(d, name))
+
+
 def setup():
     h = hub()
     for side, agent in AGENTS.items():
         p = proj(side); os.makedirs(os.path.join(p, '.claude'), exist_ok=True)
-        if not os.path.islink(os.path.join(p, 'client')): os.symlink(os.path.join(REPO, 'client'), os.path.join(p, 'client'))
+        link_client(p)
         cfg = json.load(open(os.path.join(REPO, 'client', 'templates', 'hub-client.json')))
         cfg['hub_mail_url'] = h['url']
         cfg['clock_agent'] = h['clockName']
@@ -181,7 +193,7 @@ def perm():
     h = hub()
     env = {**clean_env('mac')}
     tq = now()
-    r = subprocess.run(['node', os.path.join(REPO, 'client', 'hub-hook.mjs'), 'send'], cwd=proj('mac'), env={**env, 'CLAUDE_PROJECT_DIR': proj('mac')},
+    r = subprocess.run(['node', os.path.join(REPO, 'client', 'hub-hook.mts'), 'send'], cwd=proj('mac'), env={**env, 'CLAUDE_PROJECT_DIR': proj('mac')},
                        input=json.dumps({'to': ['RedStone'], 'subject': 'perm 測試', 'kind': 'help', 'intent': 'action', 'summary': '權限提示等待中送達測試', 'text': '只是測試，請簡短回覆收到。'}), capture_output=True, text=True)
     mid = int(re.search(r'#(\d+)', r.stdout).group(1)); print('sent', r.stdout.strip())
     det = wait(lambda: next((e for e in hooklog('win') if e['ev'] == 'watch-detect' and mid in e['ids']), None), 60)
