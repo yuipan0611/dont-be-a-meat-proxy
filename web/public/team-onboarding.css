@@ -37,7 +37,7 @@
 .pt-btn.is-copied { border-color: #6b8f5e; color: #3e6332; background: var(--pp-green); }
 .pt-team :is(button, a, textarea, input):focus-visible { outline: 3px solid var(--pp-clay); outline-offset: 2px; }
 
-/* Journey line: 掃描邀請 → 登入 → 確認加入 → 替 Agent 取名 */
+/* Journey line: 掃描邀請 → 登入 → 確認加入 → 建立 Agent */
 .pt-journey { display: flex; flex-wrap: wrap; gap: 0.35rem 0.9rem; padding: 0; list-style: none; font-size: 0.85rem; color: var(--pp-faint); }
 .pt-journey li { display: inline-flex; align-items: center; gap: 0.35rem; }
 .pt-journey-dot { display: inline-grid; place-items: center; width: 1.35rem; height: 1.35rem; border-radius: 50%; border: 1.5px solid var(--pp-line-strong); font-size: 0.75rem; font-weight: 700; }
