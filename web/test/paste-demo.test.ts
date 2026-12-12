@@ -44,3 +44,9 @@ test('task text keeps what to do when the mention is followed by punctuation', (
   assert.equal(withoutMentions('@阿哲 12/15 前把訪談整理成 3 頁'), '12/15 前把訪談整理成 3 頁');
   assert.equal(withoutMentions('請 @Mia、@阿哲 週五前交'), '請 週五前交');
 });
+
+test('timestamped "name：text" keeps the mention in the body, and colons in the text are not speakers', () => {
+  assert.deepEqual(parseChat('16:07 小安：@Mia 明天前交簡報初稿').lines.map(l => [l.speaker, l.body]), [['小安', '@Mia 明天前交簡報初稿']]);
+  assert.deepEqual(organize('16:07 小安：@Mia 明天前交簡報初稿').tasks.map(t => t.owners), [['Mia']]);
+  assert.deepEqual(parseChat('16:07 小安 開會改成 10:00').lines.map(l => [l.speaker, l.body]), [['小安', '開會改成 10:00']]);
+});

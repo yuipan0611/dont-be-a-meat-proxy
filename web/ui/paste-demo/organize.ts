@@ -37,9 +37,10 @@ export interface DemoResult {
 const TIME = String.raw`(?:(?:上午|下午|AM|PM)\s?)?\d{1,2}[:：]\d{2}(?:\s?[AaPp][Mm])?`;
 // LINE 匯出／複製：「16:07<TAB>小安<TAB>內容」；複製到別處時 TAB 常變成空白。
 const LINE_TAB = new RegExp(`^(${TIME})\\t([^\\t]*)\\t?(.*)$`);
-const LINE_SPACE = new RegExp(`^(${TIME})\\s+(\\S{1,20})\\s+(.+)$`);
+const LINE_SPACE = new RegExp(`^(${TIME})\\s+([^\\s:：]{1,20})\\s+(.+)$`);
 // 「[16:07] 小安: 內容」或「16:07 小安：內容」
-const BRACKET = new RegExp(`^\\[?(${TIME})\\]?\\s*([^:：\\s][^:：]{0,19})\\s*[:：]\\s*(.+)$`);
+// 發言者不含空白，免得「16:07 小安 改成 10:00」被當成發言者「小安 改成 10」。
+const BRACKET = new RegExp(`^\\[?(${TIME})\\]?\\s*([^:：\\s]{1,20})\\s*[:：]\\s*(.+)$`);
 // Discord 複製：「小安 — 今天 16:07」「小安 — 2026/12/10 16:07」，內容在下一行。
 const DISCORD_HEAD = /^(.{1,32}?)\s+[—–-]\s+(?:今天|昨天|Today|Yesterday|\d{4}[/.-]\d{1,2}[/.-]\d{1,2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4})?\s*(?:(?:上午|下午)\s?)?(\d{1,2}:\d{2})(?:\s?[AaPp][Mm])?\s*$/;
 // 「小安：內容」「小安: 內容」
@@ -62,7 +63,7 @@ export function parseChat(input: string): { lines: ChatLine[]; truncated: boolea
     const row = raw.replace(BIDI, '').replace(/\s+$/, '');
     if (!row.trim()) continue;
     if (DATE_LINE.test(row.trim()) || NOISE_LINE.test(row.trim())) continue;
-    const m = LINE_TAB.exec(row) ?? LINE_SPACE.exec(row) ?? BRACKET.exec(row);
+    const m = LINE_TAB.exec(row) ?? BRACKET.exec(row) ?? LINE_SPACE.exec(row);
     if (m) {
       pendingSpeaker = null;
       lines.push({ time: clean(m[1]), speaker: clean(m[2]), body: unquote(clean(m[3])) });
