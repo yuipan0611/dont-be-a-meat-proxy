@@ -13,7 +13,7 @@
 ```sh
 H04_STATE_DIR="$PWD/.local/h04-real-20261117a" \
   MAIL_BIN="$PWD/spikes/f01b/target/release/mcp-agent-mail" \
-  node spikes/h04/hub-up.mjs
+  node spikes/h04/hub-up.mts
 H04_STATE_DIR="$PWD/.local/h04-real-20261117a" python3 spikes/h04/e2e.py setup
 H04_STATE_DIR="$PWD/.local/h04-real-20261117a" python3 -u spikes/h04/e2e.py tc02
 ```
@@ -78,7 +78,7 @@ FileNotFoundError: [Errno 2] No such file or directory: 'claude'
 
 ```sh
 python3 -m unittest discover -s spikes/h04 -p test_e2e.py -v
-node --check spikes/h04/hub-up.mjs
+node --check spikes/h04/hub-up.mts
 git diff --check
 ```
 

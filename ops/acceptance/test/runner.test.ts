@@ -6,9 +6,9 @@ import { mkdtemp, writeFile, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { validateConfig, mcp, tokenFile, fixtureFor, searchRows, quotaTarget } from '../collect.mjs';
-import { redact } from '../judge.mjs';
-import { missingTokenTask } from '../negative-task.mjs';
+import { validateConfig, mcp, tokenFile, fixtureFor, searchRows, quotaTarget } from '../collect.ts';
+import { redact } from '../judge.ts';
+import { missingTokenTask } from '../negative-task.ts';
 import { createTaskService } from '../../../bot/src/task.ts';
 import { createGitHubClient } from '../../../bot/src/github.ts';
 
@@ -52,7 +52,7 @@ test('MCP 401 plaintext is recorded as 401; successful SSE initializes and calls
   });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(() => server.close());
-  const base = `http://127.0.0.1:${server.address().port}`;
+  const base = `http://127.0.0.1:${(server.address() as import("node:net").AddressInfo).port}`;
   assert.equal((await mcp(base + '/denied', 'synthetic-test-token')).status, 401);
   const s = await mcp(base, 'synthetic-test-token');
   assert.deepEqual(await s.call('get_document', { document_id: 'mail-1' }), { original_text: '繁體' });
@@ -65,7 +65,7 @@ test('MCP never follows redirects carrying bearer credentials', async (t) => {
     else { res.writeHead(302, { location: '/leak' }); res.end(); }
   });
   server.listen(0, '127.0.0.1'); await once(server, 'listening'); t.after(() => server.close());
-  await assert.rejects(mcp(`http://127.0.0.1:${server.address().port}/redirect`, 'synthetic-test-token'));
+  await assert.rejects(mcp(`http://127.0.0.1:${(server.address() as import("node:net").AddressInfo).port}/redirect`, 'synthetic-test-token'));
   assert.equal(leaked, false);
 });
 test('private credentials require restricted mode and accept device/upstream file formats', async (t) => {
@@ -87,7 +87,7 @@ test('safe state roundtrip retains enum evidence while removing arbitrary DM and
 });
 test('all entry points help offline; capture refuses without --live before reading config', () => {
   for (const tc of [14, 16, 17, 18, 19, 20, 21]) {
-    const entry = join(root, `ops/acceptance/tc-${tc}.mjs`);
+    const entry = join(root, `ops/acceptance/tc-${tc}.ts`);
     const help = spawnSync(process.execPath, [entry, '--help'], { encoding: 'utf8' });
     assert.equal(help.status, 0, help.stderr);
     const denied = spawnSync(process.execPath, [entry, '--config', '/nonexistent/no-secrets-read', '--step', 'final'], { encoding: 'utf8' });
@@ -98,7 +98,7 @@ test('all entry points help offline; capture refuses without --live before readi
 test('offline verify creates UTC receipt with commit, command, output, exit and pending', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 's1-runner-')); t.after(() => rm(dir, { recursive: true, force: true }));
   const file = join(dir, 'config.json'); await writeFile(file, JSON.stringify(config));
-  const run = spawnSync(process.execPath, [join(root, 'ops/acceptance/tc-19.mjs'), '--config', file, '--verify'], { cwd: dir, encoding: 'utf8' });
+  const run = spawnSync(process.execPath, [join(root, 'ops/acceptance/tc-19.ts'), '--config', file, '--verify'], { cwd: dir, encoding: 'utf8' });
   assert.equal(run.status, 2, run.stderr);
   const evidence = join(dir, 'docs/evidence/S1/TC-19');
   const reports = (await readdir(evidence)).filter((f) => f.startsWith('run-'));

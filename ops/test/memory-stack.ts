@@ -1,5 +1,5 @@
 // L-02 local stack helper: L-01 Postgres + hindsight-init + memory project (Hindsight + bank-proxy).
-// Used by memory.integration.test.mjs. Local LLM = host Ollama (no paid key); the gateway itself is
+// Used by memory.integration.test.ts. Local LLM = host Ollama (no paid key); the gateway itself is
 // covered by ops/bank-proxy/test/llm-gateway.test.mjs and, with a real key, by runbook-L02 §5.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, mkdirSync, writeFileSync, cpSync, rmSync } from 'node:fs';
@@ -22,7 +22,7 @@ export const TOKENS = {
 const freePort = () => new Promise((res, rej) => {
   const s = createServer();
   s.on('error', rej);
-  s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); });
+  s.listen(0, '127.0.0.1', () => { const p = (s.address() as import("node:net").AddressInfo).port; s.close(() => res(p)); });
 });
 
 export async function startStack({ keep = false, llm = 'ollama', groupId = 'group-a' } = {}) {
@@ -100,7 +100,7 @@ export async function startStack({ keep = false, llm = 'ollama', groupId = 'grou
 }
 
 /** Operator call to Hindsight's REST API from inside its container (it is never published). */
-export function hindsightRest(stack, method, path, body) {
+export function hindsightRest(stack, method, path, body?) {
   const py = `
 import json, sys, urllib.request
 key = open('/run/secrets/hindsight_api_key').read().strip()

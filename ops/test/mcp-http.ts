@@ -3,7 +3,7 @@ export async function mcpSession(url, token, { protocolVersion = '2025-06-18' } 
   let sessionId = null;
   let id = 0;
   async function post(msg) {
-    const headers = { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': protocolVersion };
+    const headers: Record<string, string> = { 'content-type': 'application/json', accept: 'application/json, text/event-stream', 'mcp-protocol-version': protocolVersion };
     if (token) headers.authorization = `Bearer ${token}`;
     if (sessionId) headers['mcp-session-id'] = sessionId;
     const r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(msg) });

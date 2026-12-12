@@ -57,7 +57,7 @@ SCHOOL = (
 # retain Gitleaks' inline behavior. No new or altered allow marker is accepted.
 INLINE_MARKERS = {
     "docs/ops/L07-validator.md": "04739d8bef982f5021d05e1c337c1098886767977b6fedac8fb9255f4f34116f",
-    "ops/test/validator-local-stack.mjs": "a18f4c34d50d64c954af03599d5cacaea5f6c3def9d0da63a69715408da1a643",
+    "ops/test/validator-local-stack.ts": "a18f4c34d50d64c954af03599d5cacaea5f6c3def9d0da63a69715408da1a643",
     "server/validator/validator_test.go": "9d5a05d2d826c0c21bf1072e81a47dc962073c6a67d32dca6c9917abe7ce3e58",
 }
 REPLACEMENTS = {

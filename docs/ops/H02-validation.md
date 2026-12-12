@@ -37,7 +37,7 @@ H-03 的 `client/mail-client.mjs` 與整合測試斷言未改，只在既有 hel
 
 `local-stack.mjs` 自己建隔離 Compose project、測試 volume、loopback Mail port、native Caddy 與合成 office site；finally 停 Caddy 並 `compose down --volumes --remove-orphans`，只作用於自己的 project。成功輪清理名稱見輸出最後一行；最終 `docker ps -a --filter name=neighbor-h02 --format '{{.Names}}'` 與同前綴 volume 查詢為空，network 名稱也沒有該前綴，未停止別人的容器或 Docker Desktop。
 
-重跑需 Docker、Python 3、Node ≥22 與 native Caddy。此 worktree 預設使用 F-01b 的 `spikes/f01b/bin/caddy`；其他 checkout 應先從 [Caddy 官方 v2.11.9 release](https://github.com/caddyserver/caddy/releases/tag/v2.11.9) 取得適合本機架構的 binary 到 gitignored 目錄，再用 `CADDY_BIN=<binary絕對路徑> node ops/test/local-stack.mjs`。Binary 不存在會在建立 Docker 資源之前失敗；沒有為測試安裝或更動全域 Caddy。
+重跑需 Docker、Python 3、Node ≥22 與 native Caddy。此 worktree 預設使用 F-01b 的 `spikes/f01b/bin/caddy`；其他 checkout 應先從 [Caddy 官方 v2.11.9 release](https://github.com/caddyserver/caddy/releases/tag/v2.11.9) 取得適合本機架構的 binary 到 gitignored 目錄，再用 `CADDY_BIN=<binary絕對路徑> node ops/test/local-stack.ts`。Binary 不存在會在建立 Docker 資源之前失敗；沒有為測試安裝或更動全域 Caddy。
 
 | 項目 | 實際結果 |
 |---|---|

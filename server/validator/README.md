@@ -9,7 +9,7 @@ The pinned Docker builder contains Go; no host toolchain is required to build
 from the repository root. Gitleaks v8.30.1 is used as a library, with its unmodified
 embedded default config; this service does not maintain a secret regex list.
 
-Run `node ops/test/validator-local-stack.mjs` from the repository root for real
+Run `node ops/test/validator-local-stack.ts` from the repository root for real
 Mail/Caddy/validator acceptance and all three existing MCP integration suites.
 `L07_REGRESSION=0` requests only core acceptance, including the operator probe,
 maximum-length latency and a HubClock tick; it explicitly omits existing suites.

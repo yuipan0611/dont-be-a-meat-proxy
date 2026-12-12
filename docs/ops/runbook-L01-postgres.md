@@ -93,7 +93,7 @@ curl --silent --output /dev/null --write-out 'hub_after=%{http_code}\n' https://
 
 核對 office 200、Hub 無 token 401、既有 mail-a／hubclock StartedAt 不變。另按 H-02 原本的方法測合法 Hub token，不在命令列或記錄中輸出。記錄 Postgres idle／migrations／RLS 後記憶體；L-02 接 Hindsight 後要補尖峰、OOM 與連線池測試。
 
-本機重現命令：`node --test ops/test/postgres.integration.test.mjs`。它建立唯一測試 project／暫存秘密，只清理自己建立的容器與 volume；涵蓋不發布 port、512 MiB、5 migrations 重跑（含 L-03）、SQL 失敗全批回滾、checksum drift 拒絕、14 RLS 斷言、真實 login／跨 DB 拒絕、重啟持久化、每日備份還原與 DB 離線時備份失敗。
+本機重現命令：`node --test ops/test/postgres.integration.test.ts`。它建立唯一測試 project／暫存秘密，只清理自己建立的容器與 volume；涵蓋不發布 port、512 MiB、5 migrations 重跑（含 L-03）、SQL 失敗全批回滾、checksum drift 拒絕、14 RLS 斷言、真實 login／跨 DB 拒絕、重啟持久化、每日備份還原與 DB 離線時備份失敗。
 
 ## 4. 納入既有每日備份
 

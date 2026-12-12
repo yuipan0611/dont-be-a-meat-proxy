@@ -1,4 +1,4 @@
-// ops/test/test-backup-restore.mjs
+// ops/test/test-backup-restore.ts
 // Automated verification drill for ticket H-06:
 // 1. Starts local mail-a server with authentic mcp_agent_mail_rust process
 // 2. Writes multiple messages with Traditional Chinese, emoji, multi-line, code blocks

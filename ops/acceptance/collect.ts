@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { readFile, stat } from 'node:fs/promises';
 import { createMailClient } from '../../client/mail-client.mjs';
-import { memoryProof, sha256 } from './judge.mjs';
+import { memoryProof, sha256 } from './judge.ts';
 
 export const FIXTURE = 'TC-S1 原文：繁體中文的權杖撤銷與登入頁，請保留標點、換行和 emoji 😀。\n'.repeat(35) + '參考：https://example.com/acceptance\n';
 export const fixtureFor = (runId, label, kind) => `TC-S1 ${runId} ${label} ${kind}\n` + FIXTURE;
@@ -19,8 +19,8 @@ export function quotaTarget(mode, baseline) {
 }
 
 // Shell-free subprocesses; stdout/stderr are never forwarded. Callers project safe fields.
-export function command(file, args, { input, env = process.env, timeoutMs = 30_000 } = {}) {
-  return new Promise((resolve, reject) => {
+export function command(file, args, { input, env = process.env, timeoutMs = 30_000 }: { input?: string; env?: NodeJS.ProcessEnv; timeoutMs?: number } = {}) {
+  return new Promise<string>((resolve, reject) => {
     const child = spawn(file, args, { env, stdio: ['pipe', 'pipe', 'pipe'] });
     const chunks = []; let size = 0;
     const timer = setTimeout(() => child.kill('SIGKILL'), timeoutMs);
@@ -47,11 +47,11 @@ export async function tokenFile(file) {
 export function validateConfig(c) {
   if (!/^[a-z][a-z0-9-]{1,62}$/.test(c.groupId ?? '') || !/^[a-zA-Z0-9_-]{1,80}$/.test(c.runId ?? '') ||
     !/^[a-f0-9]{40}$/.test(c.deploymentCommit ?? '') || !c.operator || !Number.isFinite(Date.parse(c.since))) throw new Error('INVALID_CONFIG');
-  for (const name of Object.values(c.containers ?? {})) if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/.test(name)) throw new Error('INVALID_CONTAINER');
-  for (const d of Object.values(c.devices ?? {})) if (!/^tok_[a-z0-9]{8,32}$/.test(d.tokenId ?? '')) throw new Error('INVALID_DEVICE_ID');
+  for (const name of Object.values<any>(c.containers ?? {})) if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/.test(name)) throw new Error('INVALID_CONTAINER');
+  for (const d of Object.values<any>(c.devices ?? {})) if (!/^tok_[a-z0-9]{8,32}$/.test(d.tokenId ?? '')) throw new Error('INVALID_DEVICE_ID');
   for (const g of [c.isolation?.a, c.isolation?.b].filter(Boolean)) if (!/^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,127}$/.test(g.mailContainer ?? '')) throw new Error('INVALID_CONTAINER');
   if (c.isolation && (!/^\/data\/[A-Za-z0-9_./-]+$/.test(c.isolation.foreignMarkerPath ?? '') || c.isolation.foreignMarkerPath.split('/').includes('..'))) throw new Error('INVALID_MARKER_PATH');
-  for (const url of [c.mail?.url, c.memory?.url, c.isolation?.a?.url, c.isolation?.b?.url, ...Object.values(c.devices ?? {}).map((d) => d.url)].filter(Boolean)) {
+  for (const url of [c.mail?.url, c.memory?.url, c.isolation?.a?.url, c.isolation?.b?.url, ...Object.values<any>(c.devices ?? {}).map((d) => d.url)].filter(Boolean)) {
     const u = new URL(url);
     if (u.username || u.password || u.search || (u.protocol !== 'https:' && !(u.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(u.hostname)))) throw new Error('INVALID_URL');
   }
@@ -67,7 +67,7 @@ export async function dbSnapshot(c) {
     notifications: `select id, member_id, mail_id, state, attempts, discord_message_id, digest_id, mail_created_at, updated_at from public.discord_notifications where group_id='${group}' and created_at >= '${since}' order by id`,
     decisions: `select draft_mail_id, status, version, confirmed_by, confirmed_at, encode(sha256(convert_to(text,'UTF8')),'hex') as text_sha256 from public.decisions where group_id='${group}' and created_at >= '${since}' order by draft_mail_id`,
   };
-  const fields = Object.entries(arrays).map(([key, sql]) => `'${key}', (select coalesce(jsonb_agg(x),'[]'::jsonb) from (${sql}) x)`);
+  const fields = Object.entries<any>(arrays).map(([key, sql]) => `'${key}', (select coalesce(jsonb_agg(x),'[]'::jsonb) from (${sql}) x)`);
   const sql = `begin read only; set local timezone='UTC'; select jsonb_build_object(${fields.join(',')}); rollback;`;
   const output = await command('docker', ['exec', '-i', c.containers.db, 'psql', '-X', '-qAt', '-U', 'postgres', '-d', 'hub', '-v', 'ON_ERROR_STOP=1'], { input: sql });
   return JSON.parse(output);
@@ -99,7 +99,7 @@ export async function runtimeSnapshot(c) {
 }
 export async function imageSnapshot(c) {
   const out = [];
-  for (const [service, name] of Object.entries(c.containers)) {
+  for (const [service, name] of Object.entries<any>(c.containers)) {
     const raw = await command('docker', ['inspect', '--format', '{{json .Image}}', name]);
     out.push({ service, image: JSON.parse(raw) });
   }
@@ -168,7 +168,7 @@ export async function memoryProbes(c, seeds) {
   if (memory.status !== 200) throw new Error('MEMORY_UNAUTHORIZED');
   const bridge = JSON.parse(await readFile(c.bridgeStateFile, 'utf8'));
   const rows = [];
-  for (const s of Object.values(seeds)) {
+  for (const s of Object.values<any>(seeds)) {
     const message = (await client.readMessage(s.messageId)).message;
     const text = JSON.parse(message.body_md).text;
     const documentId = `mail-${s.messageId}`;

@@ -2,10 +2,10 @@ import { parseArgs } from 'node:util';
 import { readFile, mkdir, writeFile, rename } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { MANUAL, evaluate, redact, renderReport, sha256 } from './judge.mjs';
-import { command, validateConfig, settledDb, runtimeSnapshot, imageSnapshot, seed, deviceProbes, applierReceipts, memoryProbes, unknownRecipient, mailClient, searchRows, quotaTarget } from './collect.mjs';
-import { isolationProbes } from './isolation.mjs';
-import { missingTokenTask } from './negative-task.mjs';
+import { MANUAL, evaluate, redact, renderReport, sha256 } from './judge.ts';
+import { command, validateConfig, settledDb, runtimeSnapshot, imageSnapshot, seed, deviceProbes, applierReceipts, memoryProbes, unknownRecipient, mailClient, searchRows, quotaTarget } from './collect.ts';
+import { isolationProbes } from './isolation.ts';
+import { missingTokenTask } from './negative-task.ts';
 
 async function atomic(file, value) {
   const tmp = `${file}.${randomUUID()}.tmp`;
@@ -43,7 +43,7 @@ export async function main(tc, argv = process.argv.slice(2)) {
     if (v.observations) {
       if (!v.verify) throw new Error('OBSERVATIONS_REQUIRE_VERIFY');
       const supplied = JSON.parse(await readFile(v.observations, 'utf8'))[`TC-${tc}`] ?? {};
-      for (const [key, o] of Object.entries(supplied)) {
+      for (const [key, o] of Object.entries<any>(supplied)) {
         if (!MANUAL[tc].includes(key)) throw new Error('INVALID_OBSERVATION');
         if (o.ok === null) continue; // unobserved template entries stay pending
         if (typeof o.ok !== 'boolean' || !o.actor || !Number.isFinite(Date.parse(o.utc)) || !/^[A-Za-z0-9_./:#-]{1,240}$/.test(o.evidence ?? '')) throw new Error('INVALID_OBSERVATION');
@@ -72,7 +72,7 @@ export async function main(tc, argv = process.argv.slice(2)) {
         state.seeds[v.step] = await seed(c, v.step, v.seed, state.seeds[v.step]);
         operations.push({ command: 'Hub MCP send_message fixed Traditional Chinese fixture', exit: 0 });
       } else {
-        const s = { deploymentCommit: head, runId: c.runId, utc, db: await settledDb(c, state, tc, v.step), images: await imageSnapshot(c) };
+        const s: any = { deploymentCommit: head, runId: c.runId, utc, db: await settledDb(c, state, tc, v.step), images: await imageSnapshot(c) };
         operations.push({ command: 'docker exec <db> psql -X -qAt (read-only safe projection)', exit: 0 });
         if (tc === 17 || tc === 21) {
           s.runtime = await runtimeSnapshot(c);
@@ -86,7 +86,7 @@ export async function main(tc, argv = process.argv.slice(2)) {
           const client = await mailClient(c);
           s.mailTail = (await client.fetchEvents({ after: 0 })).tailCursor;
           s.sourceItems = [];
-          const ids = new Set([...Object.values(state.seeds).filter((r) => r.status === 'saved').map((r) => r.messageId), ...(c.statusSourceMailIds ?? []), ...s.db.decisions.map((d) => Number(d.draft_mail_id))]);
+          const ids = new Set([...Object.values<any>(state.seeds).filter((r) => r.status === 'saved').map((r) => r.messageId), ...(c.statusSourceMailIds ?? []), ...s.db.decisions.map((d) => Number(d.draft_mail_id))]);
           for (const id of ids) {
             if (!Number.isSafeInteger(id) || id <= 0) throw new Error('INVALID_SOURCE_MAIL_ID');
             const m = (await client.readMessage(id)).message;
@@ -95,7 +95,7 @@ export async function main(tc, argv = process.argv.slice(2)) {
         }
         if (tc === 16 && v.step === 'final') {
           s.probes = await deviceProbes(c); s.receipts = await applierReceipts(c, s.db.audit);
-          s.deviceIds = Object.fromEntries(Object.entries(c.devices).map(([label, d]) => [label, d.tokenId]));
+          s.deviceIds = Object.fromEntries(Object.entries<any>(c.devices).map(([label, d]) => [label, d.tokenId]));
           operations.push({ command: 'Hub MCP initialize old/other/fresh + read applier receipts', exit: 0 });
         }
         if (tc === 18) {
@@ -169,7 +169,7 @@ export async function main(tc, argv = process.argv.slice(2)) {
   const suffix = utc.replaceAll(':', '-');
   const report = `${dir}/run-${suffix}.md`;
   // Reconstruct command from parsed, restricted values: never print original argv or config contents.
-  const safeCommand = `node ops/acceptance/tc-${tc}.mjs --config <private-config> ${v.verify ? '--verify' : v.observe ? `--observe ${v.observe}` : v.quota ? `--live --quota ${v.quota}` : `--live --step ${v.step}${v.seed ? ` --seed ${v.seed}` : ''}`}`;
+  const safeCommand = `node ops/acceptance/tc-${tc}.ts --config <private-config> ${v.verify ? '--verify' : v.observe ? `--observe ${v.observe}` : v.quota ? `--live --quota ${v.quota}` : `--live --step ${v.step}${v.seed ? ` --seed ${v.seed}` : ''}`}`;
   await writeFile(report, renderReport({ tc, utc, deploymentCommit: c.deploymentCommit, runId: c.runId, operator: c.operator, command: safeCommand, exit, result, data: { operations, ...state } }), { mode: 0o600, flag: 'wx' });
   console.log(`TC-${tc} ${result.status}; exit=${exit}; receipt=${report}`);
   process.exitCode = exit;

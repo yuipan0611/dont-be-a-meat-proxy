@@ -28,7 +28,7 @@ YUI 額外 allowlist：`/var/lib/neighbor-hub/private/validator/validator-allowl
 
 ### 1. 保留現況，建立私密 policy
 
-部署來源必須是 PM 審過的本票 commit，將 `server/validator`、`deploy/validator`、`ops/verify-l07.mjs` 一起交付。沿用 L-01 的資料庫、備份與 token，不跑 init-secrets、不輪替任何憑證。記錄 office 回應／Caddy PID／原 Mail、HubClock 的 image、StartedAt 與所有正式 compose flags，保留目前 code snapshot。只操作 `neighbor-hub` project，不動 `neighbor-hub-db` 或 office。
+部署來源必須是 PM 審過的本票 commit，將 `server/validator`、`deploy/validator`、`ops/verify-l07.ts` 一起交付。沿用 L-01 的資料庫、備份與 token，不跑 init-secrets、不輪替任何憑證。記錄 office 回應／Caddy PID／原 Mail、HubClock 的 image、StartedAt 與所有正式 compose flags，保留目前 code snapshot。只操作 `neighbor-hub` project，不動 `neighbor-hub-db` 或 office。
 
 ```bash
 cd /opt/neighbor-hub
@@ -100,7 +100,7 @@ hc up -d --wait --wait-timeout 120 hubclock  # 若未部署，略過
 在已裝 Node ≥22 的 YUI 工作站，用其既有 600 憑證目錄執行（不是讓 VPS 安裝 Node；不將秘密交給 agent）：
 
 ```bash
-node ops/verify-l07.mjs --url https://hub.nekonode.cloud/mcp/ --credentials-dir /實際的私密憑證目錄
+node ops/verify-l07.ts --url https://hub.nekonode.cloud/mcp/ --credentials-dir /實際的私密憑證目錄
 ```
 
 該程式直接送 JSON-RPC，合法訊息保存後讀回原文；20,001 中文、20,001 emoji envelope、合成 PAT 與 Unicode escape 版本共 4 次拒絕，檢查 delivery cursor 不變、無密鑰回顯。只產固定 PASS／FAIL，不列 response body 或 token；同組其他 agent 若正在寫入，cursor 會改變，所以驗收須在這個 Hub 維護窗內做。測試會留一則明確標記的合法驗收訊息；正式不修改 allowlist、也不真的保存密鑰。
@@ -140,9 +140,9 @@ cd server/validator
 go test -race -v ./...
 go vet ./...
 cd ../..
-node ops/test/validator-local-stack.mjs
+node ops/test/validator-local-stack.ts
 npm --prefix client test
-node --test client/test/hub-hook.test.mjs ops/lifecycle/test/lifecycle.test.mjs ops/test/readiness.test.mjs
+node --test client/test/hub-hook.test.mjs ops/lifecycle/test/lifecycle.test.mjs ops/test/readiness.test.ts
 python3 -m unittest discover -s ops/test -p 'test_hub_ops.py'
 ```
 

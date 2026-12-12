@@ -1,0 +1,16 @@
+{
+  "name": "hub-ops-tools",
+  "private": true,
+  "description": "Operator tools, acceptance runners and local-stack tests under ops/ (TypeScript, run directly by Node's type stripping). Subfolders with their own package.json (bank-proxy, memory-bridge, chat-inbox) are separate packages. Zero runtime dependencies.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3"
+  }
+}

@@ -17,7 +17,7 @@ bot 的 store 查詢與修改均綁 group_id：Discord membership、裝置、通
 ```sh
 (cd bot && npm ci --ignore-scripts)
 (cd ops/bank-proxy && npm ci --ignore-scripts)
-CADDY_BIN=/absolute/path/to/caddy node ops/test/group-isolation-stack.mjs
+CADDY_BIN=/absolute/path/to/caddy node ops/test/group-isolation-stack.ts
 ```
 
 腳本建立 grp-test／grp-test2，再逐一驗證：

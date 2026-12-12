@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { evaluate, redact, memoryProof, renderReport } from '../judge.mjs';
+import { evaluate, redact, memoryProof, renderReport } from '../judge.ts';
 
 const obs = () => ({ ok: true, actor: 'YUI', utc: '2026-11-18T01:00:00Z', evidence: 'redacted-screen-1' });
 const observation = (keys) => Object.fromEntries(keys.map((k) => [k, obs()]));
@@ -101,7 +101,7 @@ test('reports mask token, OAuth code and arbitrary DM content without relying on
     error: 'Bearer mph_abcdefghijklmnopqrstuvwxyz123456 https://x/?code=CODE&state=STATE', safe: 'ghp_abcdefghijklmnopqrstuv' };
   const out = JSON.stringify(redact(raw));
   for (const s of ['unusual-secret', '私人原文', 'hidden', 'secret summary', 'CODE', 'STATE', 'ghp_abcdef', 'mph_abcdef']) assert.ok(!out.includes(s), s);
-  const report = renderReport({ tc: 19, ...meta, command: 'tc-19.mjs --step negative', exit: 2, result: evaluate(19, envelope({})), data: raw });
+  const report = renderReport({ tc: 19, ...meta, command: 'tc-19.ts --step negative', exit: 2, result: evaluate(19, envelope({})), data: raw });
   assert.match(report, /UTC/);
   assert.match(report, /pending/);
   assert.ok(!report.includes('私人原文'));

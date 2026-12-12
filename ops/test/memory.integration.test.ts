@@ -1,14 +1,14 @@
 // L-02 end-to-end on Docker: L-01 Postgres + hindsight database/login + Hindsight 1.2.1 + bank-proxy.
 // LLM = host Ollama qwen2.5:7b (no paid key). Skips (not passes) when Docker or Ollama is missing.
-// Run: node --test ops/test/memory.integration.test.mjs        (first run downloads ~400 MB of models)
+// Run: node --test ops/test/memory.integration.test.ts        (first run downloads ~400 MB of models)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
-import { startStack, hindsightRest, root, TOKENS } from './memory-stack.mjs';
-import { mcpSession, resultText } from './mcp-http.mjs';
+import { startStack, hindsightRest, root, TOKENS } from './memory-stack.ts';
+import { mcpSession, resultText } from './mcp-http.ts';
 
 const sha = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 const FIXTURE = readFileSync(join(root, 'client/test/fixtures/handoff-1500.txt'), 'utf8');
@@ -110,7 +110,7 @@ test('L-02 Hindsight + bank-proxy on the L-01 cluster', { skip, timeout: 20 * 60
     assert.equal(sha(doc.original_text), FIXTURE_SHA, 'get_document original_text sha256');
     const win = await mcpSession(url('group-a'), TOKENS.win); // another agent of the same group reads it too
     const rec = JSON.parse(resultText(await win.call('recall', { query: '登入頁 權杖撤銷 交接', include_chunks: true })));
-    const chunks = Object.values(rec.chunks ?? {});
+    const chunks = Object.values<any>(rec.chunks ?? {});
     assert.ok(chunks.length >= 1, 'recall returned chunks');
     const chunkText = chunks.filter((c) => (c.document_id ?? 'mail-tc21-1500') === 'mail-tc21-1500').map((c) => c.text ?? c.chunk_text).join('');
     assert.equal(sha(chunkText), FIXTURE_SHA, 'include_chunks text sha256');
@@ -168,7 +168,7 @@ test('L-02 Hindsight + bank-proxy on the L-01 cluster', { skip, timeout: 20 * 60
   });
 
   await sampler;
-  const summary = Object.entries(peaks).map(([k, v]) => `${k}=${v.toFixed(0)}MiB`).join(' ');
+  const summary = Object.entries<any>(peaks).map(([k, v]) => `${k}=${v.toFixed(0)}MiB`).join(' ');
   console.log(`PEAK_MEMORY ${summary}`);
   if (process.env.L02_EVIDENCE) writeFileSync(process.env.L02_EVIDENCE, `${new Date().toISOString()} PEAK_MEMORY ${summary}\n`, { flag: 'a' });
   assert.ok((peaks['db-1'] ?? 0) < 512, 'Postgres peak below its 512 MiB limit');

@@ -7,8 +7,8 @@ import { createServer } from 'node:net';
 import { resolve, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { once } from 'node:events';
-import { deviceCredentials, unauthorized, mcpChecks, persistence, openSession } from '../verify-h02.mjs';
-import { waitForHealth } from './readiness.mjs';
+import { deviceCredentials, unauthorized, mcpChecks, persistence, openSession } from '../verify-h02.ts';
+import { waitForHealth } from './readiness.ts';
 
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 const workspace = join(root, '.local/h02');
@@ -40,7 +40,7 @@ function port() {
     const server = createServer();
     server.on('error', reject);
     server.listen(0, '127.0.0.1', () => {
-      const chosen = server.address().port;
+      const chosen = (server.address() as import("node:net").AddressInfo).port;
       server.close(() => resolvePort(chosen));
     });
   });
