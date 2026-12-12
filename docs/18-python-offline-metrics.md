@@ -6,8 +6,8 @@
 
 ```bash
 set -o pipefail
-EVAL_PROVIDER=fake node ops/eval/eval-classify.mjs --metrics-input | python3 ops/eval/python/metrics.py
-node --test ops/eval/test/*.test.mjs
+EVAL_PROVIDER=fake node ops/eval/eval-classify.ts --metrics-input | python3 ops/eval/python/metrics.py
+node --test ops/eval/test/*.test.ts
 python3 -B -m unittest discover -s ops/eval/python -v
 ```
 

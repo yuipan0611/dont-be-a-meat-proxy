@@ -1,11 +1,11 @@
 // L-02 daily budget ledger (SDS D-4: one global 500,000 micro-USD/day, Asia/Taipei day).
-// Run: node --test ops/bank-proxy/test/budget.test.mjs
+// Run: node --test ops/bank-proxy/test/budget.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createLedger, taipeiDay, PRICES, costMicros, maxCostMicros } from '../budget.mjs';
+import { createLedger, taipeiDay, PRICES, costMicros, maxCostMicros } from '../budget.ts';
 
 const T = Date.parse('2026-11-20T03:00:00Z'); // 11:00 Taipei
 function ledger(clockMs = T, capMicros = 500_000) {

@@ -1,4 +1,4 @@
-// budget.mjs — L-02 global daily LLM budget (SDS D-4 / MOD-01).
+// budget.ts — L-02 global daily LLM budget (SDS D-4 / MOD-01).
 //
 // One ledger for every paid LLM call (Hindsight extraction / consolidation / verification, and the
 // L-03 assistant if it routes through the same gateway). Cap 0.50 USD = 500,000 micro-USD per
@@ -81,7 +81,7 @@ export function createLedger({ file, capMicros = DEFAULT_CAP_MICROS, clock }) {
   let state = load();
 
   function load() {
-    let s;
+    let s: any;
     try {
       s = JSON.parse(readFileSync(file, 'utf8'));
     } catch (e) {
@@ -90,11 +90,11 @@ export function createLedger({ file, capMicros = DEFAULT_CAP_MICROS, clock }) {
       return { v: 1, days: {}, open: {} };
     }
     if (s?.v !== 1 || !isRecord(s.days) || !isRecord(s.open)) throw invalidLedger();
-    for (const [day, spent] of Object.entries(s.days)) {
+    for (const [day, spent] of Object.entries<any>(s.days)) {
       if (!isDay(day) || !isRecord(spent) || !isCounter(spent.spentMicros)) throw invalidLedger();
     }
     // Crash recovery: anything still reserved was possibly billed. Charge it.
-    for (const r of Object.values(s.open)) {
+    for (const r of Object.values<any>(s.open)) {
       if (!isRecord(r) || !isDay(r.day) || !isCounter(r.micros)) throw invalidLedger();
       const d = (s.days[r.day] ??= { spentMicros: 0 });
       d.spentMicros += r.micros;
@@ -118,7 +118,7 @@ export function createLedger({ file, capMicros = DEFAULT_CAP_MICROS, clock }) {
     renameSync(tmp, file);
   }
 
-  const reservedOn = (day) => Object.values(state.open).filter((r) => r.day === day).reduce((a, r) => a + r.micros, 0);
+  const reservedOn = (day) => Object.values<any>(state.open).filter((r) => r.day === day).reduce((a, r) => a + r.micros, 0);
 
   function dayTotals(day) {
     return { spentMicros: state.days[day]?.spentMicros ?? 0, reservedMicros: reservedOn(day) };

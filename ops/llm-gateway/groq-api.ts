@@ -1,14 +1,14 @@
-import { GatewayError } from './queue.mjs';
+import { GatewayError } from './queue.ts';
 
 export const GROQ_MODEL = 'openai/gpt-oss-120b';
 const MODELS = [GROQ_MODEL, 'openai/gpt-oss-20b'];
 
 /** Native Groq function calling, with the gateway's existing response validation/shims. */
-export function createGroqApi({ key, timeoutMs = 90_000, fetchImpl = fetch }) {
+export function createGroqApi({ key, timeoutMs = 90_000, fetchImpl = fetch }: any) {
   if (!key) throw new Error('Groq API key required');
   if (!Number.isFinite(timeoutMs) || timeoutMs < 1) throw new Error('positive timeoutMs required');
   return {
-    async generate({ chat, model = GROQ_MODEL, maxTokens, signal }) {
+    async generate({ chat, model = GROQ_MODEL, maxTokens, signal }: any) {
       if (!MODELS.includes(model)) throw new GatewayError('INVALID_REQUEST', 400, 'unsupported Groq model');
       const combined = signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
       let response, data;

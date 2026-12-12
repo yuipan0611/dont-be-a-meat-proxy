@@ -1,9 +1,11 @@
 export class GatewayError extends Error {
+  declare code: string;
+  declare status: number;
   constructor(code, status, message = code) { super(message); this.code = code; this.status = status; }
 }
 
 // Serial execution also prevents concurrent CLI writes/refreshes in the same OAuth profile.
-export function createQueue({ maxQueued = 20, waitMs = 30_000 } = {}) {
+export function createQueue({ maxQueued = 20, waitMs = 30_000 }: any = {}) {
   if (!Number.isSafeInteger(maxQueued) || maxQueued < 0 || !Number.isFinite(waitMs) || waitMs < 1) throw new Error('invalid queue settings');
   const pending = [];
   let active = false;
@@ -15,7 +17,7 @@ export function createQueue({ maxQueued = 20, waitMs = 30_000 } = {}) {
     Promise.resolve().then(item.work).then(item.resolve, item.reject).finally(() => { active = false; next(); });
   }
   return {
-    run(work, signal) {
+    run(work, signal?) {
       if (signal?.aborted) return Promise.reject(new GatewayError('CANCELLED', 499));
       if (active && pending.length >= maxQueued) return Promise.reject(new GatewayError('QUEUE_FULL', 503));
       return new Promise((resolve, reject) => {

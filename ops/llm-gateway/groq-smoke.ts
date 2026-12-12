@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // PM-only live smoke. Both chat requests and Hindsight extraction use the deployed gateway.
-// The Groq provider key is read by main.mjs from its private mount, never by a consumer.
+// The Groq provider key is read by main.ts from its private mount, never by a consumer.
 import { readFileSync, lstatSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { parseArgs } from 'node:util';
@@ -20,11 +20,11 @@ function base(value) {
   return u.origin;
 }
 
-export async function runSmoke({ gatewayUrl, gatewayKey, hindsightUrl, hindsightKey, fetchImpl = fetch, log = console.log }) {
+export async function runSmoke({ gatewayUrl, gatewayKey, hindsightUrl, hindsightKey, fetchImpl = fetch, log = console.log }: any) {
   const gw = base(gatewayUrl), hs = base(hindsightUrl);
   const bank = `f11b-smoke-${randomUUID()}`, path = `/v1/default/banks/${bank}`;
   const content = '測試使用者小明住在臺南，最喜歡無糖綠茶。這是 F-11b 合成測試資料。';
-  async function api(origin, key, method, route, body, stage, timeoutMs = 90_000) {
+  async function api(origin, key, method, route, body, stage, timeoutMs = 90_000): Promise<any> {
     try {
       const response = await fetchImpl(origin + route, { method, redirect: 'error', headers: { authorization: `Bearer ${key}`, 'content-type': 'application/json' },
         body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });

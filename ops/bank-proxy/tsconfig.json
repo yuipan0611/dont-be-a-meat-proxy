@@ -1,7 +1,6 @@
 {
   // bank-proxy runs its .ts files directly with Node's type stripping (Dockerfile: node 22.21).
   // Checked loosely for now (strict off, provisional), like web/tsconfig.server.json.
-  // registry-pg.mjs, budget.mjs, llm-gateway.mjs and the files they share with ops/llm-gateway stay JS until their own batch.
   "compilerOptions": {
     "target": "ES2023",
     "lib": ["ES2024"],

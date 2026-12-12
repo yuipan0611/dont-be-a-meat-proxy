@@ -1,10 +1,10 @@
-import { GatewayError } from './queue.mjs';
+import { GatewayError } from './queue.ts';
 
 /** Official Gemini Developer REST API; free and paid projects use the same API contract. */
-export function createGeminiApi({ key, timeoutMs = 90_000, fetchImpl = fetch, baseUrl = 'https://generativelanguage.googleapis.com/v1beta' }) {
+export function createGeminiApi({ key, timeoutMs = 90_000, fetchImpl = fetch, baseUrl = 'https://generativelanguage.googleapis.com/v1beta' }: any) {
   if (!key) throw new Error('Gemini API key required');
   return {
-    async generate({ prompt, model, maxTokens, signal }) {
+    async generate({ prompt, model, maxTokens, signal }: any) {
       const combined = signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs);
       let response;
       try {

@@ -2,11 +2,11 @@
 import http from 'node:http';
 import { readFileSync, mkdirSync, openSync, closeSync, unlinkSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { createRequestBudget } from './request-budget.mjs';
-import { createQueue } from './queue.mjs';
-import { createBackend } from './backends.mjs';
-import { createGateway } from './gateway.mjs';
-import { GROQ_MODEL } from './groq-api.mjs';
+import { createRequestBudget } from './request-budget.ts';
+import { createQueue } from './queue.ts';
+import { createBackend } from './backends.ts';
+import { createGateway } from './gateway.ts';
+import { GROQ_MODEL } from './groq-api.ts';
 
 const env = process.env;
 const log = (o) => process.stdout.write(JSON.stringify({ t: new Date().toISOString(), ...o }) + '\n');

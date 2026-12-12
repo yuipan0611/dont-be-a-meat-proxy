@@ -21,12 +21,12 @@ npm ci --prefix client --ignore-scripts
 npm ci --prefix web --ignore-scripts
 npm ci --prefix bot --ignore-scripts
 npm run check:contracts --prefix client
-node --test client/test/*.test.mjs web/test/*.test.mjs ops/eval/test/*.test.mjs ops/lifecycle/test/*.test.mjs
+node --test client/test/*.test.mts web/test/*.test.ts ops/eval/test/*.test.ts ops/lifecycle/test/*.test.mts
 npm test --prefix bot
 python3 -B -m unittest discover -s ops/eval/python -v
 python3 -B -m unittest discover -s experiments/handoff -v
 python3 -B ops/release/test/install_test.py -v
-EVAL_PROVIDER=fake node ops/eval/eval-classify.mjs --metrics-input | python3 -B ops/eval/python/metrics.py
+EVAL_PROVIDER=fake node ops/eval/eval-classify.ts --metrics-input | python3 -B ops/eval/python/metrics.py
 ```
 
 30 筆離線樣本的回放結果與 Node JSON 報告逐欄相符。Python 測試另比較 260 組輸入，並驗證模型出錯、fallback 剛好命中標籤時，兩端均保留錯誤數並退出 1。原有 Markdown 報告由 Node 產生。

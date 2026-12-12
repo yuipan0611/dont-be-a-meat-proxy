@@ -79,7 +79,7 @@
       "client/hub-hook.mjs (H-04; project settings and workspace trust required)",
       "deploy/postgres/compose.yaml",
       "ops/postgres",
-      "ops/llm-gateway/main.mjs (F-11, backend selection, shared request ledger)"
+      "ops/llm-gateway/main.ts (F-11, backend selection, shared request ledger)"
     ],
     "feature_roots": [
       "client/",
@@ -207,7 +207,7 @@
     },
     {
       "fact": "F-11b defaults to groq-api/120b with a gateway-only private key; native tools preserve roles/IDs, shared FIFO/request ledger and both protocol shims; no automatic fallback.",
-      "source": "ops/llm-gateway/main.mjs; deploy/memory/compose.yaml; deploy/bot/compose.bot.yaml"
+      "source": "ops/llm-gateway/main.ts; deploy/memory/compose.yaml; deploy/bot/compose.bot.yaml"
     },
     {
       "fact": "UI v3 scans tracked production source in seven roots, preserves OAuth/fixed-group validation and function whitelist; tutorial steps are explicitly separate from live caller direction.",

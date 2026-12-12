@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// Runs as a copied extensionless executable (see the gateway/backends tests), so Node does not strip
+// types here: keep this file free of TypeScript-only syntax. ops/tsconfig.json leaves it out.
 // No network, accounts or provider SDK. Implements only Gemini CLI's stdout envelope for tests.
 import { readFileSync, appendFileSync } from 'node:fs';
 const raw = readFileSync(0, 'utf8');

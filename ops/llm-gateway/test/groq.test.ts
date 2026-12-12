@@ -4,22 +4,22 @@ import http from 'node:http';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createBackend } from '../backends.mjs';
-import { createGroqApi, GROQ_MODEL } from '../groq-api.mjs';
-import { prepare } from '../protocol.mjs';
-import { createGateway } from '../gateway.mjs';
-import { createRequestBudget } from '../request-budget.mjs';
-import { createGatewayClient } from '../client.mjs';
+import { createBackend } from '../backends.ts';
+import { createGroqApi, GROQ_MODEL } from '../groq-api.ts';
+import { prepare } from '../protocol.ts';
+import { createGateway } from '../gateway.ts';
+import { createRequestBudget } from '../request-budget.ts';
+import { createGatewayClient } from '../client.ts';
 import { createAssistant, createReadOnlyTools } from '../../../bot/src/assistant.ts';
 import { createGatewayBudget } from '../../../bot/src/budget.ts';
 import { createMemoryStore } from '../../../bot/test/helpers/store-memory.ts';
 import { createFakeMail, FakeClock, seed } from '../../../bot/test/helpers/fakes.ts';
-import { createProvider } from '../../eval/eval-classify.mjs';
+import { createProvider } from '../../eval/eval-classify.ts';
 
 const tool = { name: 'read_status', description: 'Read only status', input_schema: { type: 'object', properties: {}, additionalProperties: false } };
 const body = (extra = {}) => ({ model: 'hub-llm', max_tokens: 256, messages: [{ role: 'user', content: '請用繁體中文回答。' }], ...extra });
 const req = (extra = {}, protocol = 'anthropic') => prepare(body(extra), protocol, ['hub-llm']);
-const data = (content = '服務正常。', calls) => ({ choices: [{ finish_reason: calls ? 'tool_calls' : 'stop', message: { role: 'assistant', content, ...(calls ? { tool_calls: calls } : {}) } }], usage: { prompt_tokens: 12, completion_tokens: 8 } });
+const data = (content = '服務正常。', calls?) => ({ choices: [{ finish_reason: calls ? 'tool_calls' : 'stop', message: { role: 'assistant', content, ...(calls ? { tool_calls: calls } : {}) } }], usage: { prompt_tokens: 12, completion_tokens: 8 } });
 const call = (name = tool.name, args = '{}') => ({ id: 'provider-call', type: 'function', function: { name, arguments: args } });
 
 test('Groq factory uses the official endpoint and both allowed native models, preserving the logical client model', async () => {
@@ -89,10 +89,10 @@ test('Groq rejects invalid tool output, truncation and missing answers with shar
 });
 
 test('Groq errors never retry or disclose provider bodies, including invalid JSON', async () => {
-  for (const [status, code] of [[429, 'UPSTREAM_QUOTA'], [401, 'AUTH_REQUIRED'], [403, 'AUTH_REQUIRED'], [500, 'API_FAILED'], [200, 'INVALID_API_JSON']]) {
+  for (const [status, code] of [[429, 'UPSTREAM_QUOTA'], [401, 'AUTH_REQUIRED'], [403, 'AUTH_REQUIRED'], [500, 'API_FAILED'], [200, 'INVALID_API_JSON']] as [number, string][]) {
     let calls = 0;
     const backend = createGroqApi({ key: 'SECRET', fetchImpl: async () => { calls++; return new Response('SECRET provider body', { status }); } });
-    await assert.rejects(backend.generate({ ...req(), model: GROQ_MODEL }), (e) => e.code === code && !e.message.includes('SECRET'));
+    await assert.rejects(backend.generate({ ...req(), model: GROQ_MODEL }), (e: any) => e.code === code && !e.message.includes('SECRET'));
     assert.equal(calls, 1);
   }
 });
@@ -121,11 +121,11 @@ test('fake Groq HTTP crosses both gateway shims with FIFO and one shared request
     await new Promise((r) => setTimeout(r, 20)); active--; return Response.json(data());
   } });
   const gateway = createGateway({ budget, gemini: backend, models: ['hub-llm'], clientKeys: { bot: 'bot', hindsight: 'hindsight', eval: 'eval' }, log: (e) => logs.push(e) });
-  const server = http.createServer(gateway.handle); await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const server = http.createServer(gateway.handle); await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   t.after(async () => { server.closeAllConnections(); await new Promise((r) => server.close(r)); rmSync(dir, { recursive: true, force: true }); });
   const results = await Promise.all(['bot', 'hindsight', 'eval'].map(async (role) => {
-    const response = await fetch(`http://127.0.0.1:${server.address().port}/v1/${role === 'hindsight' ? 'chat/completions' : 'messages'}`, { method: 'POST', headers: { 'x-api-key': role, 'content-type': 'application/json' }, body: JSON.stringify(body({ messages: [{ role: 'user', content: role }] })) });
-    return { status: response.status, data: await response.json() };
+    const response = await fetch(`http://127.0.0.1:${(server.address() as import('node:net').AddressInfo).port}/v1/${role === 'hindsight' ? 'chat/completions' : 'messages'}`, { method: 'POST', headers: { 'x-api-key': role, 'content-type': 'application/json' }, body: JSON.stringify(body({ messages: [{ role: 'user', content: role }] })) });
+    return { status: response.status, data: (await response.json() as any) };
   }));
   assert.deepEqual(results.map((r) => r.status), [200, 200, 429]); assert.deepEqual(roles, ['bot', 'hindsight']);
   assert.equal(results[0].data.content[0].text, '服務正常。'); assert.equal(results[1].data.choices[0].message.content, '服務正常。');
@@ -150,14 +150,14 @@ test('bot read-only citation loop and EVAL classification use native Groq throug
     return Response.json(data('{"classification":"question","reason":"這是提問。"}'));
   } });
   const gateway = createGateway({ budget, gemini: backend, models: ['hub-llm'], clientKeys: { internal: 'bot' } });
-  const server = http.createServer(gateway.handle); await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const server = http.createServer(gateway.handle); await new Promise<void>((r) => server.listen(0, '127.0.0.1', r));
   t.after(async () => { server.closeAllConnections(); await new Promise((r) => server.close(r)); rmSync(dir, { recursive: true, force: true }); });
-  const client = createGatewayClient({ baseUrl: `http://127.0.0.1:${server.address().port}`, key: 'internal' });
+  const client = createGatewayClient({ baseUrl: `http://127.0.0.1:${(server.address() as import('node:net').AddressInfo).port}`, key: 'internal' });
   const store = createMemoryStore(seed()), clock = new FakeClock('2026-11-18T01:00:00Z');
   store.db.notifs.push({ id: 1, group_id: 'group-a', member_id: 1, mail_id: 1, recipient_agent: 'RedStone', label: '交接', sender: 'BlueLake', subject: '交接', summary: '完成', mail_created_at: clock.iso(), state: 'sent' });
   const assistant = createAssistant({ llm: client, budget: createGatewayBudget({ store, clock }), tools: createReadOnlyTools({ store, mail: createFakeMail() }) });
   const answer = await assistant.answer({ groupId: 'group-a', question: '目前進度？' });
-  assert.equal(answer.kind, 'answer'); assert.deepEqual(answer.citations, [1]);
+  assert.equal(answer.kind, 'answer'); assert.deepEqual((answer as any).citations, [1]);
   const provider = createProvider({ type: 'gemini-gateway', client, model: 'hub-llm' });
   assert.deepEqual(await provider.classify({}, { prompt: '這是問題嗎？' }), { classification: 'question', reason: '這是提問。' });
   assert.equal(budget.status().usedRequests, 3);

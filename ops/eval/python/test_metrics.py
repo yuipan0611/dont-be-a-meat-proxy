@@ -18,7 +18,7 @@ def run(args, data=None, env=None):
 
 
 def node(*args, env=None):
-    return run(['node', 'ops/eval/eval-classify.mjs', *args], env=env)
+    return run(['node', 'ops/eval/eval-classify.ts', *args], env=env)
 
 
 def replay(raw):
@@ -39,7 +39,7 @@ class MetricsTests(unittest.TestCase):
             cases.append({'results': rows + [{'ground_truth': 'question', 'prediction': 'action'}],
                           'providerErrors': errors})
         script = """
-import { calculateMetrics } from './ops/eval/eval-classify.mjs';
+import { calculateMetrics } from './ops/eval/eval-classify.ts';
 import { readFileSync } from 'node:fs';
 console.log(JSON.stringify(JSON.parse(readFileSync(0, 'utf8')).map(c => {
   const m = calculateMetrics(c.results);

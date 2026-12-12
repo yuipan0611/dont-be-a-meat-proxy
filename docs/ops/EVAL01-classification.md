@@ -26,14 +26,14 @@
 | 檔案 | 職責 |
 |---|---|
 | `fixtures/eval-classify-v1.jsonl` | 30 則固定評測資料集（含 id, category, text, ground_truth, intent_label, reason） |
-| `ops/eval/eval-classify.mjs` | EVAL-01 評測 runner：組合 Prompt、支援可插拔 provider（預設 fake、支援 claude-cli 與 anthropic-api）、計算混淆矩陣與門檻指標、產出 Markdown 報告 |
-| `ops/eval/test/eval-classify.test.mjs` | 單元測試套件：驗證資料集格式與分布、Prompt 生成、混淆矩陣運算、門檻判定邊界（20% vs 30%）、安全底線偵測（FQ > 0 立即判失敗）、異常安全降級 |
+| `ops/eval/eval-classify.ts` | EVAL-01 評測 runner：組合 Prompt、支援可插拔 provider（預設 fake、支援 claude-cli 與 anthropic-api）、計算混淆矩陣與門檻指標、產出 Markdown 報告 |
+| `ops/eval/test/eval-classify.test.ts` | 單元測試套件：驗證資料集格式與分布、Prompt 生成、混淆矩陣運算、門檻判定邊界（20% vs 30%）、安全底線偵測（FQ > 0 立即判失敗）、異常安全降級 |
 
 ---
 
 ## 2. 測試驗證（Test Output）
 
-執行 `node --test ops/eval/test/eval-classify.test.mjs`：
+執行 `node --test ops/eval/test/eval-classify.test.ts`：
 
 ```
 ✔ dataset: fixtures/eval-classify-v1.jsonl contains 30 valid samples with balanced categories (2.96825ms)
@@ -52,7 +52,7 @@
 ℹ fail 0
 ```
 
-執行 `node ops/eval/eval-classify.mjs`（預設 fake provider 跑完整 30 則）：
+執行 `node ops/eval/eval-classify.ts`（預設 fake provider 跑完整 30 則）：
 
 ```markdown
 # EVAL-01 評測報告：收件端判斷 question／action
@@ -88,14 +88,14 @@
 本實作遵循「不要真的呼叫付費 API；真跑由 PM 之後決定」原則。PM 或負責人在具備金鑰後可透過以下方式執行真模型評測：
 - **Claude CLI 模式**：
   ```sh
-  EVAL_PROVIDER=claude-cli node ops/eval/eval-classify.mjs
+  EVAL_PROVIDER=claude-cli node ops/eval/eval-classify.ts
   ```
 - **Anthropic API 模式**：
   ```sh
-  EVAL_PROVIDER=anthropic-api ANTHROPIC_API_KEY="sk-ant-..." node ops/eval/eval-classify.mjs
+  EVAL_PROVIDER=anthropic-api ANTHROPIC_API_KEY="sk-ant-..." node ops/eval/eval-classify.ts
   ```
 - **產出 JSON 或指定報告路徑**：
   ```sh
-  node ops/eval/eval-classify.mjs --report docs/ops/evidence/eval-01-run-1.md
-  node ops/eval/eval-classify.mjs --json
+  node ops/eval/eval-classify.ts --report docs/ops/evidence/eval-01-run-1.md
+  node ops/eval/eval-classify.ts --json
   ```

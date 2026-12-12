@@ -119,8 +119,8 @@ docker run --rm --network neighbor-hub-memory_llm-net --user 0:0 \
   --read-only --cap-drop ALL --cap-add DAC_OVERRIDE --security-opt no-new-privileges \
   --mount type=bind,src=/var/lib/neighbor-hub/private/llm-gateway/eval.key,dst=/run/private/gateway.key,readonly \
   --mount type=bind,src=/var/lib/neighbor-hub/private/memory/hindsight/hindsight-api.key,dst=/run/private/hindsight.key,readonly \
-  --entrypoint node neighbor-llm-gateway:f11 \
-  /app/ops/llm-gateway/groq-smoke.mjs \
+  --entrypoint node "neighbor-llm-gateway:${HUB_LLMGATEWAY_TAG:?目前的 llm-gateway image tag，見 deploy/memory/compose.yaml}" \
+  /app/ops/llm-gateway/groq-smoke.ts \
   --gateway-url http://llm-gateway:8790 --gateway-key-file /run/private/gateway.key \
   --hindsight-url http://hindsight:8888 --hindsight-key-file /run/private/hindsight.key
 ```

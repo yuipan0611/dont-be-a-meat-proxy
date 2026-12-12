@@ -8,7 +8,7 @@ RUN cd /app/bot && npm ci --omit=dev --no-audit --no-fund && npm cache clean --f
 COPY client/mail-client.mts client/private-files.mts /app/client/
 COPY client/contracts/handoff.mts /app/client/contracts/handoff.mts
 COPY client/device-access.mts client/device-store.mts client/hub-db.mts client/token-applier.mts /app/client/
-COPY ops/llm-gateway/client.mjs /app/ops/llm-gateway/client.mjs
+COPY ops/llm-gateway/client.ts /app/ops/llm-gateway/client.ts
 COPY project-management/ /app/project-management/
 # 聊天收件匣：便利貼規則與白板操作（和 Web 共用）。
 COPY ops/chat-inbox/ /app/ops/chat-inbox/

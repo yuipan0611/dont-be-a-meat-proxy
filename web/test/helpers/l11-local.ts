@@ -19,9 +19,9 @@ import { createGatewayBudget } from '../../../project-management/budget.ts';
 import { createDecisionMailWriter } from '../../../project-management/decision-mail.ts';
 import { createDecisionStore } from '../../../project-management/decision-store.ts';
 import { createMailClient } from '../../../client/mail-client.mts';
-import { createGateway } from '../../../ops/llm-gateway/gateway.mjs';
-import { createGatewayClient } from '../../../ops/llm-gateway/client.mjs';
-import { createRequestBudget } from '../../../ops/llm-gateway/request-budget.mjs';
+import { createGateway } from '../../../ops/llm-gateway/gateway.ts';
+import { createGatewayClient } from '../../../ops/llm-gateway/client.ts';
+import { createRequestBudget } from '../../../ops/llm-gateway/request-budget.ts';
 
 const root = resolve(import.meta.dirname, '../../..');
 const image = 'pgvector/pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782';

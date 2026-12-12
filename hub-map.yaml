@@ -220,17 +220,17 @@ modules:
     description: 依裝置雜湊查詢組別，限制允許的記憶讀取工具。
     input: HTTP 請求／裝置 token
     output: 限定 bank 的 API 回覆
-  ops/bank-proxy/registry-pg.mjs:
+  ops/bank-proxy/registry-pg.ts:
     name: 裝置資格查詢
     description: 每次查詢資料庫，確認裝置、組員與 bank 都仍有效。
     input: token SHA-256／組別
     output: 有效裝置資格或 null
-  ops/bank-proxy/llm-gateway.mjs:
+  ops/bank-proxy/llm-gateway.ts:
     name: 模型請求代理
     description: 將記憶服務的模型請求經額度檢查後轉送供應商。
     input: 模型請求／內部憑證
     output: 模型回覆／額度拒絕
-  ops/bank-proxy/budget.mjs:
+  ops/bank-proxy/budget.ts:
     name: 模型額度帳本
     description: 預留最壞成本，完成後再依實際用量結算。
     input: 模型／token 用量／每日上限
@@ -360,7 +360,7 @@ modules:
     description: 依資料庫核對 spool 請求，驗證 Caddy 設定後套用並稽核。
     input: 核發／撤銷要求
     output: 套用回執／設定版本／稽核
-  ops/eval/eval-classify.mjs:
+  ops/eval/eval-classify.ts:
     name: 分類驗證工具
     description: 用固定案例核對分類結果、成本與引用證據。
     input: 驗證案例／模型後端
@@ -506,7 +506,7 @@ connections:
     input: token hash／綁定組別
     output: 有效裝置與 bank 或 null
     description: 每次查詢目前裝置資格。這是由原始碼核對的設計關係，不是即時流量。
-    path: ops/bank-proxy/registry-pg.mjs
+    path: ops/bank-proxy/registry-pg.ts
     anchor: export function createPgRegistry
   - id: connection-10
     from: bank-proxy

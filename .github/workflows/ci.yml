@@ -27,7 +27,8 @@ jobs:
             package: web
             command: npm test --prefix web
           - suite: gateway
-            command: node --test ops/llm-gateway/test/*.test.mjs
+            package: ops
+            command: npm run typecheck --prefix ops && node --test ops/llm-gateway/test/*.test.ts
           - suite: bridge
             package: ops/memory-bridge
             command: npm test --prefix ops/memory-bridge
@@ -38,7 +39,7 @@ jobs:
             package: ops
             command: npm run typecheck --prefix ops && node --test ops/acceptance/test/*.test.ts
           - suite: lifecycle-eval-readiness
-            command: node --test ops/lifecycle/test/*.test.mts ops/eval/test/*.test.mjs ops/test/readiness.test.ts
+            command: node --test ops/lifecycle/test/*.test.mts ops/eval/test/*.test.ts ops/test/readiness.test.ts
           - suite: no-new-js
             command: node ops/ci/no-new-js.ts
     steps:

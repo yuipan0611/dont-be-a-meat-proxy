@@ -8,7 +8,7 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "tsc -p tsconfig.json && node --test test/*.test.mjs test/*.test.ts"
+    "test": "tsc -p tsconfig.json && node --test test/*.test.ts"
   },
   "dependencies": {
     "pg": "8.23.1"
