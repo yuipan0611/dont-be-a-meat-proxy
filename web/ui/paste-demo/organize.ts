@@ -50,6 +50,8 @@ const NOISE_LINE = /^(?:\[LINE\].*|儲存日期[:：].*|Saved on:.*)$/i;
 const BIDI = /[⁦-⁩‎‏‪-‮]/g;
 
 const clean = (s: string) => s.replace(BIDI, '').trim();
+/** LINE 把多行訊息包在雙引號裡；這一行是否結束了引號（結尾有奇數個 "，成對的 "" 是內文的引號）。 */
+const closesQuote = (text: string, opening: boolean) => ((/"+$/.exec(opening ? text.slice(1) : text)?.[0].length ?? 0) % 2) === 1;
 const unquote = (s: string) => s.length >= 2 && s.startsWith('"') && s.endsWith('"') ? s.slice(1, -1).replace(/""/g, '"') : s;
 
 /** 把貼上的文字切成一則一則的訊息。認得 LINE 匯出／複製、Discord 複製和「名字：內容」，其餘每行當一則。 */
@@ -59,14 +61,25 @@ export function parseChat(input: string): { lines: ChatLine[]; truncated: boolea
   const lines: ChatLine[] = [];
   let pendingSpeaker: { speaker: string; time: string } | null = null;
   let pendingUsed = false;
+  let quoted: ChatLine | null = null;
   for (const raw of rows) {
     const row = raw.replace(BIDI, '').replace(/\s+$/, '');
+    if (quoted) {
+      // 引號裡的續行（空行也算）都屬於同一則訊息，直到引號結束。
+      quoted.body += '\n' + row;
+      if (closesQuote(row, false)) { quoted.body = unquote(clean(quoted.body)); quoted = null; }
+      continue;
+    }
     if (!row.trim()) continue;
     if (DATE_LINE.test(row.trim()) || NOISE_LINE.test(row.trim())) continue;
+    if (lines.length >= MAX_LINES) { truncated = true; break; }
     const m = LINE_TAB.exec(row) ?? BRACKET.exec(row) ?? LINE_SPACE.exec(row);
     if (m) {
       pendingSpeaker = null;
-      lines.push({ time: clean(m[1]), speaker: clean(m[2]), body: unquote(clean(m[3])) });
+      const body = clean(m[3]);
+      const line = { time: clean(m[1]), speaker: clean(m[2]), body: unquote(body) };
+      if (body.startsWith('"') && !closesQuote(body, true)) { line.body = body; quoted = line; }
+      lines.push(line);
     } else {
       const head = DISCORD_HEAD.exec(row.trim());
       if (head) { pendingSpeaker = { speaker: clean(head[1]), time: head[2] }; pendingUsed = false; continue; }
@@ -80,8 +93,9 @@ export function parseChat(input: string): { lines: ChatLine[]; truncated: boolea
       else if (lines.length && /^\s/.test(raw)) lines[lines.length - 1].body += '\n' + clean(row);
       else lines.push({ time: null, speaker: '', body: clean(row) });
     }
-    if (lines.length >= MAX_LINES) { truncated = true; break; }
   }
+  // 引號一直沒關上（貼到一半）：照原樣留著，只拿掉開頭的引號。
+  if (quoted) quoted.body = clean(quoted.body).replace(/^"/, '');
   return { lines, truncated };
 }
 

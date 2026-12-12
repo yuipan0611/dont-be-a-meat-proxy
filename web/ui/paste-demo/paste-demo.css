@@ -41,3 +41,4 @@
 .pd-next { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; padding: 18px 20px; border-radius: var(--pd-radius); background: var(--nk-classic-clay-soft); }
 .pd-next p { margin: 0; max-width: 40em; }
 @media (max-width: 760px) { .pd-result { grid-template-columns: 1fr; } .pd-form, .pd-card, .pd-pending, .pd-next { padding: 16px; } }
+.pd-truncated { grid-column: 1 / -1; margin: 0 0 4px; padding: 10px 14px; border-radius: 10px; background: var(--nk-kind-question-soft); color: var(--nk-kind-question-text); font-size: .9rem; font-weight: 600; }

@@ -71,3 +71,15 @@ test('completion reports stay progress even with a mention or a date', () => {
     assert.deepEqual([r.tasks.length, r.progress.length], [0, 1], chat);
   }
 });
+
+test('a quoted multi-line LINE message stays one message with its mention', () => {
+  const r = organize('16:07\t小安\t"@Mia\n明天前交簡報初稿"\n16:08\t阿哲\t收到');
+  assert.equal(r.messages, 2);
+  assert.deepEqual(r.tasks.map(t => [t.owners, t.text]), [[['Mia'], '@Mia 明天前交簡報初稿']]);
+});
+
+test('long pastes are flagged as truncated, short ones are not', () => {
+  const many = Array.from({ length: 650 }, (_, i) => `阿哲：好喔${i}`).join('\n') + '\n小安：@Mia 明天前交簡報初稿';
+  assert.equal(organize(many).truncated, true);
+  assert.equal(organize(Array.from({ length: 600 }, () => '阿哲：好喔').join('\n')).truncated, false);
+});

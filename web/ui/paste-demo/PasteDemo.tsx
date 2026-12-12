@@ -20,11 +20,18 @@ function Section({ title, items, render, tone }: { title: string; items: DemoIte
   );
 }
 
+function Truncated({ result }: { result: DemoResult }) {
+  return result.truncated
+    ? <p className="pd-truncated" role="note">這段對話太長，只整理了前 {result.messages} 則，後面的沒有看。請貼短一點的段落（例如一個晚上的對話）。</p>
+    : null;
+}
+
 function Result({ result, onReset }: { result: DemoResult; onReset: () => void }) {
   const pending = [...result.choices, ...result.questions];
   if (isEmpty(result)) {
     return (
       <div className="pd-result pd-empty" role="status">
+        <Truncated result={result} />
         <p><b>這段對話裡沒找到要記下來的事。</b>試試含有分工、期限或「要不要…」的段落，或先用範例對話看看。</p>
         <button type="button" className="pd-btn" onClick={onReset}>重新貼一段</button>
       </div>
@@ -32,6 +39,7 @@ function Result({ result, onReset }: { result: DemoResult; onReset: () => void }
   }
   return (
     <div className="pd-result" role="status" aria-live="polite">
+      <Truncated result={result} />
       <article className="pd-card" aria-labelledby="pd-card-title">
         <header>
           <img src="/brand/cats/black.png" width="44" height="44" alt="" />
