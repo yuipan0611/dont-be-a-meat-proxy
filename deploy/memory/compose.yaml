@@ -56,7 +56,7 @@ services:
 
   bank-proxy:
     # Default = the image live on the VPS (12/11). The old default l02 is the 11/18 build, kept only as a rollback.
-    image: neighbor-bank-proxy:${HUB_BANKPROXY_TAG:-00d48e3}
+    image: neighbor-bank-proxy:${HUB_BANKPROXY_TAG:-47c8d1e}
     build:
       context: ../..
       dockerfile: ops/bank-proxy/Dockerfile
@@ -91,7 +91,7 @@ services:
       options: {max-size: 10m, max-file: "3"}
 
   llm-gateway:
-    image: neighbor-llm-gateway:${HUB_LLMGATEWAY_TAG:-f11}
+    image: neighbor-llm-gateway:${HUB_LLMGATEWAY_TAG:-47c8d1e}
     build:
       context: ../..
       dockerfile: ops/llm-gateway/Dockerfile
