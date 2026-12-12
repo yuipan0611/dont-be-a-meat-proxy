@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const WATCH = join(dirname(fileURLToPath(import.meta.url)), '..', 'watch.mjs');
+const WATCH = join(dirname(fileURLToPath(import.meta.url)), '..', 'watch.ts');
 
 function freshState() {
   const dir = mkdtempSync(join(tmpdir(), 'h04a-'));
@@ -16,7 +16,7 @@ function freshState() {
   return dir;
 }
 
-function runWatch(state, env = {}) {
+function runWatch(state: string, env: Record<string, string> = {}) {
   const child = spawn(process.execPath, [WATCH], {
     env: { ...process.env, H04A_STATE: state, H04A_POLL_MS: '50', ...env },
     stdio: ['pipe', 'pipe', 'pipe'],
@@ -25,11 +25,11 @@ function runWatch(state, env = {}) {
   let stdout = '', stderr = '';
   child.stdout.on('data', (d) => (stdout += d));
   child.stderr.on('data', (d) => (stderr += d));
-  const done = new Promise((res) => child.on('exit', (code, signal) => res({ code, signal, get stdout() { return stdout; }, get stderr() { return stderr; } })));
+  const done = new Promise<{ code: number | null; signal: NodeJS.Signals | null; stdout: string; stderr: string }>((res) => child.on('exit', (code, signal) => res({ code, signal, get stdout() { return stdout; }, get stderr() { return stderr; } })));
   return { child, done };
 }
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 test('new event file wakes Claude: exit 2 with the event id on stderr, stdout empty', async () => {
   const state = freshState();

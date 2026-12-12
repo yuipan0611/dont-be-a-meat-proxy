@@ -1,6 +1,6 @@
 {
   // Type check for the ops/ tools that are not their own package: acceptance runners, ops/test stacks,
-  // verify-h02/l07, the CI guard, the F-11 LLM gateway, the EVAL-01 runner and the spikes/h04 helpers.
+  // verify-h02/l07, the CI guard, the GUI-intent hook, the F-11 LLM gateway, the EVAL-01 runner and the spikes/h04 and h04a helpers.
   // Node runs these .ts files directly (type stripping).
   // Checked loosely for now (strict off, provisional), like ops/bank-proxy and ops/memory-bridge.
   // ops/test/group-db.ts is left out: it runs inside a container against bot's node_modules and bot/src.
@@ -18,6 +18,6 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["acceptance/**/*.ts", "test/*.ts", "verify-*.ts", "ci/*.ts", "llm-gateway/**/*.ts", "eval/**/*.ts", "../spikes/h04/*.mts"],
+  "include": ["acceptance/**/*.ts", "test/*.ts", "verify-*.ts", "ci/*.ts", "agents/*.ts", "llm-gateway/**/*.ts", "eval/**/*.ts", "../spikes/h04/*.mts", "../spikes/h04a/**/*.ts"],
   "exclude": ["test/group-db.ts", "llm-gateway/test/fixtures/fake-gemini.ts"]
 }

@@ -177,15 +177,15 @@ MAIL_BIN="$PWD/spikes/f01b/target/release/mcp-agent-mail" node --test client/tes
 
 先完成上面的設定與信任確認。以下沿用 [F-09 §4](../docs/research/F-09-asyncrewake-spike.md#4-windows)，先隔離驗 asyncRewake，再驗實際 Hub。這些步驟會使用 Claude 額度，請由 YUI 在自己的 Windows 操作。
 
-1. PowerShell 記 `claude --version`、`node --version`、`Get-Command node`。進 `spikes/h04a` 執行 `node --test test/watch.test.mjs`，預期 9 pass／0 fail。
+1. PowerShell 記 `claude --version`、`node --version`（spike 腳本是 `.ts`，需要 Node 22.18 以上）、`Get-Command node`。進 `spikes/h04a` 執行 `node --test test/watch.test.ts`，預期 9 pass／0 fail。
 2. 視窗 A 進 `spikes/h04a/sandbox` 啟動 `claude`；external CLAUDE.md imports 選 No；核對資料夾後，信任提示明確選 Yes。請它 `Reply with exactly: ready`，等 ready 後不要按鍵。
-3. 視窗 B 在 `spikes/h04a` 分別執行 `node trigger.mjs win-idle-1`、`win-idle-2`、`win-idle-3`，各隔約 10 秒。A 應自動出現相應 ACK；不要用鍵盤注入當作喚醒。
-4. A 回答 500 字故事途中，B 執行 `node trigger.mjs win-answering-1`；A 應在本次回答結束後 ACK。另請 A 在前景執行 `node ../long-task.mjs 45`（有正常權限提示就由人回答），開始後 B 執行 `node trigger.mjs win-tool-1`，工具結束後應 ACK。超長工具／等待權限期間的 ≤60 秒未成立，依 F-09 降級為目前步驟結束或下一次對話收到。
+3. 視窗 B 在 `spikes/h04a` 分別執行 `node trigger.ts win-idle-1`、`win-idle-2`、`win-idle-3`，各隔約 10 秒。A 應自動出現相應 ACK；不要用鍵盤注入當作喚醒。
+4. A 回答 500 字故事途中，B 執行 `node trigger.ts win-answering-1`；A 應在本次回答結束後 ACK。另請 A 在前景執行 `node ../long-task.ts 45`（有正常權限提示就由人回答），開始後 B 執行 `node trigger.ts win-tool-1`，工具結束後應 ACK。超長工具／等待權限期間的 ≤60 秒未成立，依 F-09 降級為目前步驟結束或下一次對話收到。
 5. A `/exit`，若問背景工作選 **Exit and stop tasks**；B 檢查下方程序清單，應無 watcher。再重開這個測試 Claude，只對其明確 PID 用工作管理員或 `Stop-Process -Id <測試ClaudePID> -Force` 結束，等 3 秒重查，仍應無 watcher。不要結束其他 node／Claude 程序。
 
 ```powershell
-Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -like '*watch.mjs*' | Select-Object ProcessId, CommandLine
-node analyze.mjs
+Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -like '*watch.ts*' | Select-Object ProcessId, CommandLine
+node analyze.ts
 Get-Content sandbox/state/events.log | Select-String '"ev":"(orphan|signal|skip)"'
 ```
 

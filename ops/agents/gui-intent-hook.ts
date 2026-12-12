@@ -2,7 +2,7 @@
 // UserPromptSubmit hook：偵測「需要電腦操作」的請求，提醒 Claude 改派 Codex（ops/agents/delegate-gui.sh）。
 // 只注入提醒文字，不阻擋、不執行任何動作。
 let raw = '';
-process.stdin.on('data', d => { raw += d; }).on('end', () => {
+process.stdin.on('data', (d: Buffer) => { raw += d; }).on('end', () => {
   let prompt = '';
   try { prompt = String(JSON.parse(raw).prompt ?? ''); } catch { return; }
   const words = /computer[ -]?use|rustdesk|遠端桌面|點擊|點一下|按鈕|截圖|螢幕|畫面上|視窗|桌面\s*app|desktop app|finder|系統設定|captcha|你是人類|discord\s*(app|應用程式)|開.{0,4}(app|應用程式)|操作.{0,6}(電腦|瀏覽器|網頁|windows|mac)|幫我(點|按|登入|填)/i;

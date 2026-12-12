@@ -1,5 +1,9 @@
 // Run via Playwright CLI run-code; begin with the local demo on 127.0.0.1:8083.
-async (page) => {
+// Playwright scenario kept as evidence. It was run as a JS function through the Playwright CLI run-code;
+// to run it again, strip the types (node:module stripTypeScriptTypes), drop the import and `export default`, and pass the function to run-code,
+// or import it from a Playwright script and call it with a page.
+import type { Page } from 'playwright';
+export default async (page: Page) => {
  const errors=[]; page.on('pageerror',e=>errors.push(e.message));
  const assert=(ok,message)=>{if(!ok)throw Error(message);};
  const out={viewports:[],layers:[],flows:[],sources:[],errors};

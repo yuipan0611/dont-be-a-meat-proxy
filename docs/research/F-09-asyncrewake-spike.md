@@ -41,11 +41,11 @@
 ### 測法
 
 - `spikes/h04a/driver.py` 在 pseudo-terminal 開一個**互動式** `claude`（cwd＝`spikes/h04a/sandbox`，只有這個資料夾的專案設定有 hook），先打 `Reply with exactly: ready` 讓 session 進入正常狀態，再依情境操作。driver 打字只是代替 YUI 操作測試 session；喚醒本身完全靠 hook，沒有注入鍵盤。
-- 假事件：`node trigger.mjs <id>` 在 `sandbox/state/inbox/` 放一個檔，並記下 t0。
-- watcher（`watch.mjs`，掛在 SessionStart 與 Stop、`asyncRewake: true`、`timeout: 3600`）每 200 ms 看一次 inbox。這裡刻意用很短的輪詢間隔，量的是 **Claude Code 這一側**的延遲；產品版 15 秒輪詢另外加上去。
+- 假事件：`node trigger.ts <id>` 在 `sandbox/state/inbox/` 放一個檔，並記下 t0。
+- watcher（`watch.ts`，掛在 SessionStart 與 Stop、`asyncRewake: true`、`timeout: 3600`）每 200 ms 看一次 inbox。這裡刻意用很短的輪詢間隔，量的是 **Claude Code 這一側**的延遲；產品版 15 秒輪詢另外加上去。
 - watcher 的 stderr：`HUB-EVENT ids=<id> — spike test event. Reply with exactly one line: ACK <id>`。
 - 時間點：t0（trigger）→ watcher 偵測（`events.log`）→ 提醒進入 Claude 對話（transcript 的 user 訊息時間）→ Claude 回覆 `ACK <id>`（transcript 的 assistant 訊息時間）。同一台機器同一個時鐘，可以直接相減。
-- 計算：`node spikes/h04a/analyze.mjs`。原始數據：`spikes/h04a/results/events-mac-2026-11-17.jsonl`、`latency-mac-2026-11-17.md`。
+- 計算：`node spikes/h04a/analyze.ts`。原始數據：`spikes/h04a/results/events-mac-2026-11-17.jsonl`、`latency-mac-2026-11-17.md`。
 
 ### 原始數據（秒，以 t0 為 0）
 
@@ -57,7 +57,7 @@
 | (b) 回答中（請它寫 500 字故事，開始後 4 秒放事件） | answering-010934-1 | 0.06 | 9.68 | **11.70** |
 | (b) 回答中 | answering-010934-2 | 0.01 | 10.12 | **11.33** |
 | (b) 回答中 | answering-010934-3 | 0.07 | 10.81 | **12.08** |
-| (c) 長工具（前景跑 45 秒的 `node long-task.mjs 45`，開始後 3 秒放事件） | tool-011234-1 | 0.07 | 工具結束時（約 42.9）* | **45.51** |
+| (c) 長工具（前景跑 45 秒的 `node long-task.ts 45`，開始後 3 秒放事件） | tool-011234-1 | 0.07 | 工具結束時（約 42.9）* | **45.51** |
 | (c) 長工具 | tool-011234-2 | 0.07 | 工具結束時（約 42.2）* | **43.01** |
 | (c) 長工具 | tool-011234-3 | 0.11 | 工具結束時（約 42.2）* | **43.65** |
 
@@ -130,7 +130,7 @@
 **本機無法實測（只有 Mac）→ 標「待 YUI 在 Windows 上驗」。** 文件判斷：
 
 - **可行性**：hooks 文件沒有寫 `asyncRewake` 有平台限制。SDS 範本用 exec form（`"command": "node", "args": [...]`），文件明寫在 Windows 可用（`node.exe` 是真的執行檔），**不經過 shell，所以不需要 PowerShell 語法**，同一份 `settings.json` 兩邊共用。
-- 若要改用 shell form，Windows 上沒裝 Git Bash 時預設會用 PowerShell。寫法要用 `"shell": "powershell"`，`command` 用 `& node "$env:CLAUDE_PROJECT_DIR\..\watch.mjs"`（文件規定：路徑含變數的程式要加 `&`；環境變數寫成 `$env:`）。**建議不要用**，exec form 比較單純。
+- 若要改用 shell form，Windows 上沒裝 Git Bash 時預設會用 PowerShell。寫法要用 `"shell": "powershell"`，`command` 用 `& node "$env:CLAUDE_PROJECT_DIR\..\watch.ts"`（文件規定：路徑含變數的程式要加 `&`；環境變數寫成 `$env:`）。**建議不要用**，exec form 比較單純。
 - **孤兒偵測**：Windows 的程序不會被收養，`process.ppid` 不會改變，所以 watcher 另外檢查父 PID 是否還活著（`process.kill(pid, 0)`）。這段在 Mac 測過，**Windows 上未驗**。
 - **SIGTERM**：Windows 沒有 POSIX 訊號，Claude Code 結束 watcher 時 `signal` 那行 log 可能不會出現；留下的 lock 會被下一個 watcher 判定為「持有者已死」而接手（單元測試 `stale lock` 已覆蓋）。
 
@@ -145,7 +145,7 @@ node --version
 
 # 1. watcher 單元測試（預期最後幾行：tests 9, pass 9, fail 0）
 cd <repo>\spikes\h04a
-node --test test\watch.test.mjs
+node --test test\watch.test.ts
 
 # 2. 開測試 session（視窗 A）：cwd 一定要是 sandbox，hook 只在這裡生效
 cd <repo>\spikes\h04a\sandbox
@@ -155,34 +155,34 @@ claude
 
 # 3. 另開視窗 B 放假事件（閒置情境），各做 3 次，每次間隔約 10 秒
 cd <repo>\spikes\h04a
-node trigger.mjs win-idle-1
-node trigger.mjs win-idle-2
-node trigger.mjs win-idle-3
+node trigger.ts win-idle-1
+node trigger.ts win-idle-2
+node trigger.ts win-idle-3
 #   預期：視窗 A 在幾秒內自己出現「ACK win-idle-N」，不用你按任何鍵。
 
 # 4. 回答中：在視窗 A 輸入「Without using any tools, write a 500-word story about a lighthouse keeper.」
 #    它開始輸出後，馬上在視窗 B：
-node trigger.mjs win-answering-1
+node trigger.ts win-answering-1
 #   預期：故事寫完後立刻出現「ACK win-answering-1」。
 
-# 5. 長工具：在視窗 A 輸入「Run this exact Bash command in the foreground (do not use run_in_background): node ../long-task.mjs 45 — then reply with exactly: slept」
+# 5. 長工具：在視窗 A 輸入「Run this exact Bash command in the foreground (do not use run_in_background): node ../long-task.ts 45 — then reply with exactly: slept」
 #    （Windows 上 Claude 可能用 PowerShell 工具跑，一樣可以；若要權限，按允許）
 #    工具開始後，在視窗 B：
-node trigger.mjs win-tool-1
+node trigger.ts win-tool-1
 #   預期：約 45 秒後工具結束，接著出現「ACK win-tool-1」。
 
 # 6. 關閉與孤兒：在視窗 A 輸入 /exit，然後在視窗 B：
-Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -like '*watch.mjs*' | Select-Object ProcessId, CommandLine
+Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Where-Object CommandLine -like '*watch.ts*' | Select-Object ProcessId, CommandLine
 #   預期：沒有輸出。
 #   強制結束測試：重開視窗 A 的 claude（步驟 2），再用工作管理員或
 #   Stop-Process -Id <claude 的 PID> -Force 結束它，等 3 秒後再跑上面那行 Get-CimInstance。預期：沒有輸出。
 
 # 7. 產出延遲表，整段貼回給 Ben／PM
-node analyze.mjs
+node analyze.ts
 Get-Content sandbox\state\events.log | Select-String '"ev":"(orphan|signal|skip)"'
 ```
 
-判讀：步驟 3 的 ACK 有自己出現＝Windows 的閒置喚醒成立。步驟 6 沒有殘留 node 程序＝孤兒處理成立。任一步沒有反應，把視窗 A 的畫面與 `node analyze.mjs` 的輸出一起回報。
+判讀：步驟 3 的 ACK 有自己出現＝Windows 的閒置喚醒成立。步驟 6 沒有殘留 node 程序＝孤兒處理成立。任一步沒有反應，把視窗 A 的畫面與 `node analyze.ts` 的輸出一起回報。
 
 清理：`Remove-Item -Recurse -Force <repo>\spikes\h04a\sandbox\state`。
 
