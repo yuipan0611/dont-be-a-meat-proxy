@@ -1,4 +1,4 @@
-import { createHubDb } from '../../../client/hub-db.mjs';
+import { createHubDb } from '../../../client/hub-db.mts';
 import { AccountError } from '../auth/store.ts';
 
 export const platformActor = member => `${member.provider}:${member.subject}`;

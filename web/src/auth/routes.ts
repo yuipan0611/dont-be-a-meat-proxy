@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { PLATFORMS } from '../../../client/device-access.mjs';
+import { PLATFORMS } from '../../../client/device-access.mts';
 import { createProviders, PROVIDER_NAMES } from './providers.ts';
 import { AccountError } from './store.ts';
 import { validInviteCode } from '../teams/store.ts';

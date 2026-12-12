@@ -7,7 +7,7 @@ COPY bot/package.json bot/package-lock.json /app/bot/
 RUN cd /app/bot && npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY client/mail-client.mjs client/private-files.mjs /app/client/
 COPY client/generated/handoff.mjs /app/client/generated/handoff.mjs
-COPY client/device-access.mjs client/device-store.mjs client/hub-db.mjs client/token-applier.mjs /app/client/
+COPY client/device-access.mts client/device-store.mts client/hub-db.mts client/token-applier.mts /app/client/
 COPY ops/llm-gateway/client.mjs /app/ops/llm-gateway/client.mjs
 COPY project-management/ /app/project-management/
 # 聊天收件匣：便利貼規則與白板操作（和 Web 共用）。

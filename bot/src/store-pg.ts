@@ -2,8 +2,8 @@
 // Every multi-row change is one transaction. Discord IDs stay strings (never JS numbers).
 
 import pg from 'pg';
-import { createHubDb } from '../../client/hub-db.mjs';
-import { createDeviceStore } from '../../client/device-store.mjs';
+import { createHubDb } from '../../client/hub-db.mts';
+import { createDeviceStore } from '../../client/device-store.mts';
 import { createDecisionStore, DECISION_COLS } from '../../project-management/decision-store.ts';
 
 // yui貓 talks to people by name: the DM's member, and the member whose device runs the sending agent.

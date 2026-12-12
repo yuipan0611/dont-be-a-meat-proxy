@@ -102,9 +102,9 @@ async function fixture(t, groupId = 'group-a') {
   t.after(() => pool.end());
   t.after(() => rm(spool, { recursive: true, force: true }));
   const { createAccountStore } = await import('../../src/auth/store.ts');
-  const { createDeviceStore } = await import('../../../client/device-store.mjs');
-  const { createDeviceAccess } = await import('../../../client/device-access.mjs');
-  const { createSpoolApplier } = await import('../../../client/token-applier.mjs');
+  const { createDeviceStore } = await import('../../../client/device-store.mts');
+  const { createDeviceAccess } = await import('../../../client/device-access.mts');
+  const { createSpoolApplier } = await import('../../../client/token-applier.mts');
   const accounts = createAccountStore({ pool, groupId, guildId });
   const devices = createDeviceAccess({
     store: createDeviceStore({ pool, groupId, actorType: 'member' }),

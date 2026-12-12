@@ -1,4 +1,4 @@
-import { createHubDb } from './hub-db.mjs';
+import { createHubDb } from './hub-db.mts';
 
 export function createDeviceStore({ pool, groupId, actorType = 'bot' }) {
   const { tx, audit, scope, requireGroup } = createHubDb({ pool, groupId });
