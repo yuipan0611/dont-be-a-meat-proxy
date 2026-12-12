@@ -64,3 +64,10 @@ test('an assignment on the same subject does not settle an open either-or choice
   assert.equal(organize(choice + '小安：@Mia 週五前把簡報封面做好').choices.length, 1);
   assert.equal(organize(choice + '小安：簡報封面決定用藍色').choices.length, 0);
 });
+
+test('completion reports stay progress even with a mention or a date', () => {
+  for (const chat of ['Mia：@小安 我把簡報做好了', 'Mia：我已經在週五前把簡報上傳了']) {
+    const r = organize(chat);
+    assert.deepEqual([r.tasks.length, r.progress.length], [0, 1], chat);
+  }
+});
