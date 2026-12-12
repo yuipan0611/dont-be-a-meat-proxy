@@ -19,7 +19,7 @@ jobs:
         include:
           - suite: client
             package: client
-            command: npm run typecheck --prefix client && node --test client/test/*.test.mjs client/test/*.test.mts
+            command: npm run typecheck --prefix client && npm run check:contracts --prefix client && node --test client/test/*.test.mts
           - suite: bot
             package: bot
             command: npm test --prefix bot

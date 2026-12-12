@@ -70,7 +70,7 @@ node --test ops/lifecycle/test/lifecycle.integration.test.mts
 ## 3. client（H-03）回歸
 
 ```sh
-node --test client/test/mail-client.test.mjs client/test/mail-client.integration.test.mjs
+node --test client/test/mail-client.test.mts client/test/mail-client.integration.test.mts
 ```
 
 ```text

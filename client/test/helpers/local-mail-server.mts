@@ -24,17 +24,17 @@ export async function mailBinAvailable() {
 }
 
 function freePort() {
-  return new Promise((resolve, reject) => {
+  return new Promise<number>((resolve, reject) => {
     const s = createServer();
     s.listen(0, '127.0.0.1', () => {
-      const { port } = s.address();
+      const { port } = s.address() as import('node:net').AddressInfo;
       s.close(() => resolve(port));
     });
     s.on('error', reject);
   });
 }
 
-export async function startLocalMail({ dataDir } = {}) {
+export async function startLocalMail({ dataDir }: { dataDir?: string } = {}) {
   // H-02 can run the unchanged assertions against its isolated Docker container.
   // The invoking harness owns that container's lifecycle; never stop a remote service here.
   if (process.env.MAIL_TEST_URL) {

@@ -164,7 +164,7 @@ class InstallerTest(unittest.TestCase):
             self.assertEqual(bytes_before, {p.name: p.read_bytes() for p in first.iterdir()})
             manifest = json.loads((first / 'manifest.json').read_text())
             self.assertIn('ops/lifecycle/protocol.mjs', manifest['files'])
-            self.assertIn('client/generated/handoff.mjs', manifest['files'])
+            self.assertIn('client/contracts/handoff.mjs', manifest['files'])
             self.assertIn('client/map-runtime.json', manifest['files'])
             with tarfile.open(first / manifest['archives']['tar.gz']['name']) as archive:
                 tool = json.load(archive.extractfile('client/map-runtime.json'))

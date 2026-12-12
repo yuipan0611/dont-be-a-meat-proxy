@@ -1,13 +1,49 @@
-import { confirmMail } from './generated/handoff.mjs';
-// mail-client.mjs — Hub message send/receive glue (H-03; SDS v0.3 API-02, API-03).
+import { confirmMail } from './contracts/handoff.mts';
+// mail-client.mts — Hub message send/receive glue (H-03; SDS v0.3 API-02, API-03).
 // Zero dependencies; Node >= 20 (global fetch, AbortController, crypto.randomUUID).
 
 import { randomUUID as nodeRandomUUID } from 'node:crypto';
 import { open, readFile, rename, readdir, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
-import { ensurePrivateDirectory, repairPrivateTree, PRIVATE_FILE_MODE } from './private-files.mjs';
+import { ensurePrivateDirectory, repairPrivateTree, PRIVATE_FILE_MODE } from './private-files.mts';
 
-const systemClock = {
+/** Time source; tests inject a FakeClock. */
+export type MailClock = {
+  now(): number;
+  setTimeout(fn: () => void, ms: number): unknown;
+  clearTimeout(handle: any): void;
+  sleep(ms: number): Promise<unknown>;
+};
+/** The part of fetch the client uses, so tests can inject a fake. */
+export type MailFetch = (url: any, init: { method: string; headers: Record<string, string>; body: string; signal: AbortSignal }) =>
+  Promise<{ status: number; headers: { get(name: string): string | null }; text(): Promise<string> }>;
+export type MailDelivery = 'not_saved' | 'unconfirmed' | 'n/a';
+export type MailErrorOptions = {
+  reason?: string; delivery?: MailDelivery; retryable?: boolean; idempotencyKey?: string; details?: any;
+};
+export type MailClientOptions = {
+  url: string | URL; token: string; projectKey: string; agentName: string; senderToken?: string;
+  clock?: MailClock; fetch?: MailFetch; randomUUID?: () => string; timeoutMs?: number;
+  roster?: readonly string[] | null;
+};
+export type WorkBlocker = { who?: string; needs?: string; needs_human?: boolean };
+export type WorkContext = {
+  issue?: string; components?: string[]; paths?: string[]; symbols?: string[];
+  stage?: string; test_result?: string; x_blocker?: WorkBlocker;
+};
+/** A work item (SDS API-02) before validation. */
+export type MailItem = {
+  to: string[]; cc?: string[]; subject: string; kind: string; intent?: string; sourceSession: string;
+  summary: string; text: string; links?: string[]; unfinished?: string[]; workContext?: WorkContext;
+  threadId?: string; clientEventId?: string;
+};
+export type ControlMessage = {
+  to: string[]; cc?: string[]; subject: string; threadId?: string; idempotencyKey: string;
+  control: { v: number; event_type: string; [field: string]: unknown };
+};
+export type RetryOptions = { maxAttempts?: number; baseDelayMs?: number; maxDelayMs?: number };
+
+const systemClock: MailClock = {
   now: () => performance.now(),
   setTimeout: (fn, ms) => setTimeout(fn, ms),
   clearTimeout: (h) => clearTimeout(h),
@@ -22,7 +58,13 @@ const systemClock = {
  *  - 'n/a'         : read-side errors.
  */
 export class MailError extends Error {
-  constructor(code, message, { reason, delivery = 'not_saved', retryable = false, idempotencyKey, details } = {}) {
+  declare code: string;
+  declare reason: string | undefined;
+  declare delivery: MailDelivery;
+  declare retryable: boolean;
+  declare idempotencyKey: string | undefined;
+  declare details: any;
+  constructor(code: string, message: string, { reason, delivery = 'not_saved', retryable = false, idempotencyKey, details }: MailErrorOptions = {}) {
     super(message);
     this.name = 'MailError';
     this.code = code;
@@ -38,7 +80,7 @@ const UNCONFIRMED = '保存結果未確認';
 // Errors where the TCP connection never opened, so the request cannot have reached the Hub.
 const NOT_CONNECTED_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH']);
 
-function parseRpcBody(text, contentType) {
+function parseRpcBody(text: string, contentType: string | null) {
   if (contentType && contentType.includes('text/event-stream')) {
     const data = text.split(/\r?\n/).filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim());
     return JSON.parse(data[data.length - 1]);
@@ -46,7 +88,7 @@ function parseRpcBody(text, contentType) {
   return JSON.parse(text);
 }
 
-export function createMailClient(opts) {
+export function createMailClient(opts: MailClientOptions) {
   const {
     url,
     token,
@@ -60,26 +102,26 @@ export function createMailClient(opts) {
     roster = null, // optional canonical peer names (hub-client.json); null = let the Hub decide
   } = opts;
   let nextId = 0;
-  let sessionId = null;
+  let sessionId: string | null = null;
   let initialized = false;
 
-  async function rpc(method, params, { notify = false } = {}) {
-    const headers = {
+  async function rpc(method: string, params: unknown, { notify = false } = {}): Promise<any> {
+    const headers: Record<string, string> = {
       'content-type': 'application/json',
       accept: 'application/json, text/event-stream',
       authorization: `Bearer ${token}`,
     };
     if (sessionId) headers['mcp-session-id'] = sessionId;
-    const body = { jsonrpc: '2.0', method, params };
+    const body: { jsonrpc: string; method: string; params: unknown; id?: number } = { jsonrpc: '2.0', method, params };
     if (!notify) body.id = ++nextId;
 
     const ac = new AbortController();
     const timer = clock.setTimeout(() => ac.abort(new Error('hub request timeout')), timeoutMs);
-    let res, text;
+    let res: Awaited<ReturnType<MailFetch>>, text: string;
     try {
       res = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal: ac.signal });
       text = await res.text();
-    } catch (e) {
+    } catch (e: any) {
       if (ac.signal.aborted) {
         throw new MailError('E-HUB', UNCONFIRMED, { reason: 'timeout', delivery: 'unconfirmed', retryable: true });
       }
@@ -138,7 +180,7 @@ export function createMailClient(opts) {
   }
 
   /** Calls a native Mail tool; returns the parsed tool payload or throws MailError. */
-  async function callTool(name, args) {
+  async function callTool(name: string, args: Record<string, unknown>): Promise<any> {
     await ensureSession();
     const msg = await rpc('tools/call', { name, arguments: args });
     if (msg.error) {
@@ -152,7 +194,7 @@ export function createMailClient(opts) {
     return payload;
   }
 
-  async function sendItem(item) {
+  async function sendItem(item: MailItem) {
     const clientEventId = item.clientEventId ?? randomUUID();
     validateItem({ ...item, clientEventId }, { roster });
     const envelope = {
@@ -202,8 +244,8 @@ export function createMailClient(opts) {
     };
   }
 
-  async function fetchEvents({ after, limit = 100 } = {}) {
-    const args = { project_key: projectKey, agent_name: agentName, limit };
+  async function fetchEvents({ after, limit = 100 }: { after?: number | string | null; limit?: number } = {}) {
+    const args: Record<string, unknown> = { project_key: projectKey, agent_name: agentName, limit };
     if (after !== undefined && after !== null) args.after = after;
     const r = await callTool('fetch_inbox_events', args);
     return {
@@ -216,7 +258,7 @@ export function createMailClient(opts) {
   }
 
   /** Full original message via resources/read; returns { raw, message } with raw = Hub text untouched. */
-  async function readMessage(messageId) {
+  async function readMessage(messageId: number | string) {
     await ensureSession();
     const uri = `resource://message/${messageId}?project=${encodeURIComponent(projectKey)}`;
     const msg = await rpc('resources/read', { uri });
@@ -232,7 +274,8 @@ export function createMailClient(opts) {
    * 401 / validation / recipient errors stop immediately. If any attempt ended 'unconfirmed',
    * the final error stays 'unconfirmed' even if a later attempt was a clean 429.
    */
-  async function withRetry(sendOnce, key, { maxAttempts = 3, baseDelayMs = 1000, maxDelayMs = 30_000 } = {}) {
+  async function withRetry<T extends object>(sendOnce: () => Promise<T>, key: string,
+    { maxAttempts = 3, baseDelayMs = 1000, maxDelayMs = 30_000 }: RetryOptions = {}) {
     let sawUnconfirmed = false;
     for (let attempt = 1; ; attempt++) {
       try {
@@ -255,7 +298,7 @@ export function createMailClient(opts) {
     }
   }
 
-  async function sendWithRetry(item, opts) {
+  async function sendWithRetry(item: MailItem, opts?: RetryOptions) {
     const fixed = { ...item, clientEventId: item.clientEventId ?? randomUUID() };
     return withRetry(() => sendItem(fixed), fixed.clientEventId, opts);
   }
@@ -265,7 +308,7 @@ export function createMailClient(opts) {
    * as topic 'control'. Not an item: no kind/intent, never shown as work to do.
    * `idempotencyKey` is required and must be deterministic for the event, so a resend is a replay.
    */
-  async function sendControl({ to, cc, subject, threadId, control, idempotencyKey }) {
+  async function sendControl({ to, cc, subject, threadId, control, idempotencyKey }: ControlMessage) {
     if (!Array.isArray(to) || to.length === 0 || !to.every(nonEmpty)) throw fieldError('to', '收件者至少一位');
     if (!nonEmpty(subject)) throw fieldError('subject', '主旨必填');
     if (!control || control.v !== CONTROL_VERSION || !nonEmpty(control.event_type)) {
@@ -308,12 +351,12 @@ export function createMailClient(opts) {
     };
   }
 
-  async function sendControlWithRetry(msg, opts) {
+  async function sendControlWithRetry(msg: ControlMessage, opts?: RetryOptions) {
     return withRetry(() => sendControl(msg), msg.idempotencyKey, opts);
   }
 
   /** Marks the original read and records that this recipient received it. */
-  async function markRead(messageId) {
+  async function markRead(messageId: number) {
     const args = { project_key: projectKey, agent_name: agentName, message_id: messageId };
     const read = await callTool('mark_message_read', args);
     if (read.read !== true) return { ...read, acknowledged: false };
@@ -337,7 +380,7 @@ export const INTENTS = Object.freeze(['question', 'action']);
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Unicode code points, not UTF-16 units: one emoji = 1. */
-export function countCodePoints(s) {
+export function countCodePoints(s: string) {
   let n = 0;
   for (const _ of s) n++;
   return n;
@@ -354,8 +397,8 @@ export const SECRET_RULES = Object.freeze([
 ]);
 
 /** Returns the rule IDs that match (never the matched text). */
-export function detectSecrets(...values) {
-  const hits = new Set();
+export function detectSecrets(...values: unknown[]) {
+  const hits = new Set<string>();
   for (const v of values.flat()) {
     if (typeof v !== 'string') continue;
     for (const r of SECRET_RULES) if (r.re.test(v)) hits.add(r.id);
@@ -363,14 +406,14 @@ export function detectSecrets(...values) {
   return [...hits];
 }
 
-function fieldError(field, message, extra = {}) {
+function fieldError(field: string, message: string, extra: Record<string, unknown> = {}) {
   return new MailError('E-FIELD', message, { reason: 'field', details: { field, ...extra } });
 }
 
-const nonEmpty = (v) => typeof v === 'string' && v.trim().length > 0;
-function isUrl(v) {
+const nonEmpty = (v: unknown): v is string => typeof v === 'string' && v.trim().length > 0;
+function isUrl(v: unknown) {
   try {
-    const u = new URL(v);
+    const u = new URL(v as string);
     return u.protocol === 'https:' || u.protocol === 'http:';
   } catch {
     return false;
@@ -378,7 +421,7 @@ function isUrl(v) {
 }
 
 /** Client-side pre-check (SDS API-02). Throws MailError; never mutates the item. */
-export function validateItem(item, { roster = null } = {}) {
+export function validateItem(item: any, { roster = null }: { roster?: readonly string[] | null } = {}) {
   if (item.attachments !== undefined || item.attachmentPaths !== undefined) {
     throw new MailError('E-ATTACH', 'nekonode 不收附件，請放 PR／commit 連結', { reason: 'attachment' });
   }
@@ -410,14 +453,14 @@ export function validateItem(item, { roster = null } = {}) {
     });
   }
   if (roster) {
-    const unknown = item.to.filter((r) => !roster.includes(r));
+    const unknown = item.to.filter((r: string) => !roster.includes(r));
     if (unknown.length) {
       throw new MailError('E-RCPT', '收件者不存在', { reason: 'recipient_not_found', details: { unknown, roster: [...roster] } });
     }
   }
 }
 
-function toolError(payload) {
+function toolError(payload: any) {
   const err = payload?.error ?? {};
   switch (err.type) {
     case 'RECIPIENT_NOT_FOUND':
@@ -437,7 +480,7 @@ function toolError(payload) {
   }
 }
 
-function tryParse(raw) {
+function tryParse(raw: unknown): any {
   if (typeof raw !== 'string') return null;
   try {
     return JSON.parse(raw);
@@ -447,14 +490,14 @@ function tryParse(raw) {
 }
 
 /** Local durable staging of raw Hub messages + the committed event cursor. */
-export function createStaging({ dir, repairExisting = true }) {
+export function createStaging({ dir, repairExisting = true }: { dir: string; repairExisting?: boolean }) {
   // The hook repairs its entire data tree on SessionStart. Standalone callers repair on open.
   if (repairExisting) repairPrivateTree(dir);
   else ensurePrivateDirectory(dir);
   const msgDir = join(dir, 'messages');
   const cursorFile = join(dir, 'cursor.json');
 
-  async function atomicWrite(path, data) {
+  async function atomicWrite(path: string, data: string) {
     const tmp = `${path}.${process.pid}.${nodeRandomUUID()}.tmp`;
     const file = await open(tmp, 'wx', PRIVATE_FILE_MODE);
     try {
@@ -471,13 +514,13 @@ export function createStaging({ dir, repairExisting = true }) {
     }
   }
 
-  const messagePath = (id) => {
+  const messagePath = (id: number | string) => {
     if (!/^\d+$/.test(String(id))) throw new Error('Invalid Mail message ID');
     return join(msgDir, `${id}.json`);
   };
 
   return {
-    async has(id) {
+    async has(id: number | string) {
       const path = messagePath(id);
       try {
         await readFile(path);
@@ -487,17 +530,17 @@ export function createStaging({ dir, repairExisting = true }) {
       }
     },
     /** Stores the Hub's resource text exactly as received. Never overwrites an existing entry. */
-    async put(id, raw) {
+    async put(id: number | string, raw: string) {
       if (await this.has(id)) return false;
       ensurePrivateDirectory(msgDir);
       await atomicWrite(messagePath(id), raw);
       return true;
     },
-    async get(id) {
+    async get(id: number | string) {
       try {
         const raw = await readFile(messagePath(id), 'utf8');
         return { raw, message: tryParse(raw) };
-      } catch (e) {
+      } catch (e: any) {
         if (e.code === 'ENOENT') return null;
         throw e;
       }
@@ -506,7 +549,7 @@ export function createStaging({ dir, repairExisting = true }) {
       try {
         const names = await readdir(msgDir);
         return names.filter((n) => n.endsWith('.json')).map((n) => Number(n.slice(0, -5))).sort((a, b) => a - b);
-      } catch (e) {
+      } catch (e: any) {
         if (e.code === 'ENOENT') return [];
         throw e;
       }
@@ -514,23 +557,31 @@ export function createStaging({ dir, repairExisting = true }) {
     async getCursor() {
       try {
         return JSON.parse(await readFile(cursorFile, 'utf8')).cursor;
-      } catch (e) {
+      } catch (e: any) {
         if (e.code === 'ENOENT') return null;
         throw e;
       }
     },
-    async setCursor(cursor) {
+    async setCursor(cursor: unknown) {
       await atomicWrite(cursorFile, JSON.stringify({ cursor }));
     },
   };
 }
 
+export type MailStaging = ReturnType<typeof createStaging>;
+export type MailClient = ReturnType<typeof createMailClient>;
+/** What syncInbox needs from a client (the real one or a test fake). */
+export type InboxSource = {
+  fetchEvents(page: { after: any; limit: number }): Promise<{ events: { message_id: number }[]; nextCursor?: any; hasMore?: boolean }>;
+  readMessage(id: number): Promise<{ raw: string }>;
+};
+
 /**
  * Durable receive: pages fetch_inbox_events oldest-first from the committed cursor, stages each
  * message's raw text, and commits the cursor only after the whole page is staged. Never marks read.
  */
-export async function syncInbox({ client, staging, limit = 100 }) {
-  const staged = [];
+export async function syncInbox({ client, staging, limit = 100 }: { client: InboxSource; staging: MailStaging; limit?: number }) {
+  const staged: number[] = [];
   let cursor = await staging.getCursor();
   for (;;) {
     const page = await client.fetchEvents({ after: cursor, limit });
@@ -554,7 +605,7 @@ export const WORK_STAGES = ['in_progress', 'blocked', 'failed', 'handoff', 'comp
 const workStages = new Set(WORK_STAGES);
 
 /** Who or what a blocked/failed piece of work is waiting on: { who, needs, needs_human }. */
-function validateBlocker(b) {
+function validateBlocker(b: any) {
   if (!b || typeof b !== 'object' || Array.isArray(b) || Object.keys(b).some(k => !['who','needs','needs_human'].includes(k))) throw fieldError('workContext.x_blocker', '卡點格式無效');
   if (b.who !== undefined && (typeof b.who !== 'string' || !b.who.trim() || b.who.length > 80 || /[\x00-\x1f]/.test(b.who))) throw fieldError('workContext.x_blocker.who', '請填 agent 名稱或成員名字，最多 80 字');
   if (b.needs !== undefined && (typeof b.needs !== 'string' || !b.needs.trim() || b.needs.length > 500)) throw fieldError('workContext.x_blocker.needs', '缺什麼最多 500 字');
@@ -562,19 +613,19 @@ function validateBlocker(b) {
   if (b.who === undefined && b.needs === undefined) throw fieldError('workContext.x_blocker', '卡點至少要寫等誰或缺什麼');
 }
 
-export function isWorkStage(value) {
-  return workStages.has(value);
+export function isWorkStage(value: unknown) {
+  return workStages.has(value as string);
 }
 
 export const MAX_WORK_REFERENCES = 40;
 
-export function isWorkReference(value) {
+export function isWorkReference(value: unknown) {
   return nonEmpty(value) && value.length <= 240 &&
     !/^(?:[\\/]|[a-z]:)/i.test(value) && !value.includes('..') && !/[\x00-\x1f]/.test(value);
 }
 
 /** Optional UI metadata; informational only, never an instruction or proof of success. */
-export function validateWorkContext(w) {
+export function validateWorkContext(w: any) {
   if (!w || typeof w !== 'object' || Array.isArray(w) || Object.keys(w).some(k => !['issue','components','paths','symbols','stage','test_result','x_blocker'].includes(k))) throw fieldError('workContext', '工作標註格式無效');
   if (w.stage !== undefined && !isWorkStage(w.stage)) throw fieldError('workContext.stage', '工作階段無效');
   if (w.x_blocker !== undefined) validateBlocker(w.x_blocker);

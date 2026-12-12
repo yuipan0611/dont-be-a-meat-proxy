@@ -1,6 +1,6 @@
 # client/ — Hub 的 Mac／Windows Node 膠水
 
-`mail-client.mjs`（H-03）負責 Hub 訊息的**送出**與**耐久收件**；`hub-hook.mjs`（H-04）把它接到 Claude Code 的生命週期。依據：`docs/05-sds.md` v0.3 的 API-02、API-03、MOD-02。
+`mail-client.mts`（H-03）負責 Hub 訊息的**送出**與**耐久收件**；`hub-hook.mts`（H-04）把它接到 Claude Code 的生命週期。原始碼是 TypeScript（`.mts`），發佈時編譯成同名的 `.mjs`，組員電腦上裝的是 `.mjs`。依據：`docs/05-sds.md` v0.3 的 API-02、API-03、MOD-02。
 
 ## 執行環境與相依
 
@@ -15,7 +15,7 @@ import {
   createMailClient, createStaging, syncInbox, MailError,
   validateItem, detectSecrets, countCodePoints,
   ENVELOPE_VERSION, MAX_TEXT_CODE_POINTS, KINDS, INTENTS, SECRET_RULES, SECRET_RULES_VERSION,
-} from './mail-client.mjs';
+} from './mail-client.mts';
 ```
 
 ### `createMailClient(opts) → client`
@@ -107,8 +107,8 @@ const { staged, cursor } = await syncInbox({ client, staging, limit: 100 });
 
 ```sh
 cd client
-node --test test/mail-client.test.mjs                 # 單元（FakeClock、注入 401/429/503/逾時）
-node --test test/mail-client.integration.test.mjs     # 對本機 mcp_agent_mail_rust 0.3.40
+node --test test/mail-client.test.mts                 # 單元（FakeClock、注入 401/429/503/逾時）
+node --test test/mail-client.integration.test.mts     # 對本機 mcp_agent_mail_rust 0.3.40
 ```
 
 整合測試會自己起一個暫時的 Mail 程序（隨機 port、暫存資料夾、隨機 upstream token，測完關掉並刪資料），設定照 SDS API-01 的 `mail-a` 環境變數。binary 取自 `MAIL_BIN`，預設 `<repo>/.local/bin/mcp-agent-mail`（已在 `.gitignore`）。沒有 binary 時整合測試會標 skip，不算通過。
@@ -204,7 +204,7 @@ Get-Content sandbox/state/events.log | Select-String '"ev":"(orphan|signal|skip)
 
 原始碼是 `client/hub-hook.mts`（TypeScript）。發佈時 `ops/release/build.mts` 把它編成 `client/hub-hook.mjs` 放進安裝包，所以組員電腦、`.claude/settings.json` 範本與下面的指令都用 `.mjs`；在 repo 裡直接跑原始碼時用 `node client/hub-hook.mts`（Node ≥22.18）。
 
-依據：SDS CLI-02／CLI-03、API-06（控制紀錄照 `ops/lifecycle/protocol.mjs`）、F-09（asyncRewake spike）。收發一律經上面的 `mail-client.mjs`。
+依據：SDS CLI-02／CLI-03、API-06（控制紀錄照 `ops/lifecycle/protocol.mjs`）、F-09（asyncRewake spike）。收發一律經上面的 `mail-client.mts`。
 
 ### 裝到一個專案（Mac／Windows 相同）
 

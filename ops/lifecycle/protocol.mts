@@ -58,7 +58,7 @@ export function parseControl(bodyMd) {
   return c;
 }
 
-/** Parses an item-v1 body (client/mail-client.mjs envelope); null if not an item. */
+/** Parses an item-v1 body (client/mail-client.mts envelope); null if not an item. */
 export function parseItem(bodyMd) {
   let b;
   try {

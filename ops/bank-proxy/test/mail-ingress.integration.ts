@@ -7,8 +7,8 @@ import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
-import { createMailClient } from '../../../client/mail-client.mjs';
-import { mailBinAvailable, startLocalMail } from '../../../client/test/helpers/local-mail-server.mjs';
+import { createMailClient } from '../../../client/mail-client.mts';
+import { mailBinAvailable, startLocalMail } from '../../../client/test/helpers/local-mail-server.mts';
 import { createMailIngress } from '../mail-ingress.ts';
 import { createPgRegistry } from '../registry-pg.mjs';
 

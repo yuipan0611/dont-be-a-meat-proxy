@@ -18,7 +18,7 @@ import { createAssistant, createReadOnlyTools, projectAssistantInstructions, MOD
 import { createGatewayBudget } from '../../../project-management/budget.ts';
 import { createDecisionMailWriter } from '../../../project-management/decision-mail.ts';
 import { createDecisionStore } from '../../../project-management/decision-store.ts';
-import { createMailClient } from '../../../client/mail-client.mjs';
+import { createMailClient } from '../../../client/mail-client.mts';
 import { createGateway } from '../../../ops/llm-gateway/gateway.mjs';
 import { createGatewayClient } from '../../../ops/llm-gateway/client.mjs';
 import { createRequestBudget } from '../../../ops/llm-gateway/request-budget.mjs';

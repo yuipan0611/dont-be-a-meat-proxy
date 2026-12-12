@@ -15,7 +15,7 @@
 import { createHash } from 'node:crypto';
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { SECRET_RULES } from '../../client/mail-client.mjs';
+import { SECRET_RULES } from '../../client/mail-client.mts';
 
 const API = 'https://discord.com/api/v10';
 const TZ_OFFSET_MS = 8 * 3600_000; // Asia/Taipei, no DST

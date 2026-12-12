@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { randomUUID, createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import { createInterface } from 'node:readline/promises';
-import { createMailClient } from '../client/mail-client.mjs';
+import { createMailClient } from '../client/mail-client.mts';
 
 const PROJECT = '/data/projects/group-a';
 const DEFAULT_URL = 'https://hub.nekonode.cloud/mcp/';

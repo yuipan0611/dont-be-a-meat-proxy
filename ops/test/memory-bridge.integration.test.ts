@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:net';
 import { startStack, hindsightRest, root } from './memory-stack.ts';
-import { createMailClient } from '../../client/mail-client.mjs';
+import { createMailClient } from '../../client/mail-client.mts';
 
 const sha = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 const FIXTURE = readFileSync(join(root, 'client/test/fixtures/handoff-1500.txt'), 'utf8');

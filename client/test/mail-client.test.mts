@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createMailClient, createStaging, syncInbox } from '../mail-client.mjs';
-import { FakeClock, fakeFetch, toolResult, handshake } from './helpers/fakes.mjs';
+import { createMailClient, createStaging, syncInbox } from '../mail-client.mts';
+import { FakeClock, fakeFetch, toolResult, handshake } from './helpers/fakes.mts';
 
 const PROJECT = '/data/projects/group-a';
 const EVENT_ID = 'a6fac5ad-984e-40cc-9cfb-716cd121b7f9';
@@ -54,15 +54,15 @@ test('sendItem saves a handoff and returns the Hub message ID', async () => {
 });
 
 // ---- transport failures (SDS API-02: 401 / 429 / 503 / timeout) ----
-import { MailError } from '../mail-client.mjs';
-import { hangingFetch } from './helpers/fakes.mjs';
+import { MailError } from '../mail-client.mts';
+import { hangingFetch } from './helpers/fakes.mts';
 
 function failingTool(status, extra = {}) {
   return fakeFetch((rpc) => handshake(rpc) ?? { status, body: { detail: 'x' }, ...extra });
 }
 
 async function rejectsWith(promise, expect) {
-  await assert.rejects(promise, (e) => {
+  await assert.rejects(promise, (e: any) => {
     assert.ok(e instanceof MailError, `expected MailError, got ${e}`);
     for (const [k, v] of Object.entries(expect)) assert.deepEqual(e[k], v, `field ${k}`);
     return true;
@@ -80,7 +80,7 @@ test('HTTP 429 is E-HUB rate_limited, not saved, retryable with the same key and
   await rejectsWith(client(fetch).sendItem(baseItem()), {
     code: 'E-HUB', reason: 'rate_limited', delivery: 'not_saved', retryable: true, idempotencyKey: EVENT_ID,
   });
-  await assert.rejects(client(fetch).sendItem(baseItem()), (e) => e.details.retryAfterMs === 7000);
+  await assert.rejects(client(fetch).sendItem(baseItem()), (e: any) => e.details.retryAfterMs === 7000);
 });
 
 test('HTTP 503 after the request was sent is 保存結果未確認 (unconfirmed), retryable', async () => {
@@ -158,7 +158,7 @@ for (const [name, over, field] of [
   test(`E-FIELD for ${name}, nothing sent`, async () => {
     const fetch = recordingHub();
     await rejectsWith(client(fetch).sendItem(baseItem(over)), { code: 'E-FIELD', delivery: 'not_saved' });
-    await assert.rejects(client(fetch).sendItem(baseItem(over)), (e) => e.details.field === field);
+    await assert.rejects(client(fetch).sendItem(baseItem(over)), (e: any) => e.details.field === field);
     assert.equal(fetch.calls.length, 0);
   });
 }
@@ -309,7 +309,7 @@ test('once any attempt was unconfirmed, exhausting retries still reports 保存�
 
 // ---- durable receive (SDS API-03) ----
 
-function inboxHub({ pages, messages, failRead = new Set(), cursorError, markResult, ackResult }) {
+function inboxHub({ pages, messages, failRead = new Set(), cursorError, markResult, ackResult }: any) {
   return fakeFetch((rpc) => {
     const hs = handshake(rpc);
     if (hs) return hs;
@@ -366,7 +366,7 @@ test('a read failure mid-page does not commit the cursor; the next sync stages t
   const staging = await tmpStaging();
   await assert.rejects(
     syncInbox({ client: client(inboxHub({ pages, messages, failRead: new Set([11]) })), staging }),
-    (e) => e.code === 'E-HUB',
+    (e: any) => e.code === 'E-HUB',
   );
   assert.equal(await staging.getCursor(), null);
   assert.deepEqual(await staging.list(), [10]);
@@ -379,7 +379,7 @@ for (const type of ['CURSOR_EXPIRED', 'CURSOR_AHEAD']) {
   test(`${type} surfaces as E-CURSOR (收件游標需恢復) and leaves the cursor alone`, async () => {
     const staging = await tmpStaging();
     await staging.setCursor(5);
-    await assert.rejects(syncInbox({ client: client(inboxHub({ cursorError: type })), staging }), (e) => {
+    await assert.rejects(syncInbox({ client: client(inboxHub({ cursorError: type })), staging }), (e: any) => {
       assert.equal(e.code, 'E-CURSOR');
       assert.equal(e.message, '收件游標需恢復');
       return true;
@@ -497,9 +497,9 @@ test('sendControl rejects a missing/invalid key or non-v1 record before any netw
   const fetch = captureSend();
   const c = client(fetch);
   const control = { v: 1, event_type: 'choice' };
-  await assert.rejects(c.sendControl({ to: ['X'], subject: 's', control }), (e) => e.code === 'E-FIELD' && e.details.field === 'idempotencyKey');
-  await assert.rejects(c.sendControl({ to: ['X'], subject: 's', control: { v: 2, event_type: 'x' }, idempotencyKey: CTL_KEY }), (e) => e.details.field === 'control');
-  await assert.rejects(c.sendControl({ to: [], subject: 's', control, idempotencyKey: CTL_KEY }), (e) => e.details.field === 'to');
+  await assert.rejects(c.sendControl({ to: ['X'], subject: 's', control } as any), (e: any) => e.code === 'E-FIELD' && e.details.field === 'idempotencyKey');
+  await assert.rejects(c.sendControl({ to: ['X'], subject: 's', control: { v: 2, event_type: 'x' }, idempotencyKey: CTL_KEY }), (e: any) => e.details.field === 'control');
+  await assert.rejects(c.sendControl({ to: [], subject: 's', control, idempotencyKey: CTL_KEY }), (e: any) => e.details.field === 'to');
   assert.equal(fetch.calls.length, 0);
 });
 

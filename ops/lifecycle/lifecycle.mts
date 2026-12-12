@@ -10,9 +10,9 @@
 //                 after the Hub returns a message ID.
 //
 // HubClock only records state and notifies. It never answers a question, never executes an action
-// and has no LLM. All Mail I/O goes through client/mail-client.mjs.
+// and has no LLM. All Mail I/O goes through client/mail-client.mts.
 
-import { MailError } from '../../client/mail-client.mjs';
+import { MailError } from '../../client/mail-client.mts';
 import {
   parseControl, parseItem, tsToMicros, microsToIso, resultKey, resultText, autoNoticeKey,
   QUESTION_TIMEOUT_MS, ACTION_TIMEOUT_MS, RESULT_EVENT, CONTROL_VERSION, CHOICES,

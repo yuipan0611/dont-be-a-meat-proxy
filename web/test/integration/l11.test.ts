@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { localWorkspace, loginFixture, groupId, demoOwnerId } from '../helpers/l11-local.ts';
-import { createMailClient } from '../../../client/mail-client.mjs';
+import { createMailClient } from '../../../client/mail-client.mts';
 import { createPgStore } from '../../../bot/src/store-pg.ts';
 
 test('group-bound web role, task Mail receipts, decision retries and notifications on real Postgres/Mail', { timeout: 240_000 }, async t => {

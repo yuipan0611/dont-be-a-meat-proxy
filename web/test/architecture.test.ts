@@ -41,7 +41,7 @@ test('whole-repository snapshot has valid source ranges and no dangling architec
   if(!files.has(s.path))files.set(s.path,(await readFile(resolve(root,s.path),'utf8')).split('\n'));
   const range=files.get(s.path).slice(s.startLine-1,s.endLine).join('\n');assert(range.includes(s.code),id);
  }
- for(const required of ['client/mail-client.mjs#createMailClient.sendItem','client/hub-hook.mts#modeSend','ops/lifecycle/lifecycle.mts#createLifecycle.onChoice','ops/token_applier.py#PsqlDb.export','server/validator/validator.go#validator.ServeHTTP','bot/src/store-pg.ts#createPgStore','project-management/decision-store.ts#createDecisionStore.deliverDecision'])assert(map.symbols[required],required);
+ for(const required of ['client/mail-client.mts#createMailClient.sendItem','client/hub-hook.mts#modeSend','ops/lifecycle/lifecycle.mts#createLifecycle.onChoice','ops/token_applier.py#PsqlDb.export','server/validator/validator.go#validator.ServeHTTP','bot/src/store-pg.ts#createPgStore','project-management/decision-store.ts#createDecisionStore.deliverDecision'])assert(map.symbols[required],required);
  const serviceIds=new Set(atlas.services.map(s=>s.id));
  for(const module of atlas.modules){assert(serviceIds.has(module.serviceId),module.path);for(const id of module.symbolIds)assert(map.symbols[id],id);}
  for(const edge of atlas.connections){assert(serviceIds.has(edge.from));assert(serviceIds.has(edge.to));}
@@ -49,7 +49,7 @@ test('whole-repository snapshot has valid source ranges and no dangling architec
   assert(item.sources?.length);for(const source of item.sources){const text=await readFile(resolve(root,source.path),'utf8');assert(source.line>0&&source.line<=text.split('\n').length,JSON.stringify(source));}
  }
  assert(atlas.messages.some(m=>m.name==='handoff'));assert(atlas.messages.some(m=>m.name==='auto.executed'));
- assert(atlas.imports.some(i=>i.from==='web/src/data.ts'&&i.to==='client/mail-client.mjs'));
+ assert(atlas.imports.some(i=>i.from==='web/src/data.ts'&&i.to==='client/mail-client.mts'));
  assert(atlas.coverage.warnings.some(w=>w.includes('不宣稱 Go AST')));
  assert.match(map.codeSnapshot.snapshotHash,/^[a-f0-9]{64}$/);
 });

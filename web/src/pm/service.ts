@@ -1,6 +1,6 @@
 import { AccountError } from '../auth/store.ts';
 import { safeLink } from '../data.ts';
-import { detectSecrets, validateItem } from '../../../client/mail-client.mjs';
+import { detectSecrets, validateItem } from '../../../client/mail-client.mts';
 import { canDecide, decisionLabels, decisionStatuses } from '../../../project-management/decision-action.ts';
 import { DecisionError } from '../../../project-management/decision-store.ts';
 import { notificationKey } from '../../../project-management/deliver.ts';

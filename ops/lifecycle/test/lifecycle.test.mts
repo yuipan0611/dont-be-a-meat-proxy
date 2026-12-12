@@ -7,7 +7,7 @@ import { createLifecycle } from '../lifecycle.mts';
 import { createFileStore, LockLostError } from '../store-file.mts';
 import { loadIdentity } from '../main.mts';
 import { tsToMicros, stableUuid, resultKey } from '../protocol.mts';
-import { MailError } from '../../../client/mail-client.mjs';
+import { MailError } from '../../../client/mail-client.mts';
 import { FakeWallClock, FakeHub, T0, MIN, HOUR, tempDir, unconfirmed } from './helpers.mts';
 
 const CLOCK = 'clock-agent'; // stands in for the Mail-generated name from hubclock.sender.json

@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { confirmMail, deliveryLabel } from '../generated/handoff.mjs';
-const pending = { state: 'queued', idempotencyKey: 'fixture-key', threadId: 'fixture-thread' };
+import { confirmMail, deliveryLabel } from '../contracts/handoff.mts';
+const pending = { state: 'queued' as const, idempotencyKey: 'fixture-key', threadId: 'fixture-thread' };
 const fixtures = JSON.parse(await readFile(new URL('../../experiments/handoff/fixtures.json', import.meta.url)));
 test('TS state projection agrees with offline Python reporting fixtures', () => {
   for (const c of fixtures.filter(c => !c.invalid)) assert.equal(deliveryLabel(c.input), c.label);

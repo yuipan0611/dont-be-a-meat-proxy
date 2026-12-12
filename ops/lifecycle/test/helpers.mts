@@ -5,7 +5,7 @@
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { MailError } from '../../../client/mail-client.mjs';
+import { MailError } from '../../../client/mail-client.mts';
 import { microsToIso, buildClientControl } from '../protocol.mts';
 
 export const T0 = Date.parse('2026-12-01T00:00:00Z');

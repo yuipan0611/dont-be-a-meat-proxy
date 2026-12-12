@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runHook } from '../hub-hook.mts';
 import { createFakeHub } from './helpers/fake-hub.mts';
-import { FakeClock } from './helpers/fakes.mjs';
+import { FakeClock } from './helpers/fakes.mts';
 
 const CONFIG = {
   v: 1, group_id: 'group-a', project_key: '/data/projects/group-a', hub_mail_url: 'https://hub.example/mcp/',
@@ -72,7 +72,7 @@ async function drive(promise, clock, { stepMs = 500, maxMs = 4 * 3600_000 } = {}
 }
 
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { MailError } from '../mail-client.mjs';
+import { MailError } from '../mail-client.mts';
 import { DEFAULTS } from '../hub-hook.mts';
 const outbox = (m) => (existsSync(join(m.dataDir, 'outbox')) ? readdirSync(join(m.dataDir, 'outbox')) : []);
 
@@ -1002,8 +1002,8 @@ test('L-05 / SR-DEC-04: start displays drafts and confirmed decisions separately
   assert.match(c, /#1.*決策：登入改用 OAuth.*狀態：草稿，待確認/);
 });
 
-import { createMailClient } from '../mail-client.mjs';
-import { fakeFetch, handshake, toolResult } from './helpers/fakes.mjs';
+import { createMailClient } from '../mail-client.mts';
+import { fakeFetch, handshake, toolResult } from './helpers/fakes.mts';
 test('checkpoint keeps malformed Mail evidence queued, then retries the same key without claiming agent pickup', async () => {
   const hub = createFakeHub();
   const m = machine(hub);

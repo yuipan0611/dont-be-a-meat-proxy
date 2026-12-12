@@ -10,7 +10,7 @@ import { createDecisionMailWriter } from '../../src/decision-mail.ts';
 import { createDecisionsManager } from '../../src/decisions.ts';
 import { createMemoryStore } from '../helpers/store-memory.ts';
 import { seed, fakeButtonInteraction, FakeClock, GUILD } from '../helpers/fakes.ts';
-import { createMailClient } from '../../../client/mail-client.mjs';
+import { createMailClient } from '../../../client/mail-client.mts';
 
 const root = resolve(import.meta.dirname, '../../..');
 const docker = spawnSync('docker', ['info'], { stdio: 'ignore' }).status === 0;

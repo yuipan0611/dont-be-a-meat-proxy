@@ -68,7 +68,7 @@ export function createBridge({ mail, store, clock, freshMs = 10 * 60_000, pageLi
   return { tick, ingestAgent };
 }
 
-/** Adapter over client/mail-client.mjs: peek any agent's inbox with the group's backend credential. */
+/** Adapter over client/mail-client.mts: peek any agent's inbox with the group's backend credential. */
 export function createMailReader({ client, projectKey }) {
   return {
     async fetchEvents({ agentName, after, limit }) {

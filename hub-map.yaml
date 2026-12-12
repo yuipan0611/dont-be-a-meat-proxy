@@ -170,7 +170,7 @@ ownership:
   ops: ops
 defaultService: ops
 modules:
-  client/mail-client.mjs:
+  client/mail-client.mts:
     name: 訊息收發工具
     description: 封裝 MCP 傳輸、訊息檢查、重送與本機收件暫存。
     input: 寄件內容／事件游標
@@ -366,28 +366,28 @@ modules:
     input: 驗證案例／模型後端
     output: 分類結果／驗證報告
 symbols:
-  client/mail-client.mjs#createMailClient.sendItem:
+  client/mail-client.mts#createMailClient.sendItem:
     title: 準備並送出訊息
     description: 驗證訊息、建立 envelope，成功後回傳保存回執。
-  client/mail-client.mjs#createMailClient.callTool:
+  client/mail-client.mts#createMailClient.callTool:
     title: 呼叫 MCP 工具
     description: 封裝 tools/call，檢查 RPC 與工具回傳錯誤。
-  client/mail-client.mjs#createMailClient.rpc:
+  client/mail-client.mts#createMailClient.rpc:
     title: HTTP 傳輸
     description: 以 POST 傳送 JSON-RPC，處理 session、逾時與 HTTP 錯誤。
-  client/mail-client.mjs#validateItem:
+  client/mail-client.mts#validateItem:
     title: 驗證寄件內容
     description: 檢查欄位、收件者、長度與疑似密鑰；不代表上游保存成功。
-  client/mail-client.mjs#createMailClient.fetchEvents:
+  client/mail-client.mts#createMailClient.fetchEvents:
     title: 取得收件事件
     description: 以事件游標讀 fetch_inbox_events。
-  client/mail-client.mjs#createMailClient.readMessage:
+  client/mail-client.mts#createMailClient.readMessage:
     title: 取回訊息原文
     description: 透過 resources/read 取得訊息原文。
-  client/mail-client.mjs#syncInbox:
+  client/mail-client.mts#syncInbox:
     title: 同步本機收件
     description: 依序取得事件與原文，更新本機 staging。
-  client/mail-client.mjs#createMailClient.sendControl:
+  client/mail-client.mts#createMailClient.sendControl:
     title: 送出控制事件
     description: 保存 presented／choice／session.closed 等控制紀錄。
   client/hub-hook.mts#modeStart:
@@ -426,7 +426,7 @@ connections:
     input: handoff envelope／裝置 bearer
     output: HTTP／JSON-RPC 回覆
     description: 交接先送到 HTTPS 入口。這是由原始碼核對的設計關係，不是即時流量。
-    path: client/mail-client.mjs
+    path: client/mail-client.mts
     anchor: async function rpc(
   - id: connection-2
     from: gateway
@@ -456,7 +456,7 @@ connections:
     input: fetch_inbox_events／resources/read
     output: 事件與原文；邏輯關係，實際經 gateway、validator
     description: 工作站依事件游標收件（經入口與檢查站）。這是由原始碼核對的設計關係，不是即時流量。
-    path: client/mail-client.mjs
+    path: client/mail-client.mts
     anchor: async function fetchEvents
   - id: connection-5
     from: clock
@@ -708,7 +708,7 @@ messageNotes:
     - 確認結果
     - 由 HubClock 寄回 approved／expired 等結果。
 messageSources:
-  - path: client/mail-client.mjs
+  - path: client/mail-client.mts
     exportName: KINDS
     input: item-v1 envelope：kind／summary／text／client_event_id
   - path: ops/lifecycle/protocol.mts
@@ -734,7 +734,7 @@ nodes:
   - id: mail
     name: 訊息與交接
     paths:
-      - client/mail-client.mjs
+      - client/mail-client.mts
       - deploy/compose.yaml
   - id: clock
     name: 確認與逾時
@@ -766,9 +766,9 @@ flows:
     description: 寄件端保存交接，收件端主動讀取；Mail 不會直接推送到 Windows。
     sources:
       Mac 準備交接: ['client/hub-hook.mts#modeSend', 'client/hub-hook.mts#queueItem']
-      Mail 保存原文: ['client/mail-client.mjs#createMailClient.sendItem']
-      Windows 主動收件: ['client/mail-client.mjs#createMailClient.fetchEvents', 'client/mail-client.mjs#createMailClient.readMessage']
-      下一段工作接續: ['client/mail-client.mjs#syncInbox', 'client/hub-hook.mts#modeStart']
+      Mail 保存原文: ['client/mail-client.mts#createMailClient.sendItem']
+      Windows 主動收件: ['client/mail-client.mts#createMailClient.fetchEvents', 'client/mail-client.mts#createMailClient.readMessage']
+      下一段工作接續: ['client/mail-client.mts#syncInbox', 'client/hub-hook.mts#modeStart']
     steps:
       - - client
         - Mac 準備交接
@@ -918,7 +918,7 @@ board:
       output: 本機上下文、回覆、確認選擇
       errors: 輪詢失敗保留游標；沒有新資料不代表任務完成。
       sources:
-        - path: client/mail-client.mjs
+        - path: client/mail-client.mts
           line: 1
       icon: computer
       type: context

@@ -1,5 +1,5 @@
 // HubClock integration tests against a real local mcp_agent_mail_rust 0.3.40 (same binary/settings as
-// client/test/mail-client.integration.test.mjs). Covers the HubClock side of TC-07, TC-08, TC-09, TC-12.
+// client/test/mail-client.integration.test.mts). Covers the HubClock side of TC-07, TC-08, TC-09, TC-12.
 // The recipient's hook (H-04) is simulated with the real mail-client sending the control records it
 // will send; the human/file-system parts of those TCs stay manual (H-08).
 //
@@ -10,8 +10,8 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createMailClient, createStaging, syncInbox } from '../../../client/mail-client.mjs';
-import { startLocalMail, mailBinAvailable } from '../../../client/test/helpers/local-mail-server.mjs';
+import { createMailClient, createStaging, syncInbox } from '../../../client/mail-client.mts';
+import { startLocalMail, mailBinAvailable } from '../../../client/test/helpers/local-mail-server.mts';
 import { createLifecycle } from '../lifecycle.mts';
 import { createFileStore } from '../store-file.mts';
 import { loadIdentity } from '../main.mts';

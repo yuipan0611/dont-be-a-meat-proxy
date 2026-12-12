@@ -15,8 +15,8 @@ import { createBridge, createMailReader } from '../../src/bridge.ts';
 import { createDelivery } from '../../src/deliver.ts';
 import { storeContract } from '../helpers/store-contract.ts';
 import { createFakeDiscord, YUI_DISCORD, fakeButtonInteraction } from '../helpers/fakes.ts';
-import { createMailClient } from '../../../client/mail-client.mjs';
-import { startLocalMail, mailBinAvailable } from '../../../client/test/helpers/local-mail-server.mjs';
+import { createMailClient } from '../../../client/mail-client.mts';
+import { startLocalMail, mailBinAvailable } from '../../../client/test/helpers/local-mail-server.mts';
 
 const root = resolve(import.meta.dirname, '../../..');
 const IMAGE = 'pgvector/pgvector:pg18@sha256:38681dc6eaf55308e2a4c6de392d131652dcfac70e1263e35cd9b5ea3fe39782';
