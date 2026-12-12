@@ -135,7 +135,7 @@ docker run --rm --network neighbor-hub-memory_llm-net --user 0:0 \
 
 L-07 `ports: !reset []` 必須從 raw Mail 移除 host 8765，且設定 CONVERT_IMAGES=false；Docker 不能原地更改 PortBindings，因此 **mail-a 需重建一次**（同 volume）。HubClock 的 HUBCLOCK_MAIL_URL 改成 validator:8766，環境變更因此 **hubclock 需重建一次**（同 state/sender）；先 stop clock，up mail-a/validator 完成後再 up clock。這是本輪僅有的兩個原容器例外；其他段落必須沿用它們新的 StartedAt。PG 不重建、Caddy 此段不 reload，office 保持 200。
 
-預期：Mail PortBindings={}／null，validator 只有 `8766/tcp→127.0.0.1:8765`，帶 upstream credential 的 validator `/health/readiness` 200；保存新的 mail/clock IDs+StartedAt、PG 不變、STEP 4 PASS。真正寫入驗收另由 PM 工作站跑 `node ops/verify-l07.mjs --url https://hub.nekonode.cloud/mcp/ --credentials-dir <私密目錄>`，保留合法原文與拒絕／<100ms 證據。
+預期：Mail PortBindings={}／null，validator 只有 `8766/tcp→127.0.0.1:8765`，帶 upstream credential 的 validator `/health/readiness` 200；保存新的 mail/clock IDs+StartedAt、PG 不變、STEP 4 PASS。真正寫入驗收另由 PM 工作站跑 `node ops/verify-l07.ts --url https://hub.nekonode.cloud/mcp/ --credentials-dir <私密目錄>`，保留合法原文與拒絕／<100ms 證據。
 
 失敗回復：預設保持 fail-closed，修 policy／validator 後 `up -d --no-deps --wait validator`。若連維護窗都不能完成，停止 clock，依部署前完整 flags 恢復 Mail 原 loopback mapping，再恢復原 clock；這是**另一次故障回復重建**，需記原因且 S2 gate 保持關閉。不得讓 raw Mail／validator 同時搶 port，也不得用只含 base Compose 的 up 無意移除 validator。
 

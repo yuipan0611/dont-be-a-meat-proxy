@@ -28,7 +28,7 @@ YUI 額外 allowlist：`/var/lib/neighbor-hub/private/validator/validator-allowl
 
 ### 1. 保留現況，建立私密 policy
 
-部署來源必須是 PM 審過的本票 commit，將 `server/validator`、`deploy/validator`、`ops/verify-l07.mjs` 一起交付。沿用 L-01 的資料庫、備份與 token，不跑 init-secrets、不輪替任何憑證。記錄 office 回應／Caddy PID／原 Mail、HubClock 的 image、StartedAt 與所有正式 compose flags，保留目前 code snapshot。只操作 `neighbor-hub` project，不動 `neighbor-hub-db` 或 office。
+部署來源必須是 PM 審過的本票 commit，將 `server/validator`、`deploy/validator`、`ops/verify-l07.ts` 一起交付。沿用 L-01 的資料庫、備份與 token，不跑 init-secrets、不輪替任何憑證。記錄 office 回應／Caddy PID／原 Mail、HubClock 的 image、StartedAt 與所有正式 compose flags，保留目前 code snapshot。只操作 `neighbor-hub` project，不動 `neighbor-hub-db` 或 office。
 
 ```bash
 cd /opt/neighbor-hub
