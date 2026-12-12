@@ -18,7 +18,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { createMailClient, MailError } from '../../client/mail-client.mjs';
+import { createMailClient, MailError } from '../../client/mail-client.mts';
 import { createFileStore, LockLostError } from '../lifecycle/store-file.mts';
 import { createBridge } from './bridge.ts';
 import { createHindsightClient } from './hindsight-client.ts';

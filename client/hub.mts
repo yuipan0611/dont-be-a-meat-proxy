@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { isDeepStrictEqual } from 'node:util';
-import { createMailClient } from './mail-client.mjs';
+import { createMailClient } from './mail-client.mts';
 import { runHookCLI } from './hub-hook.mts';
 import {
   bin, distURL, groupProfile, ps, readJSON, root, stageRelease, statePath, windows, withLock, writeJSON,

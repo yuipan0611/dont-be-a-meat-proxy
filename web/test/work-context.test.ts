@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {createMailClient,validateItem} from '../../client/mail-client.mjs';
+import {createMailClient,validateItem} from '../../client/mail-client.mts';
 const item={to:['Peer'],subject:'checkpoint',kind:'handoff',summary:'saved',text:'next step',sourceSession:'session',clientEventId:'d4567a01-1020-4030-8050-123456789012',workContext:{components:['client'],paths:['client/hub-hook.mjs'],stage:'blocked'}};
 test('optional work metadata survives actual wire envelope, legacy shape unchanged',async()=>{
  const calls=[];

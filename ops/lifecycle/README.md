@@ -11,7 +11,7 @@ VPS 上的計時程式。依據：`docs/05-sds.md` API-06、`docs/03-srs.md` §2
 
 | auto mode（L-06） | 收件人對指定寄件 agent 開 1～240 分鐘（預設 60）授權；該寄件者在時段內**到達 Hub** 的 action 判 `auto_approved`（不跳卡），開／結束／拒絕／每次執行都在 Hub 留通知。設計見 `docs/ops/L06-auto-mode.md` |
 
-HubClock 只記狀態、發通知；不回答 question、不執行 action、沒有 LLM。收發一律經 `client/mail-client.mjs`。
+HubClock 只記狀態、發通知；不回答 question、不執行 action、沒有 LLM。收發一律經 `client/mail-client.mts`。
 
 ## 檔案
 
@@ -93,7 +93,7 @@ H-02 決定 VPS 不裝 Node，所以**用容器**（`deploy/hubclock/compose.hub
 node --test ops/lifecycle/test/lifecycle.test.mts               # 21 個單元測試（FakeClock）
 node --test ops/lifecycle/test/auto-mode.test.mts               # 14 個 L-06 auto mode 單元測試（TC-15 步驟 1～6）
 node --test ops/lifecycle/test/lifecycle.integration.test.mts   # 10 個，對本機 mcp_agent_mail_rust 0.3.40
-node --test client/test/mail-client.test.mjs                    # 含 cc／sendControl 新測試
+node --test client/test/mail-client.test.mts                    # 含 cc／sendControl 新測試
 ```
 
 整合測試的 binary 取得方式見 `client/README.md`；沒有 binary 時標 skip，不算通過。

@@ -16,7 +16,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { createMailClient, MailError } from '../../client/mail-client.mjs';
+import { createMailClient, MailError } from '../../client/mail-client.mts';
 import { createFileStore, LockLostError } from './store-file.mts';
 import { createLifecycle } from './lifecycle.mts';
 

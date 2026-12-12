@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/server.ts';
 import { projectItem, safeLink } from '../src/data.ts';
-import { validateWorkContext } from '../../client/mail-client.mjs';
+import { validateWorkContext } from '../../client/mail-client.mts';
 const map={symbols:{'allowed.mjs#fn':{id:'allowed.mjs#fn',code:'function fn() {}'}},codeSnapshot:{revision:'fixture'},repo:'owner/repo',nodes:[{id:'client',paths:['client/']}],edges:[]};
 async function fixture(t,{groupId='group-a',ownMap=map}:{groupId?:string,ownMap?:object}={}){
  let memberGroup=groupId;

@@ -48,12 +48,12 @@ TypeScript 只管 `client/contracts/handoff.mts`：queued、mail_saved、unconfi
 npm ci --prefix web --ignore-scripts
 npm ci --prefix client --ignore-scripts
 npm run check:contracts --prefix client
-node --test client/test/*.test.mjs web/test/*.test.mjs
+node --test client/test/*.test.mts web/test/*.test.ts
 python3 -m unittest discover -s experiments/handoff -p 'test_*.py' -v
 python3 ops/release/test/install_test.py -v
 ```
 
-修改 TS 後先 `npm run build:contracts --prefix client`，再 check。離線示範：
+client 現在直接 import `contracts/handoff.mts`，不再提交 `generated/handoff.mjs`（2026-12 TypeScript 遷移；發佈時才編譯成 `client/contracts/handoff.mjs`）。改完直接跑 check。離線示範：
 
 ```sh
 printf '%s\n' '{"state":"mail_saved","idempotencyKey":"demo","messageId":42,"replay":false}' | python3 experiments/handoff/report.py

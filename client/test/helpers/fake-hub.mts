@@ -1,7 +1,7 @@
-// In-memory stand-in for the Hub, exposing the same client interface as mail-client.mjs
+// In-memory stand-in for the Hub, exposing the same client interface as mail-client.mts
 // (sendItem, sendWithRetry, fetchEvents, readMessage, markRead, callTool). Used by hub-hook
 // unit tests; the real Mail server is covered by the integration tests.
-import { MailError, validateItem } from '../../mail-client.mjs';
+import { MailError, validateItem } from '../../mail-client.mts';
 import { randomUUID } from 'node:crypto';
 
 export function createFakeHub({ projectKey = '/data/projects/group-a', clock = { now: () => Date.now() } } = {}) {

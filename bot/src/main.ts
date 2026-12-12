@@ -3,7 +3,7 @@
 
 import { readFile } from 'node:fs/promises';
 import { createGatewayClient } from '../../ops/llm-gateway/client.mjs';
-import { createMailClient } from '../../client/mail-client.mjs';
+import { createMailClient } from '../../client/mail-client.mts';
 import { createPool, createPgStore } from './store-pg.ts';
 import { createBridge, createMailReader } from './bridge.ts';
 import { createDelivery } from './deliver.ts';

@@ -9,8 +9,8 @@ import { createApp } from '../../src/server.ts';
 
 test('work reports show unmatched components and open cited function snapshots', { timeout: 30_000 }, async t => {
   const map = JSON.parse(await readFile(new URL('../../.generated/architecture.json', import.meta.url), 'utf8'));
-  const symbolId = 'client/mail-client.mjs#validateWorkContext';
-  const unknownSymbol = 'client/mail-client.mjs#removedFunction';
+  const symbolId = 'client/mail-client.mts#validateWorkContext';
+  const unknownSymbol = 'client/mail-client.mts#removedFunction';
   const subject = '工作回報的函式來源';
   const unmatchedComponent = '<legacy-component>';
   const unmatchedLabel = '未對應元件：' + unmatchedComponent;

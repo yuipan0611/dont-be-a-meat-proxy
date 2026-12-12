@@ -19,7 +19,7 @@ const version = /^(\d+\.\d+\.\d+(?:-[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*)?)$/;
 const idPattern = /^\d+\.\d+\.\d+(?:-[a-zA-Z0-9]+(?:[.-][a-zA-Z0-9]+)*)?-[a-f0-9]{40}$/;
 export const runtimeFiles = Object.freeze([
   'client/hub-hook.mjs', 'client/hub-release.mjs', 'client/hub.mjs', 'client/launch.mjs',
-  'client/generated/handoff.mjs',
+  'client/contracts/handoff.mjs',
   'client/mail-client.mjs', 'client/package.json', 'client/private-files.mjs',
   'client/templates/claude-settings.json', 'client/templates/hub-client.json',
   'ops/lifecycle/lifecycle.mjs', 'ops/lifecycle/main.mjs', 'ops/lifecycle/protocol.mjs', 'ops/lifecycle/store-file.mjs',

@@ -64,7 +64,7 @@
   },
   "architecture": {
     "entry_points": [
-      "client/mail-client.mjs#createMailClient",
+      "client/mail-client.mts#createMailClient",
       "client/launch.mts (P-7 installed CLI, shipped as launch.mjs; verified release selected by state.json)",
       "ops/release/build.mts and ops/release/publish.sh (P-7 public client releases)",
       "ops/init-secrets",
@@ -91,7 +91,7 @@
       "supabase/"
     ],
     "shared_modules": [
-      "client/mail-client.mjs"
+      "client/mail-client.mts"
     ],
     "state_and_data": [
       "Mail SQLite and Git archive in group-specific /data; token registry outside Git",
@@ -116,8 +116,8 @@
     ],
     "logging": [],
     "tests": [
-      "client/test/mail-client.test.mjs (40 unit tests)",
-      "client/test/mail-client.integration.test.mjs (requires MAIL_BIN; skip is not proof)",
+      "client/test/mail-client.test.mts (40 unit tests)",
+      "client/test/mail-client.integration.test.mts (requires MAIL_BIN; skip is not proof)",
       "ops/test/test_hub_ops.py tests the operator CLI and real Caddy syntax",
       "ops/test/local-stack.ts runs the pinned amd64 container, private Caddy and unchanged H-03 assertions"
     ],
@@ -132,7 +132,7 @@
       ]
     },
     {
-      "path_or_symbol": "client/mail-client.mjs",
+      "path_or_symbol": "client/mail-client.mts",
       "reason": "Shared H-03/H-04 send and inbox contract",
       "invariants": [
         "No unrelated client edits; keep sender registration tokens separate from device bearer tokens."

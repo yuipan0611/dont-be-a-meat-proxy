@@ -18,8 +18,8 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { createMailClient } from '../../client/mail-client.mjs';
-import { startLocalMail, mailBinAvailable } from '../../client/test/helpers/local-mail-server.mjs';
+import { createMailClient } from '../../client/mail-client.mts';
+import { startLocalMail, mailBinAvailable } from '../../client/test/helpers/local-mail-server.mts';
 import { createFileStore } from '../../ops/lifecycle/store-file.mts';
 import { createLifecycle } from '../../ops/lifecycle/lifecycle.mts';
 

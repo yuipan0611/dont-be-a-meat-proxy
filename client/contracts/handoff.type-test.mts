@@ -1,4 +1,4 @@
-import { confirmMail, type HandoffDelivery, type PendingHandoff } from './handoff.mjs';
+import { confirmMail, type HandoffDelivery, type PendingHandoff } from './handoff.mts';
 const queued: PendingHandoff = { state: 'queued', idempotencyKey: 'key', threadId: 'thread' };
 // @ts-expect-error A queue acknowledgement has no Mail ID.
 queued.messageId;

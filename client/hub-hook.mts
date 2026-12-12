@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // H-04 hub-hook: Claude Code hook glue for the nekonode (SDS CLI-02 / CLI-03). Mail I/O goes only
-// through mail-client.mjs (H-03); this file adds the session lifecycle around it.
+// through mail-client.mts (H-03); this file adds the session lifecycle around it.
 //
 // Hook modes (wired in .claude/settings.json):
 //   start  SessionStart        unread items + recent N handoffs into context; crash notice; resend pending
@@ -10,9 +10,9 @@
 // Agent commands (run by the agent through Bash):
 //   read <id> | inbox | send (JSON stdin) | checkpoint (JSON stdin) | presented <id> | choice <id> approve|reject [reason]
 //   auto on --for <agent> [--minutes N] | auto off [--for <agent>] | auto check <id> | auto done <id> succeeded|failed [reason]   (L-06)
-import { createMailClient, createStaging, syncInbox, validateItem, MailError } from './mail-client.mjs';
+import { createMailClient, createStaging, syncInbox, validateItem, MailError } from './mail-client.mts';
 import { realpathSync, readFileSync, writeFileSync, renameSync, readdirSync, unlinkSync, closeSync, constants } from 'node:fs';
-import { ensurePrivateDirectory, repairPrivateTree, openPrivateFile } from './private-files.mjs';
+import { ensurePrivateDirectory, repairPrivateTree, openPrivateFile } from './private-files.mts';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';

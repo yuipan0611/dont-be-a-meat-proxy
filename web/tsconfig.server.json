@@ -9,6 +9,6 @@
   },
   // All tests and the map tool scripts, loosely: what tsconfig.json excludes is only checked here.
   "include": ["src/**/*.ts", "git-board/*.ts", "git-board/api/*.ts", "git-board/bin/*.ts", "scripts/*.ts", "test/**/*.ts"],
-  // The ambient module declarations under test/ describe JS modules for the strict tests only.
-  "exclude": ["src/chat-inbox/ambient.d.ts", "test/integration/pg.d.ts"]
+  // The ambient module declaration under test/ describes a JS module for the strict tests only.
+  "exclude": ["test/integration/pg.d.ts"]
 }

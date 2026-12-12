@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { deviceCredentials } from '../verify-h02.ts';
 import { waitForHealth } from './readiness.ts';
-import { createMailClient } from '../../client/mail-client.mjs';
+import { createMailClient } from '../../client/mail-client.mts';
 
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
 await mkdir(join(root, '.local/l07'), { recursive: true, mode: 0o700 });
@@ -187,7 +187,7 @@ try {
  console.log('PASS HubClock primary tick through validator; office unchanged');
  run('docker',[...clockArgs,'stop','hubclock']);
  // Give each existing integration suite its original fresh-DB contract.
- const regressionSuites=process.env.L07_REGRESSION==='0'?[]:['client/test/mail-client.integration.test.mjs','client/test/hub-hook.integration.test.mts','ops/lifecycle/test/lifecycle.integration.test.mts'];
+ const regressionSuites=process.env.L07_REGRESSION==='0'?[]:['client/test/mail-client.integration.test.mts','client/test/hub-hook.integration.test.mts','ops/lifecycle/test/lifecycle.integration.test.mts'];
  if(!regressionSuites.length) console.log('REGRESSIONS omitted by explicit L07_REGRESSION=0; only core acceptance requested');
  for(const suite of regressionSuites) {
   phase='regression '+suite;console.log('STEP '+phase);

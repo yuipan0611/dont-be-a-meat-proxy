@@ -290,7 +290,7 @@ Status:           RESTORE_SUCCEEDED
 
 ### 4.2 業務原文校驗（驗證 sha256 與 cursor）
 
-還原後使用 `client/mail-client.mjs` 透過 `fetchEvents` 與 `readMessage` 讀回訊息：
+還原後使用 `client/mail-client.mts` 透過 `fetchEvents` 與 `readMessage` 讀回訊息：
 1. `events.length` 與 `tailCursor` 必須與備份前一致。
 2. 逐則計算 `readMessage(id)` 的 `message.body_md` 內 `text` 欄位 SHA256，必須與備份前雜湊 100% 逐字吻合。
 

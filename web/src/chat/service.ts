@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { detectSecrets } from '../../../client/mail-client.mjs';
+import { detectSecrets } from '../../../client/mail-client.mts';
 import { AccountError } from '../auth/store.ts';
 import { mailId, uuid } from '../pm/service.ts';
 

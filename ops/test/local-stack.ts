@@ -155,7 +155,7 @@ try {
 
   console.log('STEP H-03 existing integration assertions against this container');
   phase = 'H-03 integration tests';
-  const integration = run('node', ['--test', 'client/test/mail-client.integration.test.mjs'], {
+  const integration = run('node', ['--test', 'client/test/mail-client.integration.test.mts'], {
     ...env, MAIL_TEST_URL: 'http://' + backend + '/mcp/', MAIL_TEST_ENV_FILE: join(state, 'mail-a.env'),
   });
   console.log(integration);

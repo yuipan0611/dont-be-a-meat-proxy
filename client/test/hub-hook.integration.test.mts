@@ -8,8 +8,8 @@ import { mkdtemp, writeFile, readFile, rm, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createMailClient } from '../mail-client.mjs';
-import { startLocalMail, mailBinAvailable } from './helpers/local-mail-server.mjs';
+import { createMailClient } from '../mail-client.mts';
+import { startLocalMail, mailBinAvailable } from './helpers/local-mail-server.mts';
 
 const HOOK = join(dirname(fileURLToPath(import.meta.url)), '..', 'hub-hook.mts');
 const PROJECT = '/data/projects/group-a';

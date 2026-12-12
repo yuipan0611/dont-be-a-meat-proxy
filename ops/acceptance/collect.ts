@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import { readFile, stat } from 'node:fs/promises';
-import { createMailClient } from '../../client/mail-client.mjs';
+import { createMailClient } from '../../client/mail-client.mts';
 import { memoryProof, sha256 } from './judge.ts';
 
 export const FIXTURE = 'TC-S1 原文：繁體中文的權杖撤銷與登入頁，請保留標點、換行和 emoji 😀。\n'.repeat(35) + '參考：https://example.com/acceptance\n';

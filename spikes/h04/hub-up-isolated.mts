@@ -4,8 +4,8 @@
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createMailClient } from '../../client/mail-client.mjs';
-import { startLocalMail } from '../../client/test/helpers/local-mail-server.mjs';
+import { createMailClient } from '../../client/mail-client.mts';
+import { startLocalMail } from '../../client/test/helpers/local-mail-server.mts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const state = process.env.H04_STATE_DIR || join(here, 'state');

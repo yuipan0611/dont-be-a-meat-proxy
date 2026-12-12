@@ -6,11 +6,10 @@
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test test/mail-client.test.mjs",
-    "test:integration": "node --test test/mail-client.integration.test.mjs",
-    "test:all": "node --test test/mail-client.test.mjs test/mail-client.integration.test.mjs",
-    "build:contracts": "tsc -p tsconfig.json",
-    "check:contracts": "node scripts/check-contracts.mjs",
+    "test": "node --test test/mail-client.test.mts",
+    "test:integration": "node --test test/mail-client.integration.test.mts",
+    "test:all": "node --test test/mail-client.test.mts test/mail-client.integration.test.mts",
+    "check:contracts": "tsc --strict --noEmit --target ES2022 --module NodeNext --moduleResolution NodeNext --allowImportingTsExtensions --skipLibCheck contracts/handoff.type-test.mts",
     "typecheck": "tsc -p tsconfig.check.json"
   },
   "devDependencies": {

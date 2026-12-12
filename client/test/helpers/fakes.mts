@@ -2,6 +2,9 @@
 
 /** Manual clock: time only moves when the test calls advance(). */
 export class FakeClock {
+  declare t: number;
+  declare timers: { at: number; fn: () => void; id: number }[];
+  declare seq: number;
   constructor(startMs = 0) {
     this.t = startMs;
     this.timers = [];
@@ -10,19 +13,19 @@ export class FakeClock {
   now() {
     return this.t;
   }
-  setTimeout(fn, ms) {
+  setTimeout(fn: () => void, ms: number) {
     const timer = { at: this.t + ms, fn, id: ++this.seq };
     this.timers.push(timer);
     return timer.id;
   }
-  clearTimeout(id) {
+  clearTimeout(id: number) {
     this.timers = this.timers.filter((t) => t.id !== id);
   }
-  sleep(ms) {
-    return new Promise((resolve) => this.setTimeout(resolve, ms));
+  sleep(ms: number) {
+    return new Promise<void>((resolve) => this.setTimeout(resolve, ms));
   }
   /** Move time forward, firing due timers in order, letting promises settle between them. */
-  async advance(ms) {
+  async advance(ms: number) {
     const target = this.t + ms;
     for (;;) {
       await flush();
@@ -51,8 +54,8 @@ export async function flush() {
 }
 
 /** Builds an MCP-style tools/call success body. */
-export function toolResult(id, value, isError = false) {
-  const result = { content: [{ type: 'text', text: JSON.stringify(value) }] };
+export function toolResult(id: number, value: unknown, isError = false) {
+  const result: { content: { type: string; text: string }[]; isError?: boolean } = { content: [{ type: 'text', text: JSON.stringify(value) }] };
   if (isError) result.isError = true;
   return { jsonrpc: '2.0', id, result };
 }
@@ -61,9 +64,9 @@ export function toolResult(id, value, isError = false) {
  * Fake fetch. `handler(rpc, req)` returns either a JSON-RPC body object
  * or { status, body, headers } for raw HTTP control. Records every request.
  */
-export function fakeFetch(handler) {
-  const calls = [];
-  const fn = async (url, init) => {
+export function fakeFetch(handler: (rpc: any, req: { url: any; init: any; calls: any[] }) => any) {
+  const calls: any[] = [];
+  const fn = async (url: any, init: any) => {
     const rpc = JSON.parse(init.body);
     calls.push({ url, headers: init.headers, rpc, signal: init.signal });
     const out = await handler(rpc, { url, init, calls });
@@ -80,7 +83,7 @@ export function fakeFetch(handler) {
 }
 
 /** Default handler pieces for MCP handshake. */
-export function handshake(rpc) {
+export function handshake(rpc: any): any {
   if (rpc.method === 'initialize') {
     return { jsonrpc: '2.0', id: rpc.id, result: { protocolVersion: '2024-11-05', capabilities: {} } };
   }
@@ -90,8 +93,8 @@ export function handshake(rpc) {
 
 /** A fetch that never answers until its AbortSignal fires (simulates a hung Hub). */
 export function hangingFetch() {
-  const calls = [];
-  const fn = (url, init) => {
+  const calls: any[] = [];
+  const fn = (url: any, init: any) => {
     const rpc = JSON.parse(init.body);
     calls.push({ rpc });
     const hs = handshake(rpc);

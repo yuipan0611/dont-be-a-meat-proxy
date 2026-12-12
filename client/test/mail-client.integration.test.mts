@@ -7,8 +7,8 @@ import { createHash, randomUUID } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createMailClient, createStaging, syncInbox, MailError } from '../mail-client.mjs';
-import { startLocalMail, mailBinAvailable } from './helpers/local-mail-server.mjs';
+import { createMailClient, createStaging, syncInbox, MailError } from '../mail-client.mts';
+import { startLocalMail, mailBinAvailable } from './helpers/local-mail-server.mts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const PROJECT = '/data/projects/group-a';
@@ -118,7 +118,7 @@ test('same idempotency key resend returns the original ID without a second messa
 test('same key with a changed payload is rejected and the original stands', { skip }, async () => {
   const id = randomUUID();
   await mac.sendItem(item('original', { clientEventId: id }));
-  await assert.rejects(mac.sendItem(item('changed', { clientEventId: id })), (e) => {
+  await assert.rejects(mac.sendItem(item('changed', { clientEventId: id })), (e: any) => {
     assert.ok(e instanceof MailError);
     assert.equal(e.code, 'E-CONFLICT');
     assert.equal(e.delivery, 'not_saved');
@@ -132,7 +132,7 @@ test('TC-11: unknown recipient is rejected as E-RCPT and nothing is saved', { sk
   const before = await staging.getCursor();
   const tailBefore = (await win.fetchEvents({ after: before })).tailCursor;
 
-  await assert.rejects(mac.sendItem(item('typo', { to: ['win-claud'] })), (e) => {
+  await assert.rejects(mac.sendItem(item('typo', { to: ['win-claud'] })), (e: any) => {
     assert.equal(e.code, 'E-RCPT');
     assert.equal(e.delivery, 'not_saved');
     assert.deepEqual(e.details.unknown, ['win-claud']);
@@ -145,7 +145,7 @@ test('TC-11: unknown recipient is rejected as E-RCPT and nothing is saved', { sk
 
 test('wrong bearer token maps to E-AUTH', { skip }, async () => {
   const bad = createMailClient({ url: hub.url, token: 'wrong-token', projectKey: PROJECT, agentName: 'BlueLake', senderToken: 'x' });
-  await assert.rejects(bad.sendItem(item('nope')), (e) => e.code === 'E-AUTH' && e.delivery === 'not_saved');
+  await assert.rejects(bad.sendItem(item('nope')), (e: any) => e.code === 'E-AUTH' && e.delivery === 'not_saved');
 });
 
 test('the Mail server rejects a sender credential issued to a different Agent', { skip }, async () => {

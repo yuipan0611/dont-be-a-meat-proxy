@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { parseArgs } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { deviceCredentials, openSession } from './verify-h02.ts';
-import { createMailClient } from '../client/mail-client.mjs';
+import { createMailClient } from '../client/mail-client.mts';
 
 const {values}=parseArgs({options:{url:{type:'string',default:'https://hub.nekonode.cloud/mcp/'},'credentials-dir':{type:'string'}}});
 assert.ok(values['credentials-dir'],'--credentials-dir is required; no tokens in argv');

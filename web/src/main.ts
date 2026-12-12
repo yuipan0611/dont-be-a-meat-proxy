@@ -14,7 +14,7 @@ import { createGatewayBudget } from '../../project-management/budget.ts';
 import { createDecisionMailWriter } from '../../project-management/decision-mail.ts';
 import { createDecisionStore } from '../../project-management/decision-store.ts';
 import { createGitHubClient } from '../../project-management/github.ts';
-import { createMailClient } from '../../client/mail-client.mjs';
+import { createMailClient } from '../../client/mail-client.mts';
 import { createGatewayClient } from '../../ops/llm-gateway/client.mjs';
 import { createProjectManagement, projectAssistantStore } from './pm/service.ts';
 import { createProjectStore } from './pm/store.ts';

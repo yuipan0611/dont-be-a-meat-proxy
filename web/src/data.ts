@@ -1,4 +1,4 @@
-import { createMailClient, detectSecrets, isWorkReference, isWorkStage, MAX_WORK_REFERENCES } from '../../client/mail-client.mjs';
+import { createMailClient, detectSecrets, isWorkReference, isWorkStage, MAX_WORK_REFERENCES } from '../../client/mail-client.mts';
 
 const chatSession = /^web-chat:([0-9a-f]{64})$/;
 const receiptInterval = 8000;
