@@ -1,6 +1,6 @@
 // Test doubles for HubClock unit tests: a wall FakeClock and an in-memory Mail that speaks the same
 // client interface the lifecycle uses (agentName, fetchEvents, readMessage, sendControl).
-// Real Mail behaviour is covered by lifecycle.integration.test.mjs.
+// Real Mail behaviour is covered by lifecycle.integration.test.mts.
 
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
