@@ -1,5 +1,5 @@
 import { readFile, lstat } from 'node:fs/promises';
-import { createMailClient } from '../client/mail-client.mjs';
+import { createMailClient } from '../client/mail-client.mts';
 
 export async function createDecisionMailWriter({ url, token, projectKey, senderFile, timeoutMs, fetchImpl }: {
   url: string, token: string, projectKey: string, senderFile: string, timeoutMs?: number, fetchImpl?: typeof fetch,

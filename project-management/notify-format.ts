@@ -2,7 +2,7 @@
 // Pure functions; no I/O. Labels follow client/hub-hook.mjs (L-00) so Discord and the agent
 // inbox say the same thing.
 
-import { detectSecrets } from '../client/mail-client.mjs';
+import { detectSecrets } from '../client/mail-client.mts';
 import { catLine, isLateNight, pickMood, type Mood } from './persona.ts';
 
 export const SUMMARY_MAX = 200; // SRS §4.5 #9
