@@ -1,4 +1,4 @@
-// H-04 integration: real hub-hook.mjs processes (two "machines": BlueLake = Mac, RedStone = Windows)
+// H-04 integration: real hub-hook.mts processes (two "machines": BlueLake = Mac, RedStone = Windows)
 // against a real local mcp_agent_mail_rust 0.3.40. Skipped (not passed) when the binary is absent.
 // What this cannot cover: real Claude sessions and two physical machines (H-08).
 import { test, before, after } from 'node:test';
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { createMailClient } from '../mail-client.mjs';
 import { startLocalMail, mailBinAvailable } from './helpers/local-mail-server.mjs';
 
-const HOOK = join(dirname(fileURLToPath(import.meta.url)), '..', 'hub-hook.mjs');
+const HOOK = join(dirname(fileURLToPath(import.meta.url)), '..', 'hub-hook.mts');
 const PROJECT = '/data/projects/group-a';
 const skip = !(await mailBinAvailable()) && 'mcp-agent-mail binary not found (set MAIL_BIN)';
 const TEMPLATE = JSON.parse(await readFile(new URL('../templates/hub-client.json', import.meta.url), 'utf8'));
@@ -28,17 +28,17 @@ async function register(name) {
   return name ? reg.registration_token : { agentName, token: reg.registration_token };
 }
 
-async function machine(agent, senderToken, { url, tag = agent } = {}) {
+async function machine(agent, senderToken, { url, tag = agent }: { url?: string; tag?: string } = {}) {
   const projectDir = join(tmp, `proj-${tag}`);
   await mkdir(projectDir, { recursive: true });
   await writeFile(join(projectDir, 'hub-client.json'), JSON.stringify({ ...TEMPLATE, hub_mail_url: url ?? hub.url, clock_agent: clockName }));
-  const env = {
+  const env: NodeJS.ProcessEnv = {
     ...process.env, HUB_TOKEN: hub.token, HUB_AGENT: agent, HUB_SENDER_TOKEN: senderToken,
     HUB_DATA_DIR: join(tmp, `data-${tag}`), CLAUDE_PROJECT_DIR: projectDir,
   };
   delete env.HUB_MAIL_URL;
   /** Runs one hook/command as a real child process, like Claude Code does (exec form, JSON on stdin). */
-  const run = (args, input = {}, extraEnv = {}) => new Promise((resolve) => {
+  const run: any = (args, input = {}, extraEnv = {}) => new Promise<any>((resolve) => {
     const child = spawn(process.execPath, [HOOK, ...args], { env: { ...env, ...extraEnv }, cwd: projectDir });
     let stdout = '', stderr = '';
     child.stdout.on('data', (d) => (stdout += d));

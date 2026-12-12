@@ -1,4 +1,4 @@
-// Unit tests for hub-hook.mjs (H-04). Seam: runHook(mode, { input, env, deps }) → { stdout, stderr, exitCode }.
+// Unit tests for hub-hook.mts (H-04). Seam: runHook(mode, { input, env, deps }) → { stdout, stderr, exitCode }.
 // The Hub is an in-memory fake with the mail-client interface; time is a FakeClock.
 import { test, after } from 'node:test';
 import { rmSync } from 'node:fs';
@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, writeFileSync, mkdirSync, chmodSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runHook } from '../hub-hook.mjs';
-import { createFakeHub } from './helpers/fake-hub.mjs';
+import { runHook } from '../hub-hook.mts';
+import { createFakeHub } from './helpers/fake-hub.mts';
 import { FakeClock } from './helpers/fakes.mjs';
 
 const CONFIG = {
@@ -20,7 +20,7 @@ const tempDirs = [];
 after(() => { for (const d of tempDirs) rmSync(d, { recursive: true, force: true }); });
 
 /** One machine: its project dir (with hub-client.json), its local data dir, and deps wired to the fake hub. */
-function machine(hub, { agent = 'RedStone', clock = new FakeClock(Date.parse('2026-11-18T01:00:00Z')), alive = () => true, revision = () => 'rev-0' } = {}) {
+function machine(hub, { agent = 'RedStone', clock = new FakeClock(Date.parse('2026-11-18T01:00:00Z')), alive = (() => true) as (pid?: number) => boolean, revision = (() => 'rev-0') as () => string }: { agent?: string; clock?: any; alive?: (pid?: number) => boolean; revision?: () => string } = {}) {
   const projectDir = mkdtempSync(join(tmpdir(), 'hubhook-proj-'));
   tempDirs.push(projectDir);
   writeFileSync(join(projectDir, 'hub-client.json'), JSON.stringify(CONFIG));
@@ -36,7 +36,7 @@ function machine(hub, { agent = 'RedStone', clock = new FakeClock(Date.parse('20
     isAlive: (pid) => alive(pid),
     workRevision: () => revision(),
   };
-  const run = (mode, input = {}, extra = {}) => runHook(mode, { input: { session_id: 'sess-1', ...input }, env, deps: { ...deps, ...extra }, args: extra.args ?? [] });
+  const run = (mode, input = {}, extra: any = {}) => runHook(mode, { input: { session_id: 'sess-1', ...input }, env, deps: { ...deps, ...extra }, args: extra.args ?? [] });
   return { run, env, deps, dataDir, projectDir, clock, proc };
 }
 
@@ -73,7 +73,7 @@ async function drive(promise, clock, { stepMs = 500, maxMs = 4 * 3600_000 } = {}
 
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { MailError } from '../mail-client.mjs';
-import { DEFAULTS } from '../hub-hook.mjs';
+import { DEFAULTS } from '../hub-hook.mts';
 const outbox = (m) => (existsSync(join(m.dataDir, 'outbox')) ? readdirSync(join(m.dataDir, 'outbox')) : []);
 
 test('client journal creates private outbox data and repairs old state on SessionStart', { skip: process.platform === 'win32' }, async () => {
@@ -304,7 +304,7 @@ test('watch: expires itself after 55 min with a re-arm notice — before the 360
   const elapsed = win.clock.now() - t0;
   assert.ok(elapsed >= 55 * 60_000 && elapsed < 56 * 60_000, `expired after ${elapsed} ms`);
   const tpl = JSON.parse(readFileSync(new URL('../templates/claude-settings.json', import.meta.url), 'utf8'));
-  const watchTimeouts = Object.values(tpl.hooks).flatMap((g) => g.flatMap((x) => x.hooks)).filter((h) => h.args?.includes('watch'));
+  const watchTimeouts = Object.values<any>(tpl.hooks).flatMap((g) => g.flatMap((x) => x.hooks)).filter((h) => h.args?.includes('watch'));
   assert.equal(watchTimeouts.length, 2);
   for (const h of watchTimeouts) {
     assert.equal(h.asyncRewake, true);
@@ -562,7 +562,7 @@ test('the shipped hub-client.json template loads: per-OS agents, N = 5, 15 s pol
   const hub = createFakeHub();
   const m = machine(hub);
   writeFileSync(join(m.projectDir, 'hub-client.json'), readFileSync(new URL('../templates/hub-client.json', import.meta.url)));
-  const { loadConfig } = await import('../hub-hook.mjs');
+  const { loadConfig } = await import('../hub-hook.mts');
   const env = { ...m.env }; delete env.HUB_AGENT;
   const mac = loadConfig({ env, platform: 'darwin' });
   const win = loadConfig({ env, platform: 'win32' });
@@ -570,14 +570,14 @@ test('the shipped hub-client.json template loads: per-OS agents, N = 5, 15 s pol
   assert.equal(loadConfig({ env: { ...env, HUB_CLOCK_AGENT: 'JadeBluff' }, platform: 'darwin' }).clockAgent, 'JadeBluff');
 });
 
-test('the CLI still runs when hub-hook.mjs is reached through a symlinked client/ folder', async () => {
+test('the CLI still runs when hub-hook.mts is reached through a symlinked client/ folder', async () => {
   const { spawnSync } = await import('node:child_process');
   const { symlinkSync } = await import('node:fs');
   const { fileURLToPath } = await import('node:url');
   const m = machine(createFakeHub());
   symlinkSync(join(fileURLToPath(new URL('..', import.meta.url))), join(m.projectDir, 'client'));
   const env = { ...process.env, ...m.env, HUB_TOKEN: '' }; // config error path: prints a context without touching the network
-  const r = spawnSync(process.execPath, [join(m.projectDir, 'client', 'hub-hook.mjs'), 'start'], { input: '{}', env, encoding: 'utf8' });
+  const r = spawnSync(process.execPath, [join(m.projectDir, 'client', 'hub-hook.mts'), 'start'], { input: '{}', env, encoding: 'utf8' });
   assert.equal(r.status, 0);
   assert.match(JSON.parse(r.stdout).hookSpecificOutput.additionalContext, /HUB_TOKEN/);
 });
@@ -597,7 +597,7 @@ test('send/checkpoint accept the JSON as `--json <json>`, so the command starts 
   const { fileURLToPath } = await import('node:url');
   const m = machine(createFakeHub(), { agent: 'BlueLake' });
   const env = { ...process.env, ...m.env, HUB_TOKEN: '' }; // config error stops before any network; we only check parsing
-  const hook = fileURLToPath(new URL('../hub-hook.mjs', import.meta.url));
+  const hook = fileURLToPath(new URL('../hub-hook.mts', import.meta.url));
   const ok = spawnSync(process.execPath, [hook, 'send', '--json', '{"to":["RedStone"],"summary":"s","text":"t"}'], { env, encoding: 'utf8', input: '' });
   assert.match(ok.stderr, /HUB_TOKEN/, 'parsed --json and reached config');
   const bad = spawnSync(process.execPath, [hook, 'send', '--json', '{not json'], { env, encoding: 'utf8', input: '' });

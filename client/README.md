@@ -167,8 +167,8 @@ shasum -a 256 .local/bin/mcp-agent-mail   # 應為 4c3804feff45cd068e48fa57e1141
 在 repo 根目錄：
 
 ```sh
-node --test client/test/hub-hook.test.mjs
-MAIL_BIN="$PWD/spikes/f01b/target/release/mcp-agent-mail" node --test client/test/hub-hook.integration.test.mjs
+node --test client/test/hub-hook.test.mts
+MAIL_BIN="$PWD/spikes/f01b/target/release/mcp-agent-mail" node --test client/test/hub-hook.integration.test.mts
 ```
 
 本次分別 **36 pass／0 fail**、**5 pass／0 fail／0 skip**。整合測試使用真 Mail、Hook 子程序與合成訊息，涵蓋 TC-02、TC-04、TC-13、session.closed 與 question／answer 控制。TC-13 兩端都在一台 Mac，用同一單調時鐘量測 15 秒輪詢、讀原文、回執；**不代表真 Claude 已載入 hooks，也不代表實體 Windows 驗收**。完整輸出與信任診斷見 [H04-validation](../docs/ops/H04-validation.md)。
@@ -201,6 +201,8 @@ Get-Content sandbox/state/events.log | Select-String '"ev":"(orphan|signal|skip)
 ---
 
 ## `hub-hook.mjs`（H-04）— Claude Code hook 膠水
+
+原始碼是 `client/hub-hook.mts`（TypeScript）。發佈時 `ops/release/build.mts` 把它編成 `client/hub-hook.mjs` 放進安裝包，所以組員電腦、`.claude/settings.json` 範本與下面的指令都用 `.mjs`；在 repo 裡直接跑原始碼時用 `node client/hub-hook.mts`（Node ≥22.18）。
 
 依據：SDS CLI-02／CLI-03、API-06（控制紀錄照 `ops/lifecycle/protocol.mjs`）、F-09（asyncRewake spike）。收發一律經上面的 `mail-client.mjs`。
 
@@ -237,8 +239,8 @@ agent 自己執行（設定已允許 `Bash(node client/hub-hook.mjs:*)`）。JSO
 ### 測試
 
 ```sh
-node --test client/test/hub-hook.test.mjs                # 單元：FakeClock＋記憶體假 Hub
-node --test client/test/hub-hook.integration.test.mjs    # 真 Mail 0.3.40＋真 hub-hook 子程序（含 TC-13 模擬，約 5 分鐘）
+node --test client/test/hub-hook.test.mts                # 單元：FakeClock＋記憶體假 Hub
+node --test client/test/hub-hook.integration.test.mts    # 真 Mail 0.3.40＋真 hub-hook 子程序（含 TC-13 模擬，約 5 分鐘）
 ```
 
 真 Claude 雙 session 模擬（同一台 Mac）：`spikes/h04/`（`hub-up.mts` 起本機 Mail；`e2e.py setup|tc02|tc06 N|perm`）。

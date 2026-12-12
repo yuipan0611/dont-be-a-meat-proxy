@@ -125,7 +125,7 @@ function journal(dir, repairExisting) {
     log(obj) { try { writePrivateFile(p('hook.log'), JSON.stringify(obj) + '\n', CREATE_APPEND); } catch {} },
     session(sid) { return self.read(`sessions/${safe(sid)}.json`, null); },
     saveSession(s) { self.write(`sessions/${safe(s.sid)}.json`, s); },
-    seen() { return new Set(self.read('seen.json', [])); },
+    seen() { return new Set<number>(self.read('seen.json', [])); },
     addSeen(ids) { const s = self.seen(); for (const id of ids) s.add(id); self.write('seen.json', [...s].sort((a, b) => a - b)); },
   };
   return self;
@@ -310,7 +310,7 @@ function outboxName(clock, key) {
   return `${String(clock.now()).padStart(15, '0')}-${String(++outboxSeq).padStart(6, '0')}-${key}.json`;
 }
 
-function queueItem(ctx, item, extra = {}) {
+function queueItem(ctx, item, extra: any = {}) {
   const key = item.clientEventId;
   const entry = { type: 'item', key, item, label: extra.label ?? `「${item.subject}」`, createdAt: new Date(ctx.clock.now()).toISOString(), ...extra };
   ctx.j.write(`outbox/${outboxName(ctx.clock, key)}`, entry);
@@ -318,7 +318,7 @@ function queueItem(ctx, item, extra = {}) {
 }
 
 /** Queues one HubClock control record (ops/lifecycle/protocol.mjs) with its fixed idempotency key. */
-function queueControl(ctx, { eventType, rootMailId = null, threadId, sid, choice, reason, label, fields = {}, key: givenKey }) {
+function queueControl(ctx, { eventType, rootMailId = null, threadId, sid, choice, reason, label, fields = {}, key: givenKey }: { eventType: string; rootMailId?: number | null; threadId?: any; sid?: any; choice?: any; reason?: any; label?: string; fields?: Record<string, any>; key?: string }) {
   const { cfg, clock, j } = ctx;
   if (!cfg.clockAgent) {
     j.log({ t: clock.now(), ev: 'control-skipped', eventType, rootMailId, why: 'clock_agent not configured' });
@@ -693,7 +693,7 @@ async function modeSend(ctx, input, { checkpoint }) {
     if (!root) return { exitCode: 1, stderr: `未寫入：本機找不到 #${input.replyTo}，先執行 \`${ctx.cfg.command} read ${input.replyTo}\`` };
   }
   const rootEnv = root && parseEnvelope(root);
-  const item = checkpoint
+  const item: any = checkpoint
     ? {
         to: input.to ?? cfg.handoffTo, subject: input.subject ?? `agent 自動交接：${clip(oneLine(input.summary), 40)}`,
         kind: 'handoff', intent: input.intent ?? 'action', summary: input.summary, text: input.text,
@@ -799,7 +799,7 @@ function grantCovers(results, me, sender, t) {
   return results.some((c) => {
     if (c.kind !== 'auto' || c.status !== 'auto_on' || c.recipient_agent !== me || c.target !== sender) return false;
     try {
-      const end = ended.get(c.grant_key);
+      const end: any = ended.get(c.grant_key);
       const until = end?.ended_at ? Math.min(tsToMicros(end.ended_at), tsToMicros(c.end_at)) : tsToMicros(c.end_at);
       return tsToMicros(c.start_at) <= t && t < until;
     } catch { return false; }
@@ -815,7 +815,7 @@ async function modeAuto(ctx, args) {
 
   if (sub === 'on' || sub === 'off') {
     const target = flagValue(rest, '--for');
-    const fields = sub === 'on' ? { recipientAgent: cfg.agent } : {};
+    const fields: Record<string, any> = sub === 'on' ? { recipientAgent: cfg.agent } : {};
     if (target !== undefined) fields.target = target;
     let minutes;
     if (sub === 'on' && rest.includes('--minutes')) {
@@ -872,7 +872,7 @@ async function modeAuto(ctx, args) {
  * Runs one mode. Returns { stdout, stderr, exitCode }; never throws for expected failures.
  * deps (all optional, for tests): clock, createClient, ppid(), pid, isAlive(pid), kill(pid), workRevision(dir), platform, home.
  */
-export async function runHook(mode, { input = {}, args = [], env = process.env, deps: given = {} } = {}) {
+export async function runHook(mode, { input = {}, args = [], env = process.env, deps: given = {} }: { input?: any; args?: string[]; env?: NodeJS.ProcessEnv; deps?: any } = {}) {
   const deps = {
     clock: SYSTEM_CLOCK,
     createClient: createMailClient,
@@ -938,7 +938,7 @@ function isMain() {
   try { return !!process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); } catch { return false; }
 }
 
-export async function runHookCLI([mode, ...rest], env = process.env) {
+export async function runHookCLI([mode, ...rest]: string[], env: NodeJS.ProcessEnv = process.env) {
   // Agent commands use --json. Hooks get their JSON on stdin from Claude Code.
   const j = rest.indexOf('--json');
   let input = {};
@@ -956,7 +956,7 @@ export async function runHookCLI([mode, ...rest], env = process.env) {
       return 1;
     }
   }
-  const deps = {};
+  const deps: any = {};
   if (env.HUB_WATCH_MAX_MS) deps.watchMaxMs = Number(env.HUB_WATCH_MAX_MS); // tests only
   const r = await runHook(mode, { input, args, deps, env });
   if (r.stdout) process.stdout.write(r.stdout);

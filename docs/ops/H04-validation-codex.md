@@ -9,8 +9,8 @@
 實際在 repo 根目錄執行：
 
 ```sh
-node --test client/test/hub-hook.test.mjs
-MAIL_BIN="$PWD/spikes/f01b/target/release/mcp-agent-mail" node --test client/test/hub-hook.integration.test.mjs
+node --test client/test/hub-hook.test.mts
+MAIL_BIN="$PWD/spikes/f01b/target/release/mcp-agent-mail" node --test client/test/hub-hook.integration.test.mts
 ```
 
 - 單元：exit 0；tests 36、pass 36、fail 0、skipped 0，約 0.88 秒。[完整輸出](evidence/H04-hook-unit.txt)

@@ -85,4 +85,4 @@
 | 6 執行失敗如實記錄 | `auto.executed failed …` |
 | 7 GAP-11 用 action 延長 | 不屬 HubClock：client 指示走確認卡（§5） |
 
-client 指令另有 `client/test/hub-hook.test.mjs` 的 `auto …` 測試。實機 TC-15 由 PM 部署後執行。
+client 指令另有 `client/test/hub-hook.test.mts` 的 `auto …` 測試。實機 TC-15 由 PM 部署後執行。

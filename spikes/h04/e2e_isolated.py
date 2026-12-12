@@ -24,6 +24,18 @@ def hub(): return json.loads(Path(STATE, 'hub.json').read_text())
 def proj(side): return os.path.join(STATE, f'proj-{side}')
 def data(side): return os.path.join(STATE, f'data-{AGENTS[side]}')
 
+def link_client(p):
+    """client/ of a sandbox project: a symlink per repo file, plus client/hub-hook.mjs -> the .mts source.
+    The settings template and hook hints use the installed name client/hub-hook.mjs; Node runs the
+    symlink by its real .mts path (type stripping, Node >= 22.18)."""
+    d = p / 'client'
+    if d.is_symlink(): d.unlink()  # older sandboxes linked the whole folder
+    d.mkdir(exist_ok=True)
+    for name in sorted(os.listdir(Path(REPO) / 'client')) + ['hub-hook.mjs']:
+        target = Path(REPO) / 'client' / ('hub-hook.mts' if name == 'hub-hook.mjs' else name)
+        if not os.path.lexists(d / name): (d / name).symlink_to(target)
+
+
 def setup():
     h = hub()
     if not h.get('clockAgent') or h['clockAgent'].startswith('<'):
@@ -33,7 +45,7 @@ def setup():
         # Otherwise Claude canonicalizes trust to the parent worktree's common Git root.
         subprocess.run(['git', '-c', 'init.defaultBranch=h04-sandbox', 'init', '--quiet', str(p)],
                        check=True, capture_output=True, text=True)
-        if not (p / 'client').is_symlink(): (p / 'client').symlink_to(Path(REPO) / 'client')
+        link_client(p)
         cfg = json.loads(Path(REPO, 'client/templates/hub-client.json').read_text())
         cfg.update(hub_mail_url=h['url'], clock_agent=h['clockAgent'])
         (p / 'hub-client.json').write_text(json.dumps(cfg, ensure_ascii=False, indent=2))
@@ -228,7 +240,7 @@ def perm():
     h = hub()
     env = {**clean_env('mac')}
     tq = now()
-    r = subprocess.run(['node', os.path.join(REPO, 'client', 'hub-hook.mjs'), 'send'], cwd=proj('mac'), env={**env, 'CLAUDE_PROJECT_DIR': proj('mac')},
+    r = subprocess.run(['node', os.path.join(REPO, 'client', 'hub-hook.mts'), 'send'], cwd=proj('mac'), env={**env, 'CLAUDE_PROJECT_DIR': proj('mac')},
                        input=json.dumps({'to': ['RedStone'], 'subject': 'perm 測試', 'kind': 'help', 'intent': 'action', 'summary': '權限提示等待中送達測試', 'text': '只是測試，請簡短回覆收到。'}), capture_output=True, text=True)
     mid = int(re.search(r'#(\d+)', r.stdout).group(1)); print('sent', r.stdout.strip())
     det = wait(lambda: next((e for e in hooklog('win') if e['ev'] == 'watch-detect' and mid in e['ids']), None), 60)
