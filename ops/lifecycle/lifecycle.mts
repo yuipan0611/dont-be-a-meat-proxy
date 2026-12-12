@@ -17,7 +17,7 @@ import {
   parseControl, parseItem, tsToMicros, microsToIso, resultKey, resultText, autoNoticeKey,
   QUESTION_TIMEOUT_MS, ACTION_TIMEOUT_MS, RESULT_EVENT, CONTROL_VERSION, CHOICES,
   AUTO_DEFAULT_MINUTES, AUTO_MAX_MINUTES, AUTO_OUTCOMES,
-} from './protocol.mjs';
+} from './protocol.mts';
 
 const OPEN = new Set(['pending', 'presented']);
 const reqKey = (rootMailId, recipientAgent) => `${rootMailId}:${recipientAgent}`;
@@ -46,7 +46,7 @@ export function createLifecycle({
   retryBaseMs = 15_000,
   retryMaxMs = 15 * 60_000,
   log = () => {},
-}) {
+}: any) {
   const self = client.agentName; // the generated canonical name from hubclock.sender.json
   const nowMicros = () => clock.nowMs() * 1000;
 
@@ -126,7 +126,7 @@ export function createLifecycle({
         tx.putRequest({ ...base, kind: 'question', status: 'pending', deadlineAt: created + questionTimeoutMs * 1000 });
       } else {
         // Action: no timer until the recipient actually shows the prompt (SR-CFM-02, TC-12).
-        const req = { ...base, kind: 'action', status: 'pending' };
+        const req: any = { ...base, kind: 'action', status: 'pending' };
         tx.putRequest(req);
         const grant = grantCovering(tx, recipient, m.from, created);
         if (grant) {

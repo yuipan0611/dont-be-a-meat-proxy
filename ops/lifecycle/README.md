@@ -81,7 +81,7 @@ H-02 決定 VPS 不裝 Node，所以**用容器**（`deploy/hubclock/compose.hub
 1. 建狀態目錄，擁有者＝憑證檔擁有者（**named volume 是 root 擁有，非 root 容器寫不進去；Linux 實測踩到**）：
    `sudo install -d -o <uid> -g <gid> -m 700 /var/lib/neighbor-hub/hubclock`
 2. `HUB_OPS_UID=<uid> HUB_OPS_GID=<gid> docker compose -f deploy/compose.yaml -f deploy/hubclock/compose.hubclock.yaml up -d hubclock`
-3. 確認：`docker compose … logs hubclock` 每 15 秒一行 `"ev":"tick"`；`docker compose … run --rm --no-deps hubclock node /app/ops/lifecycle/main.mjs status`。
+3. 確認：`docker compose … logs hubclock` 每 15 秒一行 `"ev":"tick"`；`docker compose … run --rm --no-deps hubclock node /app/ops/lifecycle/main.mts status`。
 
 需要 H-02 知道的兩點：
 - override 會在 `mail-a` 加 `HTTP_ALLOWED_HOSTS=mail-a`。否則容器內用 `http://mail-a:8765/mcp/` 會得到 **HTTP 421**（Mail 的 Host 檢查只比對主機名，不含 port；實測）。
@@ -90,9 +90,9 @@ H-02 決定 VPS 不裝 Node，所以**用容器**（`deploy/hubclock/compose.hub
 ## 測試
 
 ```sh
-node --test ops/lifecycle/test/lifecycle.test.mjs               # 21 個單元測試（FakeClock）
-node --test ops/lifecycle/test/auto-mode.test.mjs               # 14 個 L-06 auto mode 單元測試（TC-15 步驟 1～6）
-node --test ops/lifecycle/test/lifecycle.integration.test.mjs   # 10 個，對本機 mcp_agent_mail_rust 0.3.40
+node --test ops/lifecycle/test/lifecycle.test.mts               # 21 個單元測試（FakeClock）
+node --test ops/lifecycle/test/auto-mode.test.mts               # 14 個 L-06 auto mode 單元測試（TC-15 步驟 1～6）
+node --test ops/lifecycle/test/lifecycle.integration.test.mts   # 10 個，對本機 mcp_agent_mail_rust 0.3.40
 node --test client/test/mail-client.test.mjs                    # 含 cc／sendControl 新測試
 ```
 

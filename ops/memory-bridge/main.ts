@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// main.ts — L-02b memory bridge service entry (same shape as ops/lifecycle/main.mjs).
+// main.ts — L-02b memory bridge service entry (same shape as ops/lifecycle/main.mts).
 //
 //   node ops/memory-bridge/main.ts run      one writer, ticks every --interval-s
 //   node ops/memory-bridge/main.ts once     one tick, then exit (operators / smoke tests)
@@ -19,7 +19,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { createMailClient, MailError } from '../../client/mail-client.mjs';
-import { createFileStore, LockLostError } from '../lifecycle/store-file.mjs';
+import { createFileStore, LockLostError } from '../lifecycle/store-file.mts';
 import { createBridge } from './bridge.ts';
 import { createHindsightClient } from './hindsight-client.ts';
 import { errorDiagnostic, redactLegacyError } from './diagnostics.ts';

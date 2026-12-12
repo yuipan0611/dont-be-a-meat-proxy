@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tempDir } from '../../lifecycle/test/helpers.mjs';
+import { tempDir } from '../../lifecycle/test/helpers.mts';
 import {
   backfillChannels, buildDayDocuments, createDiscordHistoryClient, DiscordHistoryError,
   loadState, maskSensitive, renderContent,

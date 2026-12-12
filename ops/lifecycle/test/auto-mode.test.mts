@@ -1,11 +1,11 @@
 // L-06 auto mode — HubClock unit tests (FakeClock + in-memory Mail). TC-15 steps 1-6.
-// Run: node --test ops/lifecycle/test/auto-mode.test.mjs
+// Run: node --test ops/lifecycle/test/auto-mode.test.mts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createLifecycle } from '../lifecycle.mjs';
-import { createFileStore } from '../store-file.mjs';
-import { buildClientControl, tsToMicros } from '../protocol.mjs';
-import { FakeWallClock, FakeHub, T0, MIN, HOUR, tempDir } from './helpers.mjs';
+import { createLifecycle } from '../lifecycle.mts';
+import { createFileStore } from '../store-file.mts';
+import { buildClientControl, tsToMicros } from '../protocol.mts';
+import { FakeWallClock, FakeHub, T0, MIN, HOUR, tempDir } from './helpers.mts';
 
 const CLOCK = 'clock-agent';
 const MAC = 'BlueLake';
@@ -13,7 +13,7 @@ const WIN = 'RedStone';
 const ANN = 'GreenHill'; // a third agent
 const US = 1000;
 
-async function setup({ settleMs = 5_000 } = {}) {
+async function setup({ settleMs = 5_000 }: any = {}) {
   const clock = new FakeWallClock(T0);
   const hub = new FakeHub(clock);
   const tmp = await tempDir();
@@ -24,13 +24,13 @@ async function setup({ settleMs = 5_000 } = {}) {
 }
 
 /** What `hub-hook auto on|off|done` sends. */
-function autoControl(hub, from, eventType, fields = {}, { micros, rootMailId = null, threadId } = {}) {
+function autoControl(hub, from, eventType, fields = {}, { micros, rootMailId = null, threadId }: any = {}) {
   const body = buildClientControl({ eventType, rootMailId, recipientSession: `${from}-s1`, agent: from, ...fields });
   return hub.post(from, { to: [CLOCK], topic: 'control', body, threadId, micros }).message;
 }
-const autoOn = (hub, from, fields, o) => autoControl(hub, from, 'auto.on', { recipientAgent: from, ...fields }, o);
+const autoOn = (hub, from, fields, o?) => autoControl(hub, from, 'auto.on', { recipientAgent: from, ...fields }, o);
 
-const grants = async (store) => Object.values((await store.snapshot()).grants ?? {});
+const grants = async (store) => Object.values<any>((await store.snapshot()).grants ?? {});
 const statusOf = async (store, key) => (await store.snapshot()).requests[key]?.status;
 const autoResults = (hub) => hub.results().filter((r) => r.body.kind === 'auto');
 

@@ -5,8 +5,8 @@ import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createFileStore } from '../../lifecycle/store-file.mjs';
-import { tempDir } from '../../lifecycle/test/helpers.mjs';
+import { createFileStore } from '../../lifecycle/store-file.mts';
+import { tempDir } from '../../lifecycle/test/helpers.mts';
 
 const entry = fileURLToPath(new URL('../main.ts', import.meta.url));
 

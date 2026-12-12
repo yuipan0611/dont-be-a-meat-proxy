@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { parseControl } from '../lifecycle/protocol.mjs';
+import { parseControl } from '../lifecycle/protocol.mts';
 import { readBoundedJSON } from '../../web/scripts/map-summary.ts';
 
 const maxRequest = 256 * 1024;

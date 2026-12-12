@@ -16,11 +16,11 @@
 // docs/ops/L02b-memory-bridge.md), so a repeated retain converges on one document; extracted memories
 // are re-derived. The daily LLM cap (gateway 429) shows up here as a retain failure → stays pending.
 //
-// Store: reuses ops/lifecycle/store-file.mjs (lease lock, fencing, cursor, processed IDs) in the
+// Store: reuses ops/lifecycle/store-file.mts (lease lock, fencing, cursor, processed IDs) in the
 // bridge's OWN state directory; ingest records live in its `requests` map keyed by document ID.
 
 import { createHash } from 'node:crypto';
-import { parseItem } from '../lifecycle/protocol.mjs';
+import { parseItem } from '../lifecycle/protocol.mts';
 import { recordError } from './diagnostics.ts';
 
 export const INDEXED_KINDS = Object.freeze(['handoff', 'decision']);

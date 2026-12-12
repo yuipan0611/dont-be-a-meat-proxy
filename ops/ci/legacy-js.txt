@@ -23,14 +23,6 @@ ops/bank-proxy/test/budget.test.mjs
 ops/bank-proxy/test/llm-gateway.test.mjs
 ops/eval/eval-classify.mjs
 ops/eval/test/eval-classify.test.mjs
-ops/lifecycle/lifecycle.mjs
-ops/lifecycle/main.mjs
-ops/lifecycle/protocol.mjs
-ops/lifecycle/store-file.mjs
-ops/lifecycle/test/auto-mode.test.mjs
-ops/lifecycle/test/helpers.mjs
-ops/lifecycle/test/lifecycle.integration.test.mjs
-ops/lifecycle/test/lifecycle.test.mjs
 ops/llm-gateway/backends.mjs
 ops/llm-gateway/client.mjs
 ops/llm-gateway/gateway.mjs
