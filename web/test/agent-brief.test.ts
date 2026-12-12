@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { agentBrief, renderAgentConnect, AGENT_ENV } from '../src/team-onboarding.ts';
+import { agentBrief, renderAgentConnect, AGENT_ENV, AGENT_NAME_IDEAS, checkAgentName, suggestAgentName } from '../src/team-onboarding.ts';
 
 test('agent brief teaches the to:<Agent> handoff with variable names only', () => {
   const brief = agentBrief('CalicoQA');
@@ -29,4 +29,11 @@ test('connect page shows the brief, escaped, with a copy button, even after the 
     const brief = html.slice(html.indexOf('id="pt-agent-brief"'), html.indexOf('data-pt-copy="pt-agent-brief"'));
     assert.doesNotMatch(brief, /paw_/);
   }
+});
+
+test('suggested Agent names follow the rule and skip names already taken', () => {
+  for (const idea of AGENT_NAME_IDEAS) assert.equal(checkAgentName(idea), null);
+  assert.equal(suggestAgentName([]), 'Calico');
+  assert.equal(suggestAgentName(['calico', 'TABBY']), 'Tuxedo');
+  assert.equal(suggestAgentName([...AGENT_NAME_IDEAS]), 'Calico2');
 });

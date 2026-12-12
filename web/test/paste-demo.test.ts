@@ -1,0 +1,38 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { SAMPLE_CHAT, isEmpty, mask, organize, parseChat } from '../ui/paste-demo/organize.ts';
+
+test('the sample chat becomes a handoff card and pending decisions, chit-chat dropped', () => {
+  const r = organize(SAMPLE_CHAT);
+  assert.equal(r.messages, 18);
+  assert.deepEqual(r.decisions.map(d => d.text), ['老師今天說期末簡報要從 15 分鐘縮成 10 分鐘', '題目名稱確定用「書蟲交換站」']);
+  assert.deepEqual(r.tasks.map(t => [t.owners, t.due]), [[['阿哲'], '12/15 前'], [['Mia'], '週五前']]);
+  assert.equal(r.progress.length, 1);
+  assert.equal(r.meetings[0].due, '週四 19:00');
+  // 「可以幫忙做簡報封面嗎？」被後面的分工回答了，不再算待決定。
+  assert.deepEqual(r.choices.map(c => c.text), ['那 demo 要現場操作還是錄影片？', '報告要不要加競品比較？']);
+  assert.deepEqual(r.questions, []);
+  assert.ok(r.skipped >= 8);
+});
+
+test('parses LINE tabs, LINE copied with spaces, Discord headers and "name: text"', () => {
+  const line = parseChat('2026/12/08（二）\n20:01\t小安\t第一句\n下午 8:02 阿哲 第二句');
+  assert.deepEqual(line.lines.map(l => [l.speaker, l.body]), [['小安', '第一句'], ['阿哲', '第二句']]);
+  const discord = parseChat('小安 — 今天 16:07\n@阿哲 明天前交初稿\n還有這行\n阿哲: 要用 React 還是 Vue？');
+  assert.deepEqual(discord.lines.map(l => [l.speaker, l.body]), [['小安', '@阿哲 明天前交初稿'], ['小安', '還有這行'], ['阿哲', '要用 React 還是 Vue？']]);
+  assert.equal(parseChat('x'.repeat(70_000)).truncated, true);
+});
+
+test('masks contact details and finds nothing in pure small talk', () => {
+  assert.equal(mask('寄到 a.b@example.com 或打 0912-345-678'), '寄到 ［email］ 或打 ［電話］');
+  assert.ok(isEmpty(organize('小安：哈哈\n阿哲：好喔\nMia：[貼圖]')));
+});
+
+test('the demo never talks to the network or stores the chat', async () => {
+  for (const file of ['../ui/paste-demo/organize.ts', '../ui/paste-demo/PasteDemo.tsx', '../ui/paste-demo.tsx']) {
+    const code = await readFile(new URL(file, import.meta.url), 'utf8');
+    assert.doesNotMatch(code, /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|sessionStorage|indexedDB/, file);
+  }
+});
+

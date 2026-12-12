@@ -16,6 +16,8 @@ export const assets=new Map<string, Asset>([
  ['/tokens.css',['tokens.css',css]],
  ['/welcome.css',['welcome.css',css]],
  ['/welcome.js',['welcome.js',js,true]],
+ ['/paste-demo.js',['paste-demo.js',js,true]],
+ ['/paste-demo.css',['paste-demo.css',css,true]],
  ['/pawprint-team.js',['pawprint-team.js',js,true]],
  ['/pawprint-team.css',['pawprint-team.css',css]],
  ['/pawprint-onboarding.js',['pawprint-onboarding.js',js,true]],

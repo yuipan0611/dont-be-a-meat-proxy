@@ -127,11 +127,11 @@ test('both Hub logins preserve the provider controls and the tour remains a loca
     await mobile.goto(origin + '/welcome#relay');
     const relay = mobile.locator('.relay');
     assert.equal(await relay.locator('.relay-toggle').getAttribute('data-state'), 'still');
-    assert.equal(await relay.getByRole('button', { name: /開發 Agent/ }).getAttribute('aria-pressed'), 'true');
+    assert.equal(await relay.getByRole('button', { name: /小安的 Agent/ }).getAttribute('aria-pressed'), 'true');
     assert.equal(await relay.evaluate(element => element.getAnimations({ subtree: true }).length), 0);
-    await relay.getByRole('button', { name: /拍板發布/ }).click();
-    await relay.getByRole('button', { name: '留到下一班' }).click();
-    await relay.getByText(/示範：你選了「留到下一班」/).waitFor();
+    await relay.getByRole('button', { name: /選一版/ }).click();
+    await relay.getByRole('button', { name: '選 B 版' }).click();
+    await relay.getByText(/示範：你選了「B 版」/).waitFor();
     await mobile.close();
   }
 
@@ -146,7 +146,7 @@ test('both Hub logins preserve the provider controls and the tour remains a loca
   await noScript.close();
 
   await desktop.goto(origin + '/welcome');
-  await desktop.getByRole('link', { name: '功能導覽' }).click();
+  await desktop.getByRole('link', { name: '先看功能導覽' }).click();
   await desktop.waitForURL(origin + '/tour');
   assert.equal(await desktop.locator('main').count(), 1);
   assert.equal(await desktop.getByRole('link', { name: /登入，開始建立小組/ }).getAttribute('href'), '/teams');
@@ -228,13 +228,13 @@ test('both Hub logins preserve the provider controls and the tour remains a loca
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await landing.waitForFunction(() => document.querySelector<HTMLElement>('.relay-toggle')?.dataset.state === 'waiting', null, { timeout: 15_000 });
-  const decision = relay.getByRole('button', { name: '現在發布' });
+  const decision = relay.getByRole('button', { name: '選 A 版' });
   assert.equal(await decision.getAttribute('aria-pressed'), 'false');
   if (screenshots) await landing.screenshot({ path: join(screenshots, 'hub-home-desktop-waiting.png'), animations: 'disabled' });
   const landingRequests = [];
   landing.on('request', request => landingRequests.push(request.method()));
   await decision.click();
   assert.equal(await decision.getAttribute('aria-pressed'), 'true');
-  await relay.getByText(/示範.*現在發布/).waitFor();
+  await relay.getByText(/示範.*A 版/).waitFor();
   assert.ok(landingRequests.every(method => method === 'GET'), 'homepage decisions never write to the backend');
 });

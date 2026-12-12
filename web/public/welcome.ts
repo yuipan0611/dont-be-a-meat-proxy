@@ -12,7 +12,7 @@
   const progress = demo.querySelector<HTMLElement>('.relay-progress');
   const bars = progress ? [...progress.children] as HTMLElement[] : [];
   // The footer link is the manual path; at the end it goes back to scene 1 by hand (the header button replays).
-  const nextLabels = ['看驗收結果', '輪到你決定', '回第一幕'];
+  const nextLabels = ['看兩個版本', '輪到你決定', '回第一幕'];
   const DECIDE = steps.length - 1;
   const STEP_MS = 5200; // keep in step with --relay-ms in welcome-relay.css
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -56,15 +56,15 @@
   choice.className = 'relay-choice';
   choice.setAttribute('role', 'group');
   choice.setAttribute('aria-label', '選擇發布時段（示範）');
-  choice.innerHTML = '<button type="button" data-relay-choice="now" aria-pressed="false">現在發布</button>'
-    + '<button type="button" data-relay-choice="later" aria-pressed="false">留到下一班</button>';
+  choice.innerHTML = '<button type="button" data-relay-choice="now" aria-pressed="false">選 A 版</button>'
+    + '<button type="button" data-relay-choice="later" aria-pressed="false">選 B 版</button>';
   const result = document.createElement('p');
   result.className = 'relay-choice-result';
   result.setAttribute('role', 'status');
   decidePanel.querySelector('p').after(choice, result);
   const RESULTS = {
-    now: '示範：你選了「現在發布」。決定記在這筆交接旁，示範不會真的發布。',
-    later: '示範：你選了「留到下一班」。驗收結果跟著交接留著，下一班直接接手。',
+    now: '示範：你選了「A 版」。決定記在白板這筆交接旁，簡報 Agent 接著改定稿。',
+    later: '示範：你選了「B 版」。決定記在白板這筆交接旁，簡報 Agent 接著改定稿。',
   };
 
   // ── Clock ──

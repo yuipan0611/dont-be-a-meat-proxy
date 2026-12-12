@@ -22,9 +22,14 @@ test('login is public, data is private, invalid OAuth state rejected',async t=>{
 test('hosted privacy policy is publicly readable without granting access to project data', async t => {
  const f = await fixture(t);
  const landing = await f.get('/');
- assert.match(await landing.text(), /Don’t be a<br><em>meat proxy/);
+ const homePage = await landing.text();
+ assert.match(homePage, /專題群組<br><span class="nowrap">不用再當<em>傳聲筒<\/em>。<\/span>/);
+ assert.match(homePage, /貼上一段群組對話，看看整理結果/);
+ assert.doesNotMatch(homePage, /fix\/checkout/);
  assert.equal((await f.get('/welcome.css')).status, 200);
  assert.equal((await f.get('/welcome.js')).status, 200);
+ assert.equal((await f.get('/paste-demo.js')).status, 200);
+ assert.equal((await f.get('/paste-demo.css')).status, 200);
  const landingHead = await f.get('/', {method: 'HEAD'});
  assert.equal(landingHead.status, 200);
  assert.equal(await landingHead.text(), '');

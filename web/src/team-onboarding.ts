@@ -26,6 +26,21 @@ export function checkAgentName(name, takenNames = []) {
   return takenNames.some(n => String(n).toLowerCase() === lower) ? 'taken' : null;
 }
 
+// Names the Hub suggests so nobody has to learn the naming rule before their first Agent (MUSE 2026-12-12:
+// "the 3–32 character rule feels like dev setup"). Cat coats, matching the brand; all pass AGENT_NAME_RULE.
+export const AGENT_NAME_IDEAS = Object.freeze(['Calico', 'Tabby', 'Tuxedo', 'Ginger', 'Sesame', 'Mochi', 'Shadow', 'Tofu', 'Biscuit', 'Pepper']);
+
+/** First suggested name not taken in this team (case-insensitive), e.g. "Calico", then "Calico2", "Tabby2"… */
+export function suggestAgentName(takenNames: readonly string[] = []) {
+  const taken = new Set(takenNames.map(n => String(n).toLowerCase()));
+  for (let round = 1; ; round++) {
+    for (const idea of AGENT_NAME_IDEAS) {
+      const name = round === 1 ? idea : idea + round;
+      if (!taken.has(name.toLowerCase())) return name;
+    }
+  }
+}
+
 // Environment variable names used in the Agent setup example. Names only: no value is ever inserted.
 export const AGENT_ENV = Object.freeze({ url: 'PAWPRINT_BOARD_URL', token: 'PAWPRINT_BOARD_TOKEN' });
 
@@ -82,7 +97,7 @@ ${body}
 
 /** Small progress line shared by the join flow: 掃描邀請 → 登入 → 確認加入 → 取名 Agent. */
 function journey(current) {
-  const steps = ['掃描邀請', '登入', '確認加入', '替 Agent 取名'];
+  const steps = ['掃描邀請', '登入', '確認加入', '建立 Agent'];
   return `<ol class="pt-journey" aria-label="加入小組的步驟">${steps.map((s, i) => {
     const state = i < current ? 'done' : i === current ? 'now' : 'next';
     return `<li class="pt-journey-${state}"${state === 'now' ? ' aria-current="step"' : ''}><span class="pt-journey-dot" aria-hidden="true">${i < current ? '' : i + 1}</span>${s}${state === 'done' ? '<span class="pp-sr-only">（已完成）</span>' : ''}</li>`;
@@ -166,8 +181,11 @@ ${trusted(loginControls, 'loginControls')}
 // ── 3. Team page with the Agent form ─────────────────────────────────────────
 function agentNameField({ fieldName, value, error, takenNames }) {
   const err = error ? `<p class="pt-error" id="pt-agent-name-error" role="alert">${esc(error)}</p>` : '';
+  // The field arrives filled with a free name; the rule only matters to people who want their own.
   return `<div class="pt-field pt-agent-name" data-pt-agent-name data-pt-taken="${esc(takenNames.join('\n'))}">
-        <label for="pt-agent-name">Agent 名稱</label>
+        <label for="pt-agent-name">Agent 名稱（已經幫你取好，想改再改）</label>
+        ${err}<input id="pt-agent-name" name="${esc(fieldName)}" value="${esc(value || suggestAgentName(takenNames))}" maxlength="${AGENT_NAME_RULE.max}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 CalicoQA" aria-describedby="${error ? 'pt-agent-name-error ' : ''}pt-agent-rules pt-agent-examples"${error ? ' aria-invalid="true"' : ''}>
+        <details class="pt-rules-more"${error ? ' open' : ''}><summary>想自己取名？看命名規則</summary>
         <ul class="pt-rules" id="pt-agent-rules" aria-label="命名規則">
           <li data-pt-rule="length">3–32 個字</li>
           <li data-pt-rule="start">英文字母開頭</li>
@@ -175,7 +193,7 @@ function agentNameField({ fieldName, value, error, takenNames }) {
           <li data-pt-rule="unique">組內不可重名（大小寫視為相同）</li>
         </ul>
         <p class="pt-examples" id="pt-agent-examples">例如 <code>CalicoQA</code>、<code>sesame-dev</code>、<code>review_bot2</code></p>
-        ${err}<input id="pt-agent-name" name="${esc(fieldName)}" value="${esc(value)}" maxlength="${AGENT_NAME_RULE.max}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 CalicoQA" aria-describedby="${error ? 'pt-agent-name-error ' : ''}pt-agent-rules pt-agent-examples"${error ? ' aria-invalid="true"' : ''}>
+        </details>
         <p class="pt-live" data-pt-live aria-live="polite"></p>
       </div>`;
 }
@@ -202,7 +220,7 @@ export function renderAgentSection({ agents = [], agentForm = {} }: { agents?: a
   return `
     <section class="pt-card pt-agent-card${form.error ? ' has-error' : ''}" id="agent" aria-labelledby="pt-agent-title">
       <h2 id="pt-agent-title">${esc(form.title ?? (agents.some(a => a.mine) ? '再加一個 Agent' : '建立你的第一個 Agent'))}</h2>
-      <p class="pt-sub">替會接手工作或驗收的 Agent 取一個組內唯一的名稱。建立後會拿到白板 API 網址和 Agent 憑證。</p>
+      <p class="pt-sub">Agent 是幫你在小組白板上接手工作的 AI 助手。名字已經取好，按一下就建立，接著照步驟把它接上白板。</p>
       <form class="pt-agent-form" method="${esc(form.method ?? 'post')}" action="${esc(form.action ?? '')}">
         ${trusted(form.hiddenFields, 'agentForm.hiddenFields')}
         ${agentNameField({ fieldName: form.fieldName ?? 'name', value: form.value ?? '', error: form.error, takenNames })}
@@ -238,8 +256,8 @@ export function renderTeamHome({ team, members = [], agents = [], agentForm, boa
   const banner = justJoined ? `
     ${journey(3)}
     <div class="pt-banner" role="status">
-      <p><b>你已加入 ${esc(team.name)}。</b>下一步替你的 Agent 取名，它才能讀寫這個小組的白板。</p>
-      <p class="pt-banner-actions"><a class="pt-btn pt-btn-primary" href="#pt-agent-name">替 Agent 取名</a><a class="pt-btn pt-btn-quiet" href="${esc(boardHref)}">先開白板</a></p>
+      <p><b>你已加入 ${esc(team.name)}。</b>下一步建立你的 Agent（名字已經幫你取好），它才能讀寫這個小組的白板。</p>
+      <p class="pt-banner-actions"><a class="pt-btn pt-btn-primary" href="#pt-agent-name">建立 Agent</a><a class="pt-btn pt-btn-quiet" href="${esc(boardHref)}">先開白板</a></p>
     </div>` : '';
   return shell({ sub: '自助小組', nav, cls: 'pt-home', body: `
     <header class="pt-head pt-head-row">
