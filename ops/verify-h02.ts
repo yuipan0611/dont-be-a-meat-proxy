@@ -24,7 +24,7 @@ async function privateJson(path, data) {
 }
 
 export async function deviceCredentials(dir) {
-  const result = {};
+  const result: Record<string, any> = {};
   for (const device of ['mac', 'windows']) {
     const env = await privateText(join(dir, device + '.env'));
     const token = env.match(/^HUB_TOKEN=([A-Za-z0-9_-]{32,128})$/m)?.[1];
@@ -84,7 +84,7 @@ export async function mcpChecks(url, dir) {
   await assert.rejects(mac.sendItem({
     to: ['win-claud'], subject: 'H-02 unknown recipient', kind: 'handoff', intent: 'question',
     sourceSession: 'h02-acceptance', summary: 'Unknown recipient', text: 'Synthetic acceptance check',
-  }), (error) => error.code === 'E-RCPT' && error.delivery === 'not_saved');
+  }), (error: any) => error.code === 'E-RCPT' && error.delivery === 'not_saved');
   const unchanged = await win.fetchEvents({ after });
   assert.equal(unchanged.tailCursor, after, 'Unknown recipient must not create a delivery');
   assert.equal(unchanged.events.length, 0);

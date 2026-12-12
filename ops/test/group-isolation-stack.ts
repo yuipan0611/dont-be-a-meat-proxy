@@ -7,14 +7,14 @@ import {mkdirSync,mkdtempSync,writeFileSync,readFileSync,openSync,closeSync,read
 import {join,resolve} from 'node:path';
 import {createServer} from 'node:net';
 import {createHash} from 'node:crypto';
-import {startStack,hindsightRest,root} from './memory-stack.mjs';
-import {deviceCredentials,openSession} from '../verify-h02.mjs';
-import {waitForHealth} from './readiness.mjs';
-import {mcpSession} from './mcp-http.mjs';
+import {startStack,hindsightRest,root} from './memory-stack.ts';
+import {deviceCredentials,openSession} from '../verify-h02.ts';
+import {waitForHealth} from './readiness.ts';
+import {mcpSession} from './mcp-http.ts';
 const scratch=join(root,'.local/l08');mkdirSync(scratch,{recursive:true,mode:0o700});
 const dir=mkdtempSync(join(scratch,'tc14-'));
 const caddy=process.env.CADDY_BIN || join(root,'spikes/f01b/bin/caddy');
-const port=async()=>{const s=createServer();s.listen(0,'127.0.0.1');await once(s,'listening');const p=s.address().port;await new Promise(r=>s.close(r));return p;};
+const port=async()=>{const s=createServer();s.listen(0,'127.0.0.1');await once(s,'listening');const p=(s.address() as import("node:net").AddressInfo).port;await new Promise(r=>s.close(r));return p;};
 function run(exe,args,env=process.env,options={}) {
  const r=spawnSync(exe,args,{env,encoding:'utf8',timeout:600000,...options});
  if(r.status!==0){writeFileSync(join(dir,'failure.log'),(r.stdout||'')+'\n'+(r.stderr||''),{mode:0o600});throw new Error(exe+' '+args[0]+' failed; diagnostics private');}return r.stdout.trim();
@@ -36,7 +36,7 @@ try {
   const env={...process.env,HUB_GROUP_ID:id,HUB_PRIVATE_DIR:privateDir,HUB_VALIDATOR_POLICY_DIR:policyDir,HUB_MAIL_PORT:String(backendPort),HUB_OPS_UID:String(process.getuid()),HUB_OPS_GID:String(process.getgid()),HUB_VALIDATOR_IMAGE:'neighbor-validator:l08-test'};
   const args=['compose','-p',project,'-f',join(root,'deploy/compose.yaml'),'-f',join(root,'deploy/validator/compose.validator.yaml')];
   const compose=(...a)=>run('docker',[...args,...a],env);
-  const g={id,privateDir,policyDir,env,compose,project,backendPort,base:'http://127.0.0.1:'+publicPort};groups.push(g);
+  const g: any={id,privateDir,policyDir,env,compose,project,backendPort,base:'http://127.0.0.1:'+publicPort};groups.push(g);
   compose('up','-d','--wait','--wait-timeout','120','mail-a','validator');
   run('python3',[join(root,'ops/bootstrap'),'--state-dir',privateDir,'--url',`http://127.0.0.1:${backendPort}/mcp/`]);
   g.credentials=await deviceCredentials(privateDir);g.container=compose('ps','-q','mail-a');
@@ -127,7 +127,7 @@ try {
   for(const path of ['/mcp/'+g.id+'/','/mcp/','/v1/default/banks','/metrics']) assert.equal((await fetch('http://127.0.0.1:'+g.memoryPort+path,{headers:{authorization:'Bearer '+foreign.credentials.mac.token}})).status,401);
  }
  console.log('PASS TC14.3 real Hindsight: own bank initializes; list_banks/multi-bank/foreign bank path and bank_id refused; foreign token 401 at each proxy');
- const dbOutput=run('docker',['run','--rm','--network',memory.dbProject+'_hub-db-net','-v',root+':/repo:ro','-v',memory.env.HUB_PRIVATE_DIR+':/run/private:ro','-e','FOREIGN_TEST_TOKEN','node:24-alpine','node','/repo/ops/test/group-db.mjs'],{...process.env,FOREIGN_TEST_TOKEN:b.credentials.mac.token});
+ const dbOutput=run('docker',['run','--rm','--network',memory.dbProject+'_hub-db-net','-v',root+':/repo:ro','-v',memory.env.HUB_PRIVATE_DIR+':/run/private:ro','-e','FOREIGN_TEST_TOKEN','node:24-alpine','node','/repo/ops/test/group-db.ts'],{...process.env,FOREIGN_TEST_TOKEN:b.credentials.mac.token});
  console.log(dbOutput);
  console.log('PASS TC14 DB application queries as hub_app/service_role: registry/member/notification/cursor/device/budget isolation');
  const officeReply=await fetch(office);assert.equal(await officeReply.text(),'office preserved');

@@ -36,7 +36,7 @@ test('L-01 isolated pgvector deployment, atomic migrations, access control and d
   writeFileSync(join(privateDir, 'postgres.password'), adminPassword, { mode: 0o600 });
   writeFileSync(join(privateDir, 'hub-app.password'), appPassword, { mode: 0o600 });
   cpSync(join(root, 'supabase'), join(dir, 'supabase'), { recursive: true });
-  const env = { ...process.env, HUB_PG_PROJECT: project, HUB_PRIVATE_DIR: privateDir, HUB_PG_SQL_DIR: join(dir, 'supabase') };
+  const env: NodeJS.ProcessEnv = { ...process.env, HUB_PG_PROJECT: project, HUB_PRIVATE_DIR: privateDir, HUB_PG_SQL_DIR: join(dir, 'supabase') };
   const run = (file, args, options = {}) => execFileSync(file, args, { cwd: root, env, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], ...options });
   const compose = (...args) => run('docker', ['compose', '-p', project, '-f', composeFile, ...args]);
   const pg = (command, args = [], options = {}) => run('bash', [op, command, ...args], options);
@@ -51,7 +51,7 @@ test('L-01 isolated pgvector deployment, atomic migrations, access control and d
     assert.match(config.services.db.image, /@sha256:[0-9a-f]{64}$/);
     assert.ok(config.services.db.mem_limit <= 512 * 1024 * 1024);
     assert.equal(config.services.db.ports?.length ?? 0, 0);
-    assert.ok(Object.values(config.networks).every(n => n.internal));
+    assert.ok(Object.values<any>(config.networks).every(n => n.internal));
     compose('up', '-d', '--wait', '--wait-timeout', '90', 'db');
     const state = JSON.parse(run('docker', ['inspect', compose('ps', '-q', 'db').trim()]))[0];
     assert.deepEqual(state.HostConfig.PortBindings, {});
@@ -163,7 +163,7 @@ test('L-01 isolated pgvector deployment, atomic migrations, access control and d
     assert.equal(statSync(archive).mode & 0o777, 0o600);
     const extracted = join(dir, 'extracted'); mkdirSync(extracted); run('tar', ['-xzf', archive, '-C', extracted]);
     const dump = readFileSync(join(extracted, 'postgres/hub.dump'));
-    const manifest = JSON.parse(readFileSync(join(extracted, 'manifest.json')));
+    const manifest = JSON.parse(readFileSync(join(extracted, 'manifest.json')) as unknown as string);
     assert.equal(manifest.postgres.present, true);
     assert.equal(manifest.postgres.sha256, createHash('sha256').update(dump).digest('hex'));
     pg('verify-dump', [], { input: dump });

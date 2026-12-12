@@ -100,7 +100,7 @@ hc up -d --wait --wait-timeout 120 hubclock  # 若未部署，略過
 在已裝 Node ≥22 的 YUI 工作站，用其既有 600 憑證目錄執行（不是讓 VPS 安裝 Node；不將秘密交給 agent）：
 
 ```bash
-node ops/verify-l07.mjs --url https://hub.nekonode.cloud/mcp/ --credentials-dir /實際的私密憑證目錄
+node ops/verify-l07.ts --url https://hub.nekonode.cloud/mcp/ --credentials-dir /實際的私密憑證目錄
 ```
 
 該程式直接送 JSON-RPC，合法訊息保存後讀回原文；20,001 中文、20,001 emoji envelope、合成 PAT 與 Unicode escape 版本共 4 次拒絕，檢查 delivery cursor 不變、無密鑰回顯。只產固定 PASS／FAIL，不列 response body 或 token；同組其他 agent 若正在寫入，cursor 會改變，所以驗收須在這個 Hub 維護窗內做。測試會留一則明確標記的合法驗收訊息；正式不修改 allowlist、也不真的保存密鑰。
@@ -140,9 +140,9 @@ cd server/validator
 go test -race -v ./...
 go vet ./...
 cd ../..
-node ops/test/validator-local-stack.mjs
+node ops/test/validator-local-stack.ts
 npm --prefix client test
-node --test client/test/hub-hook.test.mjs ops/lifecycle/test/lifecycle.test.mjs ops/test/readiness.test.mjs
+node --test client/test/hub-hook.test.mjs ops/lifecycle/test/lifecycle.test.mjs ops/test/readiness.test.ts
 python3 -m unittest discover -s ops/test -p 'test_hub_ops.py'
 ```
 

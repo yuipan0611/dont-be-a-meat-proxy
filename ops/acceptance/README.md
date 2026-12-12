@@ -2,7 +2,7 @@
 
 這些工具給 YUI 在部署後的 **VPS 本機 checkout** 執行。程式撰寫與測試不需要 VPS、Discord 或真 token；執行本文件的 live 命令才會讀指定的私密檔、查部署服務／建立固定測試 Mail。沒有 SSH 或 Discord 自動登入功能。
 
-入口為 `tc-14.mjs`、`tc-16.mjs`～`tc-21.mjs`，Node ≥22，零新增套件。先看 [各 TC 清單](../../docs/evidence/S1/TC-16/checklist.md)。TC-15 已有實體驗收，不在此次腳本範圍。
+入口為 `tc-14.ts`、`tc-16.ts`～`tc-21.ts`，Node ≥22.18（直接跑 .ts），零新增套件。先看 [各 TC 清單](../../docs/evidence/S1/TC-16/checklist.md)。TC-15 已有實體驗收，不在此次腳本範圍。
 
 ## 一次性前置（PM 準備）
 
@@ -20,19 +20,19 @@
 
 ```sh
 # 只顯示說明：不查 Docker、不讀 credential、不連網
-node ops/acceptance/tc-17.mjs --help
+node ops/acceptance/tc-17.ts --help
 
 # 在 YUI 完成清單中該階段的動作後，自動收集證據
-node ops/acceptance/tc-17.mjs --config /private/acceptance/s1.json --live --step answered
+node ops/acceptance/tc-17.ts --config /private/acceptance/s1.json --live --step answered
 
 # 自動建立固定繁中交接，保存 Mail ID、時間及 SHA256；不把原文寫入證據
-node ops/acceptance/tc-21.mjs --config /private/acceptance/s1.json --live --seed handoff --step handoff
+node ops/acceptance/tc-21.ts --config /private/acceptance/s1.json --live --seed handoff --step handoff
 
 # 一次帶入所有本 TC 已親眼確認的觀察，離線判定
-node ops/acceptance/tc-17.mjs --config /private/acceptance/s1.json --verify --observations /private/acceptance/observations.json
+node ops/acceptance/tc-17.ts --config /private/acceptance/s1.json --verify --observations /private/acceptance/observations.json
 
 # 也可記單一觀察；reference 只接受無空白的非秘密檔名／ID
-node ops/acceptance/tc-16.mjs --config /private/acceptance/s1.json --observe ephemeral --verdict pass --reference tc16-redacted.png
+node ops/acceptance/tc-16.ts --config /private/acceptance/s1.json --observe ephemeral --verdict pass --reference tc16-redacted.png
 ```
 
 每次 capture／seed／觀察／verify 都輸出 `docs/evidence/S1/TC-XX/run-<UTC>.md`，包含 UTC、部署 commit、操作者、指令描述、非秘密輸出、操作 exit、整體 exit、判定及缺項。同 TC 的非秘密快照累積在 `state-<runId>.json`，權限 0600；不要刪除 state 再重送同一輪 fixture。`--verify` **完全離線**，不是正式驗收執行證據的替代品。
@@ -46,15 +46,15 @@ seed 先持久化發送 intent，再送一次；已有 label 就拒絕重送，�
 ## TC-17 零額度與恢復
 
 ```sh
-node ops/acceptance/tc-17.mjs --config /private/acceptance/s1.json --live --step baseline
-node ops/acceptance/tc-17.mjs --config /private/acceptance/s1.json --live --quota 0 --allow-recreate
+node ops/acceptance/tc-17.ts --config /private/acceptance/s1.json --live --step baseline
+node ops/acceptance/tc-17.ts --config /private/acceptance/s1.json --live --quota 0 --allow-recreate
 # gateway ready 後取 quotaBefore，YUI 問一次，再取 quotaAfter
-node ops/acceptance/tc-17.mjs --config /private/acceptance/s1.json --live --step quotaBefore
+node ops/acceptance/tc-17.ts --config /private/acceptance/s1.json --live --step quotaBefore
 # YUI: /status 問「現在做到哪」
-node ops/acceptance/tc-17.mjs --config /private/acceptance/s1.json --live --step quotaAfter
+node ops/acceptance/tc-17.ts --config /private/acceptance/s1.json --live --step quotaAfter
 # 不論成功或失敗都要恢復，原上限取本輪 baseline，不寫死 500
-node ops/acceptance/tc-17.mjs --config /private/acceptance/s1.json --live --quota restore --allow-recreate
-node ops/acceptance/tc-17.mjs --config /private/acceptance/s1.json --live --step restored
+node ops/acceptance/tc-17.ts --config /private/acceptance/s1.json --live --quota restore --allow-recreate
+node ops/acceptance/tc-17.ts --config /private/acceptance/s1.json --live --step restored
 ```
 
 零額度以 runtime `/status` 的 dailyLimit=0、相同台北日界且 used/reserved 不增加及 bot audit `quota` 為證。保留既有 ledger；若請求尚在 reserved 狀態會拒絕重建。不要在台北午夜跨日做此比較；跨日不能算通過。兩次 runtime capture 失敗時不會自動 retry 模型，也不會報成功。重建剛完成、gateway 尚未啟動時，可重跑讀取 capture；不要重複點 Discord。

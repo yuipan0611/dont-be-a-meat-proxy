@@ -9,7 +9,7 @@ import { readFileSync, writeFileSync, mkdirSync, chmodSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:net';
-import { startStack, hindsightRest, root } from './memory-stack.mjs';
+import { startStack, hindsightRest, root } from './memory-stack.ts';
 import { createMailClient } from '../../client/mail-client.mjs';
 
 const sha = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
@@ -18,7 +18,7 @@ const dockerOk = spawnSync('docker', ['info'], { encoding: 'utf8' }).status === 
 let ollamaOk = false;
 try { ollamaOk = (await fetch('http://127.0.0.1:11434/api/tags', { signal: AbortSignal.timeout(2000) })).ok; } catch {}
 const skip = !dockerOk ? 'Docker not running' : !ollamaOk ? 'Ollama (qwen2.5:7b) not running' : false;
-const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
+const freePort = () => new Promise((res) => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const p = (s.address() as import("node:net").AddressInfo).port; s.close(() => res(p)); }); });
 
 test('L-02b bridge: Mail → Hindsight, Hindsight down, re-run, same document_id, budget refusal', { skip, timeout: 40 * 60_000 }, async (t) => {
   const s = await startStack({ keep: process.env.L02B_KEEP === '1' });

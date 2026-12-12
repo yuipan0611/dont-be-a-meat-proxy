@@ -12,13 +12,13 @@ export const MANUAL = {
 };
 
 // Pure acceptance rules. Missing evidence is pending, never success.
-export function evaluate(tc, evidence = {}) {
+export function evaluate(tc, evidence: any = {}) {
   const checks = [];
   const add = (name, value) => checks.push({ name, status: value === undefined || value === null ? 'pending' : value === true ? 'pass' : 'fail' });
   const steps = evidence.steps ?? {};
-  add('same deployment and run', Object.keys(steps).length ? Object.values(steps).every((s) =>
+  add('same deployment and run', Object.keys(steps).length ? Object.values<any>(steps).every((s) =>
     /^[a-f0-9]{40}$/.test(s.deploymentCommit ?? '') && s.deploymentCommit === evidence.deploymentCommit && s.runId === evidence.runId && Number.isFinite(Date.parse(s.utc))) : undefined);
-  for (const s of Object.values(steps)) if (s.error) add('collection completed', false);
+  for (const s of Object.values<any>(steps)) if (s.error) add('collection completed', false);
   const audit = (s, name) => s?.db?.audit?.filter((r) => r.action === name);
   const has = (s, name) => s ? !!audit(s, name)?.length : undefined;
   const final = steps.final;
@@ -28,7 +28,7 @@ export function evaluate(tc, evidence = {}) {
       i.results.filter((x) => x.category === 'crossBearer').length === 16 && ['foreignProject', 'attachment', 'archiveMarker'].every((k) => i.results.some((x) => x.category === k)) : undefined);
     for (const k of ['volumeSeparated', 'dbSeparated', 'bankSeparated', 'decisionsSeparated', 'originalHealthy']) add(k, i?.[k]);
   } else if (tc === 16) {
-    for (const [key, expected] of Object.entries({ old: 401, other: 200, fresh: 200 })) add(`${key} HTTP ${expected}`, final?.probes?.[key] === undefined ? undefined : final.probes[key] === expected);
+    for (const [key, expected] of Object.entries<any>({ old: 401, other: 200, fresh: 200 })) add(`${key} HTTP ${expected}`, final?.probes?.[key] === undefined ? undefined : final.probes[key] === expected);
     add('non-member denied audit', has(final, 'discord.connect.denied'));
     for (const op of ['issue', 'revoke']) {
       const rows = audit(final, `device.${op}.applied`);
@@ -95,7 +95,7 @@ export function evaluate(tc, evidence = {}) {
     add('Mail/get_document/recall SHA256', rows ? rows.length >= 2 && rows.every((r) => r.fixtureMatches === true && r.documentMatches === true && r.recallMatches === true && /^[a-f0-9]{64}$/.test(r.mailSha256)) : undefined);
   } else throw new Error('unsupported TC');
   if (tc === 17 || tc === 21) {
-    const runtimes = Object.values(steps).filter((s) => s.runtime).map((s) => s.runtime);
+    const runtimes = Object.values<any>(steps).filter((s) => s.runtime).map((s) => s.runtime);
     add('Groq gpt-oss-120b runtime', runtimes.length ? runtimes.every((r) => r.backend === 'groq-api' && r.model === 'openai/gpt-oss-120b') : undefined);
     add('configured daily request gate', runtimes.length ? runtimes.every((r) => Number.isSafeInteger(r.dailyLimit) && r.dailyLimit >= 0) : undefined);
   }
@@ -107,7 +107,7 @@ export function evaluate(tc, evidence = {}) {
 }
 
 export function memoryProof({ text, document, recall, documentId }) {
-  const chunks = Object.values(recall?.chunks ?? {}).filter((c) => c.document_id === documentId);
+  const chunks = Object.values<any>(recall?.chunks ?? {}).filter((c) => c.document_id === documentId);
   const original = document?.original_text;
   const joined = chunks.map((c) => c.text ?? c.chunk_text ?? '').join('');
   return { documentId, mailSha256: sha256(text), documentSha256: typeof original === 'string' ? sha256(original) : null,
@@ -118,7 +118,7 @@ export function memoryProof({ text, document, recall, documentId }) {
 
 export function redact(value, secrets = []) {
   if (Array.isArray(value)) return value.map((v) => redact(v, secrets));
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => {
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries<any>(value).map(([k, v]) => {
     if (/^(error|code)$/i.test(k) && typeof v === 'string' && /^[A-Z][A-Z0-9_-]{1,60}$/.test(v)) return [k, v];
     if (k === 'state' && ['pending', 'sent', 'failed', 'held', 'digested', 'unknown'].includes(v)) return [k, v];
     return [k, /^(token|access_token|refresh_token|oauth_code|code|state|authorization|password|secret|content|body|body_md|text|summary|dm|original_text|error)$/i.test(k) ? '[REDACTED]' : redact(v, secrets)];

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { waitForHealth } from './readiness.mjs';
+import { waitForHealth } from './readiness.ts';
 
 test('waits through a dropped connection and non-200 health before proceeding', async (t) => {
   let calls = 0;
@@ -15,7 +15,7 @@ test('waits through a dropped connection and non-200 health before proceeding', 
   t.after(() => { server.closeAllConnections(); server.close(); });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  await waitForHealth('http://127.0.0.1:' + server.address().port + '/health/liveness', {
+  await waitForHealth('http://127.0.0.1:' + (server.address() as import("node:net").AddressInfo).port + '/health/liveness', {
     step: 'TC-05 after Mail restart', timeoutMs: 1000, intervalMs: 5,
   });
   assert.equal(calls, 3, 'later acceptance steps must wait for an actual HTTP 200');
@@ -30,10 +30,10 @@ test('unready health times out with the step and last outcome, without leaking c
   t.after(() => { server.closeAllConnections(); server.close(); });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  await assert.rejects(waitForHealth('http://127.0.0.1:' + server.address().port, {
+  await assert.rejects(waitForHealth('http://127.0.0.1:' + (server.address() as import("node:net").AddressInfo).port, {
     step: 'TC-10 before Windows MCP session', timeoutMs: 80, intervalMs: 5,
     headers: { authorization: 'Bearer ' + secret },
-  }), (error) => {
+  }), (error: any) => {
     assert.match(error.message, /TC-10 before Windows MCP session/);
     // The final probe can exhaust its remaining request budget instead of receiving another 503.
     assert.match(error.message, /within 80 ms; last=(HTTP 503|TimeoutError)/);
@@ -51,7 +51,7 @@ test('a stalled health body cannot exceed the readiness deadline or count as rea
   t.after(() => { server.closeAllConnections(); server.close(); });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
-  await assert.rejects(waitForHealth('http://127.0.0.1:' + server.address().port, {
+  await assert.rejects(waitForHealth('http://127.0.0.1:' + (server.address() as import("node:net").AddressInfo).port, {
     step: 'TC-05 after Mail restart', timeoutMs: 80, intervalMs: 5,
   }), /\[TC-05 after Mail restart\] health did not reach HTTP 200 within 80 ms/);
 });

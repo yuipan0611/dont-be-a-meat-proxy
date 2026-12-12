@@ -9,8 +9,8 @@ import { writeFileSync } from 'node:fs';
 import { createServer } from 'node:net';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deviceCredentials } from '../verify-h02.mjs';
-import { waitForHealth } from './readiness.mjs';
+import { deviceCredentials } from '../verify-h02.ts';
+import { waitForHealth } from './readiness.ts';
 import { createMailClient } from '../../client/mail-client.mjs';
 
 const root = resolve(fileURLToPath(new URL('../..', import.meta.url)));
@@ -25,12 +25,12 @@ const caddy = process.env.CADDY_BIN || join(root, 'spikes/f01b/bin/caddy');
 const project = 'neighbor-l07-' + Date.now();
 async function port() {
  const server = createServer(); server.listen(0, '127.0.0.1'); await once(server, 'listening');
- const chosen = server.address().port; await new Promise(r => server.close(r)); return chosen;
+ const chosen = (server.address() as import("node:net").AddressInfo).port; await new Promise(r => server.close(r)); return chosen;
 }
 const [backendPort, hubPort, officePort, adminPort] = await Promise.all([port(), port(), port(), port()]);
 const base = 'http://127.0.0.1:' + hubPort;
 const office = 'http://127.0.0.1:' + officePort;
-const env = { ...process.env, HUB_GROUP_ID: 'group-a', HUB_PRIVATE_DIR: privateDir, HUB_VALIDATOR_POLICY_DIR: policyDir,
+const env: NodeJS.ProcessEnv = { ...process.env, HUB_GROUP_ID: 'group-a', HUB_PRIVATE_DIR: privateDir, HUB_VALIDATOR_POLICY_DIR: policyDir,
  HUB_MAIL_PORT: String(backendPort), HUB_OPS_UID: String(process.getuid()), HUB_OPS_GID: String(process.getgid()),
  HUB_VALIDATOR_IMAGE: project + ':test', XDG_DATA_HOME: join(dir, 'caddy-data'), XDG_CONFIG_HOME: join(dir, 'caddy-config') };
 const baseArgs = ['compose', '-p', project, '-f', join(root, 'deploy/compose.yaml')];
@@ -157,11 +157,11 @@ try {
  for(const path of ['/api/messages','/mail/api/send']) assert.equal((await fetch(base+path,{method:'POST',headers:{authorization:'Bearer '+credentials.mac.token},body:'{}'})).status,404);
  assert.equal((await fetch(base+'/mcp/',{method:'POST',body:'{}'})).status,401);
  console.log('PASS exact allowlist atomic reload/removal; invalid policy 503; alternate APIs 404; missing auth 401');
- console.log(run('node',[join(root,'ops/verify-l07.mjs'),'--url',base+'/mcp/','--credentials-dir',privateDir]));
+ console.log(run('node',[join(root,'ops/verify-l07.ts'),'--url',base+'/mcp/','--credentials-dir',privateDir]));
  phase='latency';console.log('STEP 30 paired maximum-length legal replays per path, same saved message / alternating order');
  const latencyOutput=run('docker',['run','--rm','--network',project+'_mail_a_net','--user',env.HUB_OPS_UID+':'+env.HUB_OPS_GID,
-  '-v',privateDir+':/run/private:ro','-v',join(root,'ops/test/validator-latency.mjs')+':/bench.mjs:ro',
-  'node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5','node','/bench.mjs']);
+  '-v',privateDir+':/run/private:ro','-v',join(root,'ops/test/validator-latency.ts')+':/bench.ts:ro',
+  'node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5','node','/bench.ts']);
  console.log('LATENCY '+latencyOutput);
  await assertOffice();
  const logResult=spawnSync('docker',['logs',vid],{env,encoding:'utf8'});

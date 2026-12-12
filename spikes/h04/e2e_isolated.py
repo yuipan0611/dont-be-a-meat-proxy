@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """H-04 e2e on one Mac: two real interactive Claude Code sessions ("mac" = BlueLake, "win" = RedStone),
-each in its own project dir wired with the client/templates hooks, against a local Mail (hub-up-isolated.mjs).
+each in its own project dir wired with the client/templates hooks, against a local Mail (hub-up-isolated.mts).
 Keystrokes only stand in for YUI typing; mail arrives through the hooks.
 
 Usage: python3 e2e.py setup | tc02 | tc06 [n] | perm

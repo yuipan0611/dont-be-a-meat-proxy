@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { command, mailClient, tokenFile, mcp } from './collect.mjs';
+import { command, mailClient, tokenFile, mcp } from './collect.ts';
 
 const PATHS = ['/mcp/', '/api/', '/mail/', '/mail/api/unified-inbox', '/mail/ws-state', '/health/liveness', '/openapi.json', '/memory/mcp/'];
 export async function isolationProbes(c) {

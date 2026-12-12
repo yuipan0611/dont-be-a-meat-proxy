@@ -35,9 +35,9 @@ jobs:
             package: ops/bank-proxy
             command: npm test --prefix ops/bank-proxy
           - suite: acceptance
-            command: node --test ops/acceptance/test/*.test.mjs
+            command: node --test ops/acceptance/test/*.test.ts
           - suite: lifecycle-eval-readiness
-            command: node --test ops/lifecycle/test/*.test.mjs ops/eval/test/*.test.mjs ops/test/readiness.test.mjs
+            command: node --test ops/lifecycle/test/*.test.mjs ops/eval/test/*.test.mjs ops/test/readiness.test.ts
           - suite: no-new-js
             command: node ops/ci/no-new-js.ts
     steps:

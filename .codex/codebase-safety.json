@@ -37,12 +37,12 @@
       "npm test --prefix client",
       "MAIL_BIN=\"$PWD/spikes/f01b/target/release/mcp-agent-mail\" npm run test:integration --prefix client",
       "python3 -m unittest discover -s ops/test -v",
-      "node ops/test/local-stack.mjs",
-      "node --test ops/test/readiness.test.mjs",
+      "node ops/test/local-stack.ts",
+      "node --test ops/test/readiness.test.ts",
       "node --test ops/lifecycle/test/lifecycle.test.mjs",
       "node --test client/test/hub-hook.test.mjs",
       "MAIL_BIN=\"$PWD/spikes/f01b/target/release/mcp-agent-mail\" node --test client/test/hub-hook.integration.test.mjs",
-      "node --test ops/test/postgres.integration.test.mjs",
+      "node --test ops/test/postgres.integration.test.ts",
       "node --test ops/llm-gateway/test/*.test.mjs ops/bank-proxy/test/*.test.mjs ops/eval/test/*.test.mjs",
       "npm test --prefix bot",
       "npm test --prefix web",
@@ -72,7 +72,7 @@
       "ops/revoke",
       "ops/issue",
       "ops/bootstrap",
-      "ops/verify-h02.mjs",
+      "ops/verify-h02.ts",
       "deploy/compose.yaml",
       "deploy/caddy/hub.caddy",
       "ops/lifecycle/main.mjs (H-05; container override)",
@@ -119,7 +119,7 @@
       "client/test/mail-client.test.mjs (40 unit tests)",
       "client/test/mail-client.integration.test.mjs (requires MAIL_BIN; skip is not proof)",
       "ops/test/test_hub_ops.py tests the operator CLI and real Caddy syntax",
-      "ops/test/local-stack.mjs runs the pinned amd64 container, private Caddy and unchanged H-03 assertions"
+      "ops/test/local-stack.ts runs the pinned amd64 container, private Caddy and unchanged H-03 assertions"
     ],
     "notes": ""
   },
@@ -191,7 +191,7 @@
     },
     {
       "fact": "H-02 harness polls actual health GETs with a deadline between restart and MCP acceptance steps; MCP assertions are not retried",
-      "source": "ops/test/readiness.mjs#waitForHealth"
+      "source": "ops/test/readiness.ts#waitForHealth"
     },
     {
       "fact": "H-02 acceptance also starts the H-05 container and verifies a second instance stands by with exit 3; state owner must match the mode-600 credentials",
@@ -223,7 +223,7 @@
     },
     {
       "fact": "S1 acceptance tools require explicit --live for Docker/credential/MCP access; offline verify keeps missing evidence pending and TC-19 real GitHub positive pending.",
-      "source": "ops/acceptance/run.mjs; ops/acceptance/judge.mjs; ops/acceptance/README.md"
+      "source": "ops/acceptance/run.ts; ops/acceptance/judge.ts; ops/acceptance/README.md"
     },
     {
       "fact": "P-3: TokenApplier persists cancellation markers/deadlines and reconciles failed issuance until 401; decision mail_action commits before IO and row-locked completion follows a stable Mail receipt.",
@@ -231,7 +231,7 @@
     },
     {
       "fact": "Postgres integration locks all ten migration filenames and their source SHA256 values across apply, skip, rollback, restart and restore; SQL receipts include exact T1..T10 IDs (including suffixes), and deliberately corrupted fixture files are always restored.",
-      "source": "ops/test/postgres.integration.test.mjs; deploy/postgres/migrate.sh; supabase/tests/rls_test.sql"
+      "source": "ops/test/postgres.integration.test.ts; deploy/postgres/migrate.sh; supabase/tests/rls_test.sql"
     },
     {
       "fact": "The L09 fake VPS preserves the P-3 HubBot sender source as root-owned mode 0600; the launch driver creates the bot UID/GID 10002 mode 0400 copy and refuses incorrect source ownership.",

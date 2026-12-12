@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { parseArgs } from 'node:util';
 import { randomUUID } from 'node:crypto';
-import { deviceCredentials, openSession } from './verify-h02.mjs';
+import { deviceCredentials, openSession } from './verify-h02.ts';
 import { createMailClient } from '../client/mail-client.mjs';
 
 const {values}=parseArgs({options:{url:{type:'string',default:'https://hub.nekonode.cloud/mcp/'},'credentials-dir':{type:'string'}}});
