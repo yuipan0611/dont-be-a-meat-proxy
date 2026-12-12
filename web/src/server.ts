@@ -43,6 +43,7 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
   async function welcome(res, head) {
     const contents = head ? undefined : (await readFile(new URL('../public/welcome.html', import.meta.url), 'utf8'))
       .replace('<!-- team-directory-link -->', teamRoutes ? '<a href="/teams">我的小組</a>' : '')
+      .replace('<!-- team-cta -->', teamRoutes ? '<a class="text-link" href="/teams">建立或加入小組</a> <a class="text-link" href="/tour">功能導覽</a>' : '');
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
     return res.end(contents);
   }

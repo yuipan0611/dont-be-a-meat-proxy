@@ -39,17 +39,12 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--clay); outline-
 .primary:hover { background: #523329; }
 .text-link { color: var(--ink); font-weight: 670; text-decoration-color: #b59783; text-underline-offset: .24em; }
 .hero { display: grid; grid-template-columns: minmax(0, .98fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 76px); align-items: center; padding-block: clamp(54px, 7vw, 107px); }
-.hero h1 { margin: 0; font-size: clamp(2.4rem, 4.6vw, 4.5rem); line-height: 1.1; font-weight: 800; letter-spacing: -.03em; }
-.hero h1 .nowrap { white-space: nowrap; }
-.hero-eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 1rem; padding: .28rem .8rem .28rem .35rem; border: 1px solid var(--line); border-radius: 30px; background: var(--surface); font-size: .86rem; font-weight: 650; }
-.hero-eyebrow img { object-fit: contain; }
-.hero-note { margin: .8rem 0 0; color: var(--muted); font-size: .84rem; }
+.hero h1 { margin: 0; font-size: clamp(3rem, 6.9vw, 6.5rem); line-height: .97; font-weight: 800; letter-spacing: -.082em; }
 .hero h1 em { color: var(--clay); font-style: normal; }
 .hero-lead { font-size: clamp(1.25rem, 2.05vw, 1.9rem); font-weight: 730; letter-spacing: .015em; line-height: 1.45; margin: 1.6rem 0 .72rem; }
 .hero-description { color: var(--muted); max-width: 30em; line-height: 1.85; margin: 0; }
 .hero-actions { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; margin-top: 1.65rem; }
 .hero-actions .text-link { font-size: .91rem; }
-.hero-actions .primary { white-space: normal; text-align: left; min-height: 52px; padding-inline: 1.2rem; font-size: 1.02rem; }
 .relay { scroll-margin-top: 22px; min-width: 0; padding: clamp(17px, 2.2vw, 26px); border: 1px solid #dac4ad; border-radius: 22px; background: #f6e9db radial-gradient(#c8a98c 1px, transparent 1.25px) 0 0 / 21px 21px; box-shadow: 0 22px 55px #633a1c12; }
 .relay-header { display: flex; gap: 10px; justify-content: space-between; align-items: flex-start; margin-bottom: 19px; }
 .relay-header h2 { margin: 0; letter-spacing: .02em; font-size: 1.36rem; }
@@ -83,19 +78,6 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--clay); outline-
 .relay.pulse button[aria-pressed="true"] img { animation: relay-nod .39s ease-out; }
 @keyframes relay-change { from { opacity: .48; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @keyframes relay-nod { 50% { transform: translateY(-4px) rotate(-5deg); } }
-/* 貼對話示範（內容由 /paste-demo.js 畫出，樣式在 /paste-demo.css）。 */
-.try { scroll-margin-top: 12px; border-top: 1px solid var(--line); }
-.try-inner { padding-block: 44px 52px; }
-.try-heading { margin-bottom: 20px; }
-.try-heading h2 { margin: 0 0 .4rem; font-size: clamp(1.3rem, 2.5vw, 1.95rem); letter-spacing: -.02em; }
-.try-heading p { margin: 0; color: var(--muted); }
-.try-noscript { padding: 16px; border: 1px dashed var(--line); border-radius: 12px; }
-.start-steps { list-style: none; counter-reset: start; display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 26px 0 0; padding: 0; }
-.start-steps li { counter-increment: start; display: grid; gap: 2px; padding: 14px 16px 14px 52px; position: relative; border: 1px dashed var(--line); border-radius: 12px; }
-.start-steps li::before { content: counter(start); position: absolute; left: 16px; top: 14px; width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: var(--surface); display: grid; place-items: center; font-size: .82rem; font-weight: 750; }
-.start-steps span { color: var(--muted); font-size: .86rem; }
-.start-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin: 22px 0 0; }
-.start-cta .text-link { font-size: .9rem; }
 .workspace { background: #fffcf6; border-block: 1px solid var(--line); }
 .workspace-inner { padding-block: 36px 45px; }
 .workspace-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px 20px; justify-content: space-between; margin-bottom: 20px; }
@@ -108,7 +90,7 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--clay); outline-
 .feature-grid img { flex: 0 0 43px; height: 43px; object-fit: contain; }
 .feature-grid h3 { margin: 0 0 4px; font-size: .99rem; }
 .feature-grid p { margin: 0; color: var(--muted); font-size: .86rem; line-height: 1.65; }
-.site-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding-block: 24px; color: var(--muted); font-size: .85rem; }
+.site-footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-block: 24px; color: var(--muted); font-size: .85rem; }
 .site-footer .brand { font-size: .95rem; }
 @media (min-width: 1600px) { .hero { gap: 100px; } }
 @media (max-width: 1050px) {
@@ -120,11 +102,11 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--clay); outline-
 }
 @media (max-width: 810px) {
   .hero { grid-template-columns: 1fr; gap: 28px; padding-block: 46px; }
-  .hero h1 { font-size: clamp(2.1rem, 9vw, 4.4rem); }
+  .hero h1 { font-size: clamp(3.4rem, 10.5vw, 5.8rem); }
   .hero-lead { margin-top: .95rem; }
   .wide-break { display: none; }
   .relay-content article { min-height: 141px; }
-  .feature-grid, .start-steps { grid-template-columns: 1fr; gap: 10px; }
+  .feature-grid { grid-template-columns: 1fr; gap: 10px; }
 }
 @media (max-width: 490px) {
   .site-width { width: calc(100% - 32px); }

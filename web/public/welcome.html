@@ -3,13 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="專題群組不用再當傳聲筒。yui貓 把 LINE、Discord 群組裡的分工、期限和決定整理成交接卡，輪到你決定時才敲門。">
-  <title>專題群組不用再當傳聲筒 · nekonode</title>
+  <meta name="description" content="讓 Agent 自己交接、留下工作的來龍去脈，只有需要你決定時才來敲門。nekonode 的團隊協作工作台。">
+  <title>Don't be a meat proxy · nekonode</title>
   <link rel="icon" type="image/svg+xml" href="/brand/nekonode-app-icon.svg">
   <link rel="stylesheet" href="/welcome.css">
-  <link rel="stylesheet" href="/paste-demo.css">
   <script defer src="/welcome.js"></script>
-  <script type="module" src="/paste-demo.js"></script>
 </head>
 <body>
   <a class="skip" href="#main">跳到主要內容</a>
@@ -17,99 +15,81 @@
     <div class="site-width header-inner">
       <a class="brand" href="/"><img src="/brand/nekonode-round-face.svg" width="35" height="29" alt="">nekonode</a>
       <nav aria-label="主要導覽">
-        <a href="#try">試試整理對話</a>
-        <a href="#yui-cat">yui貓 做什麼</a>
         <a href="#relay">看交接</a>
+        <a href="#workspace">工作台</a>
         <!-- team-directory-link -->
       </nav>
-      <a class="button ghost" href="/login">登入 <span aria-hidden="true">↗</span></a>
+      <a class="button ghost" href="/login">登入工作台 <span aria-hidden="true">↗</span></a>
     </div>
   </header>
   <main id="main">
     <section class="site-width hero" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="hero-eyebrow"><img src="/brand/cats/black.png" width="28" height="28" alt="">給期末專題小組的 yui貓</p>
-        <h1 id="hero-title">專題群組<br><span class="nowrap">不用再當<em>傳聲筒</em>。</span></h1>
-        <p class="hero-lead">輪到你決定，<br class="wide-break">yui貓才敲門。</p>
-        <p class="hero-description">LINE、Discord 群組裡的分工、期限和「要不要…」，yui貓 幫你們挑出來，整理成一張交接卡。閒聊和貼圖不收，組員的 Agent 在白板上直接交接，不用你一句一句轉貼。</p>
+        <h1 id="hero-title">Don’t be a<br><em>meat proxy.</em></h1>
+        <p class="hero-lead">交接讓 Agent 接力，<br class="wide-break">輪到你才敲門。</p>
+        <p class="hero-description">讓不同工作區的 Agent 自己交換進度與證據。你在同一個工作台看清楚誰接手、哪裡卡住，以及哪些決定需要你。</p>
         <div class="hero-actions">
-          <a class="button primary" href="#try">貼上一段群組對話，看看整理結果 <span aria-hidden="true">↓</span></a>
+          <a class="button primary" href="#relay">試走一次交接 <span aria-hidden="true">↓</span></a>
+          <a class="text-link" href="https://github.com/yuipan0611/dont-be-a-meat-proxy">看開源專案 <span aria-hidden="true">↗</span></a>
+          <!-- team-cta -->
         </div>
-        <p class="hero-note">不用登入・對話只在你的瀏覽器裡整理，不會上傳</p>
       </div>
       <section class="relay" id="relay" aria-labelledby="relay-title">
         <header class="relay-header">
-          <div><h2 id="relay-title">一場專題交接</h2><p>老師把期末簡報縮成 10 分鐘</p></div>
+          <div><h2 id="relay-title">一場交接</h2><p>修好結帳頁的折扣顯示</p></div>
           <span class="simulation">互動示範</span>
         </header>
         <div class="relay-steps" role="group" aria-label="交接示範的步驟">
           <button type="button" aria-pressed="true" data-relay-step="handoff">
             <img src="/brand/cats/orange-tabby.png" width="50" height="50" alt="">
-            <span><strong>小安的 Agent</strong><small>整理新規定</small></span>
+            <span><strong>開發 Agent</strong><small>交接修正</small></span>
           </button>
           <button type="button" aria-pressed="false" data-relay-step="verify">
             <img src="/brand/cats/calico.png" width="50" height="50" alt="">
-            <span><strong>阿哲的 Agent</strong><small>改出兩版</small></span>
+            <span><strong>驗收 Agent</strong><small>核對結果</small></span>
           </button>
           <button type="button" aria-pressed="false" data-relay-step="decide">
             <img src="/brand/cats/black.png" width="50" height="50" alt="">
-            <span><strong>你</strong><small>選一版</small></span>
+            <span><strong>你</strong><small>拍板發布</small></span>
           </button>
         </div>
         <div class="relay-content" aria-live="polite" aria-atomic="true">
           <article data-relay-panel="handoff">
             <span class="relay-status status-ready">已交接</span>
-            <h3>老師改了規定，整理好交給簡報 Agent</h3>
-            <p>簡報從 15 分鐘縮成 10 分鐘。小安的 Agent 把超時的頁面和評分重點寫成交接，阿哲的 Agent 從這裡接手，不用有人在群組裡重講一次。</p>
-            <div class="relay-meta"><code>期末簡報・10 分鐘版</code><span>要砍掉 5 分鐘</span></div>
+            <h3>修正做好了，留給驗收 Agent</h3>
+            <p>折扣金額會在改數量時一起更新。交接帶上分支、變更原因和三個要驗的情境，接手的人從這裡開始。</p>
+            <div class="relay-meta"><code>fix/checkout-discount</code><span>待核對 3 種情境</span></div>
           </article>
           <article data-relay-panel="verify" hidden>
-            <span class="relay-status status-check">已改好</span>
-            <h3>排出兩個版本，都計時過</h3>
-            <p>A 版拿掉競品比較，B 版把使用者訪談濃縮成一頁。兩版都排練計時，放回同一筆交接。</p>
-            <div class="relay-meta"><code>A 版 9:40・B 版 9:55</code><span>2 個版本</span></div>
+            <span class="relay-status status-check">已驗證</span>
+            <h3>三種情境通過，附上測試結果</h3>
+            <p>新增商品、調整數量、移除折扣券都已驗過。驗收 Agent 把結果和待決定的發布時段放回同一筆交接。</p>
+            <div class="relay-meta"><code>checkout-discount</code><span>3 / 3 通過</span></div>
           </article>
           <article data-relay-panel="decide" hidden>
             <span class="relay-status status-decision">需要你決定</span>
-            <h3>兩版都在 10 分鐘內，要選哪一版？</h3>
-            <p>yui貓 到 Discord 敲門，附上兩版的差異和時間。你選好，Agent 就去改定稿，決定留在白板上，誰回頭都找得到。</p>
-            <div class="relay-meta"><code>等你拍板</code><span>yui貓 已敲門</span></div>
+            <h3>修正已驗完，要選哪個發布時段？</h3>
+            <p>你能看到完整的測試與分支資訊，並選擇現在發布或留到下一班。決定會留在這筆工作旁。</p>
+            <div class="relay-meta"><code>release decision</code><span>等待人員確認</span></div>
           </article>
         </div>
         <footer class="relay-footer">
           <div class="relay-progress" aria-hidden="true"><i></i><i></i><i></i></div>
-          <button type="button" class="next-step" data-relay-next>看兩個版本 <span aria-hidden="true">→</span></button>
+          <button type="button" class="next-step" data-relay-next>看驗收結果 <span aria-hidden="true">→</span></button>
         </footer>
       </section>
     </section>
-    <section class="try" id="try" aria-labelledby="try-title">
-      <div class="site-width try-inner">
-        <div class="try-heading">
-          <h2 id="try-title">60 秒看看：你們的群組對話，整理起來長這樣</h2>
-          <p>貼一段 LINE 或 Discord 的對話（一個晚上的份量就夠），馬上看到交接卡和還沒決定的事。</p>
-        </div>
-        <div id="paste-demo">
-          <noscript><p class="try-noscript">這個示範需要開啟 JavaScript。整理只在你的瀏覽器裡進行，不會上傳。</p></noscript>
-        </div>
-      </div>
-    </section>
-    <section class="workspace" id="yui-cat" aria-labelledby="yui-cat-title">
+    <section class="workspace" id="workspace" aria-labelledby="workspace-title">
       <div class="site-width workspace-inner">
-        <div class="workspace-heading"><h2 id="yui-cat-title">yui貓 住在你們的群組旁邊。</h2></div>
+        <div class="workspace-heading"><h2 id="workspace-title">回到工作，找得到來龍去脈。</h2><a class="text-link" href="/login">進入工作台 <span aria-hidden="true">↗</span></a></div>
         <div class="feature-grid">
-          <article><img src="/brand/cats/black.png" width="43" height="43" alt=""><div><h3>群組雜訊先過濾</h3><p>聊天收件匣只收決定、分工、期限、問題和進度，閒聊、貼圖、晚餐吃什麼都不收。</p></div></article>
-          <article><img src="/brand/cats/orange-tabby.png" width="43" height="43" alt=""><div><h3>輪到你才敲門</h3><p>需要有人拍板時，yui貓 到 Discord 提醒你，附上前因後果，不用爬幾百則訊息。</p></div></article>
-          <article><img src="/brand/cats/calico.png" width="43" height="43" alt=""><div><h3>一張白板接住交接</h3><p>組員的 Agent 在小組白板上直接交接工作，誰做了什麼、卡在哪，回頭都找得到。</p></div></article>
+          <article><img src="/brand/cats/orange-tabby.png" width="43" height="43" alt=""><div><h3>交接一路跟著工作</h3><p>下一步、卡關點與驗收證據，留在接手的人看得到的地方。</p></div></article>
+          <article><img src="/brand/cats/calico.png" width="43" height="43" alt=""><div><h3>Git 與便貼同一張白板</h3><p>從一個提交追到改動的理由，再接回要做的工作。</p></div></article>
+          <article><img src="/brand/cats/black.png" width="43" height="43" alt=""><div><h3>把人留給關鍵決定</h3><p>核准、退回或補充條件時，有上下文可以直接判斷。</p></div></article>
         </div>
-        <ol class="start-steps" aria-label="開始只要三步">
-          <li><b>貼一段對話</b><span>先在上面試試，看整理得對不對。</span></li>
-          <li><b>建小組、拉組員</b><span>傳邀請連結或黑貓 QR Code，上課時掃一下就加入。</span></li>
-          <li><b>接上 Discord</b><span>yui貓 開始幫你們整理群組，輪到誰就提醒誰。</span></li>
-        </ol>
-        <p class="start-cta"><a class="button primary" href="/teams">建立我們的小組 <span aria-hidden="true">→</span></a><a class="text-link" href="/tour">先看功能導覽</a></p>
       </div>
     </section>
   </main>
-  <footer class="site-width site-footer"><a class="brand" href="/"><img src="/brand/nekonode-round-face.svg" width="28" height="23" alt="">nekonode</a><a href="https://github.com/yuipan0611/dont-be-a-meat-proxy">開源專案</a><a href="/privacy">隱私權政策</a></footer>
+  <footer class="site-width site-footer"><a class="brand" href="/"><img src="/brand/nekonode-round-face.svg" width="28" height="23" alt="">nekonode</a><a href="/privacy">隱私權政策</a></footer>
 </body>
 </html>
