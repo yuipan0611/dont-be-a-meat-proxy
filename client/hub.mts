@@ -9,7 +9,7 @@ import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { isDeepStrictEqual } from 'node:util';
 import { createMailClient } from './mail-client.mjs';
-import { runHookCLI } from './hub-hook.mjs';
+import { runHookCLI } from './hub-hook.mts';
 import {
   bin, distURL, groupProfile, ps, readJSON, root, stageRelease, statePath, windows, withLock, writeJSON,
 } from './hub-release.mts';

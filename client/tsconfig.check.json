@@ -4,5 +4,5 @@
     "noEmit": true, "allowImportingTsExtensions": true, "verbatimModuleSyntax": true,
     "types": ["node"], "skipLibCheck": true
   },
-  "include": ["json-buffer.d.ts", "hub.mts", "hub-db.mts", "device-store.mts", "device-access.mts", "token-applier.mts", "launch.mts", "hub-release.mts", "../ops/release/*.mts"]
+  "include": ["json-buffer.d.ts", "hub.mts", "hub-db.mts", "device-store.mts", "device-access.mts", "token-applier.mts", "launch.mts", "hub-release.mts", "hub-hook.mts", "test/hub-hook.test.mts", "test/hub-hook.integration.test.mts", "test/helpers/fake-hub.mts", "../ops/release/*.mts"]
 }

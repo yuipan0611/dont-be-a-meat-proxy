@@ -40,8 +40,8 @@
       "node ops/test/local-stack.ts",
       "node --test ops/test/readiness.test.ts",
       "node --test ops/lifecycle/test/lifecycle.test.mjs",
-      "node --test client/test/hub-hook.test.mjs",
-      "MAIL_BIN=\"$PWD/spikes/f01b/target/release/mcp-agent-mail\" node --test client/test/hub-hook.integration.test.mjs",
+      "node --test client/test/hub-hook.test.mts",
+      "MAIL_BIN=\"$PWD/spikes/f01b/target/release/mcp-agent-mail\" node --test client/test/hub-hook.integration.test.mts",
       "node --test ops/test/postgres.integration.test.ts",
       "node --test ops/llm-gateway/test/*.test.mjs ops/bank-proxy/test/*.test.mjs ops/eval/test/*.test.mjs",
       "npm test --prefix bot",
@@ -243,7 +243,7 @@
     },
     {
       "fact": "MemoryBridge auto-CC depends on the installed hub-hook code as well as memory_agent configuration; only handoff/decision/checkpoint use it, and old saved Mail without a CC needs operator-approved reindex by Mail ID.",
-      "source": "client/hub-hook.mjs#loadConfig; client/hub-hook.mjs#modeSend; client/README.md; docs/ops/L02b-memory-bridge.md"
+      "source": "client/hub-hook.mts#loadConfig; client/hub-hook.mts#modeSend; client/README.md; docs/ops/L02b-memory-bridge.md"
     }
   ]
 }

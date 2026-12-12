@@ -26,7 +26,7 @@ services:
     input: 開工、寄件、確認與離線待送項目
     output: Mail 保存回執、本機收件與上下文
     errors: 斷線會保留 outbox；保存結果未知時不能宣稱成功。
-    path: client/hub-hook.mjs
+    path: client/hub-hook.mts
     anchor: modeSend
     icon: computer
   gateway:
@@ -175,7 +175,7 @@ modules:
     description: 封裝 MCP 傳輸、訊息檢查、重送與本機收件暫存。
     input: 寄件內容／事件游標
     output: 保存回執／事件／訊息原文
-  client/hub-hook.mjs:
+  client/hub-hook.mts:
     name: AI session 接頭
     description: 把開工、閒置收件、交接與確認轉成固定命令。
     input: hook 命令／session 識別
@@ -390,22 +390,22 @@ symbols:
   client/mail-client.mjs#createMailClient.sendControl:
     title: 送出控制事件
     description: 保存 presented／choice／session.closed 等控制紀錄。
-  client/hub-hook.mjs#modeStart:
+  client/hub-hook.mts#modeStart:
     title: 開工讀取
     description: 讀取未讀與最近交接，附加到開工上下文。
-  client/hub-hook.mjs#modeWatch:
+  client/hub-hook.mts#modeWatch:
     title: 閒置收件
     description: 輪詢並通知目前 session 有新訊息。
-  client/hub-hook.mjs#modeSend:
+  client/hub-hook.mts#modeSend:
     title: 保存訊息或交接
     description: 依 checkpoint 建立 handoff，加入待送佇列並嘗試保存。
-  client/hub-hook.mjs#queueItem:
+  client/hub-hook.mts#queueItem:
     title: 加入待送佇列
     description: 寫入本機 outbox，保留重送識別。
-  client/hub-hook.mjs#flushOutbox:
+  client/hub-hook.mts#flushOutbox:
     title: 重送待保存項目
     description: 重用既有識別，回報已保存或保存結果未確認。
-  client/hub-hook.mjs#modeControl:
+  client/hub-hook.mts#modeControl:
     title: 記錄呈現與選擇
     description: 驗證請求 ID 與選擇，保存控制事件；不是動作執行器。
   ops/lifecycle/lifecycle.mjs#createLifecycle.ingest:
@@ -765,10 +765,10 @@ flows:
     name: Mac 交接給 Windows
     description: 寄件端保存交接，收件端主動讀取；Mail 不會直接推送到 Windows。
     sources:
-      Mac 準備交接: ['client/hub-hook.mjs#modeSend', 'client/hub-hook.mjs#queueItem']
+      Mac 準備交接: ['client/hub-hook.mts#modeSend', 'client/hub-hook.mts#queueItem']
       Mail 保存原文: ['client/mail-client.mjs#createMailClient.sendItem']
       Windows 主動收件: ['client/mail-client.mjs#createMailClient.fetchEvents', 'client/mail-client.mjs#createMailClient.readMessage']
-      下一段工作接續: ['client/mail-client.mjs#syncInbox', 'client/hub-hook.mjs#modeStart']
+      下一段工作接續: ['client/mail-client.mjs#syncInbox', 'client/hub-hook.mts#modeStart']
     steps:
       - - client
         - Mac 準備交接
@@ -882,7 +882,7 @@ board:
       output: 交接、控制事件、本機 staging
       errors: 網路失敗時交接留在 outbox，保存結果需核對。
       sources:
-        - path: client/hub-hook.mjs
+        - path: client/hub-hook.mts
           line: 1
       icon: computer
       type: context
