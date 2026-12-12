@@ -17,5 +17,5 @@
     "allowJs": true,
     "checkJs": false
   },
-  "include": ["src/**/*.ts", "../ops/memory-bridge/*.ts"]
+  "include": ["src/**/*.ts", "../ops/memory-bridge/discord-history.ts"]
 }

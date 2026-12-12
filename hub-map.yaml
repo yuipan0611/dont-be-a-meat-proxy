@@ -96,7 +96,7 @@ services:
     input: Mail handoff／decision 與處理游標
     output: Hindsight retain 文件與處理狀態
     errors: 索引失敗會退避重試，不把失敗當作已完成。
-    path: ops/memory-bridge/bridge.mjs
+    path: ops/memory-bridge/bridge.ts
     anchor: export function createBridge
     icon: message
   bot:
@@ -200,17 +200,17 @@ modules:
     description: 讀取私密身分，組裝 Mail 與狀態檔後逐次執行 tick。
     input: run／once 命令與設定
     output: 計時結果／結束碼
-  ops/memory-bridge/bridge.mjs:
+  ops/memory-bridge/bridge.ts:
     name: 交接索引流程
     description: 只處理 handoff 與 decision，依 Mail ID 建立記憶文件。
     input: 已保存 Mail／重試狀態
     output: retain 文件／索引回執
-  ops/memory-bridge/hindsight-client.mjs:
+  ops/memory-bridge/hindsight-client.ts:
     name: 記憶服務接頭
     description: 封裝 retain API，保留來源文件識別。
     input: 文件／bank／內容
     output: Hindsight API 回覆
-  ops/memory-bridge/main.mjs:
+  ops/memory-bridge/main.ts:
     name: 搬運工啟動入口
     description: 讀取唯服務使用的身分，組裝輪詢與重試。
     input: run／once／reindex 命令
@@ -476,7 +476,7 @@ connections:
     input: 事件游標／resources/read
     output: Mail 原文與 ID
     description: 只讀已保存的交接與決策。這是由原始碼核對的設計關係，不是即時流量。
-    path: ops/memory-bridge/bridge.mjs
+    path: ops/memory-bridge/bridge.ts
     anchor: async function ingest
   - id: connection-7
     from: bridge
@@ -486,7 +486,7 @@ connections:
     input: handoff／decision 文件與 Mail ID
     output: 索引回執
     description: 搬運成有來源的記憶。這是由原始碼核對的設計關係，不是即時流量。
-    path: ops/memory-bridge/hindsight-client.mjs
+    path: ops/memory-bridge/hindsight-client.ts
     anchor: retain
   - id: connection-8
     from: gateway

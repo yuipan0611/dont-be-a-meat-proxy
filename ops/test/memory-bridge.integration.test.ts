@@ -1,7 +1,7 @@
 // L-02b black-box: real Mail (pinned amd64 image) + L-01 Postgres + Hindsight 1.2.1 + bank-proxy/gateway
 // + the bridge container from deploy/memory-bridge/compose.bridge.yaml. LLM = host Ollama (no paid key);
 // the daily-cap refusal is produced by the real gateway with a 1 µUSD cap.
-// Run: node --test ops/test/memory-bridge.integration.test.mjs     (L02B_KEEP=1 keeps the stacks)
+// Run: node --test ops/test/memory-bridge.integration.test.ts     (L02B_KEEP=1 keeps the stacks)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, execFileSync } from 'node:child_process';
@@ -39,7 +39,7 @@ test('L-02b bridge: Mail → Hindsight, Hindsight down, re-run, same document_id
   const ops = (name, ...a) => execFileSync('python3', [join(root, 'ops', name), '--state-dir', mailPriv, ...a], { cwd: root, encoding: 'utf8' });
   const bridge = (...a) => {
     const r = spawnSync('docker', ['compose', '-p', mailProject, '-f', join(root, 'deploy/compose.yaml'), '-f', join(root, 'deploy/hubclock/compose.hubclock.yaml'),
-      '-f', join(root, 'deploy/memory-bridge/compose.bridge.yaml'), 'run', '--rm', '--no-deps', 'memory-bridge', 'node', '/app/ops/memory-bridge/main.mjs', ...a],
+      '-f', join(root, 'deploy/memory-bridge/compose.bridge.yaml'), 'run', '--rm', '--no-deps', 'memory-bridge', 'node', '/app/ops/memory-bridge/main.ts', ...a],
     { cwd: root, env: mailEnv(), encoding: 'utf8', timeout: 900_000 });
     return { code: r.status, out: r.stdout, err: r.stderr };
   };

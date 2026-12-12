@@ -1,0 +1,20 @@
+{
+  // memory-bridge runs its .ts files directly with Node's type stripping (node:24-alpine, see deploy/memory-bridge).
+  // Checked loosely for now (strict off, provisional), like ops/bank-proxy. The bot checks discord-history.ts strictly.
+  // Imports of the still-JS client/mail-client.mjs and ops/lifecycle/*.mjs are untyped until their own batch.
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2024"],
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": false,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["*.ts", "test/*.ts"]
+}

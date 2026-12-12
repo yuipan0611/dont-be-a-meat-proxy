@@ -1,6 +1,6 @@
 // discord-history.ts — design doc §4.7: backfill a project channel's earlier Discord chat into Hindsight.
 //
-// The memory bridge stays the only Hindsight writer: `main.mjs discord-backfill` runs this under the
+// The memory bridge stays the only Hindsight writer: `main.ts discord-backfill` runs this under the
 // bridge's state-dir lock. One Hindsight document per channel per Taipei-time day,
 // document_id discord-<channelId>-<YYYY-MM-DD>. Hindsight replaces a document on the same id, so a
 // re-run converges; a day whose text did not change is not retained again (no extra LLM cost).

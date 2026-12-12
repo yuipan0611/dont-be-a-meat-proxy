@@ -5,6 +5,11 @@ export function fingerprint(data) {
 }
 
 export class HindsightError extends Error {
+  declare code: string;
+  declare kind: string;
+  declare status: number | null;
+  declare length?: number;
+  declare sha256?: string;
   constructor(code, kind, status, details) {
     super(code);
     Object.assign(this, { code, kind, status, ...details });

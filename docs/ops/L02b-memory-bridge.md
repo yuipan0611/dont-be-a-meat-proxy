@@ -21,7 +21,7 @@ agent ──send(handoff/decision, cc MemoryBridge)──▶ Mail（保存＝耐
                                                            bank-proxy 的 LLM gateway（每日 0.50 USD）
 ```
 
-## 2. 狀態與重試（`ops/memory-bridge/bridge.mjs`）
+## 2. 狀態與重試（`ops/memory-bridge/bridge.ts`）
 
 | 狀態 | 意思 | 下一步 |
 |---|---|---|
@@ -32,7 +32,7 @@ agent ──send(handoff/decision, cc MemoryBridge)──▶ Mail（保存＝耐
 | `error` | 4xx，或 Mail 原文的 sha256 和排入時不同 | 不自動重試；查原因後 `reindex <Mail ID>` |
 
 - **原文**：retain 前一定重新從 Mail 讀原文並核對 sha256；索引的是 envelope 的 `text`（逐字），`metadata` 帶 `mail_id`、`from`、`kind`、`created_ts`、`thread_id`、`summary`。
-- **按 Mail ID 重跑**：`node ops/memory-bridge/main.mjs reindex <id>`（已有紀錄就改回 pending；沒有紀錄就從 Mail 讀那則訊息補建，舊 client 沒 CC 的交接也能補；非 handoff／decision 要加 `--force`）。
+- **按 Mail ID 重跑**：`node ops/memory-bridge/main.ts reindex <id>`（已有紀錄就改回 pending；沒有紀錄就從 Mail 讀那則訊息補建，舊 client 沒 CC 的交接也能補；非 handoff／decision 要加 `--force`）。
 - **不是 exactly-once**：同一個 document ID 重寫的行為見 §4；寫兩次會收斂成一份文件，但萃取出的記憶會重新產生。
 - 狀態檔沿用 HubClock 的 `ops/lifecycle/store-file.mjs`（租約 lock、fencing、cursor、已處理 Mail ID），在 bridge 自己的目錄。只能一個 writer；手動 `once`／`reindex` 在服務運行時會 standby（exit 3）。
 
@@ -57,8 +57,8 @@ docker compose -f deploy/compose.yaml -f deploy/hubclock/compose.hubclock.yaml -
 
 4) 兩台電腦先更新同一版本的 `client/hub-hook.mjs`、`client/mail-client.mjs` 與 `ops/lifecycle/protocol.mjs`，保留原設定、憑證與 outbox。再在各專案的 `hub-client.json` 加 `"memory_agent": "<上面印出的名字>"`。只加欄位不會讓舊版 client 取得自動 CC 功能。沒設就不 CC，行為與 L-02 前相同。
 5) 已存在的交接補索引：對每個要補的 Mail ID 跑
-   `docker compose … run --rm --no-deps memory-bridge node /app/ops/memory-bridge/main.mjs reindex <id>`（服務運行時會 standby，先 `stop memory-bridge` 再跑，跑完再 `start`）。
-6) 檢查：`… run --rm --no-deps memory-bridge node /app/ops/memory-bridge/main.mjs status` → `byStatus`、`lastIndexedAt`、`notIndexed`（含錯誤與下次重試時間）。
+   `docker compose … run --rm --no-deps memory-bridge node /app/ops/memory-bridge/main.ts reindex <id>`（服務運行時會 standby，先 `stop memory-bridge` 再跑，跑完再 `start`）。
+6) 檢查：`… run --rm --no-deps memory-bridge node /app/ops/memory-bridge/main.ts status` → `byStatus`、`lastIndexedAt`、`notIndexed`（含錯誤與下次重試時間）。
 7) 備份：state 目錄 `/var/lib/neighbor-hub/memory-bridge` 跟 HubClock state 一起備份（H-06）。遺失也不會丟資料：Mail 是紀錄，可重建 cursor 後用 `reindex` 補。
 
 ## 4. Hindsight 1.2.1 黑箱結果（同一個 document_id）
@@ -96,7 +96,7 @@ docker compose -f deploy/compose.yaml -f deploy/hubclock/compose.hubclock.yaml -
 
 把專案頻道以前的聊天放進同一個群組 bank，Agent 中途加入也讀得到。仍然只有 bridge 寫 Hindsight。
 
-- 程式：`ops/memory-bridge/discord-history.ts`，指令 `main.mjs discord-backfill --channel <id>… [--dry-run]`。
+- 程式：`ops/memory-bridge/discord-history.ts`，指令 `main.ts discord-backfill --channel <id>… [--dry-run]`。
 - 一個頻道一天一份文件，`document_id` 是 `discord-<頻道 id>-<台北日期>`，開頭寫明頻道、日期，並提醒「以前的聊天可能過時，以最新狀態為準」。重跑會覆蓋同一份文件；內容沒變的日子不再送（state 存在 `<data-dir>/discord-backfill.json`）。
 - 送出前先遮蔽：Mail 的金鑰規則再加 Discord／Slack／AWS／Google key、JWT、Bearer、Discord webhook、網址裡的 `?token=`／`?code=` 等參數、`密碼：…` 與 JSON `"password": "…"` 這類標籤值（引號內整段）、身分證字號、通過 Luhn 檢查的卡號。email 和電話保留原樣（Yui 2026-12-10：誰在什麼時候說了什麼都重要，隊友也需要彼此的聯絡方式）。每則訊息都是「時間＋發言者＋原文」，不做摘要。提及改成 @名字，不留 Discord id。bot 自己的訊息和系統訊息不收（通知本來就從 Mail 進記憶）。
 - 只收 `DISCORD_GUILD_ID` 這個伺服器的頻道；別的伺服器的頻道直接拒絕。
@@ -119,7 +119,7 @@ F="-f deploy/compose.yaml -f deploy/hubclock/compose.hubclock.yaml -f deploy/mem
 # 先試跑（不寫 Hindsight）：服務運行時會 standby，所以先停
 HUB_OPS_UID=${OWNER%%:*} HUB_OPS_GID=${OWNER##*:} docker compose $F stop memory-bridge
 HUB_OPS_UID=${OWNER%%:*} HUB_OPS_GID=${OWNER##*:} docker compose $F run --rm --no-deps memory-bridge \
-  node /app/ops/memory-bridge/main.mjs discord-backfill --dry-run    # 每個頻道一行 discord_channel_done
+  node /app/ops/memory-bridge/main.ts discord-backfill --dry-run    # 每個頻道一行 discord_channel_done
 # 正式啟動：第一個 tick 後就會回填，之後每 6 小時
 HUB_OPS_UID=${OWNER%%:*} HUB_OPS_GID=${OWNER##*:} docker compose $F up -d memory-bridge
 docker compose $F logs --tail 20 memory-bridge | grep discord_

@@ -15,7 +15,7 @@ services:
   memory-bridge:
     # Same pinned image as HubClock (node:24-alpine index digest, 2026-11-17).
     image: node:24-alpine@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
-    command: [node, /app/ops/memory-bridge/main.mjs, run]
+    command: [node, /app/ops/memory-bridge/main.ts, run]
     working_dir: /app
     environment:
       BRIDGE_MAIL_URL: http://mail-a:8765/mcp/

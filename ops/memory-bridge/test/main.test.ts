@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { createFileStore } from '../../lifecycle/store-file.mjs';
 import { tempDir } from '../../lifecycle/test/helpers.mjs';
 
-const entry = fileURLToPath(new URL('../main.mjs', import.meta.url));
+const entry = fileURLToPath(new URL('../main.ts', import.meta.url));
 
 async function setup(t, { projectKey = '/data/projects/group-a', env = {} } = {}) {
   const { dir, cleanup } = await tempDir('bridge-main-');
@@ -71,7 +71,7 @@ test('bridge refuses writer startup when the bank, bootstrapped sender or state 
         const before = await store.snapshot();
         const result = run(...args);
         assert.equal(result.status, 1, result.stdout + result.stderr);
-        assert.deepEqual(result.stdout.trim().split('\n').map(JSON.parse).map(({ ev, code }) => ({ ev, code })), [
+        assert.deepEqual(result.stdout.trim().split('\n').map(JSON.parse as (text: string) => any).map(({ ev, code }) => ({ ev, code })), [
           { ev: 'crash', code: scenario.code },
         ]);
         assert.deepEqual(await store.snapshot(), before);

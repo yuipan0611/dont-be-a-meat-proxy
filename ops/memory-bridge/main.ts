@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// main.mjs — L-02b memory bridge service entry (same shape as ops/lifecycle/main.mjs).
+// main.ts — L-02b memory bridge service entry (same shape as ops/lifecycle/main.mjs).
 //
-//   node ops/memory-bridge/main.mjs run      one writer, ticks every --interval-s
-//   node ops/memory-bridge/main.mjs once     one tick, then exit (operators / smoke tests)
-//   node ops/memory-bridge/main.mjs status   counts by status + records not indexed (no credentials)
-//   node ops/memory-bridge/main.mjs reindex <mailId> [--force]   re-queue / backfill one Mail message
-//   node ops/memory-bridge/main.mjs discord-backfill --channel <id> [--channel <id>…] [--dry-run]
+//   node ops/memory-bridge/main.ts run      one writer, ticks every --interval-s
+//   node ops/memory-bridge/main.ts once     one tick, then exit (operators / smoke tests)
+//   node ops/memory-bridge/main.ts status   counts by status + records not indexed (no credentials)
+//   node ops/memory-bridge/main.ts reindex <mailId> [--force]   re-queue / backfill one Mail message
+//   node ops/memory-bridge/main.ts discord-backfill --channel <id> [--channel <id>…] [--dry-run]
 //        design §4.7: earlier chat of project channels → one masked document per channel per day
 //        (needs <private-dir>/discord.token and DISCORD_GUILD_ID; see docs/ops/L02b-memory-bridge.md)
 //
@@ -20,9 +20,9 @@ import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { createMailClient, MailError } from '../../client/mail-client.mjs';
 import { createFileStore, LockLostError } from '../lifecycle/store-file.mjs';
-import { createBridge } from './bridge.mjs';
-import { createHindsightClient } from './hindsight-client.mjs';
-import { errorDiagnostic, redactLegacyError } from './diagnostics.mjs';
+import { createBridge } from './bridge.ts';
+import { createHindsightClient } from './hindsight-client.ts';
+import { errorDiagnostic, redactLegacyError } from './diagnostics.ts';
 import { backfillChannels, createDiscordHistoryClient, DiscordHistoryError } from './discord-history.ts';
 
 const systemClock = { nowMs: () => Date.now() };
@@ -52,11 +52,11 @@ export async function loadIdentity(privateDir) {
 
 async function checkWriterState(store, bank) {
   const { requests } = await store.snapshot();
-  if (Object.values(requests).some((r) => r.bank !== bank)) {
+  if (Object.values<any>(requests).some((r) => r.bank !== bank)) {
     throw new BridgeIdentityError('BRIDGE_STATE_BANK_MISMATCH');
   }
   const hasLegacyError = (r) => r.lastError && Object.hasOwn(r.lastError, 'message');
-  if (!Object.values(requests).some(hasLegacyError)) return;
+  if (!Object.values<any>(requests).some(hasLegacyError)) return;
   await store.transact((tx) => {
     for (const r of tx.listRequests(hasLegacyError)) {
       tx.putRequest({ ...r, lastError: redactLegacyError(r.lastError) });
@@ -90,11 +90,11 @@ export async function main(argv = process.argv.slice(2)) {
   if (cmd === 'status') {
     const s = await store.snapshot();
     const by = {};
-    for (const r of Object.values(s.requests)) by[r.status] = (by[r.status] ?? 0) + 1;
-    const notIndexed = Object.values(s.requests).filter((r) => r.status !== 'indexed')
+    for (const r of Object.values<any>(s.requests)) by[r.status] = (by[r.status] ?? 0) + 1;
+    const notIndexed = Object.values<any>(s.requests).filter((r) => r.status !== 'indexed')
       .map((r) => ({ mailId: r.mailId, kind: r.kind, status: r.status, attempts: r.attempts,
         lastAttemptAt: r.lastAttemptAt && new Date(r.lastAttemptAt).toISOString(), nextTryAt: r.nextTryAt && new Date(r.nextTryAt).toISOString(), lastError: redactLegacyError(r.lastError) }));
-    const lastIndexed = Math.max(0, ...Object.values(s.requests).map((r) => r.indexedAt ?? 0));
+    const lastIndexed = Math.max(0, ...Object.values<any>(s.requests).map((r) => r.indexedAt ?? 0));
     console.log(JSON.stringify({ cursor: s.cursor, byStatus: by, lastIndexedAt: lastIndexed ? new Date(lastIndexed).toISOString() : null, notIndexed }, null, 2));
     return 0;
   }
