@@ -137,7 +137,7 @@ test('empty content everywhere means the Message Content intent is off', async (
   const { client } = fakeDiscord([{ after: '0', messages: blank }]);
   await assert.rejects(
     backfillChannels([CHANNEL], { discord: client, hindsight: { retain: async () => assert.fail('no retain') }, bank: 'group-a', guildId: GUILD, dataDir: dir, log: () => {} }),
-    (e) => e.code === 'DISCORD_MESSAGE_CONTENT_INTENT_OFF',
+    (e: any) => e.code === 'DISCORD_MESSAGE_CONTENT_INTENT_OFF',
   );
 });
 
@@ -234,7 +234,7 @@ test('the application must have the Message Content intent, even if some message
   const { client } = fakeDiscord([{ after: '0', messages: [msg('@yui貓 這則因為提到 bot 看得到', '2026-12-01T01:00:00Z')] }], { intentFlags: 0 });
   await assert.rejects(
     backfillChannels([CHANNEL], { discord: client, hindsight: { retain: async () => assert.fail('no retain') }, bank: 'group-a', guildId: GUILD, dataDir: dir, log: () => {} }),
-    (e) => e.code === 'DISCORD_MESSAGE_CONTENT_INTENT_OFF',
+    (e: any) => e.code === 'DISCORD_MESSAGE_CONTENT_INTENT_OFF',
   );
   const limited = fakeDiscord([{ after: '0', messages: [msg('hi', '2026-12-01T01:00:00Z')] }], { intentFlags: 1 << 18 }).client;
   assert.equal(await limited.hasMessageContentIntent(), true);

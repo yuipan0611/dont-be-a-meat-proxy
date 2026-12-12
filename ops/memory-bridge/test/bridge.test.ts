@@ -1,9 +1,9 @@
 // L-02b Mail → Hindsight index bridge (SDS API-04 / GAP-16). FakeClock + in-memory Mail + fake Hindsight.
-// Run: node --test ops/memory-bridge/test/bridge.test.mjs
+// Run: node --test ops/memory-bridge/test/bridge.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { createBridge, documentIdFor } from '../bridge.mjs';
+import { createBridge, documentIdFor } from '../bridge.ts';
 import { createFileStore } from '../../lifecycle/store-file.mjs';
 import { FakeWallClock, FakeHub, T0, MIN, tempDir } from '../../lifecycle/test/helpers.mjs';
 
@@ -14,6 +14,9 @@ const sha = (s) => createHash('sha256').update(s, 'utf8').digest('hex');
 
 /** Fake Hindsight REST: documents keyed by (bank, document_id). Failure modes are queued per call. */
 class FakeHindsight {
+  declare docs: Map<string, any>;
+  declare calls: any[];
+  declare mode: any[];
   constructor() { this.docs = new Map(); this.calls = []; this.mode = []; }
   async retain(bank, item) {
     this.calls.push({ op: 'retain', bank, item });
@@ -44,7 +47,7 @@ async function setup({ owner = 'bridge-A' } = {}) {
   return { clock, hub, tmp, store, hs, bridge: make(), make };
 }
 
-function send(hub, from, kind, text, { to = [WIN], cc = [BRIDGE], intent = 'action', threadId } = {}) {
+function send(hub, from, kind, text, { to = [WIN], cc = [BRIDGE], intent = 'action', threadId }: { to?: string[], cc?: string[], intent?: string, threadId?: any } = {}) {
   const body = { v: 1, client_event_id: `00000000-0000-4000-8000-${String(hub.messages.length + 1).padStart(12, '0')}`, kind, intent, source_session: 's', summary: `摘要 ${kind}`, text, links: [], unfinished: [] };
   return hub.post(from, { to, cc, topic: kind, body, threadId }).message;
 }
@@ -80,7 +83,7 @@ test('only handoff and decision are indexed; help/task, replies to others, contr
   send(s.hub, MAC, 'task', '請做 X');
   s.hub.post(MAC, { to: [BRIDGE], topic: 'control', body: { v: 1, event_type: 'presented' } });
   await s.bridge.tick();
-  const recs = Object.values((await s.store.snapshot()).requests);
+  const recs = Object.values<any>((await s.store.snapshot()).requests);
   assert.deepEqual(recs.map((r) => r.mailId), [d.id]);
   assert.equal(recs[0].status, 'indexed');
 });
@@ -250,7 +253,7 @@ test('restart: cursor and pending survive; the inbox is not re-ingested and noth
   s.clock.advance(30_000);
   await s.make(store2).tick();
   const snap = await store2.snapshot();
-  assert.deepEqual(Object.values(snap.requests).map((r) => [r.mailId, r.status]).sort(), [[a.id, 'indexed'], [b.id, 'indexed']]);
+  assert.deepEqual(Object.values<any>(snap.requests).map((r) => [r.mailId, r.status]).sort(), [[a.id, 'indexed'], [b.id, 'indexed']]);
   s.hub.redeliver(BRIDGE, a.id); // duplicate inbox event
   await s.make(store2).tick();
   assert.equal(s.hs.calls.filter((c) => c.op === 'retain').length, 4); // 2 failed + 2 ok, no duplicate

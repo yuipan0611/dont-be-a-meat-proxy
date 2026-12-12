@@ -1,19 +1,20 @@
 // L-02b Hindsight REST client: request shape and error classification (drives pending/unknown/error).
-// Run: node --test ops/memory-bridge/test/hindsight-client.test.mjs
+// Run: node --test ops/memory-bridge/test/hindsight-client.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { createHash } from 'node:crypto';
-import { createHindsightClient } from '../hindsight-client.mjs';
+import { createHindsightClient } from '../hindsight-client.ts';
 
-const listen = (handler) => new Promise((res) => {
+const listen = (handler): Promise<any> => new Promise((res) => {
   const s = http.createServer(handler);
-  s.listen(0, '127.0.0.1', () => res({ server: s, url: `http://127.0.0.1:${s.address().port}` }));
+  s.listen(0, '127.0.0.1', () => res({ server: s, url: `http://127.0.0.1:${(s.address() as AddressInfo).port}` }));
 });
-const close = (s) => new Promise((r) => { s.closeAllConnections?.(); s.close(() => r()); });
+const close = (s) => new Promise<void>((r) => { s.closeAllConnections?.(); s.close(() => r()); });
 
-async function fake(reply) {
-  const seen = [];
+async function fake(reply): Promise<any> {
+  const seen: any[] = [];
   const up = await listen((req, res) => {
     let b = '';
     req.on('data', (c) => { b += c; });
@@ -40,23 +41,23 @@ test('errors are classified: refused → unreachable, 5xx → failed, 4xx → re
   const dead = await listen(() => {});
   await close(dead.server); // a port that was just freed: connection refused
   const c0 = createHindsightClient({ url: dead.url, apiKey: 'k' });
-  await assert.rejects(c0.retain('group-a', ITEM), (e) => e.kind === 'unreachable');
+  await assert.rejects(c0.retain('group-a', ITEM), (e: any) => e.kind === 'unreachable');
 
-  let mode = 500;
+  let mode: number | string = 500;
   const f = await fake((req, res, b) => {
     if (mode === 'hang') return; // never answers
     if (mode === 'false') return json(res, 200, { success: false, error: 'x' });
-    json(res, mode, { detail: 'rate_limit_error 今日 LLM 額度已用完' });
+    json(res, mode as number, { detail: 'rate_limit_error 今日 LLM 額度已用完' });
   });
   t.after(() => close(f.server));
   const c = createHindsightClient({ url: f.url, apiKey: 'k', timeoutMs: 200 });
   await assert.rejects(c.retain('group-a', ITEM), { kind: 'failed', status: 500, code: 'HINDSIGHT_HTTP', message: 'HINDSIGHT_HTTP' });
   mode = 422;
-  await assert.rejects(c.retain('group-a', ITEM), (e) => e.kind === 'rejected' && e.status === 422);
+  await assert.rejects(c.retain('group-a', ITEM), (e: any) => e.kind === 'rejected' && e.status === 422);
   mode = 'false';
-  await assert.rejects(c.retain('group-a', ITEM), (e) => e.kind === 'failed');
+  await assert.rejects(c.retain('group-a', ITEM), (e: any) => e.kind === 'failed');
   mode = 'hang';
-  await assert.rejects(c.retain('group-a', ITEM), (e) => e.kind === 'unknown');
+  await assert.rejects(c.retain('group-a', ITEM), (e: any) => e.kind === 'unknown');
 });
 
 test('HTTP, success:false and malformed JSON errors carry only safe diagnostics', async (t) => {
@@ -69,7 +70,7 @@ test('HTTP, success:false and malformed JSON errors carry only safe diagnostics'
     [500, 'HINDSIGHT_HTTP', body],
     [200, 'HINDSIGHT_RETAIN_FAILED', body],
     [200, 'HINDSIGHT_INVALID_JSON', 'private fixture'],
-  ]) {
+  ] as [number, string, string][]) {
     status = httpStatus;
     body = response;
     await assert.rejects(c.retain('group-a', ITEM), {
@@ -90,5 +91,5 @@ test('getDocument: 200 → document, 404 → null, other → classified error; I
   status = 404;
   assert.equal(await c.getDocument('group-a', 'mail-7'), null);
   status = 503;
-  await assert.rejects(c.getDocument('group-a', 'mail-7'), (e) => e.kind === 'failed');
+  await assert.rejects(c.getDocument('group-a', 'mail-7'), (e: any) => e.kind === 'failed');
 });

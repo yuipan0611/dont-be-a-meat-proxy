@@ -29,7 +29,8 @@ jobs:
           - suite: gateway
             command: node --test ops/llm-gateway/test/*.test.mjs
           - suite: bridge
-            command: node --test ops/memory-bridge/test/*.test.mjs
+            package: ops/memory-bridge
+            command: npm test --prefix ops/memory-bridge
           - suite: bank-proxy
             package: ops/bank-proxy
             command: npm test --prefix ops/bank-proxy

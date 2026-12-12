@@ -1,4 +1,17 @@
 {
+  "name": "hub-memory-bridge",
   "private": true,
-  "type": "module"
+  "description": "L-02b memory bridge (TypeScript, run directly by Node's type stripping). Zero runtime dependencies.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test test/*.test.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3"
+  }
 }

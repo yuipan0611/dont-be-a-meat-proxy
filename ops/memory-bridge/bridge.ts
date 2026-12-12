@@ -1,4 +1,4 @@
-// bridge.mjs — L-02b: the ONE writer from saved Mail into Hindsight (SDS API-04, GAP-16).
+// bridge.ts — L-02b: the ONE writer from saved Mail into Hindsight (SDS API-04, GAP-16).
 //
 // Agents never write Hindsight themselves. A handoff/decision is first saved in Mail (the record),
 // CC'd to this bridge's Mail agent. One tick:
@@ -21,7 +21,7 @@
 
 import { createHash } from 'node:crypto';
 import { parseItem } from '../lifecycle/protocol.mjs';
-import { recordError } from './diagnostics.mjs';
+import { recordError } from './diagnostics.ts';
 
 export const INDEXED_KINDS = Object.freeze(['handoff', 'decision']);
 export const documentIdFor = (mailId) => `mail-${mailId}`;
@@ -38,7 +38,10 @@ const DUE = new Set(['pending', 'unknown']);
  * @param {{nowMs:()=>number}} o.clock
  * @param {string} o.bank       Hindsight bank of this group (group-a)
  */
-export function createBridge({ mail, hindsight, store, clock, bank, retryBaseMs = 30_000, retryMaxMs = 15 * 60_000, pageLimit = 100, log = () => {} }) {
+export function createBridge({ mail, hindsight, store, clock, bank, retryBaseMs = 30_000, retryMaxMs = 15 * 60_000, pageLimit = 100, log = () => {} }: {
+  mail: any, hindsight: any, store: any, clock: any, bank: string,
+  retryBaseMs?: number, retryMaxMs?: number, pageLimit?: number, log?: (event: any) => void,
+}) {
   const self = mail.agentName;
   const backoff = (attempts) => Math.min(retryBaseMs * 2 ** Math.max(0, attempts - 1), retryMaxMs);
 

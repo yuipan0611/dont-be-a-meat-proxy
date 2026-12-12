@@ -6,7 +6,7 @@
 //   rejected    — 4xx (.status); 429 is treated as retryable by the bridge
 
 import { createHash } from 'node:crypto';
-import { fingerprint, HindsightError } from './diagnostics.mjs';
+import { fingerprint, HindsightError } from './diagnostics.ts';
 
 const NOT_SENT = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN', 'EHOSTUNREACH', 'ENETUNREACH']);
 
@@ -52,7 +52,7 @@ export function createHindsightClient({ url, apiKey, timeoutMs = 300_000 }) {
   const headers = { authorization: `Bearer ${apiKey}`, 'content-type': 'application/json' };
   const bankPath = (bank) => `/v1/default/banks/${encodeURIComponent(bank)}`;
 
-  async function call(method, path, body) {
+  async function call(method, path, body?) {
     try {
       return await fetch(base + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) });
     } catch (e) {
