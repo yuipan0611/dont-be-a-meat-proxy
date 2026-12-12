@@ -135,16 +135,18 @@ const QUESTION = /[?？]|誰要|怎麼辦|有人|嗎$/;
 
 /** 一則留下來的訊息屬於哪一類。null = 留下但不放上交接卡（例如沒頭沒尾的一句話）。 */
 export function kindOf(body: string): DemoKind | null {
-  const asks = QUESTION.test(body);
-  if (MEETING.test(body) && HAS_TIME.test(body) && !asks) return 'meeting';
-  if (DECISION.test(body) && !asks) return 'decision';
-  if (asks && CHOICE.test(body)) return 'choice';
-  if (asks) return 'question';
-  // 點了名或寫了「…前」的是交辦（「@Mia 週五前把簡報做完」），不是完成回報，即使句子裡有「做完」。
+  // 連結裡的 ? 不是問句。
+  const asks = QUESTION.test(body.replace(/https?:\/\/\S+/g, ''));
+  // 點了名或寫了「…前」的是交辦（「@Mia 週五前把簡報做完」「@Mia 明天前整理會議紀錄」），
   // 但明說已經做完的（「做好了」「已經上傳」）就算點了名、寫了日期，仍是進度回報。
   const done = PROGRESS.test(body) && DONE.test(body);
   const assigned = owners(body).length > 0 || /前$/.test(findDue(body) ?? '');
-  if (!done && assigned && (TASK.test(body) || PROGRESS.test(body))) return 'task';
+  const assignment = !asks && !done && assigned && (TASK.test(body) || PROGRESS.test(body));
+  if (MEETING.test(body) && HAS_TIME.test(body) && !asks && !assignment) return 'meeting';
+  if (DECISION.test(body) && !asks) return 'decision';
+  if (asks && CHOICE.test(body)) return 'choice';
+  if (asks) return 'question';
+  if (assignment) return 'task';
   if (PROGRESS.test(body)) return 'progress';
   if (TASK.test(body) && (owners(body).length || findDue(body))) return 'task';
   return null;

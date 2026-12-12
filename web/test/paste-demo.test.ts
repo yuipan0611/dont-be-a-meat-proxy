@@ -83,3 +83,10 @@ test('long pastes are flagged as truncated, short ones are not', () => {
   assert.equal(organize(many).truncated, true);
   assert.equal(organize(Array.from({ length: 600 }, () => '阿哲：好喔').join('\n')).truncated, false);
 });
+
+test('assignments mentioning a meeting or carrying a URL with ? are still tasks', () => {
+  for (const chat of ['小安：@Mia 明天前整理會議紀錄', '小安：@Mia 明天前整理這份問卷 https://example.com/form?id=123']) {
+    const r = organize(chat);
+    assert.deepEqual([r.tasks.length, r.meetings.length, r.questions.length, r.choices.length], [1, 0, 0, 0], chat);
+  }
+});
