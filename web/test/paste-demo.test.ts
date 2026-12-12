@@ -90,3 +90,10 @@ test('assignments mentioning a meeting or carrying a URL with ? are still tasks'
     assert.deepEqual([r.tasks.length, r.meetings.length, r.questions.length, r.choices.length], [1, 0, 0, 0], chat);
   }
 });
+
+test('not-yet-done is not progress, and choices without a question mark are still pending', () => {
+  assert.equal(organize('Mia：簡報還沒寫完').progress.length, 0);
+  assert.equal(organize('Mia：簡報尚未做完').progress.length, 0);
+  assert.equal(organize('小安：報告要不要加競品比較').choices.length, 1);
+  assert.equal(organize('小安：demo 要現場操作還是錄影片').choices.length, 1);
+});

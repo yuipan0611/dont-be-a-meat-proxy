@@ -128,6 +128,7 @@ const MEETING = /開會|會議|討論|集合|meeting|見面|碰面|約在|線上
 const DECISION = /決定|確定|定案|就用|就這樣|拍板|改成|改為|縮成|延到|提前到|投票結果|最後選|敲定|統一用|就照|老師(?:說|要求|規定)/;
 const CHOICE = /還是|要不要|選哪|哪一個|哪個比較|投票|A\s*還是\s*B|可以嗎|好不好|行不行/;
 const PROGRESS = /做好了|完成了|已完成|上傳了|交了|交出去|弄好了|寫完|做完|搞定|已經(?:做|寫|放|傳|整理|完成|上傳|交)|放(?:在|到)?(?:雲端|記事本|drive|群組)|done/i;
+const NOT_YET = /還沒|尚未|未完成|沒(?:有)?(?:寫|做|交|弄|傳)完?/;
 // 完成式：動作後面接「了」，或寫了「已經／已」。
 const DONE = /(?:好|完|交|傳|定|掉)了|已經|已(?:完成|上傳|交|做)|搞定|done/i;
 const TASK = /負責|交|繳|做|整理|準備|寫|上傳|處理|麻煩|請|幫忙|記得|分工|分配/;
@@ -136,10 +137,13 @@ const QUESTION = /[?？]|誰要|怎麼辦|有人|嗎$/;
 /** 一則留下來的訊息屬於哪一類。null = 留下但不放上交接卡（例如沒頭沒尾的一句話）。 */
 export function kindOf(body: string): DemoKind | null {
   // 連結裡的 ? 不是問句。
-  const asks = QUESTION.test(body.replace(/https?:\/\/\S+/g, ''));
+  // 「要不要」「A 還是 B」不打問號也是在問。
+  const asks = QUESTION.test(body.replace(/https?:\/\/\S+/g, '')) || /要不要|還是|選哪|哪一個/.test(body);
+  // 「還沒寫完」「尚未完成」不是完成回報。
+  const progress = PROGRESS.test(body) && !NOT_YET.test(body);
   // 點了名或寫了「…前」的是交辦（「@Mia 週五前把簡報做完」「@Mia 明天前整理會議紀錄」），
   // 但明說已經做完的（「做好了」「已經上傳」）就算點了名、寫了日期，仍是進度回報。
-  const done = PROGRESS.test(body) && DONE.test(body);
+  const done = progress && DONE.test(body);
   const assigned = owners(body).length > 0 || /前$/.test(findDue(body) ?? '');
   const assignment = !asks && !done && assigned && (TASK.test(body) || PROGRESS.test(body));
   if (MEETING.test(body) && HAS_TIME.test(body) && !asks && !assignment) return 'meeting';
@@ -147,7 +151,7 @@ export function kindOf(body: string): DemoKind | null {
   if (asks && CHOICE.test(body)) return 'choice';
   if (asks) return 'question';
   if (assignment) return 'task';
-  if (PROGRESS.test(body)) return 'progress';
+  if (progress) return 'progress';
   if (TASK.test(body) && (owners(body).length || findDue(body))) return 'task';
   return null;
 }
