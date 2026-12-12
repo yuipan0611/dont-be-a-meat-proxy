@@ -304,7 +304,7 @@ Status:           RESTORE_SUCCEEDED
 **驗證方式（以容器或本機 CLI 執行單次 tick 驗收）**：
 ```bash
 # 啟動 HubClock 執行一次生命週期 tick
-docker compose -f /opt/neighbor-hub/deploy/compose.yaml -f /opt/neighbor-hub/deploy/hubclock/compose.hubclock.yaml run --rm hubclock node /app/ops/lifecycle/main.mjs once
+docker compose -f /opt/neighbor-hub/deploy/compose.yaml -f /opt/neighbor-hub/deploy/hubclock/compose.hubclock.yaml run --rm hubclock node /app/ops/lifecycle/main.mts once
 ```
 **預期結果**：
 - `ingested: 0`（無新增事件需要消費）

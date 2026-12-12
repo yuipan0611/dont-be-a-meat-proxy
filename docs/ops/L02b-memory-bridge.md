@@ -34,7 +34,7 @@ agent ──send(handoff/decision, cc MemoryBridge)──▶ Mail（保存＝耐
 - **原文**：retain 前一定重新從 Mail 讀原文並核對 sha256；索引的是 envelope 的 `text`（逐字），`metadata` 帶 `mail_id`、`from`、`kind`、`created_ts`、`thread_id`、`summary`。
 - **按 Mail ID 重跑**：`node ops/memory-bridge/main.ts reindex <id>`（已有紀錄就改回 pending；沒有紀錄就從 Mail 讀那則訊息補建，舊 client 沒 CC 的交接也能補；非 handoff／decision 要加 `--force`）。
 - **不是 exactly-once**：同一個 document ID 重寫的行為見 §4；寫兩次會收斂成一份文件，但萃取出的記憶會重新產生。
-- 狀態檔沿用 HubClock 的 `ops/lifecycle/store-file.mjs`（租約 lock、fencing、cursor、已處理 Mail ID），在 bridge 自己的目錄。只能一個 writer；手動 `once`／`reindex` 在服務運行時會 standby（exit 3）。
+- 狀態檔沿用 HubClock 的 `ops/lifecycle/store-file.mts`（租約 lock、fencing、cursor、已處理 Mail ID），在 bridge 自己的目錄。只能一個 writer；手動 `once`／`reindex` 在服務運行時會 standby（exit 3）。
 
 ## 3. 部署（PM 依此做；我沒有登入 VPS）
 
