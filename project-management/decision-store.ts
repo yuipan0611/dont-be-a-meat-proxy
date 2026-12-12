@@ -1,4 +1,4 @@
-import { createHubDb } from '../client/hub-db.mjs';
+import { createHubDb } from '../client/hub-db.mts';
 import { canDecide, decisionAction, decisionStatuses } from './decision-action.ts';
 
 export class DecisionError extends Error {

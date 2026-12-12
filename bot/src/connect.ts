@@ -1,1 +1,1 @@
-export { createDeviceAccess as createConnect, renderConnect, PLATFORMS } from '../../client/device-access.mjs';
+export { createDeviceAccess as createConnect, renderConnect, PLATFORMS } from '../../client/device-access.mts';

@@ -18,7 +18,10 @@ export function createHubDb({ pool, groupId }) {
     }
   }
 
-  async function audit({ groupId: auditGroup = null, actorType, actorId, action, targetTable = null, targetId = null, requestId = null, details = {} }, c = pool) {
+  async function audit({ groupId: auditGroup = null, actorType, actorId, action, targetTable = null, targetId = null, requestId = null, details = {} }: {
+    groupId?: string | null, actorType: string, actorId: string, action: string,
+    targetTable?: string | null, targetId?: string | null, requestId?: string | null, details?: Record<string, unknown>,
+  }, c = pool) {
     auditGroup ??= groupId;
     requireGroup(auditGroup);
     await c.query(

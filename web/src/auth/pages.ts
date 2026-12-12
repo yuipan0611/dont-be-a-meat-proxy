@@ -1,4 +1,4 @@
-import { PLATFORMS, deviceSetupContent } from '../../../client/device-access.mjs';
+import { PLATFORMS, deviceSetupContent } from '../../../client/device-access.mts';
 import { PROVIDER_NAMES } from './providers.ts';
 import { brandIcon, discordSetting, navigation as workspaceNavigation } from '../pm/pages.ts';
 import { csp } from '../assets.ts';
