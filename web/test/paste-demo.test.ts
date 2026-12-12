@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { SAMPLE_CHAT, isEmpty, mask, organize, parseChat } from '../ui/paste-demo/organize.ts';
+import { SAMPLE_CHAT, isEmpty, mask, organize, parseChat, withoutMentions } from '../ui/paste-demo/organize.ts';
 
 test('the sample chat becomes a handoff card and pending decisions, chit-chat dropped', () => {
   const r = organize(SAMPLE_CHAT);
@@ -36,3 +36,11 @@ test('the demo never talks to the network or stores the chat', async () => {
   }
 });
 
+
+test('task text keeps what to do when the mention is followed by punctuation', () => {
+  const [task] = organize('小安：@Mia，明天前交簡報初稿').tasks;
+  assert.deepEqual([task.owners, task.due], [['Mia'], '明天前']);
+  assert.equal(withoutMentions(task.text), '明天前交簡報初稿');
+  assert.equal(withoutMentions('@阿哲 12/15 前把訪談整理成 3 頁'), '12/15 前把訪談整理成 3 頁');
+  assert.equal(withoutMentions('請 @Mia、@阿哲 週五前交'), '請 週五前交');
+});

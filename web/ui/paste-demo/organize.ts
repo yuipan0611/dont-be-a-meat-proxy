@@ -102,7 +102,10 @@ const findDue = (body: string) => {
   for (const re of DUE) { const m = re.exec(body); if (m) return m[0].trim(); }
   return null;
 };
-const owners = (body: string) => [...new Set([...body.matchAll(/@([^\s@,，。:：!！?？、]{1,20})/g)].map(m => m[1]).filter(n => !/^(?:all|所有人|everyone|here)$/i.test(n)))];
+const MENTION = /@([^\s@,，。:：!！?？、]{1,20})/g;
+const owners = (body: string) => [...new Set([...body.matchAll(MENTION)].map(m => m[1]).filter(n => !/^(?:all|所有人|everyone|here)$/i.test(n)))];
+/** 拿掉 @提及 和緊跟的空白或標點，留下要做的事（「@Mia，明天前交初稿」→「明天前交初稿」）。 */
+export const withoutMentions = (text: string) => text.replace(new RegExp(MENTION.source + String.raw`[\s,，、:：]*`, 'g'), '').trim();
 
 const HAS_TIME = /\d{1,2}[:：]\d{2}|\d{1,2}\s*點|(?:週|星期|禮拜)[一二三四五六日天]|今天|明天|後天|今晚|明晚|\d{1,2}\s*[/／月]\s*\d{1,2}/;
 const MEETING = /開會|會議|討論|集合|meeting|見面|碰面|約在|線上會|meet/i;

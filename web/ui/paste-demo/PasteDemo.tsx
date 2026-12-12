@@ -1,6 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { MAX_INPUT_CHARS, SAMPLE_CHAT, isEmpty, organize } from './organize.ts';
+import { MAX_INPUT_CHARS, SAMPLE_CHAT, isEmpty, organize, withoutMentions } from './organize.ts';
 import type { DemoItem, DemoResult } from './organize.ts';
 
 // 首頁的「貼上一段群組對話，看看整理結果」。整理只在這個瀏覽器分頁裡做：
@@ -44,7 +44,7 @@ function Result({ result, onReset }: { result: DemoResult; onReset: () => void }
         <Section title="誰要做什麼" tone="task" items={result.tasks} render={item => (
           <>
             <span className="pd-task-who">{item.owners.length ? item.owners.join('、') : '還沒有人認領'}</span>
-            <span>{item.text.replace(/@\S+\s*/g, '')}</span>
+            <span>{withoutMentions(item.text)}</span>
             {item.due ? <span className="pd-due">期限 {item.due}</span> : null}
           </>
         )} />
