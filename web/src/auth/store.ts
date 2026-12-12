@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { createHubDb } from '../../../client/hub-db.mjs';
+import { createHubDb } from '../../../client/hub-db.mts';
 
 export class AccountError extends Error {
   declare status: number;

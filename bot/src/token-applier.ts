@@ -1,1 +1,1 @@
-export { createSpoolApplier } from '../../client/token-applier.mjs';
+export { createSpoolApplier } from '../../client/token-applier.mts';

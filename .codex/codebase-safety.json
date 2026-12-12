@@ -239,7 +239,7 @@
     },
     {
       "fact": "L-10 authenticates a member through the active member_logins view. Web uses one TCP login per group, limited column grants and RLS based on session_user. Bot and web share device SQL and a TokenApplier spool per group.",
-      "source": "supabase/migrations/20261124000000_l10_member_identities.sql; web/src/auth/store.ts; client/device-store.mjs; deploy/web/compose.web.yaml"
+      "source": "supabase/migrations/20261124000000_l10_member_identities.sql; web/src/auth/store.ts; client/device-store.mts; deploy/web/compose.web.yaml"
     },
     {
       "fact": "MemoryBridge auto-CC depends on the installed hub-hook code as well as memory_agent configuration; only handoff/decision/checkpoint use it, and old saved Mail without a CC needs operator-approved reindex by Mail ID.",

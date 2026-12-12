@@ -1,9 +1,6 @@
 # 還沒轉成 TypeScript 的舊 JS 檔：只減不增。轉成 .ts 後刪掉那一行。
 # 規則見 AGENTS.md「程式語言」；CI 由 ops/ci/no-new-js.ts 檢查。
-client/device-access.mjs
-client/device-store.mjs
 client/generated/handoff.mjs
-client/hub-db.mjs
 client/hub-hook.mjs
 client/mail-client.mjs
 client/private-files.mjs
@@ -16,7 +13,6 @@ client/test/hub-hook.integration.test.mjs
 client/test/hub-hook.test.mjs
 client/test/mail-client.integration.test.mjs
 client/test/mail-client.test.mjs
-client/token-applier.mjs
 docs/reviews/pre-launch-mail-reproduce.mjs
 docs/reviews/pre-launch-reproduce.mjs
 docs/ui/evidence/atlas-v3-browser-scenario.js
