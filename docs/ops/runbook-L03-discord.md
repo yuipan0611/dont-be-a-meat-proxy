@@ -41,7 +41,7 @@
 cd bot && npm ci
 npm test                    # 44 pass／0 fail：Discord、LLM、TokenApplier 全用替身
 npm run test:integration    # 10 pass／0 fail：真 Postgres（L-01 同 digest pgvector:pg18，全部 5 個 migration＋seed，以 hub_app 連）＋真本機 Agent Mail 0.3.40
-cd .. && HUB_PG_PLATFORM=linux/arm64 node --test ops/test/postgres.integration.test.mjs   # L-01 原測試 10 pass（已把 migration 數 4→5、RLS 表數 9→13）
+cd .. && HUB_PG_PLATFORM=linux/arm64 node --test ops/test/postgres.integration.test.ts   # L-01 原測試 10 pass（已把 migration 數 4→5、RLS 表數 9→13）
 ```
 
 整合測試沒有 Docker 或 Mail binary 時會 **skip**，不會假裝通過。替身測試涵蓋：TC-16 只給本人／非成員拒絕／撤銷後重發／applier 失敗作廢；TC-17 引用 ID＋時間、草稿標示、編造 ID 被擋、額度 0 不呼叫 LLM、20 個並行預留不超額、台北跨日；TC-18 Mac→Windows 一則 DM、未保存不通知、離線彙總、失敗不逐則重送、Hub 斷線不漏。

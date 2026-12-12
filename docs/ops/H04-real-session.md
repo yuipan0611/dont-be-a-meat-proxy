@@ -78,7 +78,7 @@ FileNotFoundError: [Errno 2] No such file or directory: 'claude'
 
 ```sh
 python3 -m unittest discover -s spikes/h04 -p test_e2e.py -v
-node --check spikes/h04/hub-up.mjs
+node --check spikes/h04/hub-up.mts
 git diff --check
 ```
 

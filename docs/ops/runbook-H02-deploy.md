@@ -200,7 +200,7 @@ chmod 600 .local/h02-client/*.env .local/h02-client/*.sender.json
 node --version
 ```
 
-預期 Node ≥22，四份設定在 gitignored `.local`。Mac／Windows 的裝置 bearer 與各 agent 的 sender registration token 是不同用途，不能互換。Windows 正式接入依 H-07 手冊安全放置自己的兩份設定，不把兩裝置的驗收資料當成共享憑證發給組員。
+預期 Node ≥22.18（直接跑 .ts），四份設定在 gitignored `.local`。Mac／Windows 的裝置 bearer 與各 agent 的 sender registration token 是不同用途，不能互換。Windows 正式接入依 H-07 手冊安全放置自己的兩份設定，不把兩裝置的驗收資料當成共享憑證發給組員。
 
 ## 6. 在 Mac 跑 TC-01、05、10、11
 
@@ -209,8 +209,8 @@ node --version
 ### TC-01 與真 MCP／TC-11
 
 ```sh
-node ops/verify-h02.mjs unauthorized
-node ops/verify-h02.mjs mcp --credentials-dir .local/h02-client
+node ops/verify-h02.ts unauthorized
+node ops/verify-h02.ts mcp --credentials-dir .local/h02-client
 ```
 
 預期第一行為 `PASS TC-01: 20 unauthorized requests returned 401`。第二個工具實際 initialize、send/read、比對繁中／換行／emoji、查 durable cursor，再送給未知 `win-claud`；預期 `E-RCPT` 且 delivery tail 不增加，最後保存 message ID 與 SHA-256 的 TC-05 checkpoint。HTTP 200 但 MCP `isError` 會失敗，不只看 health。
@@ -245,7 +245,7 @@ fi
 **重啟後先等 health 200 再測**。預期 StartedAt 改變、healthy，並出現 `READY TC-05 after Mail restart: health 200`；上面最多 30 次，每次 curl 最長 1 秒、間隔 1 秒，等待約在 60 秒內結束。若看到 FAIL，先停止並查 Mail，不執行原文讀取或 TC-10；Compose 的 healthy 狀態不能代替這個實際 HTTP 檢查。確認 READY 後才在 Mac 執行：
 
 ```sh
-node ops/verify-h02.mjs persistence --credentials-dir .local/h02-client
+node ops/verify-h02.ts persistence --credentials-dir .local/h02-client
 ```
 
 預期 `PASS TC-05`，同 ID、原文與 SHA-256 不變。記錄兩次 StartedAt，證明真的重啟；不要只重跑讀取工具就宣稱重啟持久性通過。
@@ -255,7 +255,7 @@ node ops/verify-h02.mjs persistence --credentials-dir .local/h02-client
 先在 Mac 執行，下列程式會 initialize Windows MCP session，停在 READY 等待：
 
 ```sh
-node ops/verify-h02.mjs revoke-session --credentials-dir .local/h02-client
+node ops/verify-h02.ts revoke-session --credentials-dir .local/h02-client
 ```
 
 看到 READY 後，在 VPS 執行。先記錄 Mail StartedAt，再撤銷：
@@ -285,7 +285,7 @@ sudo python3 ops/issue --device windows
 ```sh
 scp root@<VPS_IP>:/var/lib/neighbor-hub/private/windows.env .local/h02-client/windows.env
 chmod 600 .local/h02-client/windows.env
-node ops/verify-h02.mjs mcp --credentials-dir .local/h02-client
+node ops/verify-h02.ts mcp --credentials-dir .local/h02-client
 ```
 
 最後再做第 4 節的 office 原狀比對，將去秘密的 PASS 行、StartedAt、MainPID、HTTP 回應碼與實機 Caddy 版本交給 PM。
