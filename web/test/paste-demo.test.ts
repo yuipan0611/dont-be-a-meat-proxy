@@ -50,3 +50,11 @@ test('timestamped "name：text" keeps the mention in the body, and colons in the
   assert.deepEqual(organize('16:07 小安：@Mia 明天前交簡報初稿').tasks.map(t => t.owners), [['Mia']]);
   assert.deepEqual(parseChat('16:07 小安 開會改成 10:00').lines.map(l => [l.speaker, l.body]), [['小安', '開會改成 10:00']]);
 });
+
+test('assignments that say 寫完/做完 are tasks, not progress', () => {
+  for (const chat of ['小安：@Mia 明天前把簡報寫完', '小安：@Mia 週五前把簡報做完']) {
+    const r = organize(chat);
+    assert.deepEqual([r.tasks.length, r.progress.length], [1, 0], chat);
+  }
+  assert.equal(organize('Mia：我把簡報寫完了').progress.length, 1);
+});

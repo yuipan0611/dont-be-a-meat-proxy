@@ -124,6 +124,9 @@ export function kindOf(body: string): DemoKind | null {
   if (DECISION.test(body) && !asks) return 'decision';
   if (asks && CHOICE.test(body)) return 'choice';
   if (asks) return 'question';
+  // 點了名或寫了「…前」的是交辦（「@Mia 週五前把簡報做完」），不是完成回報，即使句子裡有「做完」。
+  const assigned = owners(body).length > 0 || /前$/.test(findDue(body) ?? '');
+  if (assigned && (TASK.test(body) || PROGRESS.test(body))) return 'task';
   if (PROGRESS.test(body)) return 'progress';
   if (TASK.test(body) && (owners(body).length || findDue(body))) return 'task';
   return null;
