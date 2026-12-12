@@ -20,8 +20,8 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { createMailClient } from '../../client/mail-client.mjs';
 import { startLocalMail, mailBinAvailable } from '../../client/test/helpers/local-mail-server.mjs';
-import { createFileStore } from '../../ops/lifecycle/store-file.mjs';
-import { createLifecycle } from '../../ops/lifecycle/lifecycle.mjs';
+import { createFileStore } from '../../ops/lifecycle/store-file.mts';
+import { createLifecycle } from '../../ops/lifecycle/lifecycle.mts';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repoRoot = join(here, '..', '..');

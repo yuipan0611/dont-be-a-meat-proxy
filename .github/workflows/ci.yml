@@ -38,7 +38,7 @@ jobs:
             package: ops
             command: npm run typecheck --prefix ops && node --test ops/acceptance/test/*.test.ts
           - suite: lifecycle-eval-readiness
-            command: node --test ops/lifecycle/test/*.test.mjs ops/eval/test/*.test.mjs ops/test/readiness.test.ts
+            command: node --test ops/lifecycle/test/*.test.mts ops/eval/test/*.test.mjs ops/test/readiness.test.ts
           - suite: no-new-js
             command: node ops/ci/no-new-js.ts
     steps:

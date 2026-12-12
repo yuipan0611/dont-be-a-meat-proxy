@@ -326,7 +326,7 @@ Mail 的基本設定與 override 都保留 **`HTTP_ALLOWED_HOSTS: mail-a`**。Hu
 
 ```sh
 h02_clock_stack logs --no-color --tail 20 hubclock
-h02_clock_stack run --rm --no-deps hubclock node /app/ops/lifecycle/main.mjs status
+h02_clock_stack run --rm --no-deps hubclock node /app/ops/lifecycle/main.mts status
 ```
 
 預期出現 `"ev":"tick"` 及 ingested／sent 數字，status 能列出 cursor 與 outbox 摘要；首次空收件匣的數字可以是 0。`tick_failed`、`fatal`、`crash` 都不算成功；排查 owner、600 檔與 Host allowlist。只回報 tick／錯誤 code 摘要，異常 msg 留在自己的 VPS 檢查。
@@ -335,7 +335,7 @@ h02_clock_stack run --rm --no-deps hubclock node /app/ops/lifecycle/main.mjs sta
 
 ```sh
 H02_STANDBY_EXIT=0
-h02_clock_stack run --rm --no-deps hubclock node /app/ops/lifecycle/main.mjs once || H02_STANDBY_EXIT=$?
+h02_clock_stack run --rm --no-deps hubclock node /app/ops/lifecycle/main.mts once || H02_STANDBY_EXIT=$?
 printf 'hubclock_secondary_exit=%s\n' "$H02_STANDBY_EXIT"
 h02_clock_stack ps hubclock
 ```

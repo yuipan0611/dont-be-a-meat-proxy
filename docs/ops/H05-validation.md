@@ -6,7 +6,7 @@
 ## 1. 單元測試（FakeClock＋記憶體 Mail）
 
 ```sh
-node --test ops/lifecycle/test/lifecycle.test.mjs
+node --test ops/lifecycle/test/lifecycle.test.mts
 ```
 
 ```text
@@ -44,7 +44,7 @@ node --test ops/lifecycle/test/lifecycle.test.mjs
 ## 2. 整合測試（真的 Mail 程序；收件端 hook 以真的 mail-client 模擬）
 
 ```sh
-node --test ops/lifecycle/test/lifecycle.integration.test.mjs
+node --test ops/lifecycle/test/lifecycle.integration.test.mts
 ```
 
 ```text

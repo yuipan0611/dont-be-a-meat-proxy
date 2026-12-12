@@ -213,7 +213,7 @@ try {
   const firstLock = JSON.parse(await readFile(join(clockState, 'hubclock.lock'), 'utf8'));
   phase = 'HubClock second-instance standby';
   const secondary = spawnSync('docker', [...composeArgs, 'run', '--rm', '--no-deps', 'hubclock',
-    'node', '/app/ops/lifecycle/main.mjs', 'once'], { env, encoding: 'utf8', timeout: 30_000 });
+    'node', '/app/ops/lifecycle/main.mts', 'once'], { env, encoding: 'utf8', timeout: 30_000 });
   assert.equal(secondary.status, 3, 'Second HubClock must exit 3 while the primary holds the lock');
   assert.match(secondary.stdout, /"ev":"standby"/);
   const afterLock = JSON.parse(await readFile(join(clockState, 'hubclock.lock'), 'utf8'));

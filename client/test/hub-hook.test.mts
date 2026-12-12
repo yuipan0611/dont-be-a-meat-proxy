@@ -480,8 +480,8 @@ test('read: prints the original verbatim, marks it read on the Hub, and it leave
   assert.match((await win.run('inbox')).stdout, /沒有給你的新項目/);
 });
 
-// ---- HubClock alignment (H-05: ops/lifecycle/protocol.mjs) ----
-import { buildClientControl, clientControlKey, resultText } from '../../ops/lifecycle/protocol.mjs';
+// ---- HubClock alignment (H-05: ops/lifecycle/protocol.mts) ----
+import { buildClientControl, clientControlKey, resultText } from '../../ops/lifecycle/protocol.mts';
 
 test('a question or action request CCs the configured HubClock; handoffs and checkpoints do not', async () => {
   const hub = createFakeHub();
@@ -747,7 +747,7 @@ test('L-00: a HubClock result shows as 「HubClock 通知：<事件>」 with the
 });
 
 // ---- L-06 auto mode (TC-15) ----
-import { buildClientControl as bcc } from '../../ops/lifecycle/protocol.mjs';
+import { buildClientControl as bcc } from '../../ops/lifecycle/protocol.mts';
 
 /** What HubClock (JadeBluff) publishes; the real producer is ops/lifecycle (auto-mode.test.mjs). */
 function clockResult(hub, to, threadId, control) {

@@ -66,7 +66,7 @@ services:
     input: Mail 控制事件與目前時間
     output: approved／rejected／expired 等結果訊息
     errors: 狀態鎖被占用時待命；寄回失敗留在 outbox 重試。
-    path: ops/lifecycle/lifecycle.mjs
+    path: ops/lifecycle/lifecycle.mts
     anchor: export function createLifecycle
     icon: server
   bank-proxy:
@@ -180,22 +180,22 @@ modules:
     description: 把開工、閒置收件、交接與確認轉成固定命令。
     input: hook 命令／session 識別
     output: 上下文／通知／待送佇列
-  ops/lifecycle/lifecycle.mjs:
+  ops/lifecycle/lifecycle.mts:
     name: 確認狀態機
     description: 依序處理 Mail 事件，檢查期限並產生確認結果。
     input: 事件／時間／狀態
     output: 待發結果／新游標
-  ops/lifecycle/protocol.mjs:
+  ops/lifecycle/protocol.mts:
     name: 控制事件格式
     description: 定義呈現、選擇、session 結束與 auto mode 的共用格式。
     input: 控制欄位／時間字串
     output: 控制紀錄／固定重送識別
-  ops/lifecycle/store-file.mjs:
+  ops/lifecycle/store-file.mts:
     name: 本機狀態與鎖
     description: 用檔案交易與租約避免兩個計時器同時改狀態。
     input: 狀態交易／鎖租約
     output: 原子保存的狀態／鎖結果
-  ops/lifecycle/main.mjs:
+  ops/lifecycle/main.mts:
     name: 計時器啟動入口
     description: 讀取私密身分，組裝 Mail 與狀態檔後逐次執行 tick。
     input: run／once 命令與設定
@@ -408,13 +408,13 @@ symbols:
   client/hub-hook.mts#modeControl:
     title: 記錄呈現與選擇
     description: 驗證請求 ID 與選擇，保存控制事件；不是動作執行器。
-  ops/lifecycle/lifecycle.mjs#createLifecycle.ingest:
+  ops/lifecycle/lifecycle.mts#createLifecycle.ingest:
     title: 讀取 HubClock 事件
     description: 取得事件與原文，再於交易中套用狀態。
-  ops/lifecycle/lifecycle.mjs#createLifecycle.applyMessage:
+  ops/lifecycle/lifecycle.mts#createLifecycle.applyMessage:
     title: 分派控制事件
     description: 依事件類型分派 presented、choice 與 session.closed。
-  ops/lifecycle/lifecycle.mjs#createLifecycle.onChoice:
+  ops/lifecycle/lifecycle.mts#createLifecycle.onChoice:
     title: 處理確認結果
     description: 依請求與時限檢查選擇，不直接修改工作站程式碼。
 connections:
@@ -466,7 +466,7 @@ connections:
     input: fetch_inbox_events／send_message
     output: 確認結果／處理游標
     description: 讀控制事件並寄回結果。這是由原始碼核對的設計關係，不是即時流量。
-    path: ops/lifecycle/lifecycle.mjs
+    path: ops/lifecycle/lifecycle.mts
     anchor: async function ingest
   - id: connection-6
     from: bridge
@@ -711,10 +711,10 @@ messageSources:
   - path: client/mail-client.mjs
     exportName: KINDS
     input: item-v1 envelope：kind／summary／text／client_event_id
-  - path: ops/lifecycle/protocol.mjs
+  - path: ops/lifecycle/protocol.mts
     exportName: CLIENT_EVENTS
     input: control-v1：event_type／root_mail_id／recipient_session
-  - path: ops/lifecycle/protocol.mjs
+  - path: ops/lifecycle/protocol.mts
     name: result
     anchor: export const RESULT_EVENT = 'result'
     input: HubClock 確認狀態

@@ -75,7 +75,7 @@
 
 ## 6. 測試對照（TC-15）
 
-| TC-15 步驟 | 單元測試（`ops/lifecycle/test/auto-mode.test.mjs`，FakeClock） |
+| TC-15 步驟 | 單元測試（`ops/lifecycle/test/auto-mode.test.mts`，FakeClock） |
 |---|---|
 | 1 開啟：紀錄開啟者／對象／起訖；通知「已開啟」 | `auto.on default 60 min …` |
 | 2 對象送 action：不跳確認、通知 | `target's action inside the window is auto_approved …` |

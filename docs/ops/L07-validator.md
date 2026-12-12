@@ -142,7 +142,7 @@ go vet ./...
 cd ../..
 node ops/test/validator-local-stack.ts
 npm --prefix client test
-node --test client/test/hub-hook.test.mts ops/lifecycle/test/lifecycle.test.mjs ops/test/readiness.test.ts
+node --test client/test/hub-hook.test.mts ops/lifecycle/test/lifecycle.test.mts ops/test/readiness.test.ts
 python3 -m unittest discover -s ops/test -p 'test_hub_ops.py'
 ```
 

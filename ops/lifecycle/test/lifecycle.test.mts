@@ -1,21 +1,21 @@
-// HubClock unit tests (FakeClock + in-memory Mail). Run: node --test ops/lifecycle/test/lifecycle.test.mjs
+// HubClock unit tests (FakeClock + in-memory Mail). Run: node --test ops/lifecycle/test/lifecycle.test.mts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { writeFile, chmod } from 'node:fs/promises';
 import { join } from 'node:path';
-import { createLifecycle } from '../lifecycle.mjs';
-import { createFileStore, LockLostError } from '../store-file.mjs';
-import { loadIdentity } from '../main.mjs';
-import { tsToMicros, stableUuid, resultKey } from '../protocol.mjs';
+import { createLifecycle } from '../lifecycle.mts';
+import { createFileStore, LockLostError } from '../store-file.mts';
+import { loadIdentity } from '../main.mts';
+import { tsToMicros, stableUuid, resultKey } from '../protocol.mts';
 import { MailError } from '../../../client/mail-client.mjs';
-import { FakeWallClock, FakeHub, T0, MIN, HOUR, tempDir, unconfirmed } from './helpers.mjs';
+import { FakeWallClock, FakeHub, T0, MIN, HOUR, tempDir, unconfirmed } from './helpers.mts';
 
 const CLOCK = 'clock-agent'; // stands in for the Mail-generated name from hubclock.sender.json
 const MAC = 'BlueLake';
 const WIN = 'RedStone';
 const US = 1000; // µs per ms
 
-async function setup({ settleMs = 5_000, leaseMs = 60_000 } = {}) {
+async function setup({ settleMs = 5_000, leaseMs = 60_000 }: any = {}) {
   const clock = new FakeWallClock(T0);
   const hub = new FakeHub(clock);
   const tmp = await tempDir();
@@ -296,8 +296,8 @@ test('outbox: E-AUTH stops the tick and leaves the result pending', async (t) =>
   hub.control(WIN, CLOCK, 'presented', root, 'win-s1');
   hub.control(WIN, CLOCK, 'choice', root, 'win-s1', { choice: 'approve' });
   hub.sendFailures.push({ error: new MailError('E-AUTH', '連線未授權或已撤銷', { reason: 'unauthorized' }) });
-  await assert.rejects(lc.tick(), (e) => e.code === 'E-AUTH');
-  const [e] = Object.values((await store.snapshot()).outbox);
+  await assert.rejects(lc.tick(), (e: any) => e.code === 'E-AUTH');
+  const [e] = Object.values<any>((await store.snapshot()).outbox);
   assert.equal(e.state, 'pending');
 });
 

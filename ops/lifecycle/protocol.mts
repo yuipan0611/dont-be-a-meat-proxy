@@ -72,11 +72,11 @@ export function parseItem(bodyMd) {
 
 /** What a client sends; exported so H-04 builds the exact shape HubClock consumes. */
 // auto.on fields are passed through unvalidated on purpose: HubClock is the only judge (SR-AUTO-01/02).
-export function buildClientControl({ eventType, rootMailId, recipientSession, agent, choice, reason, recipientAgent, target, minutes, outcome }) {
+export function buildClientControl({ eventType, rootMailId, recipientSession, agent, choice, reason, recipientAgent, target, minutes, outcome }: any) {
   if (!CLIENT_EVENTS.includes(eventType)) throw new Error(`unknown control event_type ${eventType}`);
   if (eventType === 'choice' && !CHOICES.includes(choice)) throw new Error('choice must be approve|reject');
   if (eventType === 'auto.executed' && !AUTO_OUTCOMES.includes(outcome)) throw new Error('outcome must be succeeded|failed');
-  const c = { v: CONTROL_VERSION, event_type: eventType, root_mail_id: rootMailId ?? null, recipient_session: recipientSession, agent };
+  const c: any = { v: CONTROL_VERSION, event_type: eventType, root_mail_id: rootMailId ?? null, recipient_session: recipientSession, agent };
   if (choice) c.choice = choice;
   if (reason) c.reason = reason;
   if (recipientAgent !== undefined) c.recipient_agent = recipientAgent;
@@ -87,7 +87,7 @@ export function buildClientControl({ eventType, rootMailId, recipientSession, ag
 }
 
 /** Idempotency key a client should use for one control event. */
-export function clientControlKey({ groupId, eventType, rootMailId, agent, recipientSession }) {
+export function clientControlKey({ groupId, eventType, rootMailId, agent, recipientSession }: any) {
   return stableUuid(`control:${groupId}:${eventType}:${rootMailId ?? '-'}:${agent}:${recipientSession}`);
 }
 
@@ -110,7 +110,7 @@ export function autoNoticeKey({ groupId, ref, status }) {
   return stableUuid(`hubclock:${groupId}:auto:${ref}:${status}`);
 }
 
-export function resultText(status, reason) {
+export function resultText(status, reason?) {
   const base = RESULT_TEXT[status] ?? status;
   return reason ? `${base}理由：${reason}` : base;
 }

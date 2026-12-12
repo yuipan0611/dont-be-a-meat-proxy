@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // main.mjs — HubClock service entry point (H-05).
 //
-//   node ops/lifecycle/main.mjs run    [--private-dir D] [--data-dir D] [--url U] [--group G] [--interval-s 15]
-//   node ops/lifecycle/main.mjs once   (one tick, then exit; for operators / smoke tests)
-//   node ops/lifecycle/main.mjs status (summary of state; prints no credentials)
+//   node ops/lifecycle/main.mts run    [--private-dir D] [--data-dir D] [--url U] [--group G] [--interval-s 15]
+//   node ops/lifecycle/main.mts once   (one tick, then exit; for operators / smoke tests)
+//   node ops/lifecycle/main.mts status (summary of state; prints no credentials)
 //
 // Credentials come only from H-02's private directory (mode 600 files), never from argv or output:
 //   <private-dir>/mail-a.env            HTTP_BEARER_TOKEN=…   (upstream token; HubClock talks to
@@ -17,8 +17,8 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { createMailClient, MailError } from '../../client/mail-client.mjs';
-import { createFileStore, LockLostError } from './store-file.mjs';
-import { createLifecycle } from './lifecycle.mjs';
+import { createFileStore, LockLostError } from './store-file.mts';
+import { createLifecycle } from './lifecycle.mts';
 
 const systemClock = { nowMs: () => Date.now() };
 
@@ -61,8 +61,8 @@ export async function main(argv = process.argv.slice(2)) {
   if (cmd === 'status') {
     const s = await store.snapshot();
     const by = {};
-    for (const r of Object.values(s.requests)) by[`${r.kind}:${r.status}`] = (by[`${r.kind}:${r.status}`] ?? 0) + 1;
-    const pending = Object.values(s.outbox).filter((e) => e.state !== 'sent').map((e) => ({ eventKey: e.eventKey, state: e.state, attempts: e.attempts, lastError: e.lastError }));
+    for (const r of Object.values<any>(s.requests)) by[`${r.kind}:${r.status}`] = (by[`${r.kind}:${r.status}`] ?? 0) + 1;
+    const pending = Object.values<any>(s.outbox).filter((e) => e.state !== 'sent').map((e) => ({ eventKey: e.eventKey, state: e.state, attempts: e.attempts, lastError: e.lastError }));
     console.log(JSON.stringify({ cursor: s.cursor, requests: by, outboxNotSent: pending }, null, 2));
     return 0;
   }

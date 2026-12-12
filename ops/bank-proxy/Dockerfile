@@ -5,7 +5,7 @@ COPY ops/bank-proxy/package.json ops/bank-proxy/package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund && npm cache clean --force
 COPY ops/bank-proxy/bank-proxy.ts ops/bank-proxy/registry-pg.mjs ops/bank-proxy/main.ts ops/bank-proxy/map-draft.ts ./
 COPY ops/bank-proxy/mail-ingress.ts ./
-COPY ops/lifecycle/protocol.mjs /app/ops/lifecycle/protocol.mjs
+COPY ops/lifecycle/protocol.mts /app/ops/lifecycle/protocol.mts
 COPY ops/llm-gateway/client.mjs /app/ops/llm-gateway/client.mjs
 COPY web/scripts/map-summary.ts /app/web/scripts/map-summary.ts
 USER node

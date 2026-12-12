@@ -187,7 +187,7 @@ try {
  console.log('PASS HubClock primary tick through validator; office unchanged');
  run('docker',[...clockArgs,'stop','hubclock']);
  // Give each existing integration suite its original fresh-DB contract.
- const regressionSuites=process.env.L07_REGRESSION==='0'?[]:['client/test/mail-client.integration.test.mjs','client/test/hub-hook.integration.test.mjs','ops/lifecycle/test/lifecycle.integration.test.mjs'];
+ const regressionSuites=process.env.L07_REGRESSION==='0'?[]:['client/test/mail-client.integration.test.mjs','client/test/hub-hook.integration.test.mts','ops/lifecycle/test/lifecycle.integration.test.mts'];
  if(!regressionSuites.length) console.log('REGRESSIONS omitted by explicit L07_REGRESSION=0; only core acceptance requested');
  for(const suite of regressionSuites) {
   phase='regression '+suite;console.log('STEP '+phase);

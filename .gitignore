@@ -1,7 +1,7 @@
 .local/
 __pycache__/
 deploy/private/
-node_modules/
+node_modules
 
 # Local Playwright browser session artifacts
 .playwright-cli/

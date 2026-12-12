@@ -4,8 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createBridge, documentIdFor } from '../bridge.ts';
-import { createFileStore } from '../../lifecycle/store-file.mjs';
-import { FakeWallClock, FakeHub, T0, MIN, tempDir } from '../../lifecycle/test/helpers.mjs';
+import { createFileStore } from '../../lifecycle/store-file.mts';
+import { FakeWallClock, FakeHub, T0, MIN, tempDir } from '../../lifecycle/test/helpers.mts';
 
 const BRIDGE = 'bridge-agent'; // stands in for the Mail-generated name in memorybridge.sender.json
 const MAC = 'BlueLake';

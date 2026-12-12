@@ -17,7 +17,7 @@ import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { createHash, randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
-import { buildClientControl, clientControlKey, tsToMicros } from '../ops/lifecycle/protocol.mjs';
+import { buildClientControl, clientControlKey, tsToMicros } from '../ops/lifecycle/protocol.mts';
 import { fileURLToPath } from 'node:url';
 
 export const DEFAULTS = Object.freeze({
@@ -317,7 +317,7 @@ function queueItem(ctx, item, extra: any = {}) {
   return entry;
 }
 
-/** Queues one HubClock control record (ops/lifecycle/protocol.mjs) with its fixed idempotency key. */
+/** Queues one HubClock control record (ops/lifecycle/protocol.mts) with its fixed idempotency key. */
 function queueControl(ctx, { eventType, rootMailId = null, threadId, sid, choice, reason, label, fields = {}, key: givenKey }: { eventType: string; rootMailId?: number | null; threadId?: any; sid?: any; choice?: any; reason?: any; label?: string; fields?: Record<string, any>; key?: string }) {
   const { cfg, clock, j } = ctx;
   if (!cfg.clockAgent) {

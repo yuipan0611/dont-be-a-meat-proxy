@@ -21,6 +21,7 @@ import { hostname } from 'node:os';
 import { randomUUID } from 'node:crypto';
 
 export class LockLostError extends Error {
+  declare holder: any;
   constructor(message, holder) {
     super(message);
     this.name = 'LockLostError';
@@ -150,13 +151,13 @@ export function createFileStore({ dir, clock, leaseMs = 60_000, owner = `${hostn
       markProcessed: (id) => void processed.add(id),
       getRequest: (key) => (state.requests[key] ? structuredClone(state.requests[key]) : null),
       putRequest: (req) => void (state.requests[req.key] = structuredClone(req)),
-      listRequests: (pred = () => true) => Object.values(state.requests).filter(pred).map((r) => structuredClone(r)),
+      listRequests: (pred = () => true) => Object.values<any>(state.requests).filter(pred).map((r) => structuredClone(r)),
       getOutbox: (k) => (state.outbox[k] ? structuredClone(state.outbox[k]) : null),
       putOutbox: (e) => void (state.outbox[e.eventKey] = structuredClone(e)),
-      listOutbox: (pred = () => true) => Object.values(state.outbox).filter(pred).map((e) => structuredClone(e)),
+      listOutbox: (pred = () => true) => Object.values<any>(state.outbox).filter(pred).map((e) => structuredClone(e)),
       getGrant: (key) => (state.grants[key] ? structuredClone(state.grants[key]) : null),
       putGrant: (g) => void (state.grants[g.key] = structuredClone(g)),
-      listGrants: (pred = () => true) => Object.values(state.grants).filter(pred).map((g) => structuredClone(g)),
+      listGrants: (pred = () => true) => Object.values<any>(state.grants).filter(pred).map((g) => structuredClone(g)),
     };
     const result = await fn(tx);
     state.processed = [...processed].slice(-PROCESSED_KEEP);

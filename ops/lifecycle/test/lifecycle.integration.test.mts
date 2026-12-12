@@ -12,10 +12,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createMailClient, createStaging, syncInbox } from '../../../client/mail-client.mjs';
 import { startLocalMail, mailBinAvailable } from '../../../client/test/helpers/local-mail-server.mjs';
-import { createLifecycle } from '../lifecycle.mjs';
-import { createFileStore } from '../store-file.mjs';
-import { loadIdentity } from '../main.mjs';
-import { buildClientControl, clientControlKey, tsToMicros } from '../protocol.mjs';
+import { createLifecycle } from '../lifecycle.mts';
+import { createFileStore } from '../store-file.mts';
+import { loadIdentity } from '../main.mts';
+import { buildClientControl, clientControlKey, tsToMicros } from '../protocol.mts';
 
 const PROJECT = '/data/projects/group-a';
 const MIN = 60_000;
@@ -26,7 +26,7 @@ let hub, tmp, mac, win, clockName, clock, store, lc;
 async function register(name) {
   const op = createMailClient({ url: hub.url, token: hub.token, projectKey: PROJECT, agentName: name ?? 'operator' });
   await op.callTool('ensure_project', { human_key: PROJECT });
-  const args = { project_key: PROJECT, program: 'h05-it', model: 'none' };
+  const args: any = { project_key: PROJECT, program: 'h05-it', model: 'none' };
   if (name) args.name = name; // HubClock: omitted → Mail generates the name (PM decision 2026-11-17)
   const reg = await op.callTool('register_agent', args);
   await op.callTool('set_contact_policy', { project_key: PROJECT, agent_name: reg.name, policy: 'open' });
@@ -243,10 +243,10 @@ test('rerun / crash-before-commit: the same result key is replayed by Mail, neve
 // ---- CLI (what systemd / the container runs)
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-const MAIN = fileURLToPath(new URL('../main.mjs', import.meta.url));
+const MAIN = fileURLToPath(new URL('../main.mts', import.meta.url));
 
 function runCli(args) {
-  return new Promise((resolve) => {
+  return new Promise<any>((resolve) => {
     const p = spawn(process.execPath, [MAIN, ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
     let out = '';
     p.stdout.on('data', (d) => (out += d));
