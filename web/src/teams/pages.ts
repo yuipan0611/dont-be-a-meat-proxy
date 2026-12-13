@@ -15,7 +15,7 @@ const action = (path, label, fields = '', primary = false) => `<form method="pos
   ${fields}<button class="pw-button${primary ? ' pw-primary' : ''}" type="submit">${e(label)}</button></form>`;
 
 const teamStyles = '<link rel="stylesheet" href="/pawprint-team.css">';
-const nav = account => `<a href="/teams">我的小組</a><a href="/">Hub 工作台</a>
+const nav = account => `<a href="/teams?view=all">我的小組</a><a href="/">Hub 工作台</a>
   ${account ? action('/teams/logout', '登出') : ''}`;
 
 function teamDocument(res, title, content, { assets, bodyClass, status = 200, head = false }) {
@@ -29,9 +29,8 @@ function teamDocument(res, title, content, { assets, bodyClass, status = 200, he
 }
 
 export function teamPage(res, title, markup, { account, status, head }: { account?: any; status?: number; head?: boolean } = {}) {
-  const content = `<header class="pw-header"><a class="pw-brand" href="/teams"><img src="/brand/pawprint-cat.svg" width="36" height="36" alt="">Pawprint</a>
-  <nav aria-label="工作區"><a href="/teams">我的小組</a><a href="/">Hub 工作台</a></nav>
-  ${account ? action('/teams/logout', '登出') : ''}</header>
+  const content = `<header class="pw-header"><a class="pw-brand" href="/teams"><img src="/brand/pawprint-cat.svg" width="42" height="42" alt="">Pawprint Board</a>
+  <nav aria-label="工作區"><a href="/">Hub 工作台</a>${account ? action('/teams/logout', '登出') : ''}</nav></header>
   <main class="pw-main"><h1>${e(title)}</h1>${markup}</main>`;
   return teamDocument(res, title, content, { assets: teamStyles, bodyClass: 'pw', status, head });
 }
@@ -66,25 +65,29 @@ function identitiesPanel({ identities, auth, linkStatus, unlinked }) {
     </section>`;
 }
 
-export function directoryPage(res, { account, teams, auth, head, cancelled, renamed, identities = [], linkStatus = null, unlinked = false }) {
+export function directoryPage(res, { account, teams, auth, head, cancelled, renamed, returnTo = '', identities = [], linkStatus = null, unlinked = false }) {
   if (!account) {
     const controls = `${cancelled ? '<p class="pp-notice" role="status">已取消登入。你可以再試一次。</p>' : ''}
-      ${auth.teamLoginLinks(undefined, onboardingProviderClass)}
+      ${auth.teamLoginLinks(undefined, onboardingProviderClass, returnTo)}
       <p class="pp-links"><a href="/privacy">隱私權政策</a></p>`;
     return onboardingPage(res, { mode: 'team', controls, head });
   }
-  const cards = teams.map(team => `<li><a href="/teams/${team.id}"><strong>${e(team.name)}</strong><span>${roleName(team.role)}</span></a></li>`).join('');
-  return teamPage(res, '我的小組', `<div class="pw-grid">
-    <section class="pw-panel"><h2>工作空間</h2>
-      ${cards ? `<ul class="pw-teams">${cards}</ul>` : '<p>建立第一個小組，或開啟組員分享的邀請連結。</p>'}
-    </section><section class="pw-panel"><h2>建立小組</h2>
+  const rows = teams.map(team => `<li>
+    <a href="/teams/${team.id}/board"><strong>${e(team.name)}</strong><span>開啟白板</span></a>
+    <a href="/teams/${team.id}" aria-label="${e(team.name)} 成員與邀請">${roleName(team.role)} · 設定</a>
+  </li>`).join('');
+  return teamPage(res, '我的小組', `
+    ${rows ? `<ul class="pw-teams">${rows}</ul>` : '<p>建立小組就能開始共編。已有隊友邀請你嗎？請開啟對方分享的邀請連結。</p>'}
+    <details class="pw-section"${rows ? '' : ' open'}><summary>建立小組</summary>
       ${action('/teams', '建立小組', `<input type="hidden" name="request" value="${randomUUID()}">
       <label>小組名稱 <input name="name" required maxlength="80" autocomplete="off"></label>`, true)}
-    </section><section class="pw-panel"><h2>你的名字</h2>
+    </details>
+    <details class="pw-section"${renamed || linkStatus || unlinked ? ' open' : ''}><summary>帳號與登入方式</summary>
+    <section class="pw-panel"><h2>你的名字</h2>
       <p>組員在成員名單和白板上看到的名字。</p>
       ${renamed ? '<p role="status">已更新名字。</p>' : ''}
       ${action('/teams/name', '儲存名字', `<label>名字 <input name="name" required maxlength="40" autocomplete="nickname" value="${e(account.display_name)}"></label>`)}
-    </section>${identitiesPanel({ identities, auth, linkStatus, unlinked })}</div>`, { account, head });
+    </section>${identitiesPanel({ identities, auth, linkStatus, unlinked })}</details>`, { account, head });
 }
 
 export function settingsPage(res, { account, team, members, invites, agents, head, joined }) {
@@ -115,7 +118,7 @@ export function settingsPage(res, { account, team, members, invites, agents, hea
     })),
     agentForm: { action: base + '/agents', title: '替你的 Agent 取名' },
     boardHref: base + '/board',
-    switchTeamHref: '/teams',
+    switchTeamHref: '/teams?view=all',
     ownerControls,
     justJoined: joined,
     nav: nav(account),

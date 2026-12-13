@@ -1,6 +1,19 @@
 // Pawprint onboarding tour controller. Static asset, no inline code, no network, no audio.
 // Without this file the login controls still work; the tour shows step 1 as a still frame.
 (() => {
+  // The browser keeps #item across the redirect to sign-in, but never sends it
+  // to the server. Carry only a board item ID into the team OAuth flow.
+  const item = new URLSearchParams(location.hash.slice(1)).get('item');
+  if (item && /^[A-Za-z0-9_.:-]{1,160}$/.test(item)) {
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('a[href^="/auth/team-login/"]')) {
+      const login = new URL(link.href);
+      const target = login.searchParams.get('returnTo');
+      if (target && /\/board(?:\?layout=(?:canvas|classic))?$/.test(target)) {
+        login.searchParams.set('returnTo', target + '#item=' + item);
+        link.href = login.href;
+      }
+    }
+  }
   const tour = document.querySelector<HTMLElement>('[data-pp-tour]');
   if (!tour) return;
 

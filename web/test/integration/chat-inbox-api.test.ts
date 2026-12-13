@@ -133,8 +133,8 @@ test('chat inbox API end to end', { skip }, async t => {
   assert.equal(inboxPage.status, 200);
   assert.match(inboxPage.text, /id="pawprint-chat-inbox" data-team="[0-9a-f-]+"/);
   assert.notEqual((await page(g.stranger, '/inbox')).status, 200);
-  assert.match((await page(g.member, '/board')).text, /href="\/teams\/[0-9a-f-]+\/inbox">聊天收件匣/);
-  assert.match((await page(g.member, '/board?layout=canvas')).text, /data-inbox="1"/);
+  assert.match((await page(g.member, '/board?layout=classic')).text, /href="\/teams\/[0-9a-f-]+\/inbox">聊天收件匣/);
+  assert.match((await page(g.member, '/board')).text, /data-inbox="1"/);
 
   // A big export is all or nothing: the second part hitting the hourly limit leaves nothing behind.
   const used = Number((await db.service.query('select count(*) from public.chat_uploads')).rows[0].count);

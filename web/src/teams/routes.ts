@@ -5,6 +5,7 @@ import { boardPage, chatInboxPage } from '../git-board-page.ts';
 import { createGitBoard } from '../../git-board/server.ts';
 import { agentCreatedPage, directoryPage, invitationCreatedPage, joinPage, settingsPage, teamPage } from './pages.ts';
 import { tokenDigest, uuid, validInviteCode } from './store.ts';
+import { singleBoard, teamDestination } from './navigation.ts';
 import { createChatInboxRoutes } from '../chat-inbox/routes.ts';
 
 function redirect(res, path) {
@@ -17,6 +18,7 @@ function fail(status, message) {
 }
 
 export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
+  const changes = new Map<string, Set<() => void>>();
   const chatRoutes = chatInbox ? createChatInboxRoutes({ teams, chat: chatInbox, auth, origin }) : null;
   async function publicRoute(req, res, url) {
     const path = url.pathname;
@@ -37,11 +39,15 @@ export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
       if (!account) fail(401, '請先登入，再確認加入。');
       const id = await teams.join(token, code);
       if (!id) fail(404, '邀請連結無效或已到期。');
-      return redirect(res, '/teams/' + id + '?joined=1');
+      return redirect(res, '/teams/' + id + '/board');
     }
     if (path === '/teams' && !post) {
+      const groups = account ? await teams.list(token) : [];
+      const board = singleBoard(groups);
+      if (board && !url.search) return redirect(res, board);
       return directoryPage(res, {
-        account, teams: account ? await teams.list(token) : [], auth, head, cancelled: url.searchParams.has('cancelled'),
+        account, teams: groups, auth, head, cancelled: url.searchParams.has('cancelled'),
+        returnTo: teamDestination(url.searchParams.get('returnTo')) || (url.searchParams.get('view') === 'all' ? '/teams?view=all' : ''),
         renamed: url.searchParams.has('renamed'),
         identities: account ? await teams.identities(token) : [],
         linkStatus: url.searchParams.get('link'), unlinked: url.searchParams.has('unlinked'),
@@ -53,7 +59,10 @@ export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
       return redirect(res, '/teams');
     }
     if (!account) {
-      if (!post) return redirect(res, '/teams');
+      if (!post) {
+        const target = teamDestination(path + url.search) || teamDestination(path);
+        return redirect(res, target ? '/teams?returnTo=' + encodeURIComponent(target) : '/teams');
+      }
       fail(401, '請先登入。');
     }
     if (path === '/teams/name' && post) {
@@ -81,7 +90,7 @@ export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
       }
       const id = await teams.create(token, name, key);
       if (!id) fail(401, '登入已到期。請重新登入。');
-      return redirect(res, '/teams/' + id);
+      return redirect(res, '/teams/' + id + '/board');
     }
     const [, id, action, inviteId] = /^\/teams\/([0-9a-f-]+)(?:\/(board|inbox|invites|agents|members)(?:\/([0-9a-f-]+)\/revoke)?)?$/.exec(path) ?? [];
     if (!uuid.test(id ?? '')) fail(404, '找不到這個小組。');
@@ -90,7 +99,7 @@ export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
     if (action === 'board' && !inviteId && !post) {
       return boardPage(res, head, {
         team, viewScope: tokenDigest(team.id + ':' + team.member_id),
-        canvasPreview: url.searchParams.get('layout') === 'canvas', chatInbox: Boolean(chatRoutes),
+        classic: url.searchParams.get('layout') === 'classic', chatInbox: Boolean(chatRoutes),
       });
     }
     if (action === 'inbox' && !inviteId && !post) {
@@ -149,7 +158,7 @@ export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
       } catch (error) {
         const status = error.code === 'P4290' ? 429 : error.code === '23505' && error.constraint === 'pawprint_agents_active_name' ? 409 : error instanceof AccountError ? error.status : 503;
         const message = status === 409 ? '這組已有同名 Agent。請換一個名稱。' : status === 429 ? '目前已達建立數量上限，請稍後再試。' : status === 503 ? '服務暫時無法使用，請稍後再試。' : error.message;
-        return teamPage(res, message, '<a href="/teams">返回我的小組</a>', { status, head: req.method === 'HEAD' });
+        return teamPage(res, message, '<a href="/teams?view=all">返回我的小組</a>', { status, head: req.method === 'HEAD' });
       }
     },
     async board(req, res, url, send) {
@@ -165,7 +174,7 @@ export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
         const agent = await teams.agent(digest, id);
         if (!agent) return send(res, 401, { error: 'Agent 憑證無效。' });
         const handle = createGitBoard({
-          groupId: id, origin, store: teams.board(digest, id),
+          groupId: id, origin, changes, store: teams.board(digest, id),
           authenticateAgent: () => ({
             kind: 'agent', group_id: id, member_id: 'agent:' + agent.id, display_name: 'Agent · ' + agent.name,
             boardIds: ['main'], scopes: ['read', 'write', 'reply'],
@@ -182,7 +191,7 @@ export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
       const team = await teams.get(token, id);
       if (!team) return send(res, 404, { error: '找不到白板。' });
       const handle = createGitBoard({
-        groupId: id, origin, store: teams.board(token, id), allowOwnerUpload: true,
+        groupId: id, origin, changes, store: teams.board(token, id), allowOwnerUpload: true,
       });
       return handle(req, res, downstream, { ...team, group_id: id });
     },

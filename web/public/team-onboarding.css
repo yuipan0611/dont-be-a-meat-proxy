@@ -4,6 +4,7 @@
 .pp-onboarding.pt-team { display: block; min-height: 100vh; }
 .pt-shell { width: min(100% - 2rem, 44rem); margin: 0 auto; padding: 1.25rem 0 3rem; display: flex; flex-direction: column; gap: 1.25rem; }
 .pt-home .pt-shell { width: min(100% - 2rem, 64rem); }
+.pt-optional summary { padding: 1rem 0; cursor: pointer; font-weight: 600; }
 .pt-team .pp-topbar { padding-bottom: 0.9rem; border-bottom: 1px solid var(--pp-line); }
 
 .pt-head { display: flex; flex-direction: column; gap: 0.45rem; }

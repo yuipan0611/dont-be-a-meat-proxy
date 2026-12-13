@@ -143,7 +143,7 @@ export function ChatInboxPage({ teamId, teamName, api: given }: { teamId: string
     <div className="shell inbox-shell">
       <header className="topbar">
         <Logo size={24} title="Pawprint" />
-        <a className="crumb" href="/teams">我的小組</a>
+        <a className="crumb" href="/teams?view=all">我的小組</a>
         <span className="crumb-sep">/</span>
         <a className="crumb" href={`/teams/${encodeURIComponent(teamId)}`}>{teamName}</a>
         <span className="spacer" />

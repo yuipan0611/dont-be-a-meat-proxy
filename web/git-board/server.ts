@@ -47,15 +47,25 @@ function events(res, initial, subscribe, refresh, viewerId) {
     res.write('id: ' + last + '\ndata: ' + JSON.stringify(snapshot(state, viewerId)) + '\n\n');
   }
   res.on('drain', () => { const next = pending; pending = null; if (next) publish(next); });
-  const unsubscribe = subscribe(publish);
   let reading = false;
-  const poll = setInterval(async () => {
-    if (reading) return;
+  let again = false;
+  async function refreshViewer() {
+    if (res.destroyed || res.writableEnded) return;
+    if (reading) { again = true; return; }
     reading = true;
-    try { publish(await refresh()); } catch { res.end(); } finally { reading = false; }
-  }, 1500);
+    try {
+      do {
+        again = false;
+        publish(await refresh());
+      } while (again && !res.destroyed && !res.writableEnded);
+    } catch { res.end(); } finally { reading = false; }
+  }
+  const unsubscribe = subscribe(refreshViewer);
+  // Other processes and permission changes may not generate a local signal.
+  const poll = setInterval(refreshViewer, 1500);
   const expiry = setTimeout(() => res.end(), 18000);
   res.on('close', () => { unsubscribe(); clearInterval(poll); clearTimeout(expiry); });
+  res.write('retry: 500\n');
   publish(initial);
 }
 
@@ -70,9 +80,11 @@ export interface GitBoardOptions {
   authenticateAgent?: (token: string, request: { groupId: string; boardId: string; scope: string }) => any;
   store?: { get(boardId: string): Promise<any>; transact(boardId: string, fn: (state: any) => any): Promise<any> };
   allowOwnerUpload?: boolean;
+  /** Team handlers are request-scoped. Share wakeups only, never another viewer's data. */
+  changes?: Map<string, Set<() => void>>;
 }
 
-export function createGitBoard({ pool, groupId, origin, demo = false, repoPath, boardIds = ['main'], authenticateAgent, store: suppliedStore, allowOwnerUpload = false }: GitBoardOptions) {
+export function createGitBoard({ pool, groupId, origin, demo = false, repoPath, boardIds = ['main'], authenticateAgent, store: suppliedStore, allowOwnerUpload = false, changes = new Map() }: GitBoardOptions) {
   const site = new URL(origin);
   if (!groupId || !Array.isArray(boardIds) || boardIds.some(id => typeof id !== 'string' || !/^[\w-]{1,64}$/.test(id))) {
     throw new Error('Invalid group or board configuration');
@@ -82,7 +94,7 @@ export function createGitBoard({ pool, groupId, origin, demo = false, repoPath, 
   }
   const boards = new Set(boardIds);
   const store = suppliedStore ?? createBoardStore({pool,groupId,demo});
-  const channels = new Map();
+  const channelKey = (boardId: string) => groupId + '/' + boardId;
 
   async function authorize(req, member, boardId, scope) {
     const authorization = req.headers.authorization;
@@ -99,7 +111,7 @@ export function createGitBoard({ pool, groupId, origin, demo = false, repoPath, 
     return {id: member.member_id, name: member.display_name, viaBearer: authorization !== undefined};
   }
   function broadcast(state) {
-    for (const publish of channels.get(state.boardId) ?? []) publish(state);
+    for (const refresh of changes.get(channelKey(state.boardId)) ?? []) refresh();
   }
   return async function handle(req, res, url, member) {
     const u = url instanceof URL ? url : new URL(url ?? req.url, site);
@@ -149,11 +161,12 @@ export function createGitBoard({ pool, groupId, origin, demo = false, repoPath, 
           pageParam(u.searchParams, 'offset', 0, 0, Number.MAX_SAFE_INTEGER),
           pageParam(u.searchParams, 'limit', 200, 1, 200),
           u.searchParams.get('includeLinked') === '1' ? activeItems(state) : undefined));
-        else if (route === 'events') events(res, state, publish => {
-          if (!channels.has(boardId)) channels.set(boardId, new Set());
-          const channel = channels.get(boardId);
-          channel.add(publish);
-          return () => { channel.delete(publish); if (!channel.size) channels.delete(boardId); };
+        else if (route === 'events') events(res, state, refresh => {
+          const key = channelKey(boardId);
+          const channel = changes.get(key) ?? new Set();
+          changes.set(key, channel);
+          channel.add(refresh);
+          return () => { channel.delete(refresh); if (!channel.size) changes.delete(key); };
         }, () => store.get(boardId), actor.id);
         else json(res, 200, snapshot(state, actor.id));
       }

@@ -3,6 +3,7 @@ import { PLATFORMS } from '../../../client/device-access.mts';
 import { createProviders, PROVIDER_NAMES } from './providers.ts';
 import { AccountError } from './store.ts';
 import { validInviteCode } from '../teams/store.ts';
+import { singleBoard, teamDestination } from '../teams/navigation.ts';
 import { boardPath } from '../git-board-page.ts';
 import {
   createdInvitePage, deviceIssuedPage, devicesPage, errorPage, escapeHtml, invitePage, invitesPage, loginLinks, page,
@@ -117,7 +118,10 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
       (issuer !== null && !adapter.issuers.includes(issuer))) throw new AccountError(400, '登入已失效，請重新登入。');
     flows.delete(key);
     res.setHeader('Set-Cookie', cookie('hub_oauth', '', 0));
-    if (params.has('error') && flow.teamReturnTo) return redirect(res, flow.teamReturnTo + '?cancelled=1');
+    if (params.has('error') && flow.teamReturnTo) {
+      const back = flow.teamReturnTo.startsWith('/j/') ? flow.teamReturnTo : '/teams';
+      return redirect(res, back + '?cancelled=1' + (flow.teamDestination ? '&returnTo=' + encodeURIComponent(flow.teamDestination) : ''));
+    }
     if (params.has('error')) return redirect(res, flow.linkSession ? '/auth/settings?changed=cancelled' :
       '/login?login=cancelled' + (flow.returnTo ? '&returnTo=' + encodeURIComponent(flow.returnTo) : ''));
     if (!code) throw new AccountError(400, '登入已失效，請重新登入。');
@@ -141,7 +145,10 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
     if (flow.teamReturnTo) {
       const sid = random();
       await teams.startSession(provider, identity, digest(sid), teamToken(req));
-      return redirect(res, flow.teamReturnTo, 302, [cookie('pawprint_session', sid, SESSION_AGE), cookie('hub_oauth', '', 0)]);
+      const target = flow.teamReturnTo === '/teams'
+        ? flow.teamDestination || singleBoard(await teams.list(digest(sid))) || '/teams'
+        : flow.teamReturnTo;
+      return redirect(res, target, 302, [cookie('pawprint_session', sid, SESSION_AGE), cookie('hub_oauth', '', 0)]);
     }
     if (flow.linkSession) {
       const member = await requireMember(req);
@@ -178,7 +185,10 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
       }
       const code = url.searchParams.get('join');
       if (code !== null && (!validInviteCode(code) || !await teams.inviteInfo(code))) throw invalidInvite();
-      return begin(res, teamLogin[1], { teamReturnTo: code ? '/j/' + code : '/teams' });
+      return begin(res, teamLogin[1], {
+        teamReturnTo: code ? '/j/' + code : '/teams',
+        teamDestination: code ? '' : teamDestination(url.searchParams.get('returnTo')),
+      });
     }
     const oauth = path.match(/^\/auth\/(login|callback|link|unlink)(?:\/([a-z]+))?$/);
     if (oauth) {
@@ -275,8 +285,11 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
   return {
     teamToken, clearTeamCookie,
     teamProviders: () => [...providers.keys()].map(provider => ({ provider, name: PROVIDER_NAMES[provider] })),
-    teamLoginLinks: (code, linkClass: (index: number) => string = () => 'pw-button pw-primary') => [...providers.keys()].map((provider, index) =>
-      `<a class="${linkClass(index)}" href="/auth/team-login/${provider}${code ? '?join=' + encodeURIComponent(code) : ''}">使用 ${PROVIDER_NAMES[provider]} 登入</a>`).join(''),
+    teamLoginLinks: (code, linkClass: (index: number) => string = () => 'pw-button pw-primary', returnTo = '') => {
+      const query = code ? '?join=' + encodeURIComponent(code) : returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : '';
+      return [...providers.keys()].map((provider, index) =>
+        `<a class="${linkClass(index)}" href="/auth/team-login/${provider}${query}">使用 ${PROVIDER_NAMES[provider]} 登入</a>`).join('');
+    },
     loginLinks: (returnTo, linkClass) => loginLinks(providers, boardPath(returnTo), linkClass), session, prune, rate,
     async handle(req, res, url) {
       try { await route(req, res, url); }

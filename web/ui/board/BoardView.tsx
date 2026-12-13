@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { GitBranch } from 'lucide-react';
 import type { WorkItem } from '../types.ts';
 import { layoutGit, type LaidCommit } from '../git/lanes.ts';
 import { gitGeometry, LANE_W, TABLE_W } from '../git/geometry.ts';
@@ -15,7 +16,7 @@ import {
 import type { HubBoard } from './useHubBoard.ts';
 import type { Point, Rect, Viewport } from './viewport.ts';
 
-const FIT_INSET = { top: 196, right: 40, bottom: 64, left: 40 };
+const FIT_INSET = { top: 88, right: 40, bottom: 76, left: 40 };
 const FIT_INSET_ASKS = { ...FIT_INSET, right: 290 };
 const SNAP_PX = 28;
 const MAX_PREVIEW_BYTES = 380 * 1024; // base64 of this stays under the Hub's 512 KiB per preview
@@ -27,6 +28,11 @@ const SIDE_LABEL: Record<Side, string> = { top: '上', right: '右', bottom: '�
 type Drag = { id: string; pointer: number; start: Point; origin: Point; moved: boolean };
 type Connect = { fromId: string; side: Side; to: Point; snap: SnapTarget | null };
 type Pending = { fromId: string; side: Side; target: SnapTarget; at: Point; choices: Relation[] };
+
+function linkedCard(items: HubItem[]) {
+  const id = new URLSearchParams(location.hash.slice(1)).get('item');
+  return items.find(item => item.id === id && isCard(item));
+}
 
 function readView(raw: string | null): Viewport | null {
   try {
@@ -45,8 +51,11 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
   const snapshot = board.snapshot!;
   const git = board.git;
   const [tool, setTool] = useState<'select' | 'connect'>('select');
-  const [selected, setSelected] = useState<string | null>(null);
-  const [editing, setEditing] = useState<string | null>(null);
+  const [openingCard] = useState(() => linkedCard(snapshot.items));
+  const [selected, setSelected] = useState<string | null>(openingCard?.id ?? null);
+  // Keep the version the editor opened with. SSE can replace the item before blur.
+  const [editing, setEditing] = useState<HubItem | null>(null);
+  const [showGit, setShowGit] = useState(false);
   const [drag, setDrag] = useState<Drag | null>(null);
   const [moved, setMoved] = useState<Record<string, Point>>({}); // positions sent but not yet confirmed
   const [connect, setConnect] = useState<Connect | null>(null);
@@ -62,13 +71,37 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
   const designParent = useRef<string | null>(null);
   const gitFileRef = useRef<HTMLInputElement>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const initialView = useMemo(() => readView(localStorage.getItem(viewKey(board.base))), [board.base]);
+  const initialView = useMemo(() => {
+    try { return readView(localStorage.getItem(viewKey(board.base))); }
+    catch { return null; }
+  }, [board.base]);
 
   const items = snapshot.items;
+  useEffect(() => {
+    const follow = () => {
+      const item = linkedCard(items);
+      if (!item) return;
+      setSelected(item.id);
+      apiRef.current?.focus({ x: item.x + item.w / 2, y: item.y + item.h / 2 });
+    };
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, [items]);
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
-  const cards = useMemo(() => items.filter(isCard), [items]);
+  const cards = useMemo(() => {
+    const all = items.filter(isCard);
+    // A remote deletion must not unmount a live textarea and lose its contents.
+    if (editing && !byId.has(editing.id)) all.push(editing);
+    return all;
+  }, [items, byId, editing]);
+  useEffect(() => {
+    if (!editing && !board.pendingWrites) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = true; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [editing, board.pendingWrites]);
   const rectFor = (id: string): Rect | undefined => {
-    const item = byId.get(id);
+    const item = byId.get(id) ?? (editing?.id === id ? editing : undefined);
     if (!item) return undefined;
     if (drag?.moved && drag.id === id) return { ...rectOf(item), ...drag.origin };
     return moved[id] ? { ...rectOf(item), ...moved[id] } : rectOf(item);
@@ -138,7 +171,7 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
   }
 
   function startDrag(e: ReactPointerEvent<HTMLElement>, item: HubItem) {
-    if (e.button !== 0 || editing === item.id) return;
+    if (e.button !== 0 || editing?.id === item.id) return;
     e.stopPropagation();
     setSelected(item.id);
     setPending(null);
@@ -176,10 +209,21 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
     setPending(null);
     setConnect({ fromId, side, to: apiRef.current!.toWorld(e.clientX, e.clientY), snap: null });
   }
-  async function newNote() {
-    const c = apiRef.current?.center() ?? { x: 0, y: 0 };
-    const note: HubItem = { id: newOpId(), type: 'note', x: Math.round(c.x - NOTE_SIZE.w / 2), y: Math.round(c.y - NOTE_SIZE.h / 2), ...NOTE_SIZE, text: '', tags: [], version: 0 };
-    if (await board.send('upsert', { item: itemFields(note), expectedVersion: 0 }, '新便貼')) { setSelected(note.id); setEditing(note.id); }
+  async function newNote(at?: Point, recovered?: string) {
+    const c = at ?? apiRef.current?.center() ?? { x: 0, y: 0 };
+    const note: HubItem = { id: newOpId(), type: 'note', x: Math.round(c.x - NOTE_SIZE.w / 2), y: Math.round(c.y - NOTE_SIZE.h / 2), ...NOTE_SIZE, text: recovered ?? '', tags: [], version: 1 };
+    if (!at) {
+      // Repeated toolbar clicks should not put every note on the same spot.
+      for (let step = 0; step < 3 && cards.some(card => Math.abs(card.x - note.x) < 20 && Math.abs(card.y - note.y) < 20); step++) {
+        note.x += 28;
+        note.y += 28;
+      }
+    }
+    if (!await board.send('upsert', { item: itemFields(note), expectedVersion: 0 }, '新便貼')) return false;
+    setTool('select');
+    setSelected(note.id);
+    if (recovered === undefined) setEditing(note);
+    return true;
   }
   function saveText(item: HubItem, text: string) {
     setEditing(null);
@@ -244,7 +288,10 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
   }
   function saveView(v: Viewport) {
     if (saveTimer.current) clearTimeout(saveTimer.current);
-    saveTimer.current = setTimeout(() => localStorage.setItem(viewKey(board.base), JSON.stringify(v)), 250);
+    saveTimer.current = setTimeout(() => {
+      try { localStorage.setItem(viewKey(board.base), JSON.stringify(v)); }
+      catch { /* The camera is optional, and board data stays on the server. */ }
+    }, 250);
   }
 
   const selectedItem = selected ? byId.get(selected) : undefined;
@@ -267,11 +314,12 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
       fitInset={asks ? FIT_INSET_ASKS : FIT_INSET}
       bg={bg}
       rects={git ? canvasRects : []}
-      startRect={geo?.bounds}
-      initialViewport={initialView}
+      startRect={openingCard ? rectOf(openingCard) : geo?.bounds}
+      initialViewport={openingCard ? null : initialView}
       onViewportChange={saveView}
       className={connect || tool === 'connect' ? 'connecting' : ''}
-      onBackgroundDown={() => { setSelected(null); setPending(null); setEditing(null); }}
+      onBackgroundDown={() => { setSelected(null); setPending(null); }}
+      onBackgroundDoubleClick={at => { if (tool === 'select') void newNote(at); }}
       onKeyDown={onKey}
       world={(api) => {
         apiRef.current = api;
@@ -281,9 +329,6 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
               <GitTree layout={layout} geo={geo} badges={commitBadges} head={visibleGit?.head} selectedBranch={shownBranch} selectedCommit={shownCommit?.hash ?? null} dropTarget={dropDot}
                 onPickBranch={(b) => { setBranch(b); setCommit(null); }} onPickCommit={(c) => { setCommit(c); if (c.branch) setBranch(c.branch); }} />
             )}
-            {items.filter((i) => i.type === 'section').map((s) => (
-              <div key={s.id} data-node-id={s.id} className="section-frame" style={{ left: s.x, top: s.y, width: s.w, height: s.h }}><span>{s.text}</span></div>
-            ))}
             <svg className="edges" aria-hidden="true">
               <defs>
                 <marker id="pp-head" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse">
@@ -316,15 +361,19 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
               const r = rectFor(item.id)!;
               const cls = `${selected === item.id ? 'selected' : ''} ${dropId === item.id ? 'drop-target' : ''}`;
               const handlers = { onPointerDown: (e: ReactPointerEvent<HTMLElement>) => startDrag(e, item), onPointerMove: moveDrag, onPointerUp: endDrag, onPointerCancel: endDrag };
+              if (item.type === 'section') {
+                return <div key={item.id} data-node-id={item.id} data-type="section" className={`section-frame ${cls}`}
+                  style={{ left: r.x, top: r.y, width: r.w, height: r.h }}><span {...handlers}>{item.text}</span></div>;
+              }
               if (item.type === 'design') {
                 return (
                   <article key={item.id} data-node-id={item.id} data-type="design" className={`design-card ${cls}`} style={{ left: r.x, top: r.y, width: r.w, height: r.h }} {...handlers}
-                    aria-label={`設計 V${item.design?.version ?? '?'}：${item.text}`} onDoubleClick={() => setEditing(item.id)}>
+                    aria-label={`設計 V${item.design?.version ?? '?'}：${item.text}`} onDoubleClick={() => { if (editing?.id !== item.id) setEditing(item); }}>
                     <header>
                       <strong>V{item.design?.version ?? '?'}</strong><span aria-hidden="true">·</span>
-                      {editing === item.id
-                        ? <input autoFocus aria-label="設計卡名稱" defaultValue={item.text} maxLength={120} onPointerDown={(e) => e.stopPropagation()}
-                            onBlur={(e) => saveText(item, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur(); }} />
+                      {editing?.id === item.id
+                        ? <input autoFocus aria-label="設計卡名稱" defaultValue={editing.text} maxLength={120} onPointerDown={(e) => e.stopPropagation()}
+                            onBlur={(e) => saveText(editing, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur(); }} />
                         : <span className="title">{item.text || '未命名'}</span>}
                     </header>
                     {item.design?.image && <img src={item.design.image} alt="" draggable={false} />}
@@ -334,10 +383,15 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
               if (item.type === 'note') {
                 return (
                   <div key={item.id} data-node-id={item.id} data-type="note" data-color={noteColor(item.id)} className={`note ${cls}`} style={{ left: r.x, top: r.y, width: r.w, height: r.h }} {...handlers}
-                    onDoubleClick={() => setEditing(item.id)}>
-                    {editing === item.id ? (
-                      <textarea autoFocus aria-label="便貼內容" defaultValue={item.text} onPointerDown={(e) => e.stopPropagation()}
-                        onBlur={(e) => saveText(item, e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') (e.target as HTMLTextAreaElement).blur(); }} />
+                    onDoubleClick={() => { if (editing?.id !== item.id) setEditing(item); }}>
+                    {editing?.id === item.id ? (
+                      <textarea autoFocus aria-label="便貼內容" defaultValue={editing.text} onPointerDown={(e) => e.stopPropagation()}
+                        onBlur={(e) => saveText(editing, e.target.value)} onKeyDown={(e) => {
+                          if (!e.nativeEvent.isComposing && (e.key === 'Escape' || ((e.metaKey || e.ctrlKey) && ['Enter', 's'].includes(e.key)))) {
+                            e.preventDefault();
+                            e.currentTarget.blur();
+                          }
+                        }} />
                     ) : (
                       <div className="text" style={{ opacity: item.text ? 1 : 0.45 }}>{item.text || '雙擊輸入'}</div>
                     )}
@@ -386,14 +440,18 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
             <button className="tool" aria-label="選取" aria-pressed={tool === 'select'} onClick={() => setTool('select')}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 2-2 6z" /></svg>
             </button>
-            <button className="tool" aria-label="新增便貼" onClick={() => void newNote()}>
+            <button className="tool add-note" aria-label="新增便貼" title="新增便利貼" onClick={() => void newNote()}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v10l-6 6H4z" /><path d="M14 20v-6h6" /></svg>
+              <span>新增便利貼</span>
             </button>
             <button className="tool" aria-label="新增設計" title="新增設計" onClick={() => chooseDesign()}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 16l4-4 4 4 3-3 5 4" /><circle cx="15.5" cy="8.5" r="1" /></svg>
             </button>
-            <button className="tool" aria-label="拉連線：按住卡片拖到另一張卡片或提交白點" aria-pressed={tool === 'connect'} onClick={() => setTool((t) => (t === 'connect' ? 'select' : 'connect'))}>
+            <button className="tool" title="拉連線" aria-label="拉連線：按住卡片拖到另一張卡片或提交白點" aria-pressed={tool === 'connect'} onClick={() => setTool((t) => (t === 'connect' ? 'select' : 'connect'))}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="6" r="2.5" /><path d="M8 16 16 8" /></svg>
+            </button>
+            <button className="tool" aria-label="工作樹" title="工作樹" aria-expanded={showGit} onClick={() => setShowGit(!showGit)}>
+              <GitBranch size={18} />
             </button>
             <button className="tool" aria-label="搜尋白板" title="搜尋白板" aria-expanded={outline} onClick={() => { setOutline(!outline); setDiscussionId(null); }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5" /><path d="m14 14 5 5" /></svg>
@@ -407,7 +465,7 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
               </button>
             )}
           </div>
-          {git && (
+          {git && showGit && (
             <div className="float-card repo-card" onPointerDown={(e) => e.stopPropagation()}>
               {git.available ? (
                 <div className="repo-head">
@@ -445,11 +503,22 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
             </div>
           )}
           {asks && onOpenItem && <DecisionsCard asks={asks} onOpen={onOpenItem} />}
-          <div className="sync-pill" role="status" data-live={board.live}>
-            {board.mock ? '展示模式 · 本機替代服務，不是正式 Hub' : board.live === 'open' ? '已存到 Hub · 即時同步中' : board.live === 'retrying' ? '即時連線中斷，正在重連' : '已存到 Hub'}
-            {' · '}rev {snapshot.revision}
+          <div className="sync-pill" role="status" data-live={board.live} title={`版本 ${snapshot.revision}`}>
+            {board.mock ? '展示模式 · 本機替代服務，不是正式 Hub' : board.live === 'retrying' ? '即時連線中斷，正在重連'
+              : board.pendingWrites ? '儲存中…' : editing ? '點空白處儲存' : board.live === 'open' ? '即時同步中' : '連線中…'}
           </div>
-          {board.drafts.length > 0 && (
+          {board.conflict ? (
+            <div className="float-card board-details conflict" role="alert" onPointerDown={e => e.stopPropagation()}>
+              <strong>這張便利貼已被修改或刪除</strong>
+              <p>白板保留了對方的更新。你的版本留在這個瀏覽器，可以複製文字或另存一張。</p>
+              <textarea aria-label="我的衝突草稿" readOnly value={board.conflict.conflictText} rows={4} />
+              <button className="btn btn-primary" disabled={!!board.pendingWrites} onClick={async () => {
+                const draft = board.conflict!;
+                if (await newNote(undefined, draft.conflictText)) board.dismissConflict(draft.opId);
+              }}>另存新便利貼</button>
+              <button className="btn btn-ghost" onClick={() => board.dismissConflict(board.conflict!.opId)}>捨棄這份草稿</button>
+            </div>
+          ) : board.drafts.length > 0 && (
             <div className="float drafts" role="alert" onPointerDown={(e) => e.stopPropagation()}>
               <span className="label">草稿：{board.drafts.length} 筆操作只存在這個瀏覽器，還沒送到 Hub</span>
               <button className="btn btn-ghost" onClick={() => void board.resendDrafts()}>重送</button>
@@ -490,7 +559,7 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
             const p = api.toLocal({ x: selRect.x + selRect.w / 2, y: selRect.y });
             return (
               <div className="float" style={{ left: p.x, top: p.y - 74, transform: 'translateX(-50%)' }} onPointerDown={(e) => e.stopPropagation()}>
-                <button className="btn btn-ghost" onClick={() => setEditing(selectedItem.id)}>{selectedItem.type === 'note' ? '編輯' : '改名稱'}</button>
+                <button className="btn btn-ghost" onClick={() => setEditing(selectedItem)}>{selectedItem.type === 'note' ? '編輯' : '改名稱'}</button>
                 {selectedItem.type === 'design' && <button className="btn btn-ghost" onClick={() => chooseDesign(selectedItem.id)}>加下一版…</button>}
                 {mayRemove(selectedItem) && <button className="btn btn-ghost" onClick={() => remove(selectedItem)}>刪除</button>}
               </div>
@@ -500,7 +569,7 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void addDesign(f, designParent.current); }} />
           {board.notice && <div className="float toast" role="status">{board.notice}</div>}
           {cards.length === 0 && !layout && (
-            <div className="canvas-empty"><strong>白板還是空的</strong>新增便貼、上傳設計稿，或{allowGitImport ? '匯入 Git 快照' : '請管理員或 Agent 同步 Git 歷史'}。</div>
+            <div className="canvas-empty"><strong>在空白處按兩下，寫下第一張便利貼</strong>也可以用上方工具列新增。寫好後點空白處，組員就能看到。</div>
           )}
         </>
       )}

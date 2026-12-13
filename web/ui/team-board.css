@@ -1,0 +1,101 @@
+/* The paper, ink, mint selection and cat mark match the Pawprint Board entry page. */
+.team-canvas-shell {
+  --bg: #fdfcf9;
+  --surface: #fff;
+  --bg-board: #fbfaf6;
+  --dot: #dddcd3;
+  --ink: #242522;
+  --text: #30372f;
+  --muted: #566058;
+  --line: #dddfd6;
+  --line-soft: #e6e6df;
+  --card-line: #e1e2da;
+  --line-strong: #b4bdb4;
+  --accent: #386a59;
+  --accent-soft: #dcefe5;
+  --hover: #f1f3ed;
+  --primary: var(--ink);
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 0;
+}
+.board-bar, .board-bar > a, .board-bar > button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+.board-bar {
+  min-height: 60px;
+  gap: 14px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.board-bar a, .board-bar button {
+  color: inherit;
+  text-decoration: none;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 8px;
+}
+.board-bar a:hover, .board-bar button:hover { background: var(--hover); }
+.board-bar .board-brand { font: 640 19px/1.2 var(--sans); letter-spacing: -.04em; padding: 0; }
+.board-brand img { margin: 0 -4px; object-fit: contain; }
+.board-bar h1 { flex: 1; font-size: 16px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
+.board-bar .members { background: var(--ink); color: white; padding: 7px 13px; font-weight: 540; }
+.board-bar .members:hover { background: #39463d; }
+#board-options {
+  inset: 52px 16px auto auto;
+  margin: 0;
+  width: 176px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--ink);
+  box-shadow: var(--shadow-pop);
+}
+#board-options a, #board-options form button { display: block; width: 100%; text-align: left; font: inherit; }
+#board-options .segmented { margin: 6px 4px; }
+#board-options .segmented button { flex: 1; }
+#board-options .segmented [aria-pressed=true] { background: var(--surface); }
+
+.team-canvas-shell .main { min-height: 0; }
+.team-canvas-shell .workspace { padding: 0; }
+.team-canvas-shell .canvas { border: 0; border-radius: 0; min-height: 0; }
+.team-canvas-shell .tools { padding: 5px; gap: 3px; border-radius: 12px; }
+.team-canvas-shell .tool { border: 0; width: 38px; height: 36px; }
+.team-canvas-shell .add-note { display: flex; gap: 7px; align-items: center; justify-content: center; width: auto; padding: 0 12px; white-space: nowrap; font-size: 14px; font-weight: 560; }
+.team-canvas-shell .tool[aria-pressed=true], .team-canvas-shell .tool[aria-expanded=true] { background: var(--accent-soft); }
+.team-canvas-shell .canvas-empty { width: min(400px, 80%); font-size: 14px; text-wrap: balance; }
+.team-canvas-shell .canvas-empty strong { font-size: 18px; margin-bottom: 6px; font-weight: 600; }
+.team-canvas-shell .note[data-color] { background: white; font-size: 15px; line-height: 1.48; font-weight: 420; padding: 12px 14px; }
+.team-canvas-shell .note .text::first-line { font-weight: 650; font-size: 16px; color: var(--ink); }
+.team-canvas-shell .note textarea { font: inherit; }
+.team-canvas-shell .world { isolation: isolate; }
+.team-canvas-shell .section-frame { z-index: -1; border: 1px solid #a5c6b5; background: #bfdcca47; }
+.team-canvas-shell .section-frame span { color: #265643; cursor: grab; pointer-events: auto; }
+.team-canvas-shell .repo-card { top: 72px; max-height: calc(100% - 140px); overflow: auto; }
+.team-canvas-shell .zoombar .tip { display: none; }
+.team-canvas-shell .sync-pill { border: none; background: var(--bg-board); bottom: 16px; font-size: 13px; }
+.team-canvas-shell .minimap .mm-note { background: #b4d5c4; }
+.team-canvas-shell .minimap .mm-view { background: #386a590a; }
+.team-canvas-shell .sync-pill[data-live=open]::before {
+  content: ''; display: inline-block; width: 7px; height: 7px; background: var(--accent);
+  border-radius: 50%; margin: 0 7px 1px 0;
+}
+.team-canvas-shell .conflict { top: 76px; }
+.team-canvas-shell .conflict textarea { user-select: text; }
+.team-canvas-shell .drafts { width: max-content; max-width: calc(100% - 24px); }
+@media (max-width: 650px) {
+  .board-bar { padding: 0 10px; gap: 6px; min-height: 52px; }
+  .board-bar > a span, .board-bar .crumb-sep, .team-canvas-shell .add-note span, .team-canvas-shell .minimap { display: none; }
+  .board-bar .members { padding: 9px; }
+  .team-canvas-shell .sync-pill { right: 8px; padding-inline: 4px; font-size: 12px; }
+  .team-canvas-shell .zoombar { left: 8px; }
+  .team-canvas-shell .tool { width: min(11.5vw, 40px); height: 40px; padding: 0; }
+  .team-canvas-shell .note textarea { font-size: 16px; }
+}
+@media (max-width: 370px) {
+  .team-canvas-shell .sync-pill { bottom: 56px; }
+}

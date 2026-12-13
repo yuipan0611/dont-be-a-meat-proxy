@@ -1,4 +1,4 @@
-// Pawprint member onboarding: invite → confirm join → name the first Agent → connect it.
+// Pawprint member onboarding: invite → confirm join → shared board. Agent setup is optional.
 // Presentation only. The Hub keeps its routes, auth, QR generation, form handling and validation;
 // it passes those in as trusted HTML (qrHtml, loginControls, joinControls, nav, hiddenFields, ownerControls,
 // member.managementHtml, agent.managementHtml)
@@ -80,9 +80,9 @@ ${body}
 </main>`;
 }
 
-/** Small progress line shared by the join flow: 掃描邀請 → 登入 → 確認加入 → 取名 Agent. */
+/** The final step opens the team board. */
 function journey(current) {
-  const steps = ['掃描邀請', '登入', '確認加入', '替 Agent 取名'];
+  const steps = ['掃描邀請', '登入', '確認加入', '開啟白板'];
   return `<ol class="pt-journey" aria-label="加入小組的步驟">${steps.map((s, i) => {
     const state = i < current ? 'done' : i === current ? 'now' : 'next';
     return `<li class="pt-journey-${state}"${state === 'now' ? ' aria-current="step"' : ''}><span class="pt-journey-dot" aria-hidden="true">${i < current ? '' : i + 1}</span>${s}${state === 'done' ? '<span class="pp-sr-only">（已完成）</span>' : ''}</li>`;
@@ -141,7 +141,7 @@ export function renderTeamJoin({ team, account = null, loginControls = '', joinC
   const signedIn = Boolean(account);
   const card = signedIn ? `
       <p class="pt-who"><span class="pt-who-label">目前帳號</span><b>${esc(account.name)}</b>${switchAccountHtml ? `<span class="pt-who-switch">${trusted(switchAccountHtml, 'switchAccountHtml')}</span>` : ''}</p>
-      <p class="pt-next"><b>最後一步：</b>按下「確認加入小組」，你才會出現在成員名單；接著就能替自己的 Agent 取名。</p>
+      <p class="pt-next">按下「確認加入小組」後，你會出現在成員名單，並直接開啟共編白板。</p>
       <div class="pt-actions">
 ${trusted(joinControls, 'joinControls')}
       </div>` : `
@@ -246,9 +246,12 @@ export function renderTeamHome({ team, members = [], agents = [], agentForm, boa
       <h1>${esc(team.name)}</h1>
       <p class="pt-head-actions"><a class="pt-btn${justJoined ? ' pt-btn-quiet' : ' pt-btn-primary'}" href="${esc(boardHref)}">開啟白板</a>${switchTeamHref ? `<a href="${esc(switchTeamHref)}">切換小組</a>` : ''}</p>
     </header>${banner}
-    <div class="pt-columns">${renderAgentSection({ agents, agentForm })}
-      <div class="pt-side">${membersCard}${owner}
-      </div>
+    <div class="pt-columns">
+      <div class="pt-side">${membersCard}${owner}</div>
+      <details class="pt-optional"${agents.length || justJoined ? ' open' : ''}>
+        <summary>Agent 設定（選用）</summary>
+        ${renderAgentSection({ agents, agentForm })}
+      </details>
     </div>` });
 }
 

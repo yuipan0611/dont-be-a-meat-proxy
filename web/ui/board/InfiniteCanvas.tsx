@@ -21,6 +21,7 @@ interface Props {
   bg?: 'white' | 'paper';
   className?: string;
   onBackgroundDown?: () => void;
+  onBackgroundDoubleClick?: (at: Point) => void;
   onKeyDown?: (e: KeyboardEvent<HTMLDivElement>) => void;
   /** Room kept free for floating UI when fitting the view. */
   fitInset?: Inset;
@@ -32,7 +33,7 @@ interface Props {
 
 const MM_W = 160, MM_H = 104;
 
-export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', className = '', onBackgroundDown, onKeyDown, fitInset, startRect, initialViewport, onViewportChange }: Props) {
+export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', className = '', onBackgroundDown, onBackgroundDoubleClick, onKeyDown, fitInset, startRect, initialViewport, onViewportChange }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState<Viewport>(() => initialViewport ?? { x: 48, y: 48, zoom: 1 });
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -57,7 +58,9 @@ export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', cla
     if (!fitted.current && size.w > 0 && rects.length > 0) {
       fitted.current = true;
       const inset = fitInset ?? { top: 48, right: 48, bottom: 48, left: 48 };
-      setViewport(startRect ? focusRect(startRect, size, inset) : fitRects(rects, size, inset));
+      const firstNote = size.w < 650 && rects.find(r => r.kind === 'note');
+      const opening = startRect || firstNote;
+      setViewport(opening ? focusRect(opening, size, inset) : fitRects(rects, size, inset));
     }
   }, [rects, size, fitInset, startRect]);
 
@@ -129,6 +132,7 @@ export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', cla
 
   // Minimap: the content plus what the screen shows, so you can see the view run past any edge.
   const view = visibleWorld(viewport, size);
+  const grid = 20 * viewport.zoom * (viewport.zoom < 0.5 ? 4 : viewport.zoom < 0.8 ? 2 : 1);
   const all = boundsOf([...rects, view]);
   const mm = all ? Math.min((MM_W - 16) / Math.max(all.w, 1), (MM_H - 16) / Math.max(all.h, 1)) : 1;
   const mmX = (x: number) => 8 + (x - (all?.x ?? 0)) * mm + ((MM_W - 16) - (all?.w ?? 0) * mm) / 2;
@@ -150,8 +154,13 @@ export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', cla
       role="application"
       aria-label={`${label}。拖曳空白處或用方向鍵往任何方向移動，按加號或減號縮放，按 0 全部顯示。`}
       tabIndex={0}
-      style={{ backgroundSize: `${20 * viewport.zoom}px ${20 * viewport.zoom}px`, backgroundPosition: `${viewport.x}px ${viewport.y}px` }}
+      style={{ backgroundSize: `${grid}px ${grid}px`, backgroundPosition: `${viewport.x}px ${viewport.y}px` }}
       onPointerDown={onPointerDown}
+      onDoubleClick={(e) => {
+        if (e.target === e.currentTarget || (e.target as Element).hasAttribute('data-canvas-bg')) {
+          onBackgroundDoubleClick?.(api.toWorld(e.clientX, e.clientY));
+        }
+      }}
       onPointerMove={onPointerMove}
       onPointerUp={endPan}
       onPointerCancel={endPan}

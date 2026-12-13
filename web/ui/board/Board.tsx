@@ -8,9 +8,9 @@ type Background = 'white' | 'paper';
 function BoardProblem({ error, route }: { error: HubError; route: BoardRoute }) {
   const team = route.teamId;
   const action = error.kind === 'unauthorized'
-    ? <a className="btn btn-primary" href={team ? '/teams' : '/auth/login'}>{team ? '到我的小組登入' : '重新登入'}</a>
+    ? <a className="btn btn-primary" href={team ? `/teams/${encodeURIComponent(team)}/board` : '/auth/login'}>重新登入</a>
     : error.kind === 'forbidden' || error.kind === 'not-found'
-      ? <a className="btn" href={team ? '/teams' : '/'}>{team ? '回到我的小組' : '回首頁'}</a>
+      ? <a className="btn" href={team ? '/teams?view=all' : '/'}>{team ? '回到我的小組' : '回首頁'}</a>
       : <button className="btn" onClick={() => location.reload()}>重試</button>;
   return (
     <div className="board-problem" role="alert" data-error={error.kind}>

@@ -132,9 +132,26 @@ async function fixture(t) {
   async function newTeam(session, name) {
     const response = await post('/teams', session, { name, request: randomUUID() });
     assert.equal(response.status, 303);
-    return response.headers.get('location');
+    const target = response.headers.get('location');
+    assert.match(target, /^\/teams\/[0-9a-f-]+\/board$/);
+    return target.slice(0, -'/board'.length);
   }
   return { admin, appPool, legacy, req, post, login, discord, json, newTeam, root, origin };
+}
+
+async function useLocalGithub(f, context, id) {
+  await context.route(url => url.origin === f.origin && url.pathname === '/auth/team-login/github', async route => {
+    const start = await route.fetch({ maxRedirects: 0 });
+    assert.equal(start.status(), 302);
+    const headers = start.headers();
+    const authorization = new URL(headers.location);
+    assert.equal(authorization.origin + authorization.pathname, 'https://github.com/login/oauth/authorize');
+    const callback = new URL(authorization.searchParams.get('redirect_uri'));
+    assert.equal(callback.origin, f.origin);
+    callback.searchParams.set('state', authorization.searchParams.get('state'));
+    callback.searchParams.set('code', String(id));
+    await route.fulfill({ response: start, headers: { ...headers, location: callback.href } });
+  });
 }
 
 test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard writes and revocation', async t => {
@@ -175,7 +192,7 @@ test('IAM uses PostgreSQL from OAuth through invite, agent identity, whiteboard 
   assert.equal((await f.post(join, member, {}, 'https://other.example')).status, 403);
   assert.match(await (await f.req(join, { headers: member })).text(), /<button[^>]*>確認加入小組<\/button>/);
   const retries = await Promise.all([f.post(join, member), f.post(join, member)]);
-  for (const retry of retries) assert.equal(retry.headers.get('location'), group + '?joined=1');
+  for (const retry of retries) assert.equal(retry.headers.get('location'), group + '/board');
   assert.equal((await f.admin.query('select count(*)::int as n from pawprint_team.members where team_id=$1', [groupId])).rows[0].n, 2);
   assert.match(await (await f.req(group + '?joined=1', { headers: member })).text(), /替 Agent 取名/);
   assert.equal((await f.req(group + '/board', { headers: member })).status, 200);
@@ -292,7 +309,7 @@ test('a Google/GitHub team lead links Discord, and the bot then knows them as th
   await f.discord(1);
   assert.notEqual(await botAccount(1), leadId);
 
-  const page = await (await f.req('/teams', { headers: { cookie: lead.cookie } })).text();
+  const page = await (await f.req('/teams?view=all', { headers: { cookie: lead.cookie } })).text();
   assert.match(page, /登入方式/);
   assert.match(page, /href="\/auth\/team-login\/discord\?link=1"/);
 
@@ -305,7 +322,8 @@ test('a Google/GitHub team lead links Discord, and the bot then knows them as th
 
   // Signing in with Discord now opens the lead's own account and team.
   const viaDiscord = await f.discord(1);
-  assert.match(await (await f.req('/teams', { headers: { cookie: viaDiscord.cookie } })).text(), /搜尋組/);
+  assert.equal(viaDiscord.target, '/teams/' + team + '/board');
+  assert.match(await (await f.req('/teams?view=all', { headers: { cookie: viaDiscord.cookie } })).text(), /搜尋組/);
   assert.equal((await f.discord(1, lead)).target, '/teams?link=already');
 
   // A Discord account that already has its own team is never merged.
@@ -366,10 +384,10 @@ test('a Google/GitHub team lead links Discord, and the bot then knows them as th
   }
 
   // Unlinking: sessions opened through Discord end, and Discord sign-in becomes a fresh, empty account again.
-  assert.match(await (await f.req('/teams', { headers: { cookie: viaDiscord.cookie } })).text(), /搜尋組/);
+  assert.match(await (await f.req('/teams?view=all', { headers: { cookie: viaDiscord.cookie } })).text(), /搜尋組/);
   assert.equal((await f.post('/teams/unlink', lead, { provider: 'discord' })).headers.get('location'), '/teams?unlinked=1');
-  assert.doesNotMatch(await (await f.req('/teams', { headers: { cookie: viaDiscord.cookie } })).text(), /搜尋組/);
-  assert.match(await (await f.req('/teams', { headers: { cookie: lead.cookie } })).text(), /搜尋組/, 'the primary session stays');
+  assert.doesNotMatch(await (await f.req('/teams?view=all', { headers: { cookie: viaDiscord.cookie } })).text(), /搜尋組/);
+  assert.match(await (await f.req('/teams?view=all', { headers: { cookie: lead.cookie } })).text(), /搜尋組/, 'the primary session stays');
   await f.discord(1);
   assert.notEqual(await botAccount(1), leadId);
   assert.equal((await f.post('/teams/unlink', lead, { provider: 'discord' })).status, 404);
@@ -419,22 +437,8 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   const member = await mobile.newPage();
   owner.setDefaultTimeout(8000);
   member.setDefaultTimeout(8000);
-  async function useLocalGithub(context, id) {
-    await context.route(url => url.origin === f.origin && url.pathname === '/auth/team-login/github', async route => {
-      const start = await route.fetch({ maxRedirects: 0 });
-      assert.equal(start.status(), 302);
-      const headers = start.headers();
-      const authorization = new URL(headers.location);
-      assert.equal(authorization.origin + authorization.pathname, 'https://github.com/login/oauth/authorize');
-      const callback = new URL(authorization.searchParams.get('redirect_uri'));
-      assert.equal(callback.origin, f.origin);
-      callback.searchParams.set('state', authorization.searchParams.get('state'));
-      callback.searchParams.set('code', String(id));
-      await route.fulfill({ response: start, headers: { ...headers, location: callback.href } });
-    });
-  }
-  await useLocalGithub(desktop, 41);
-  await useLocalGithub(mobile, 42);
+  await useLocalGithub(f, desktop, 41);
+  await useLocalGithub(f, mobile, 42);
 
   await owner.goto(f.root + '/welcome');
   await owner.getByRole('link', { name: '建立或加入小組' }).click();
@@ -442,6 +446,8 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   await owner.getByRole('heading', { name: '我的小組' }).waitFor({ timeout: 3000 });
   await owner.getByLabel('小組名稱').fill('夥伴工作室');
   await owner.getByRole('button', { name: '建立小組', exact: true }).click();
+  await owner.getByRole('button', { name: '新增便貼', exact: true }).waitFor();
+  await owner.getByRole('link', { name: '成員與邀請' }).click();
   const teamPath = new URL(owner.url()).pathname;
   await owner.getByRole('heading', { name: '夥伴工作室' }).waitFor();
   await owner.getByRole('button', { name: '建立邀請連結與 QR Code' }).click();
@@ -472,7 +478,10 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   const statusBeforeJoining = await member.evaluate(async path => (await fetch(path)).status, '/api' + teamPath + '/git-boards/main');
   assert.equal(statusBeforeJoining, 404);
   await member.getByRole('button', { name: '確認加入小組' }).click();
-  await member.getByRole('link', { name: /替 Agent 取名/ }).click();
+  await member.getByRole('button', { name: '新增便貼', exact: true }).waitFor();
+  assert.equal(new URL(member.url()).pathname, teamPath + '/board');
+  await member.getByRole('link', { name: '成員與邀請' }).click();
+  await member.getByText('Agent 設定（選用）', { exact: true }).click();
   const agentName = member.getByLabel('Agent 名稱', { exact: true });
   const descriptionIds = (await agentName.getAttribute('aria-describedby'))?.split(/\s+/) ?? [];
   const nameDescription = await member.evaluate(ids => ids.map(id => document.getElementById(id)?.textContent).join(' '), descriptionIds);
@@ -526,6 +535,8 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   assert.equal(await member.getByRole('button', { name: '停用', exact: true }).count(), 1);
   await member.getByRole('link', { name: '開啟白板' }).click();
   assert.equal(new URL(member.url()).pathname, teamPath + '/board');
+  await member.getByRole('button', { name: '白板選項' }).click();
+  await member.getByRole('link', { name: '舊版白板' }).click();
   await member.getByRole('button', { name: 'Git 歷史', exact: true }).click();
   await member.getByText('管理員匯入 Git 快照後，這裡會顯示分支與提交。').waitFor();
   assert.equal(await member.getByRole('button', { name: '匯入 Git 快照' }).count(), 0);
@@ -535,6 +546,8 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   assert.equal(await owner.getByRole('button', { name: '停用', exact: true }).count(), 1);
   assert.equal(await owner.getByRole('button', { name: '撤銷', exact: true }).count(), 1);
   await owner.getByRole('link', { name: '開啟白板' }).click();
+  await owner.getByRole('button', { name: '白板選項' }).click();
+  await owner.getByRole('link', { name: '舊版白板' }).click();
   await owner.getByRole('button', { name: 'Git 歷史', exact: true }).click();
   await owner.getByText('先在本機匯出 Git 快照，再選擇 JSON 檔匯入。').waitFor();
   assert.equal(await owner.getByRole('button', { name: '同步 Git', exact: true }).count(), 0);
@@ -567,13 +580,14 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   const frontendErrors = [];
   for (const page of [owner, member]) {
     page.on('pageerror', error => frontendErrors.push(error.message));
-    await page.getByRole('link', { name: '試用新版畫布' }).click();
-    assert.equal(new URL(page.url()).searchParams.get('layout'), 'canvas');
+    await page.getByRole('link', { name: '回到共編白板' }).click();
+    assert.equal(new URL(page.url()).search, '');
     await page.getByRole('heading', { name: '夥伴工作室' }).waitFor();
     await page.getByRole('button', { name: '搜尋白板', exact: true }).waitFor();
     await page.getByRole('button', { name: /目前所在/ }).waitFor();
     await page.getByTitle('標籤 fixture-v1').waitFor();
   }
+  await owner.getByRole('button', { name: '工作樹', exact: true }).click();
   const importButton = owner.getByRole('button', { name: '匯入 Git 快照', exact: true });
   await importButton.waitFor();
   assert.equal(await member.getByRole('button', { name: '匯入 Git 快照' }).count(), 0);
@@ -618,11 +632,143 @@ test('desktop owner and mobile member complete team invitation, Agent setup and 
   }
   assert.equal(await member.locator('.world [data-relation=version]').count(), 2);
   assert.deepEqual(frontendErrors, []);
-  await member.getByRole('link', { name: '標準白板' }).click();
-  assert.equal(new URL(member.url()).search, '');
+  await member.getByRole('button', { name: '白板選項' }).click();
+  await member.getByRole('link', { name: '舊版白板' }).click();
+  assert.equal(new URL(member.url()).search, '?layout=classic');
   await member.getByRole('button', { name: 'Git 歷史', exact: true }).waitFor();
 
   await owner.goto(f.root + teamPath);
   await owner.getByText('Fixture42', { exact: true }).first().waitFor();
   await owner.getByRole('list', { name: '組內 Agent' }).getByText('CalicoQA', { exact: true }).waitFor();
+});
+
+test('team login chooses only a sole membership, preserves explicit destinations and never enrolls from a link', async t => {
+  const f = await fixture(t);
+  const a = await f.login(41);
+  assert.equal(a.target, '/teams');
+  assert.match(await (await f.req(a.target, { headers: a })).text(), /建立小組/);
+  const first = await f.newTeam(a, '共編甲');
+  const board = first + '/board';
+  const returning = await f.login(41);
+  assert.equal(returning.target, board);
+  assert.equal((await f.req('/teams', { headers: returning })).headers.get('location'), board);
+  assert.match(await (await f.req(board, { headers: a })).text(), /id="pawprint-team-board"/);
+  assert.match(await (await f.req(board + '?layout=classic', { headers: a })).text(), /id="git-board-root"/);
+  assert.match(await (await f.req('/teams?view=all', { headers: a })).text(), /連結 Discord/);
+  const second = await f.newTeam(a, '共編乙');
+  assert.equal((await f.login(41)).target, '/teams');
+  const chooser = await (await f.req('/teams', { headers: a })).text();
+  for (const group of [first, second]) assert.ok(chooser.includes('href="' + group + '/board"'));
+  for (const target of [first, board, board + '?layout=classic', board + '?layout=canvas', first + '/inbox']) {
+    const login = (await f.req(target)).headers.get('location');
+    const html = await (await f.req(login)).text();
+    const href = '/auth/team-login/github?returnTo=' + encodeURIComponent(target);
+    assert.ok(html.includes('href="' + href + '"'));
+    assert.equal((await f.login(41, href)).target, target);
+  }
+  for (const invalid of ['//example.test', 'https://example.test', board + '?next=//example.test', first + '/agents']) {
+    assert.equal((await f.login(41, '/auth/team-login/github?returnTo=' + encodeURIComponent(invalid))).target, '/teams');
+  }
+  const outsider = await f.login(42, '/auth/team-login/github?returnTo=' + encodeURIComponent(board));
+  assert.equal((await f.req(outsider.target, { headers: outsider })).status, 404);
+  const base = '/api' + first + '/git-boards/main';
+  assert.equal((await f.req(base + '/events', { headers: outsider })).status, 404);
+  assert.equal((await f.json(base + '/ops', outsider, {})).status, 404);
+  const invitation = new URL(invitationUrl(await (await f.post(first + '/invites', a)).text())).pathname;
+  const login = await f.login(42, '/auth/team-login/github?join=' + invitation.slice(3) + '&returnTo=' + encodeURIComponent(board));
+  assert.equal(login.target, invitation);
+  assert.equal((await f.req(base, { headers: login })).status, 404);
+  const begin = await f.req('/auth/team-login/github?returnTo=' + encodeURIComponent(board));
+  const state = new URL(begin.headers.get('location')).searchParams.get('state');
+  const cancelled = await f.req('/auth/callback/github?error=access_denied&state=' + state, {
+    headers: { cookie: begin.headers.getSetCookie()[0].split(';')[0] },
+  });
+  assert.equal(cancelled.headers.get('location'), '/teams?cancelled=1&returnTo=' + encodeURIComponent(board));
+});
+
+test('two independent logins edit the live board, recover conflicts, reload and lose access on removal', {
+  skip: !process.env.PAWPRINT_BROWSER && 'set PAWPRINT_BROWSER=1 to run the browser flow',
+}, async t => {
+  const f = await fixture(t);
+  const lead = await f.login(41);
+  const group = await f.newTeam(lead, '結帳流程');
+  const invitation = new URL(invitationUrl(await (await f.post(group + '/invites', lead)).text())).pathname;
+  assert.equal((await f.post(invitation, await f.login(42))).status, 303);
+  const { chromium } = await import('playwright');
+  const browser = await chromium.launch({ channel: process.env.PAWPRINT_CHROME_CHANNEL || 'chrome' });
+  t.after(() => browser.close());
+  const errors = [];
+  const pages = await Promise.all([41, 42].map(async id => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    await useLocalGithub(f, context, id);
+    const page = await context.newPage();
+    page.setDefaultTimeout(6000);
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto(f.root + '/auth/team-login/github');
+    assert.equal(page.url(), f.root + group + '/board');
+    await page.locator('[data-live="open"]').waitFor();
+    return page;
+  }));
+  const [owner, member] = pages;
+  const editor = page => page.getByRole('textbox', { name: '便貼內容' });
+  const note = page => page.locator('.note .text').first();
+  const commit = (page, status = 200) => page.waitForResponse(r => r.url().endsWith('/ops') && r.status() === status);
+  const blank = owner.getByRole('application');
+  await blank.dblclick({ position: { x: 350, y: 280 } });
+  await editor(owner).fill('客服回報\n收到兩封確認信');
+  await Promise.all([commit(owner), blank.click({ position: { x: 60, y: 280 } })]);
+  await member.getByText('客服回報', { exact: false }).waitFor();
+  await note(member).dblclick();
+  await editor(member).fill('已核對付款紀錄');
+  await Promise.all([commit(member), editor(member).press('Control+Enter')]);
+  await owner.getByText('已核對付款紀錄').waitFor();
+  for (const page of pages) {
+    await page.reload();
+    await page.getByText('已核對付款紀錄').waitFor();
+    await page.locator('[data-live="open"]').waitFor();
+    await note(page).dblclick();
+  }
+  await editor(owner).fill('先存下來的版本');
+  await editor(member).fill('組員還在寫的內容');
+  const first = await Promise.all([commit(owner), editor(owner).press('Control+Enter')]);
+  const revision = (await first[0].json()).revision;
+  await member.locator('[data-live][title="版本 ' + revision + '"]').waitFor();
+  await Promise.all([commit(member, 409), editor(member).press('Control+Enter')]);
+  await member.getByLabel('我的衝突草稿').waitFor();
+  await member.reload();
+  assert.equal(await member.getByLabel('我的衝突草稿').inputValue(), '組員還在寫的內容');
+  assert.equal(await note(member).textContent(), '先存下來的版本');
+  assert.equal(await owner.getByLabel('我的衝突草稿').count(), 0);
+  await member.getByRole('button', { name: '另存新便利貼' }).click();
+  await owner.getByText('組員還在寫的內容').waitFor();
+  const base = '/api' + group + '/git-boards/main';
+  const saved = await (await f.req(base, { headers: lead })).json();
+  assert.deepEqual(saved.items.map(i => i.text), ['先存下來的版本', '組員還在寫的內容']);
+  // A Discord / inbox link must win over default framing, including through login.
+  const linked = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  await useLocalGithub(f, linked, 41);
+  const phone = await linked.newPage();
+  phone.setDefaultTimeout(6000);
+  const target = f.root + group + '/board#item=' + saved.items[1].id;
+  await phone.goto(target);
+  await phone.getByRole('link', { name: /GitHub/ }).click();
+  await phone.locator('.note.selected').waitFor();
+  assert.equal(phone.url(), target);
+  assert.equal(await phone.locator('.note.selected').textContent(), saved.items[1].text);
+  await phone.evaluate(id => { location.hash = 'item=' + id; }, saved.items[0].id);
+  await phone.locator('.note.selected').getByText(saved.items[0].text).waitFor();
+  await linked.close();
+  const settings = await (await f.req(group, { headers: lead })).text();
+  const remove = settings.match(/action="(\/teams\/[^/]+\/members\/[^/]+\/revoke)"/)[1];
+  assert.equal((await f.post(remove, lead)).status, 303);
+  assert.equal((await f.json(base + '/ops', lead, { kind: 'upsert', opId: randomUUID(), baseRevision: saved.revision,
+    item: { id: 'private', type: 'note', text: '移除後不可見' } })).status, 200);
+  await member.locator('[data-error="not-found"]').waitFor();
+  assert.equal(await member.locator('.note').count(), 0);
+  // Use Chromium's actual localhost Secure cookie jar, including after revocation.
+  assert.equal(await member.evaluate(async path => (await fetch(path)).status, base), 404);
+  await member.goto(f.root + '/teams');
+  await member.getByRole('heading', { name: '我的小組' }).waitFor();
+  assert.equal(await member.getByText('結帳流程').count(), 0);
+  assert.deepEqual(errors, []);
 });

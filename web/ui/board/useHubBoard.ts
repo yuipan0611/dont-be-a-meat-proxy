@@ -11,6 +11,8 @@ export interface Draft {
   fields: Record<string, unknown>;
   label: string;
   savedAt: string;
+  // A version conflict needs a human decision. Replaying its opId will always return 409.
+  conflictText?: string;
 }
 
 export type BoardPhase = { kind: 'loading' } | { kind: 'ready' } | { kind: 'error'; error: HubError };
@@ -40,6 +42,7 @@ export function useHubBoard(route: BoardRoute) {
   const [git, setGit] = useState<GitSnapshot | null>(null);
   const [live, setLive] = useState<'off' | 'open' | 'retrying'>('off');
   const [notice, setNotice] = useState<string | null>(null);
+  const [pendingWrites, setPendingWrites] = useState(0);
   const [scopedDrafts, setScopedDrafts] = useState<ScopedDrafts | null>(null);
   const viewerId = snapshot?.viewerId;
   const scope = phase.kind === 'ready' && viewerId ? draftKey(client.base, viewerId) : null;
@@ -114,10 +117,18 @@ export function useHubBoard(route: BoardRoute) {
 
   /** Sends one op. Returns true only when the Hub applied it. */
   const send = useCallback(async (kind: string, fields: Record<string, unknown>, label: string, opId = newOpId()): Promise<boolean> => {
+    setPendingWrites(n => n + 1);
     try {
       const result = await client.op(kind, fields, Math.max(0, revision.current), opId);
       accept(result.snapshot);
-      if (result.status === 409) { setNotice('別人剛改過這一項，畫面已換成 Hub 上的最新內容。'); return false; }
+      if (result.status === 409) {
+        const item = fields.item as { type?: string; text?: string } | undefined;
+        if (kind === 'upsert' && item?.type === 'note' && typeof item.text === 'string') {
+          const draft = { opId, kind, fields, label, savedAt: new Date().toISOString(), conflictText: item.text };
+          updateDrafts(d => [...d.filter(x => x.opId !== opId), draft]);
+        } else setNotice('別人剛改過這一項，畫面已換成 Hub 上的最新內容。');
+        return false;
+      }
       return true;
     } catch (e) {
       const err = e instanceof HubError ? e : new HubError('network', null, '連不上 Hub。');
@@ -132,16 +143,17 @@ export function useHubBoard(route: BoardRoute) {
         setNotice(err.message);
       }
       return false;
-    }
+    } finally { setPendingWrites(n => n - 1); }
   }, [client, accept, scope, updateDrafts]);
 
+  const unsent = drafts.filter(d => d.conflictText === undefined);
   const resendDrafts = useCallback(async () => {
-    for (const d of drafts) {
+    for (const d of unsent) {
       // Same opId: the Hub answers a repeat with the stored result instead of applying it twice.
       if (await send(d.kind, d.fields, d.label, d.opId)) updateDrafts((all) => all.filter((x) => x.opId !== d.opId));
       else break;
     }
-  }, [drafts, send, updateDrafts]);
+  }, [unsent, send, updateDrafts]);
 
   const loadMore = useCallback(async () => {
     if (!git?.nextOffset) return;
@@ -163,8 +175,10 @@ export function useHubBoard(route: BoardRoute) {
   }, [client, accept]);
 
   return {
-    base: client.base, mock: client.mock, phase, snapshot, git, live, notice, setNotice, drafts,
-    send, resendDrafts, discardDrafts: () => updateDrafts(() => []), loadMore, importGit,
+    base: client.base, mock: client.mock, phase, snapshot, git, live, notice, setNotice, pendingWrites,
+    drafts: unsent, conflict: drafts.find(d => d.conflictText !== undefined),
+    dismissConflict: (id: string) => updateDrafts(all => all.filter(d => d.opId !== id)),
+    send, resendDrafts, discardDrafts: () => updateDrafts(all => all.filter(d => d.conflictText !== undefined)), loadMore, importGit,
   };
 }
 
