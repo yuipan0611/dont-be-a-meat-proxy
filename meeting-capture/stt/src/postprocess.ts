@@ -19,11 +19,19 @@ export function collapseRepeats(text: string): string {
   return text.replace(/(.{4,}?)(?:\s*\1){2,}/gu, '$1');
 }
 
+const CJK = '\\u3400-\\u9fff\\uf900-\\ufaff';
+const HALF_TO_FULL: Record<string, string> = { ',': '，', '?': '？', '!': '！', ':': '：', ';': '；' };
+
+/** 中文字後面的半形標點改成全形（英文句子不動）。 */
+export function fullWidthPunctuation(text: string): string {
+  return text.replace(new RegExp(`([${CJK}])\\s*([,?!:;])\\s*`, 'gu'), (_m, ch: string, p: string) => `${ch}${HALF_TO_FULL[p]}`);
+}
+
 export function cleanSegments(segments: Segment[], script: ChineseScript = 'traditional'): Segment[] {
   const out: Segment[] = [];
   for (const s of segments) {
     let text = collapseRepeats(s.text).trim();
-    if (script === 'traditional') text = toTraditional(text);
+    if (script === 'traditional') text = fullWidthPunctuation(toTraditional(text));
     // 相鄰分段一字不差，也是重複幻覺。
     if (text === '' || out[out.length - 1]?.text === text) continue;
     out.push({ ...s, text });

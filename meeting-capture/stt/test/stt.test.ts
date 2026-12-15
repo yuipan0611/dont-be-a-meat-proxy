@@ -151,3 +151,8 @@ test('同一人講很久時每 30 秒換一行，不會整段擠成一行', () =
   assert.ok(merged.length >= 4, `got ${merged.length}`);
   assert.ok(merged.every((l) => l.endSec - l.startSec <= 30));
 });
+
+test('中文後的半形標點改全形，英文不動', async () => {
+  const { fullWidthPunctuation } = await import('../src/postprocess.ts');
+  assert.equal(fullWidthPunctuation('大家好,今天討論進度, Next, let us go!'), '大家好，今天討論進度，Next, let us go!');
+});
