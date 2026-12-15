@@ -14,8 +14,6 @@ const catAssets=catCoats.flatMap((id): [string, Asset][]=>[[`/brand/cats/${id}.p
 // [file, content type, built?]: built files come from .generated/ui (scripts/build-ui.ts), the rest from public/.
 export const assets=new Map<string, Asset>([
  ['/tokens.css',['tokens.css',css]],
- ['/welcome.css',['welcome.css',css]],
- ['/welcome.js',['welcome.js',js,true]],
  ['/pawprint-team.js',['pawprint-team.js',js,true]],
  ['/pawprint-team.css',['pawprint-team.css',css]],
  ['/pawprint-onboarding.js',['pawprint-onboarding.js',js,true]],
@@ -28,6 +26,7 @@ export const assets=new Map<string, Asset>([
  ['/brand/demo-qr.svg',['brand/demo-qr.svg','image/svg+xml']],
  ['/brand/pointer.svg',['brand/pointer.svg','image/svg+xml']],
  ['/brand/pawprint-cat.svg',['brand/pawprint-cat.svg','image/svg+xml']],
+ ['/brand/nekonode-avatar.png',['brand/nekonode-avatar.png','image/png']],
  ['/brand/paw.svg',['brand/paw.svg','image/svg+xml']],
  ['/git-board-host.js',['git-board-host.js',js,true]],
  ['/git-board-host.css',['git-board-host.css',css]],

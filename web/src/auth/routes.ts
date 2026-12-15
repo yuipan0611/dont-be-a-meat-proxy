@@ -3,7 +3,7 @@ import { PLATFORMS } from '../../../client/device-access.mts';
 import { createProviders, PROVIDER_NAMES } from './providers.ts';
 import { AccountError } from './store.ts';
 import { validInviteCode } from '../teams/store.ts';
-import { singleBoard, teamDestination } from '../teams/navigation.ts';
+import { teamDestination } from '../teams/navigation.ts';
 import { boardPath } from '../git-board-page.ts';
 import {
   createdInvitePage, deviceIssuedPage, devicesPage, errorPage, escapeHtml, invitePage, invitesPage, loginLinks, page,
@@ -146,7 +146,7 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
       const sid = random();
       await teams.startSession(provider, identity, digest(sid), teamToken(req));
       const target = flow.teamReturnTo === '/teams'
-        ? flow.teamDestination || singleBoard(await teams.list(digest(sid))) || '/teams'
+        ? flow.teamDestination || '/teams?view=all'
         : flow.teamReturnTo;
       return redirect(res, target, 302, [cookie('pawprint_session', sid, SESSION_AGE), cookie('hub_oauth', '', 0)]);
     }

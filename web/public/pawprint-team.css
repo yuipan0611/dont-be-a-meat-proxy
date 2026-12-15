@@ -4,10 +4,14 @@
 .pw { --paper: #fdfcf9; --ink: #242522; --muted: #566058; --line: #dddfd6; --surface: white; margin: 0; color: var(--ink); background: var(--paper); font: 16px/1.6 Inter, -apple-system, BlinkMacSystemFont, "PingFang TC", sans-serif; }
 .pw a { color: #386a59; text-underline-offset: .2em; }
 .pw :focus-visible { outline: 3px solid var(--clay); outline-offset: 3px; }
-.pw-header { min-height: 68px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .5rem 1.25rem; padding: .65rem max(1rem, calc((100% - 1100px)/2)); border-bottom: 1px solid var(--line); background: var(--surface); }
+.pw-header { border-bottom: 1px solid var(--line); background: var(--surface); }
+.pw-header-inner { width: min(calc(100% - 32px), 1120px); min-height: 68px; margin-inline: auto; display: flex; justify-content: space-between; align-items: center; gap: .5rem 1rem; }
 .pw-header nav { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
 .pw-header nav a { font-size: .91rem; }
 .pw a.pw-brand { gap: .6rem; display: inline-flex; align-items: center; font-weight: 640; font-size: 19px; letter-spacing: -.04em; text-decoration: none; color: var(--ink); }
+.pw-brand img { object-fit: contain; }
+.pw-account-name { color: var(--muted); font-size: .88rem; }
+.pw-header .pw-button { min-height: 36px; font-size: .87rem; font-weight: 550; }
 .pw-main, .pw-footer { width: min(calc(100% - 32px), 700px); margin-inline: auto; }
 .pw-main { padding: 2.4rem 0 3rem; min-height: 63vh; }
 .pw h1 { margin: 0 0 1.25rem; line-height: 1.25; font-size: clamp(1.55rem, 4vw, 1.9rem); overflow-wrap: anywhere; }
@@ -25,15 +29,10 @@
 .pw-button:hover { border-color: var(--clay); }
 .pw label { display: block; margin: 0 0 .8rem; font-weight: 570; }
 .pw input { display: block; width: 100%; min-width: 0; margin-top: .3rem; padding: .55rem .65rem; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; font: inherit; }
-.pw-teams, .pw-roster { margin: 0; padding: 0; list-style: none; }
-.pw-teams li, .pw-roster li { border-bottom: 1px solid var(--line); }
-.pw-teams li { display: flex; align-items: center; flex-wrap: wrap; gap: 0 1rem; }
-.pw-teams a:first-child { flex: 1 1 12rem; min-width: 0; color: var(--ink); text-decoration: none; padding: 1rem .5rem; }
-.pw-teams a:first-child:hover { background: #eef4ef; }
-.pw-teams a + a { font-size: .88rem; }
-.pw-roster li, .pw-teams a { min-height: 54px; display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .5rem 0; }
-.pw-teams span, .pw-roster span { flex-shrink: 0; color: var(--muted); font-size: .91rem; }
-.pw-teams strong, .pw-roster strong { overflow-wrap: anywhere; }
+.pw-roster { margin: 0; padding: 0; list-style: none; }
+.pw-roster li { border-bottom: 1px solid var(--line); min-height: 54px; display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .5rem 0; }
+.pw-roster span { color: var(--muted); font-size: .91rem; }
+.pw-roster strong { overflow-wrap: anywhere; }
 .pw-invite { display: grid; grid-template-columns: minmax(180px, 272px) minmax(0, 1fr); gap: 1.5rem; align-items: center; }
 .pw-invite figure { min-width: 0; margin: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: #fff; }
 .pw-invite svg { display: block; width: 100%; height: auto; }
@@ -43,3 +42,76 @@
 
 .pw-joined { background: #ecefdf; border: 1px solid #cdd5bc; border-radius: 8px; padding: .66rem .85rem; }
 .pw-roster details { max-width: 195px; font-size: .88rem; }
+
+.pw { --paper: #fbf8f2; --ink: #2b2722; --muted: #625b53; --line: #e4dbcf; }
+.pw .pw-dashboard { width: min(calc(100% - 32px), 1120px); padding-block: clamp(2rem, 7vw, 5rem) 3.5rem; }
+.pw-dashboard + .pw-footer { width: min(calc(100% - 32px), 1120px); }
+.pw-dashboard-heading { margin-bottom: 1.8rem; }
+.pw .pw-dashboard h1 { margin-bottom: .6rem; font-size: clamp(2rem, 5vw, 3.15rem); font-weight: 720; letter-spacing: -.055em; }
+.pw-dashboard-heading p { font-size: 1.05rem; }
+.pw-team-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(315px, 100%), 1fr)); gap: 1.25rem; margin: 0 0 2rem; padding: 0; list-style: none; }
+.pw-team-card { overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); box-shadow: 0 3px 12px #38281608; }
+.pw-card-art { position: relative; display: block; height: 146px; overflow: hidden; border-bottom: 1px solid var(--line); background: radial-gradient(#d7cbbd 1px, transparent 1px) 0 0 / 13px 13px, #f0e9de; }
+.pw-card-art:hover { background-color: #ebe2d4; }
+.pw-card-art::before { position: absolute; top: 53%; left: 25%; width: 47%; height: 22%; border: 1.5px solid #a27b67; border-top: 0; border-radius: 0 0 15px 15px; transform: rotate(-7deg); content: ''; }
+.pw-card-art i { position: absolute; width: 24%; height: 43%; border: 1px solid #46302022; border-radius: 4px; box-shadow: 0 4px 10px #352a1c16; }
+.pw-card-art i::after { position: absolute; width: 56%; height: 17px; top: 13px; left: 12px; background: linear-gradient(#55483353 0 1px, transparent 1px 7px, #55483335 7px 8px, transparent 8px 14px, #55483330 14px 15px, transparent 15px); content: ''; }
+.pw-card-art i:nth-child(1) { top: 26%; left: 16%; background: #f2d889; transform: rotate(-7deg); }
+.pw-card-art i:nth-child(2) { top: 17%; left: 43%; background: #fff8e6; transform: rotate(5deg); }
+.pw-card-art i:nth-child(3) { top: 43%; left: 68%; width: 17%; height: 37%; background: #eab8a6; transform: rotate(-6deg); }
+.pw-team-card:nth-child(even) .pw-card-art { background-color: #e8ece4; }
+.pw-team-card:nth-child(even) .pw-card-art i:nth-child(1) { background: #c6d8c2; }
+.pw-card-body { padding: 1.05rem 1.1rem 1.15rem; }
+.pw-card-title, .pw-card-actions { display: flex; align-items: center; gap: .65rem; }
+.pw-card-title { justify-content: space-between; margin-bottom: 1rem; }
+.pw-card-title h2 { margin: 0; overflow-wrap: anywhere; line-height: 1.25; }
+.pw-card-actions { flex-wrap: wrap; }
+.pw-card-actions .pw-button { font-size: .87rem; gap: .5rem; }
+.pw-role { display: inline-flex; align-items: center; width: max-content; padding: .2rem .55rem; border-radius: 100px; color: #5f4c40; background: #f1e9dd; font-size: .77rem; font-weight: 600; white-space: nowrap; }
+.pw-dashboard .pw-section { max-width: 600px; }
+.pw-dashboard .pw-create { padding: 0; border: 0; }
+.pw-create > summary { display: inline-flex; align-items: center; gap: .45rem; min-height: 42px; padding: .45rem .85rem; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); font-size: .9rem; }
+.pw-create > summary::-webkit-details-marker { display: none; }
+.pw-create > summary span { color: var(--clay); font-size: 1.05rem; line-height: 1; }
+.pw-create[open] > summary span { transform: rotate(45deg); }
+.pw-create[open] > form { padding: 1rem; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.pw-create label { max-width: 460px; }
+.pw-dashboard .pw-account > summary { color: var(--muted); font-size: .9rem; }
+
+.pw-members .pw-back { display: inline-flex; margin-bottom: .7rem; font-weight: 550; color: var(--ink); }
+.pw-members .pw-member-team { color: var(--muted); overflow-wrap: anywhere; }
+.pw-member-block { margin-bottom: 1rem; padding: 1rem 1.1rem; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.pw-member-block h2 { display: flex; align-items: center; gap: .6rem; margin-bottom: .5rem; font-size: 1rem; }
+.pw-member-block .pw-section { padding-bottom: 0; border-bottom: 0; font-size: .87rem; }
+.pw-member-list { list-style: none; padding: 0; margin: .25rem 0 0; }
+.pw-member-list li { display: flex; gap: .65rem; align-items: center; min-height: 53px; padding: .45rem 0; }
+.pw-member-list li + li { border-top: 1px solid var(--line); }
+.pw-member-list strong { flex: 1; overflow-wrap: anywhere; font-size: .94rem; }
+.pw-member-list small { color: var(--muted); font-size: .78rem; font-weight: 400; }
+.pw-member-avatar { display: grid; place-items: center; flex: 0 0 34px; height: 34px; border-radius: 50%; background: #dfe9de; color: #314d3c; font-weight: 650; }
+.pw-member-list li:nth-child(even) .pw-member-avatar { background: #f0dfcf; color: #624735; }
+.pw-invite-output { display: grid; gap: .9rem; grid-template-columns: 196px minmax(0, 1fr); align-items: start; }
+.pw-invite-output figure { margin: 0; border: 1px solid var(--line); background: white; border-radius: 9px; overflow: hidden; }
+.pw-invite-output svg { display: block; width: 100%; height: auto; }
+.pw-invite-link label { margin: 0 0 4px; }
+.pw-invite-link textarea { width: 100%; padding: .5rem; border: 1px solid var(--line); border-radius: 8px; font: 13px/1.45 ui-monospace, monospace; color: var(--ink); background: var(--paper); resize: vertical; overflow-wrap: anywhere; }
+.pw-copy-controls { margin-top: .4rem; }
+.pw-copy-controls .pw-button[hidden] { display: none; }
+.pw .pp-sr-only { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pw-embedded .pw-main { width: auto; min-height: 0; padding: 0 1.1rem 1rem; }
+@media (min-width: 426px) { .pw-invite-link textarea { min-height: 76px; } }
+@media (max-width: 425px) {
+  .pw-header nav { gap: .5rem; }
+  .pw-account-name { display: none; }
+  .pw-invite-output { grid-template-columns: 1fr; }
+  .pw-invite-output figure { width: 196px; max-width: 100%; }
+}
+
+.pw-preview { min-height: 100dvh; display: grid; align-items: center; }
+.pw .pw-preview-card { width: min(calc(100% - 32px), 470px); min-height: 0; margin-block: 2rem; padding: clamp(1.35rem, 6vw, 2.6rem); border: 1px solid var(--line); border-radius: 20px; background: var(--surface); box-shadow: 0 10px 48px #2b27220b; }
+.pw-preview-card > img { display: block; margin-bottom: 1.3rem; }
+.pw-preview-card h1 { margin-bottom: .55rem; }
+.pw-preview-actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+.pw-preview-people { display: grid; gap: .55rem; }
+.pw-preview-people .pw-button { justify-content: space-between; gap: .65rem; }
+.pw-preview-people .pw-button span { font-weight: 400; color: var(--muted); }

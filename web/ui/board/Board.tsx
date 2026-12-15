@@ -30,6 +30,6 @@ export function Board({ route, asks = null, bg, onOpenItem, allowGitImport = fal
 }) {
   const board = useHubBoard(route);
   if (board.phase.kind === 'error') return <BoardProblem error={board.phase.error} route={route} />;
-  if (board.phase.kind === 'loading' || !board.snapshot) return <div className="board-problem"><span className="muted">正在讀取白板…</span></div>;
+  if (board.phase.kind === 'loading' || !board.snapshot) return <div className="board-problem" role="status"><span className="muted">正在讀取白板…</span></div>;
   return <BoardView key={board.snapshot.viewerId} board={board} asks={asks} bg={bg} onOpenItem={onOpenItem} allowGitImport={allowGitImport} />;
 }

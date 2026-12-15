@@ -18,16 +18,25 @@ async function fixture(t,{groupId='group-a',ownMap=map}:{groupId?:string,ownMap?
  async function login(){const r=await get('/auth/login');const state=new URL(r.headers.get('location')).searchParams.get('state');const done=await get('/auth/callback?code=code&state='+state,{headers:{cookie:'hub_oauth='+state}});assert.equal(done.status,302);return {cookie:done.headers.get('set-cookie').match(/hub_session=[^;]+/)[0],state};}
  return {get,login,changeGroup(group){memberGroup=group;},revoke(){active=false;},expire(){clock=5*3600_000;},calls:()=>calls};
 }
-test('login is public, data is private, invalid OAuth state rejected',async t=>{const f=await fixture(t);assert.equal((await f.get('/')).status,200);assert.equal((await f.get('/api/overview')).status,401);assert.equal((await f.get('/auth/callback?code=x&state=wrong')).status,400);assert.equal(f.calls(),0);});
+test('login is public, data is private, invalid OAuth state rejected',async t=>{const f=await fixture(t);assert.equal((await f.get('/login')).status,200);assert.equal((await f.get('/api/overview')).status,401);assert.equal((await f.get('/auth/callback?code=x&state=wrong')).status,400);assert.equal(f.calls(),0);});
+test('retired public landing redirects without forwarding Hub parameters or serving its assets', async t => {
+ const f = await fixture(t);
+ for (const route of ['/', '/welcome', '/?returnTo=%2Ftasks', '/welcome?from=old']) {
+  for (const method of ['GET', 'HEAD']) {
+   const response = await f.get(route, {method});
+   assert.equal(response.status, 302);
+   assert.equal(response.headers.get('location'), 'https://pawprint-board.vercel.app/');
+   assert.equal(response.headers.get('cache-control'), 'no-store');
+   assert.equal(await response.text(), '');
+  }
+ }
+ for (const route of ['/welcome.html', '/welcome.css', '/welcome.js']) {
+  assert.equal((await f.get(route)).status, 404);
+ }
+ assert.equal(f.calls(), 0);
+});
 test('hosted privacy policy is publicly readable without granting access to project data', async t => {
  const f = await fixture(t);
- const landing = await f.get('/');
- assert.match(await landing.text(), /Don’t be a<br><em>meat proxy/);
- assert.equal((await f.get('/welcome.css')).status, 200);
- assert.equal((await f.get('/welcome.js')).status, 200);
- const landingHead = await f.get('/', {method: 'HEAD'});
- assert.equal(landingHead.status, 200);
- assert.equal(await landingHead.text(), '');
  const home = await f.get('/login');
  const homeHtml = await home.text();
  assert.match(homeHtml, /<title>登入 · nekonode<\/title>/);

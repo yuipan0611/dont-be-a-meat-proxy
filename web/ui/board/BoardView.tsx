@@ -444,19 +444,21 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v10l-6 6H4z" /><path d="M14 20v-6h6" /></svg>
               <span>新增便利貼</span>
             </button>
-            <button className="tool" aria-label="新增設計" title="新增設計" onClick={() => chooseDesign()}>
+            {board.mock !== 'local-trial' && <button className="tool tool-label" aria-label="新增設計" title="新增設計圖" onClick={() => chooseDesign()}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 16l4-4 4 4 3-3 5 4" /><circle cx="15.5" cy="8.5" r="1" /></svg>
-            </button>
-            <button className="tool" title="拉連線" aria-label="拉連線：按住卡片拖到另一張卡片或提交白點" aria-pressed={tool === 'connect'} onClick={() => setTool((t) => (t === 'connect' ? 'select' : 'connect'))}>
+              <span>設計圖</span>
+            </button>}
+            <button className="tool tool-label" title="拉連線" aria-label="拉連線：按住卡片拖到另一張卡片或提交白點" aria-pressed={tool === 'connect'} onClick={() => setTool((t) => (t === 'connect' ? 'select' : 'connect'))}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="6" r="2.5" /><path d="M8 16 16 8" /></svg>
+              <span>連線</span>
             </button>
-            <button className="tool" aria-label="工作樹" title="工作樹" aria-expanded={showGit} onClick={() => setShowGit(!showGit)}>
+            {board.mock !== 'local-trial' && <button className="tool" aria-label="工作樹" title="工作樹" aria-expanded={showGit} onClick={() => setShowGit(!showGit)}>
               <GitBranch size={18} />
-            </button>
+            </button>}
             <button className="tool" aria-label="搜尋白板" title="搜尋白板" aria-expanded={outline} onClick={() => { setOutline(!outline); setDiscussionId(null); }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5" /><path d="m14 14 5 5" /></svg>
             </button>
-            {selectedItem && isCard(selectedItem) && (
+            {board.mock !== 'local-trial' && selectedItem && isCard(selectedItem) && (
               <button className="tool" aria-label="討論" title="討論" aria-expanded={discussionId === selectedItem.id} onClick={() => {
                 setOutline(false);
                 setDiscussionId(discussionId === selectedItem.id ? null : selectedItem.id);
@@ -504,7 +506,7 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
           )}
           {asks && onOpenItem && <DecisionsCard asks={asks} onOpen={onOpenItem} />}
           <div className="sync-pill" role="status" data-live={board.live} title={`版本 ${snapshot.revision}`}>
-            {board.mock ? '展示模式 · 本機替代服務，不是正式 Hub' : board.live === 'retrying' ? '即時連線中斷，正在重連'
+            {board.mock === 'local-trial' ? '試用內容暫存在這個分頁' : board.mock ? '展示模式 · 本機替代服務，不是正式 Hub' : board.live === 'retrying' ? '即時連線中斷，正在重連'
               : board.pendingWrites ? '儲存中…' : editing ? '點空白處儲存' : board.live === 'open' ? '即時同步中' : '連線中…'}
           </div>
           {board.conflict ? (

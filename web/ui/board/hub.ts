@@ -67,6 +67,7 @@ export interface BoardSnapshot {
 export interface BoardRoute {
   teamId: string | null;
   boardId: string;
+  localTrial?: boolean;
 }
 
 export const boardBase = (route: BoardRoute): string =>

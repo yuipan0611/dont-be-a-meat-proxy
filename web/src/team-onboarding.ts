@@ -74,7 +74,7 @@ const trusted = (v, name) => {
 function shell({ sub, nav, body, cls = '' }) {
   return `<main class="pp-onboarding pt-team${cls ? ` ${cls}` : ''}" id="main">
   <div class="pt-shell">
-    ${renderBrandBar({ brand: 'pawprint', sub, extra: trusted(nav, 'nav') })}
+    ${renderBrandBar({ brand: 'workspace', sub, extra: trusted(nav, 'nav') })}
 ${body}
   </div>
 </main>`;
@@ -164,19 +164,13 @@ ${trusted(loginControls, 'loginControls')}
 }
 
 // ── 3. Team page with the Agent form ─────────────────────────────────────────
-function agentNameField({ fieldName, value, error, takenNames }) {
+function agentNameField({ fieldName, value, error }) {
   const err = error ? `<p class="pt-error" id="pt-agent-name-error" role="alert">${esc(error)}</p>` : '';
-  return `<div class="pt-field pt-agent-name" data-pt-agent-name data-pt-taken="${esc(takenNames.join('\n'))}">
-        <label for="pt-agent-name">Agent 名稱</label>
-        <ul class="pt-rules" id="pt-agent-rules" aria-label="命名規則">
-          <li data-pt-rule="length">3–32 個字</li>
-          <li data-pt-rule="start">英文字母開頭</li>
-          <li data-pt-rule="chars">之後只用英文字母、數字、<code>-</code> 或 <code>_</code></li>
-          <li data-pt-rule="unique">組內不可重名（大小寫視為相同）</li>
-        </ul>
-        <p class="pt-examples" id="pt-agent-examples">例如 <code>CalicoQA</code>、<code>sesame-dev</code>、<code>review_bot2</code></p>
-        ${err}<input id="pt-agent-name" name="${esc(fieldName)}" value="${esc(value)}" maxlength="${AGENT_NAME_RULE.max}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 CalicoQA" aria-describedby="${error ? 'pt-agent-name-error ' : ''}pt-agent-rules pt-agent-examples"${error ? ' aria-invalid="true"' : ''}>
-        <p class="pt-live" data-pt-live aria-live="polite"></p>
+  return `<div class="pt-field pt-agent-name">
+        <label for="pt-agent-name">助手名稱</label>
+        <input id="pt-agent-name" name="${esc(fieldName)}" value="${esc(value)}" required minlength="${AGENT_NAME_RULE.min}" maxlength="${AGENT_NAME_RULE.max}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="例如 CalicoQA" aria-describedby="${error ? 'pt-agent-name-error ' : ''}pt-agent-rules"${error ? ' aria-invalid="true"' : ''}>
+        <p class="pt-sub" id="pt-agent-rules">3–32 個字，英文字母開頭，可用英數、-、_。組內名稱需唯一。</p>
+        ${err}
       </div>`;
 }
 
@@ -197,16 +191,14 @@ const STATUS = {
 export interface AgentForm { action?: string; method?: string; hiddenFields?: string; fieldName?: string; value?: string; error?: string; title?: string }
 
 export function renderAgentSection({ agents = [], agentForm = {} }: { agents?: any[]; agentForm?: AgentForm } = {}) {
-  const takenNames = agents.map(a => a.name);
   const form = agentForm;
   return `
     <section class="pt-card pt-agent-card${form.error ? ' has-error' : ''}" id="agent" aria-labelledby="pt-agent-title">
-      <h2 id="pt-agent-title">${esc(form.title ?? (agents.some(a => a.mine) ? '再加一個 Agent' : '建立你的第一個 Agent'))}</h2>
-      <p class="pt-sub">替會接手工作或驗收的 Agent 取一個組內唯一的名稱。建立後會拿到白板 API 網址和 Agent 憑證。</p>
+      <h2 id="pt-agent-title">${esc(form.title ?? '新增 AI 助手')}</h2>
       <form class="pt-agent-form" method="${esc(form.method ?? 'post')}" action="${esc(form.action ?? '')}">
         ${trusted(form.hiddenFields, 'agentForm.hiddenFields')}
-        ${agentNameField({ fieldName: form.fieldName ?? 'name', value: form.value ?? '', error: form.error, takenNames })}
-        <button type="submit" class="pt-btn pt-btn-primary">建立 Agent</button>
+        ${agentNameField({ fieldName: form.fieldName ?? 'name', value: form.value ?? '', error: form.error })}
+        <button type="submit" class="pt-btn pt-btn-primary">建立助手連線</button>
       </form>
       ${agents.length ? `<ul class="pt-agents" aria-label="組內 Agent">${agents.map(a => {
         const status = STATUS[a.status] ? STATUS[a.status](esc(a.expiresText)) : '';
@@ -220,9 +212,9 @@ export function renderAgentSection({ agents = [], agentForm = {} }: { agents?: a
 /**
  * members: [{ name, roleText, isYou (from trusted role data, never by name), managementHtml? (trusted, e.g. remove) }].
  * ownerControls: trusted HTML for admins (create / revoke invite…); omitted for everyone else.
- * justJoined: show the "you're in, name your Agent next" banner.
+ * justJoined: show the confirmation with a path back to the board.
  */
-export function renderTeamHome({ team, members = [], agents = [], agentForm, boardHref, switchTeamHref, ownerControls = '', justJoined = false, nav = '' }) {
+export function renderTeamHome({ team, members = [], agentsHref, boardHref, switchTeamHref, ownerControls = '', justJoined = false, nav = '' }) {
   const membersCard = `
     <section class="pt-card" aria-labelledby="pt-members-title">
       <h2 id="pt-members-title">成員 <span class="pt-count">${members.length} 人</span></h2>
@@ -238,21 +230,32 @@ export function renderTeamHome({ team, members = [], agents = [], agentForm, boa
   const banner = justJoined ? `
     ${journey(3)}
     <div class="pt-banner" role="status">
-      <p><b>你已加入 ${esc(team.name)}。</b>下一步替你的 Agent 取名，它才能讀寫這個小組的白板。</p>
-      <p class="pt-banner-actions"><a class="pt-btn pt-btn-primary" href="#pt-agent-name">替 Agent 取名</a><a class="pt-btn pt-btn-quiet" href="${esc(boardHref)}">先開白板</a></p>
+      <p><b>你已加入 ${esc(team.name)}。</b>開啟白板就能和隊友一起編輯。</p>
     </div>` : '';
   return shell({ sub: '自助小組', nav, cls: 'pt-home', body: `
     <header class="pt-head pt-head-row">
       <h1>${esc(team.name)}</h1>
-      <p class="pt-head-actions"><a class="pt-btn${justJoined ? ' pt-btn-quiet' : ' pt-btn-primary'}" href="${esc(boardHref)}">開啟白板</a>${switchTeamHref ? `<a href="${esc(switchTeamHref)}">切換小組</a>` : ''}</p>
+      <p class="pt-head-actions"><a class="pt-btn pt-btn-primary" href="${esc(boardHref)}">開啟白板</a>${switchTeamHref ? `<a href="${esc(switchTeamHref)}">切換小組</a>` : ''}</p>
     </header>${banner}
     <div class="pt-columns">
       <div class="pt-side">${membersCard}${owner}</div>
-      <details class="pt-optional"${agents.length || justJoined ? ' open' : ''}>
-        <summary>Agent 設定（選用）</summary>
-        ${renderAgentSection({ agents, agentForm })}
-      </details>
+      <section class="pt-card" aria-labelledby="pt-ai-settings-title">
+        <h2 id="pt-ai-settings-title">AI 助手</h2>
+        <p class="pt-sub">需要讓自己的 AI 讀寫這張白板時，可以在這裡設定。</p>
+        <a class="pt-btn pt-btn-quiet" href="${esc(agentsHref)}">管理 AI 助手</a>
+      </section>
     </div>` });
+}
+
+export function renderTeamAgents({ team, agents, agentForm, backHref, boardHref, nav = '' }) {
+  return shell({ sub: '小組設定', nav, cls: 'pt-agent-settings', body: `
+    <header class="pt-head pt-head-row">
+      <div><p class="pt-eyebrow">${esc(team.name)}</p><h1>AI 助手</h1>
+      <p class="pt-sub">把你已經在用的 AI 接到這張白板。</p></div>
+      <p class="pt-head-actions"><a class="pt-btn pt-btn-quiet" href="${esc(boardHref)}">回到白板</a></p>
+    </header>
+    ${renderAgentSection({ agents, agentForm })}
+    <p class="pt-foot-links"><a href="${esc(backHref)}">回到小組設定</a></p>` });
 }
 
 // ── 4. Agent created: connection details ─────────────────────────────────────
@@ -264,54 +267,43 @@ export function renderTeamHome({ team, members = [], agents = [], agentForm, boa
 export function renderAgentConnect({ team, agent, apiUrl, token = null, expiresText, backHref, boardHref, nav = '' }) {
   const fresh = typeof token === 'string' && token.length > 0;
   const tokenBlock = fresh
-    ? copyField({ id: 'pt-agent-token', label: 'Agent 憑證', value: token, env: AGENT_ENV.token, kind: 'token', hint: `只在這一頁顯示一次；到期（${esc(expiresText)}）或停用前可重複使用。` })
+    ? copyField({ id: 'pt-agent-token', label: '助手憑證', value: token, kind: 'token', rows: 2, hint: '僅在建立時顯示，請存到你使用的 AI 工具。' })
     : `<div class="pt-field pt-token-gone">
         <div class="pt-field-head"><span class="pt-label">Agent 憑證</span><code class="pt-env">${AGENT_ENV.token}</code></div>
         <p>憑證只在建立時顯示一次，現在已不能再看；已存好的憑證在 ${esc(expiresText)} 前或停用前都能用。沒存到的話，請停用這個 Agent 後重新建立。</p>
       </div>`;
-  return shell({ sub: 'Agent 連接', nav, cls: `pt-connect${fresh ? ' is-fresh' : ''}`, body: `
-    <header class="pt-head">
-      <p class="pt-eyebrow">${esc(team.name)}</p>
+  return shell({ sub: 'AI 助手', nav, cls: 'pt-connect', body: `
+    <header class="pt-head pt-head-row">
+      <div><p class="pt-eyebrow">${esc(team.name)}</p>
       <h1>連接 ${esc(agent.name)}</h1>
-      <p class="pt-lead">${esc(agent.name)} 可以讀取這個小組的白板、記錄工作和回覆。憑證有效至 <b>${esc(expiresText)}</b>，到期或停用前可重複使用。這裡只接上該組的白板 API，不會開放其他權限。</p>
+      <p class="pt-sub">把白板網址和助手憑證加到你使用的 AI 工具。</p></div>
+      <p class="pt-head-actions"><a class="pt-btn pt-btn-quiet" href="${esc(boardHref)}">回到白板</a></p>
     </header>
-    ${fresh ? `<p class="pt-warn" role="note"><b>憑證只顯示這一次。</b>離開這頁前，先把網址和憑證存進 Agent 的秘密設定。</p>` : ''}
-    <ol class="pt-steps">
-      <li class="pt-card pt-step">
-        <h2><span class="pt-step-num" aria-hidden="true">1</span>複製白板 API 網址</h2>
-        ${copyField({ id: 'pt-agent-url', label: '白板 API 網址', value: apiUrl, env: AGENT_ENV.url, kind: 'url', rows: 4 })}
-      </li>
-      <li class="pt-card pt-step">
-        <h2><span class="pt-step-num" aria-hidden="true">2</span>${fresh ? '複製 Agent 憑證' : 'Agent 憑證'}</h2>
-        ${tokenBlock}
-      </li>
-      <li class="pt-card pt-step">
-        <h2><span class="pt-step-num" aria-hidden="true">3</span>存進 Agent 的秘密設定</h2>
-        <p class="pt-sub">在 Agent 的 secrets／環境變數裡新增這兩項，把剛複製的網址和憑證貼在 <code>=</code> 後面。不要寫進程式碼或提交到 Git。</p>
+    <section class="pt-card pt-credentials" aria-labelledby="pt-connect-title">
+      <h2 id="pt-connect-title">連線資料</h2>
+      <p class="pt-sub">憑證有效至 ${esc(expiresText)}，可在 AI 助手頁停用。</p>
+      ${copyField({ id: 'pt-agent-url', label: '白板 API 網址', value: apiUrl, kind: 'url', rows: 4 })}
+      ${tokenBlock}
+    </section>
+    <details class="pt-card pt-connection-help">
+      <summary>手動設定與工作規則</summary>
+      <section>
+        <h2>設定環境變數</h2>
+        <p class="pt-sub">在 AI 工具的秘密設定新增這兩項，將網址和憑證分別貼到等號後方。</p>
         <pre class="pt-code" id="pt-env-example"><code>${AGENT_ENV.url}=&lt;網址&gt;
 ${AGENT_ENV.token}=&lt;憑證&gt;</code></pre>
-      </li>
-      <li class="pt-card pt-step">
-        <h2><span class="pt-step-num" aria-hidden="true">4</span>讓 Agent 試讀一次</h2>
-        <p class="pt-sub">請求時把憑證放在 <code>Authorization: Bearer</code> 標頭。範例只用變數名稱，不含任何真實憑證：</p>
+      </section>
+      <section>
+        <h2>測試連線</h2>
         <pre class="pt-code" id="pt-read-example"><code>curl -sS -H "Authorization: Bearer $${AGENT_ENV.token}" \\
   "$${AGENT_ENV.url}"</code></pre>
         <div class="pt-copy-row"><button type="button" class="pt-btn pt-btn-quiet" data-pt-copy="pt-read-example" hidden>複製讀取範例</button></div>
-      </li>
-      <li class="pt-card pt-step">
-        <h2><span class="pt-step-num" aria-hidden="true">5</span>把工作規則交給你的 AI</h2>
-        <p class="pt-sub">複製下面這段，貼給你的 AI（Claude Code、Codex 或 Cursor）。它會學會讀白板、回覆、把工作交接給別人的 Agent。組員只要看白板，不用再幫 Agent 轉貼訊息。</p>
+      </section>
+      <section>
+        <h2>給 AI 的白板工作規則</h2>
         <pre class="pt-code pt-brief" id="pt-agent-brief"><code>${esc(agentBrief(agent.name))}</code></pre>
         <div class="pt-copy-row"><button type="button" class="pt-btn pt-btn-quiet" data-pt-copy="pt-agent-brief" hidden>複製工作規則</button></div>
-      </li>
-    </ol>
-    <section class="pt-card pt-leave" aria-labelledby="pt-leave-title">
-      <h2 id="pt-leave-title">之後的狀態</h2>
-      <ul class="pt-checklist" data-pt-checklist>
-        <li data-pt-check="url">白板 API 網址<span class="pt-check-state">${fresh ? '還沒複製' : '可隨時再看'}</span></li>
-        <li data-pt-check="token">Agent 憑證<span class="pt-check-state">${fresh ? '還沒複製・離開後不再顯示' : '已隱藏'}</span></li>
-      </ul>
-      <p class="pt-sub">回到小組後，${esc(agent.name)} 會列在 Agent 清單，顯示「${STATUS.active(esc(expiresText))}」。這頁不會再顯示憑證。</p>
-      <p class="pt-leave-actions"><a class="pt-btn pt-btn-quiet" href="${esc(backHref)}">回到小組</a><a class="pt-btn pt-btn-quiet" href="${esc(boardHref)}">開啟白板</a></p>
-    </section>` });
+      </section>
+    </details>
+    <p class="pt-foot-links"><a href="${esc(backHref)}">回到 AI 助手</a></p>` });
 }

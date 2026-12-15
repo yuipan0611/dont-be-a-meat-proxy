@@ -7,6 +7,32 @@ export const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 export function createTeamStore(pool) {
   const rows = async (sql, args) => (await pool.query(sql, args)).rows;
   const first = async (sql, args) => (await rows(sql, args))[0] ?? null;
+  const createTeamSql = 'select pawprint_team.create_team($1,$2,$3) as id';
+  async function readBoard(client, token, team, board, lock) {
+    const { rows: [row] } = await client.query('select pawprint_team.read_board($1,$2,$3,$4) as snapshot', [token, team, board, lock]);
+    if (!row.snapshot) throw Object.assign(new Error('Board access denied'), { status: 403 });
+    return row.snapshot;
+  }
+  async function writeBoard(client, token, team, board, snapshot) {
+    const { rows: [row] } = await client.query(
+      'select pawprint_team.write_board($1,$2,$3,$4) as ok', [token, team, board, JSON.stringify(snapshot)]);
+    if (!row.ok) throw Object.assign(new Error('Board access denied'), { status: 403 });
+  }
+  async function transact(run) {
+    const client = await pool.connect();
+    let discard = false;
+    try {
+      await client.query('begin');
+      const result = await run(client);
+      await client.query('commit');
+      return result;
+    } catch (error) {
+      try { await client.query('rollback'); } catch { discard = true; }
+      throw error;
+    } finally {
+      client.release(discard);
+    }
+  }
 
   return {
     async startSession(provider, identity, token, previous) {
@@ -35,7 +61,20 @@ export function createTeamStore(pool) {
       return (await first('select pawprint_team.remove_member($1,$2,$3) as ok', [token, team, member])).ok;
     },
     async create(token, name, request) {
-      return (await first('select pawprint_team.create_team($1,$2,$3) as id', [token, name, request])).id;
+      return (await first(createTeamSql, [token, name, request])).id;
+    },
+    createFromTrial(token, name, request, prepare) {
+      return transact(async client => {
+        const { rows: [created] } = await client.query(createTeamSql, [token, name, request]);
+        if (!created.id) return null;
+        const board = await readBoard(client, token, created.id, 'main', true);
+        if (board.revision === 0) {
+          const { rows: [member] } = await client.query('select * from pawprint_team.team_for($1,$2)', [token, created.id]);
+          if (!member) throw Object.assign(new Error('Board access denied'), { status: 403 });
+          await writeBoard(client, token, created.id, 'main', prepare({ id: member.member_id, name: member.display_name }));
+        }
+        return created.id;
+      });
     },
     async issue(token, team, code) {
       return (await first('select pawprint_team.create_invite($1,$2,$3) as expires_at', [token, team, tokenDigest(code)])).expires_at;
@@ -59,30 +98,14 @@ export function createTeamStore(pool) {
       return (await first('select pawprint_team.revoke_agent($1,$2,$3) as ok', [token, team, id])).ok;
     },
     board(token, team) {
-      const read = async (client, board, lock) => {
-        const { rows: [row] } = await client.query('select pawprint_team.read_board($1,$2,$3,$4) as snapshot', [token, team, board, lock]);
-        if (!row.snapshot) throw Object.assign(new Error('Board access denied'), { status: 403 });
-        return row.snapshot;
-      };
       return {
-        get: id => read(pool, id, false),
-        async transact(id, update) {
-          const client = await pool.connect();
-          let discard = false;
-          try {
-            await client.query('begin');
-            const snapshot = await update(await read(client, id, true));
-            const { rows: [row] } = await client.query(
-              'select pawprint_team.write_board($1,$2,$3,$4) as ok', [token, team, id, JSON.stringify(snapshot)]);
-            if (!row.ok) throw Object.assign(new Error('Board access denied'), { status: 403 });
-            await client.query('commit');
+        get: id => readBoard(pool, token, team, id, false),
+        transact(id, update) {
+          return transact(async client => {
+            const snapshot = await update(await readBoard(client, token, team, id, true));
+            await writeBoard(client, token, team, id, snapshot);
             return snapshot;
-          } catch (error) {
-            try { await client.query('rollback'); } catch { discard = true; }
-            throw error;
-          } finally {
-            client.release(discard);
-          }
+          });
         },
       };
     },

@@ -5,7 +5,7 @@ import { gitCache, gitPage, localCache, MAX_BYTES } from './api/git-cache.ts';
 const loopback = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 const base = '/api/git-boards';
 
-async function jsonBody(req, limit, optional = false) {
+export async function jsonBody(req, limit, optional = false) {
   if (Number(req.headers['content-length']) > limit) fail(413, 'Body too large');
   let bytes = 0;
   const chunks = [];

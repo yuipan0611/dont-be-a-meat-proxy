@@ -9,6 +9,8 @@
 // Everything in the tour is decorative sample data; it carries no invite, token or real account.
 // The only interactive control inside the tour ("確認加入小組（示範）") flips a CSS class and nothing else.
 
+export const PRODUCT_HOME = 'https://pawprint-board.vercel.app/';
+
 export const ONBOARDING_ASSETS = Object.freeze({
   css: '/pawprint-onboarding.css',
   js: '/pawprint-onboarding.js',
@@ -24,7 +26,7 @@ const COPY = {
   team: {
     eyebrow: 'Pawprint 自助小組',
     title: '登入，開一個自己的小組',
-    lead: '登入後就能建立小組、用黑貓 QR Code 邀請隊友，建立並命名 Agent，再一起打開共用白板。',
+    lead: '建立自己的小組，或從邀請連結加入隊友。登入後就能開啟共編白板。',
     aside: '<p class="pp-alt">已有 Hub 工作台帳號？<a href="/login">前往工作台登入</a></p>',
     tourNote: '',
   },
@@ -171,7 +173,7 @@ function renderCommitPeek(c) {
   </section>`;
 }
 
-const RELAY_LINK = '<a class="pp-next" href="/welcome#relay">下一步：看接力怎麼運作</a>';
+const BOARD_DEMO_LINK = `<a class="pp-next" href="${PRODUCT_HOME}#demo">下一步：看白板示範</a>`;
 
 const GUIDE_STEPS = [
   { actor: 'creator', label: '發黑貓 QR', title: '建立者：開組後產生黑貓邀請 QR Code', body: '任何已登入的人都能建立小組。建立者就是管理員，只有管理員能產生邀請。示範 QR 不導向任何邀請。', scene: SCENES[1], cls: 'pp-scene-2' },
@@ -223,15 +225,18 @@ function actorTag(key) {
 const BRANDS = {
   pawprint: { mark: '/brand/pawprint-cat.svg', w: 32, h: 32, name: 'Pawprint' },
   nekonode: { mark: '/brand/nekonode-round-face.svg', w: 46, h: 32, name: 'nekonode' },
+  workspace: { mark: '/brand/nekonode-avatar.png', w: 36, h: 36, name: 'Nekonode' },
 };
 
 /** Top bar with the brand lockup. brand: 'pawprint' | 'nekonode'; sub: the product line shown after the name. */
 export function renderBrandBar({ brand, sub, extra = '' }) {
   const b = BRANDS[brand];
   if (!b) throw new TypeError(`renderBrandBar: unknown brand ${JSON.stringify(brand)}`);
+  const workspace = brand === 'workspace';
+  const href = workspace ? '/teams?view=all' : PRODUCT_HOME;
   return `<header class="pp-topbar">
-      <a class="pp-brand pp-brand-${brand}" href="/welcome" aria-label="${b.name} ${sub}・回到產品首頁"><img class="pp-brand-mark" src="${b.mark}" alt="" width="${b.w}" height="${b.h}"><span class="pp-brand-name">${b.name}</span><span class="pp-brand-sub">${sub}</span></a>
-      <span class="pp-topbar-links">${extra}<a class="pp-home-link" href="/welcome">產品首頁</a></span>
+      <a class="pp-brand pp-brand-${brand}" href="${href}" aria-label="${b.name} ${sub}・${workspace ? '回到我的小組' : '回到產品首頁'}"><img class="pp-brand-mark" src="${b.mark}" alt="" width="${b.w}" height="${b.h}"><span class="pp-brand-name">${b.name}</span><span class="pp-brand-sub">${sub}</span></a>
+      <span class="pp-topbar-links">${extra}${workspace ? '' : `<a class="pp-home-link" href="${PRODUCT_HOME}">產品首頁</a>`}</span>
     </header>`;
 }
 
@@ -312,10 +317,10 @@ ${controls}
 
 /**
  * Stand-alone feature guide, for the Hub to mount at any public route (the local preview uses /tour).
- * No controls are passed in: the only links are the /teams sign-in CTA and /welcome#relay.
+ * The last scenes link to the public board demo.
  */
 export function renderFeatureGuide() {
-  const steps = GUIDE_STEPS.map((s, i) => (i >= 4 ? { ...s, after: RELAY_LINK } : s));
+  const steps = GUIDE_STEPS.map((s, i) => (i >= 4 ? { ...s, after: BOARD_DEMO_LINK } : s));
   return `<main class="pp-onboarding pp-guide" id="main">
   <section class="pp-guide-intro" aria-labelledby="pp-guide-title">
     ${renderBrandBar({ brand: 'pawprint', sub: '功能導覽' })}
@@ -329,6 +334,6 @@ export function renderFeatureGuide() {
     </div>
   </section>
   ${renderTour({ title: '選一個任務開始', chapters: GUIDE_TASKS, steps, variant: 'tasks',
-    note: '<p class="pp-tour-note pp-guide-foot">看完了？<a href="/teams">登入建立你的小組</a>・<a href="/welcome#relay">了解 Agent 接力</a></p>' })}
+    note: `<p class="pp-tour-note pp-guide-foot">看完了？<a href="/teams">登入建立你的小組</a>・<a href="${PRODUCT_HOME}#demo">看白板示範</a></p>` })}
 </main>`;
 }
