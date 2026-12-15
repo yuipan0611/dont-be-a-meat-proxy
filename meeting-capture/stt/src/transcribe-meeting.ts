@@ -1,6 +1,7 @@
 // 把一場會議的多條音軌（通常是「我」＝麥克風、「其他人」＝系統音訊）轉成一份依時間排序的逐字稿。
 // 分軌錄音讓我們不用做說話者辨識，就能分出自己和別人。
 
+import { DailyLimitError, DailyLimitedProvider } from './daily-limit.ts';
 import type { SttProvider, TranscribeOptions, TranscriptLine } from './types.ts';
 import { parseWav, rmsLevel, splitWav } from './wav.ts';
 
@@ -32,6 +33,16 @@ export async function transcribeMeeting(
       .filter((clip) => rmsLevel(parseWav(clip.wav).samples) >= silence)
       .map((clip) => ({ speaker: track.speaker, clip }));
   });
+
+  // 雲端有每日上限時，先算整場要用多少，不夠就一段都不送，避免只轉一半。
+  if (provider instanceof DailyLimitedProvider) {
+    const needed = jobs.reduce((sum, job) => sum + job.clip.durationSec, 0);
+    const remaining = await provider.remainingSec();
+    if (needed > remaining) {
+      const used = await provider.usedTodaySec();
+      throw new DailyLimitError(used, used + remaining);
+    }
+  }
 
   const lines: TranscriptLine[] = [];
   let done = 0;

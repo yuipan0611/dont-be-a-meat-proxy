@@ -54,6 +54,10 @@ cargo run --release             # 常駐偵測（watch）
 | `whisper-cpp` | `WHISPER_CPP_MODEL`（ggml 模型檔）、可選 `WHISPER_CPP_BIN` | 本機離線，`brew install whisper-cpp` |
 | `openai-compatible` | `STT_BASE_URL`、`STT_MODEL`、可選 `STT_API_KEY` | OpenAI、Groq，或自架伺服器跑 Breeze-ASR-25 等模型 |
 
+**每日上限（避免帳單）**：雲端 provider 預設每天最多轉 200 分鐘（Cloudflare 免費額度每天 10,000 neurons ≈ 214 分鐘，UTC 00:00＝台灣早上 8 點重置）。
+整場會議超過剩餘額度時一段都不送，錄音檔保留，隔天再轉或改用 `whisper-cpp`。用 `STT_DAILY_LIMIT_MIN` 調整（`unlimited` 取消），用量記在 `~/.config/meeting-capture/stt-usage.json`。
+Cloudflare 帳號維持 **Workers Free** 方案時，額度用完只會被拒絕，不會收費。
+
 要接新的模型：在 `stt/src/providers/` 實作 `SttProvider`（`stt/src/types.ts`），再到 `registry.ts` 加一個 case。
 
 單獨轉檔：
