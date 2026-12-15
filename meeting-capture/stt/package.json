@@ -1,0 +1,21 @@
+{
+  "name": "meeting-capture-stt",
+  "private": true,
+  "description": "會議錄音轉文字：可替換的 STT 介面（預設 Cloudflare Workers AI whisper-large-v3-turbo）。Node 直接執行 TypeScript。",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node --test test/*.test.ts",
+    "transcribe": "node src/cli.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3"
+  },
+  "dependencies": {
+    "opencc-js": "1.4.2"
+  }
+}
