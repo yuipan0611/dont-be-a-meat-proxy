@@ -43,9 +43,6 @@ const post = (body, source = origin) =>
 
 test('public login links to each configured provider, invitations and the privacy policy', async t => {
   const { request } = await fixture(t);
-  const home = await request('/');
-  assert.equal(home.status, 200);
-  assert.match(await home.text(), /href="\/login"/);
   const response = await request('/login');
   assert.equal(response.status, 200);
   const body = await response.text();
@@ -54,6 +51,18 @@ test('public login links to each configured provider, invitations and the privac
   assert.match(body, /href="\/privacy"/);
   assert.match(body, /nekonode-app-icon\.svg/);
   assert.equal((await request('/favicon.ico')).status, 200);
+});
+
+test('signed-in Hub members still land on their own dashboard', async t => {
+  const { login } = await fixture(t, {
+    dashboard: async () => ({ project: 'Member workspace', unread: 0, description: 'Fixture',
+      mine: [], decisions: [], handoffs: [], inProgress: [], recent: [] }),
+  });
+  const request = await login();
+  const home = await request('/');
+  assert.equal(home.status, 200);
+  assert.match(await home.text(), /Member workspace/);
+  assert.equal((await request('/welcome')).headers.get('location'), 'https://pawprint-board.vercel.app/');
 });
 
 test('dashboard, tasks, decisions, assistant, notifications and whiteboard require a session', async t => {

@@ -9,7 +9,8 @@ import { chatPage, loginPage, navigation } from './pm/pages.ts';
 import { serveDrawio } from './drawio-static.ts';
 import { createTeamRoutes } from './teams/routes.ts';
 import { boardAsset, boardPage, boardPath } from './git-board-page.ts';
-import { featureGuidePage, onboardingProviderClass } from './onboarding-page.ts';
+import { PRODUCT_HOME } from './onboarding-login.ts';
+import { featureGuidePage, onboardingProviderClass, trialSignInPage } from './onboarding-page.ts';
 
 export interface AppOptions {
   groupId: string;
@@ -40,12 +41,10 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
   }
   const teamRoutes = teams ? createTeamRoutes({ teams, auth, origin, chatInbox }) : null;
   const workspace = pm ? createProjectRoutes({ pm, data, auth, groupId, origin, send }) : null;
-  async function welcome(res, head) {
-    const contents = head ? undefined : (await readFile(new URL('../public/welcome.html', import.meta.url), 'utf8'))
-      .replace('<!-- team-directory-link -->', teamRoutes ? '<a href="/teams">我的小組</a>' : '')
-      .replace('<!-- team-cta -->', teamRoutes ? '<a class="text-link" href="/teams">建立或加入小組</a> <a class="text-link" href="/tour">功能導覽</a>' : '');
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    return res.end(contents);
+  function productHome(res) {
+    // 登入後的 / 仍是工作台。公開入口固定轉到白板官網，不轉送 Hub 查詢參數。
+    res.writeHead(302, { Location: PRODUCT_HOME });
+    return res.end();
   }
   async function whiteboard(res, head = false) {
     const contents = await readFile(new URL('../public/index.html', import.meta.url), 'utf8');
@@ -70,7 +69,7 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
         return res.end(req.method === 'HEAD' ? undefined : policy);
       }
       const head = req.method === 'HEAD';
-      if ((req.method === 'GET' || head) && u.pathname === '/welcome') return await welcome(res, head);
+      if ((req.method === 'GET' || head) && u.pathname === '/welcome') return productHome(res);
       if ((req.method === 'GET' || head) && u.pathname === '/tour' && teamRoutes) return featureGuidePage(res, head);
       // 自架 draw.io：只給已登入的成員（demo 模式除外），避免本站被當成公開的 draw.io 主機。
       if (u.pathname === '/drawio' || u.pathname.startsWith('/drawio/')) {
@@ -81,6 +80,21 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
         return await serveDrawio(req, res, u.pathname, drawioDir);
       }
       if (!['GET', 'POST', 'HEAD'].includes(req.method)) return send(res,405,{error:'不支援此操作'});
+      if (u.pathname === '/try') {
+        if (req.method === 'POST') {
+          return teamRoutes ? await teamRoutes.saveTrial(req, res, send)
+            : send(res, 503, { error: 'Team boards are temporarily unavailable.' });
+        }
+        const save = u.searchParams.get('save') === '1';
+        if (save && !teamRoutes) return send(res, 503, { error: 'Team boards are temporarily unavailable.' });
+        if (save && !await teams.session(auth.teamToken(req))) {
+          return trialSignInPage(res, {
+            controls: auth.teamLoginLinks(undefined, undefined, '/try?save=1', 'en'), head,
+            cancelled: u.searchParams.has('cancelled'), failed: u.searchParams.has('error'),
+          });
+        }
+        return boardPage(res, head, { trial: true, saveTrial: save });
+      }
       if (u.pathname.startsWith('/api/teams/')) {
         if (!teamRoutes) return send(res, 503, { error: '團隊服務尚未啟用。' });
         return await teamRoutes.board(req, res, u, send);
@@ -117,7 +131,7 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
       if (workspacePages.has(u.pathname) || u.pathname.startsWith('/items/')) {
         const member = await auth.session(req);
         if (!member) {
-          if (u.pathname === '/') return await welcome(res, head);
+          if (u.pathname === '/') return productHome(res);
           res.writeHead(302, { Location: '/login' });
           return res.end();
         }

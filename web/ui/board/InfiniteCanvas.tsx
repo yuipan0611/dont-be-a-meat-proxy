@@ -14,6 +14,7 @@ export interface CanvasApi {
 
 interface Props {
   label: string;
+  english?: boolean;
   /** Everything on the board, used to fit the view and draw the minimap. */
   rects: Array<Rect & { kind?: string }>;
   world: (api: CanvasApi) => ReactNode;
@@ -33,7 +34,7 @@ interface Props {
 
 const MM_W = 160, MM_H = 104;
 
-export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', className = '', onBackgroundDown, onBackgroundDoubleClick, onKeyDown, fitInset, startRect, initialViewport, onViewportChange }: Props) {
+export function InfiniteCanvas({ label, english = false, rects, world, overlay, bg = 'white', className = '', onBackgroundDown, onBackgroundDoubleClick, onKeyDown, fitInset, startRect, initialViewport, onViewportChange }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState<Viewport>(() => initialViewport ?? { x: 48, y: 48, zoom: 1 });
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -152,7 +153,7 @@ export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', cla
       data-bg={bg}
       data-zoom={viewport.zoom.toFixed(3)}
       role="application"
-      aria-label={`${label}。拖曳空白處或用方向鍵往任何方向移動，按加號或減號縮放，按 0 全部顯示。`}
+      aria-label={english ? `${label}. Drag the background or use the arrow keys to pan. Press plus or minus to zoom, or 0 to fit the board.` : `${label}。拖曳空白處或用方向鍵往任何方向移動，按加號或減號縮放，按 0 全部顯示。`}
       tabIndex={0}
       style={{ backgroundSize: `${grid}px ${grid}px`, backgroundPosition: `${viewport.x}px ${viewport.y}px` }}
       onPointerDown={onPointerDown}
@@ -171,14 +172,14 @@ export function InfiniteCanvas({ label, rects, world, overlay, bg = 'white', cla
       </div>
       {overlay?.(api)}
       <div className="float zoombar" onPointerDown={(e) => e.stopPropagation()}>
-        <button className="btn btn-ghost" aria-label="縮小" onClick={() => setViewport((v) => zoomAt(v, { x: size.w / 2, y: size.h / 2 }, 1 / 1.2))}>−</button>
+        <button className="btn btn-ghost" aria-label={english ? 'Zoom out' : '縮小'} onClick={() => setViewport((v) => zoomAt(v, { x: size.w / 2, y: size.h / 2 }, 1 / 1.2))}>−</button>
         <span className="value" aria-live="polite">{Math.round(viewport.zoom * 100)}%</span>
-        <button className="btn btn-ghost" aria-label="放大" onClick={() => setViewport((v) => zoomAt(v, { x: size.w / 2, y: size.h / 2 }, 1.2))}>＋</button>
-        <button className="btn btn-ghost" onClick={fit}>全部顯示</button>
-        <span className="tip">拖曳空白處往任何方向移動</span>
+        <button className="btn btn-ghost" aria-label={english ? 'Zoom in' : '放大'} onClick={() => setViewport((v) => zoomAt(v, { x: size.w / 2, y: size.h / 2 }, 1.2))}>＋</button>
+        <button className="btn btn-ghost" onClick={fit}>{english ? 'Fit to view' : '全部顯示'}</button>
+        <span className="tip">{english ? 'Drag the background to move around' : '拖曳空白處往任何方向移動'}</span>
       </div>
       {all && (
-        <div className="minimap" role="img" aria-label="小地圖：點一下跳到那裡" onPointerDown={(e) => { e.stopPropagation(); jump(e); }}>
+        <div className="minimap" role="img" aria-label={english ? 'Minimap. Click to jump to an area.' : '小地圖：點一下跳到那裡'} onPointerDown={(e) => { e.stopPropagation(); jump(e); }}>
           {rects.map((r, i) => (
             <span key={i} className={`mm-item ${r.kind === 'note' ? 'mm-note' : ''}`} style={{ left: mmX(r.x), top: mmY(r.y), width: Math.max(2, r.w * mm), height: Math.max(2, r.h * mm) }} />
           ))}

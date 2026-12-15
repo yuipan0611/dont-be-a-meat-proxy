@@ -4,14 +4,15 @@ import { newOpId, type HubItem } from './hub.ts';
 import type { HubBoard } from './useHubBoard.ts';
 
 const kindLabel: Record<string, string> = { note: '便貼', section: '分區', commit: '提交', design: '設計版本' };
-const titleOf = (item: HubItem) => item.text.trim().split(/\r?\n/, 1)[0] || item.sha?.slice(0, 8) || '未命名';
+const titleOf = (item: HubItem, english = false) => item.text.trim().split(/\r?\n/, 1)[0] || item.sha?.slice(0, 8) || (english ? 'Untitled' : '未命名');
 
-export function BoardOutline({ items, commits, onPick, onPickCommit, close }: {
+export function BoardOutline({ items, commits, onPick, onPickCommit, close, english = false }: {
   items: HubItem[];
   commits: LaidCommit[];
   onPick: (item: HubItem) => void;
   onPickCommit: (commit: LaidCommit) => void;
   close: () => void;
+  english?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean).map((word) => word.replace(/^#(?=.)/, ''));
@@ -23,17 +24,18 @@ export function BoardOutline({ items, commits, onPick, onPickCommit, close }: {
   const found = sorted.filter((item) => matches([item.text, item.sha, item.pinSha, ...item.tags]));
   const foundCommits = terms.length ? commits.filter((commit) => matches([commit.hash, commit.subject, commit.author, ...commit.refs])) : [];
 
+  const total = found.length + foundCommits.length;
   return (
-    <aside className="float-card board-details" aria-label="白板大綱" onPointerDown={(e) => e.stopPropagation()}>
+    <aside className="float-card board-details" aria-label={english ? 'Board outline' : '白板大綱'} onPointerDown={(e) => e.stopPropagation()}>
       <div className="board-details-head">
-        <strong>白板大綱</strong>
-        <button className="btn btn-ghost btn-sm" onClick={close}>關閉</button>
+        <strong>{english ? 'Board outline' : '白板大綱'}</strong>
+        <button className="btn btn-ghost btn-sm" onClick={close}>{english ? 'Close' : '關閉'}</button>
       </div>
-      <input type="search" autoFocus placeholder="文字、標籤或 SHA" aria-label="搜尋白板" value={query} onChange={(e) => setQuery(e.target.value)} />
-      <span className="muted" role="status">{found.length + foundCommits.length} 筆結果</span>
+      <input type="search" autoFocus placeholder={english ? 'Search notes' : '文字、標籤或 SHA'} aria-label={english ? 'Search board' : '搜尋白板'} value={query} onChange={(e) => setQuery(e.target.value)} />
+      <span className="muted" role="status">{total} {english ? (total === 1 ? 'result' : 'results') : '筆結果'}</span>
       <ul className="board-details-list">
         {found.map((item) => <li key={item.id}>
-          <button className="btn btn-ghost" onClick={() => onPick(item)}><small>{kindLabel[item.type]}</small>{titleOf(item)}</button>
+          <button className="btn btn-ghost" onClick={() => onPick(item)}><small>{english ? 'Sticky note' : kindLabel[item.type]}</small>{titleOf(item, english)}</button>
         </li>)}
         {foundCommits.map((commit) => <li key={commit.hash}>
           <button className="btn btn-ghost" onClick={() => onPickCommit(commit)}><small>{commit.hash.slice(0, 8)}</small>{commit.subject}</button>

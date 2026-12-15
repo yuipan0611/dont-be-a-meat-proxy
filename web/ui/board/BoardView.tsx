@@ -25,6 +25,8 @@ const viewKey = (base: string) => `pawprint:view:v1:${base}`;
 const ARROW_ICON: Record<Side, string> = { top: 'M12 19V5m-6 6 6-6 6 6', right: 'M5 12h14m-6-6 6 6-6 6', bottom: 'M12 5v14m-6-6 6 6 6-6', left: 'M19 12H5m6-6-6 6 6 6' };
 const SIDE_LABEL: Record<Side, string> = { top: '上', right: '右', bottom: '下', left: '左' };
 
+const ENGLISH_RELATION: Record<Relation, string> = { blocks: 'Blocks', reference: 'Reference', version: 'Next version' };
+
 type Drag = { id: string; pointer: number; start: Point; origin: Point; moved: boolean };
 type Connect = { fromId: string; side: Side; to: Point; snap: SnapTarget | null };
 type Pending = { fromId: string; side: Side; target: SnapTarget; at: Point; choices: Relation[] };
@@ -48,6 +50,8 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
   onOpenItem?: (id: string) => void;
   allowGitImport?: boolean;
 }) {
+  const trial = board.mock === 'local-trial';
+  const relationLabel = trial ? ENGLISH_RELATION : RELATION_LABEL;
   const snapshot = board.snapshot!;
   const git = board.git;
   const [tool, setTool] = useState<'select' | 'connect'>('select');
@@ -152,12 +156,12 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
     const up = (e: PointerEvent) => {
       const { to, snap } = find(e);
       setConnect(null);
-      if (!snap) { board.setNotice('沒有接到卡片或提交，連線已取消。'); return; }
+      if (!snap) { board.setNotice(trial ? 'Connection canceled. Drop on another note to connect it.' : '沒有接到卡片或提交，連線已取消。'); return; }
       const choices = linkChoices(source, snap.kind === 'card' ? byId.get(snap.id)! : { sha: snap.sha });
       if (choices.length === 1) { void saveLink(source, connect.side, snap, choices[0]); return; }
       setPending({ fromId: source.id, side: connect.side, target: snap, at: to, choices: [...choices].sort((a) => (a === 'version' ? -1 : 0)) });
     };
-    const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setConnect(null); board.setNotice('已取消連線。'); } };
+    const esc = (e: globalThis.KeyboardEvent) => { if (e.key === 'Escape') { setConnect(null); board.setNotice(trial ? 'Connection canceled.' : '已取消連線。'); } };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up, { once: true });
     window.addEventListener('keydown', esc);
@@ -167,7 +171,7 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
   function saveLink(source: HubItem, side: Side, target: SnapTarget, relation: Relation) {
     setPending(null);
     const arrow = arrowItem(newOpId(), source, side, target, relation);
-    return board.send('upsert', { item: itemFields(arrow), expectedVersion: 0 }, `${RELATION_LABEL[relation]}連線`);
+    return board.send('upsert', { item: itemFields(arrow), expectedVersion: 0 }, `${relationLabel[relation]}連線`);
   }
 
   function startDrag(e: ReactPointerEvent<HTMLElement>, item: HubItem) {
@@ -310,7 +314,8 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
 
   return (
     <InfiniteCanvas
-      label="Pawprint 白板"
+      label={trial ? 'Pawprint board' : 'Pawprint 白板'}
+      english={trial}
       fitInset={asks ? FIT_INSET_ASKS : FIT_INSET}
       bg={bg}
       rects={git ? canvasRects : []}
@@ -355,7 +360,7 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
             </svg>
             {arrows.filter((a) => a.relation === 'blocks').map((a) => {
               const p = arrowPath(a, rectFor, dot);
-              return p ? <span key={`l-${a.id}`} className="edge-label blocks" style={{ left: p.mid.x, top: p.mid.y }}>擋住</span> : null;
+              return p ? <span key={`l-${a.id}`} className="edge-label blocks" style={{ left: p.mid.x, top: p.mid.y }}>{relationLabel.blocks}</span> : null;
             })}
             {cards.map((item) => {
               const r = rectFor(item.id)!;
@@ -385,7 +390,7 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
                   <div key={item.id} data-node-id={item.id} data-type="note" data-color={noteColor(item.id)} className={`note ${cls}`} style={{ left: r.x, top: r.y, width: r.w, height: r.h }} {...handlers}
                     onDoubleClick={() => { if (editing?.id !== item.id) setEditing(item); }}>
                     {editing?.id === item.id ? (
-                      <textarea autoFocus aria-label="便貼內容" defaultValue={editing.text} onPointerDown={(e) => e.stopPropagation()}
+                      <textarea autoFocus aria-label={trial ? 'Sticky note text' : '便貼內容'} defaultValue={editing.text} onPointerDown={(e) => e.stopPropagation()}
                         onBlur={(e) => saveText(editing, e.target.value)} onKeyDown={(e) => {
                           if (!e.nativeEvent.isComposing && (e.key === 'Escape' || ((e.metaKey || e.ctrlKey) && ['Enter', 's'].includes(e.key)))) {
                             e.preventDefault();
@@ -393,7 +398,7 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
                           }
                         }} />
                     ) : (
-                      <div className="text" style={{ opacity: item.text ? 1 : 0.45 }}>{item.text || '雙擊輸入'}</div>
+                      <div className="text" style={{ opacity: item.text ? 1 : 0.45 }}>{item.text || (trial ? 'Double-click to edit' : '雙擊輸入')}</div>
                     )}
                   </div>
                 );
@@ -408,7 +413,7 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
             {selRect && !drag?.moved && !connect && !editing && SIDES.map((side) => {
               const p = handlePoint(selRect, side, 22);
               return (
-                <button key={side} className="handle arrow" data-side={side} aria-label={`從${SIDE_LABEL[side]}邊拉出箭頭`} style={{ left: p.x, top: p.y, transform: `scale(${1 / api.viewport.zoom})` }}
+                <button key={side} className="handle arrow" data-side={side} aria-label={trial ? `Draw a connection from the ${side} edge` : `從${SIDE_LABEL[side]}邊拉出箭頭`} style={{ left: p.x, top: p.y, transform: `scale(${1 / api.viewport.zoom})` }}
                   onPointerDown={(e) => startConnect(e, selectedItem!.id, side)}>
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={ARROW_ICON[side]} /></svg>
                 </button>
@@ -420,7 +425,7 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
       overlay={(api) => (
         <>
           {outline && (
-            <BoardOutline items={cards} commits={layout?.commits ?? []} close={() => setOutline(false)}
+            <BoardOutline english={trial} items={cards} commits={layout?.commits ?? []} close={() => setOutline(false)}
               onPick={(item) => {
                 api.focus({ x: item.x + item.w / 2, y: item.y + item.h / 2 });
                 setSelected(item.id);
@@ -436,27 +441,29 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
               }} />
           )}
           {discussedItem && <BoardDiscussion key={discussedItem.id} item={discussedItem} board={board} close={() => setDiscussionId(null)} />}
-          <div className="float tools" role="toolbar" aria-label="白板工具" style={{ top: 12, left: '50%', transform: 'translateX(-50%)' }} onPointerDown={(e) => e.stopPropagation()}>
-            <button className="tool" aria-label="選取" aria-pressed={tool === 'select'} onClick={() => setTool('select')}>
+          <div className="float tools" role="toolbar" aria-label={trial ? 'Board tools' : '白板工具'} style={{ top: 12, left: '50%', transform: 'translateX(-50%)' }} onPointerDown={(e) => e.stopPropagation()}>
+            <button className="tool" aria-label={trial ? 'Select' : '選取'} aria-pressed={tool === 'select'} onClick={() => setTool('select')}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M5 3l14 8-6 2-2 6z" /></svg>
             </button>
-            <button className="tool add-note" aria-label="新增便貼" title="新增便利貼" onClick={() => void newNote()}>
+            <button className="tool add-note" aria-label={trial ? 'Add sticky note' : '新增便貼'} title={trial ? 'Add sticky note' : '新增便利貼'} onClick={() => void newNote()}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v10l-6 6H4z" /><path d="M14 20v-6h6" /></svg>
-              <span>新增便利貼</span>
+              <span>{trial ? 'Add sticky note' : '新增便利貼'}</span>
             </button>
-            <button className="tool" aria-label="新增設計" title="新增設計" onClick={() => chooseDesign()}>
+            {!trial && <button className="tool tool-label" aria-label="新增設計" title="新增設計圖" onClick={() => chooseDesign()}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true"><path d="M4 4h16v16H4zM4 16l4-4 4 4 3-3 5 4" /><circle cx="15.5" cy="8.5" r="1" /></svg>
-            </button>
-            <button className="tool" title="拉連線" aria-label="拉連線：按住卡片拖到另一張卡片或提交白點" aria-pressed={tool === 'connect'} onClick={() => setTool((t) => (t === 'connect' ? 'select' : 'connect'))}>
+              <span>設計圖</span>
+            </button>}
+            <button className="tool tool-label" title={trial ? 'Connect notes' : '拉連線'} aria-label={trial ? 'Connect notes' : '拉連線：按住卡片拖到另一張卡片或提交白點'} aria-pressed={tool === 'connect'} onClick={() => setTool((t) => (t === 'connect' ? 'select' : 'connect'))}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5" /><circle cx="18" cy="6" r="2.5" /><path d="M8 16 16 8" /></svg>
+              <span>{trial ? 'Connect' : '連線'}</span>
             </button>
-            <button className="tool" aria-label="工作樹" title="工作樹" aria-expanded={showGit} onClick={() => setShowGit(!showGit)}>
+            {!trial && <button className="tool" aria-label="工作樹" title="工作樹" aria-expanded={showGit} onClick={() => setShowGit(!showGit)}>
               <GitBranch size={18} />
-            </button>
-            <button className="tool" aria-label="搜尋白板" title="搜尋白板" aria-expanded={outline} onClick={() => { setOutline(!outline); setDiscussionId(null); }}>
+            </button>}
+            <button className="tool" aria-label={trial ? 'Search board' : '搜尋白板'} title={trial ? 'Search board' : '搜尋白板'} aria-expanded={outline} onClick={() => { setOutline(!outline); setDiscussionId(null); }}>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="10" cy="10" r="5" /><path d="m14 14 5 5" /></svg>
             </button>
-            {selectedItem && isCard(selectedItem) && (
+            {!trial && selectedItem && isCard(selectedItem) && (
               <button className="tool" aria-label="討論" title="討論" aria-expanded={discussionId === selectedItem.id} onClick={() => {
                 setOutline(false);
                 setDiscussionId(discussionId === selectedItem.id ? null : selectedItem.id);
@@ -503,8 +510,8 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
             </div>
           )}
           {asks && onOpenItem && <DecisionsCard asks={asks} onOpen={onOpenItem} />}
-          <div className="sync-pill" role="status" data-live={board.live} title={`版本 ${snapshot.revision}`}>
-            {board.mock ? '展示模式 · 本機替代服務，不是正式 Hub' : board.live === 'retrying' ? '即時連線中斷，正在重連'
+          <div className="sync-pill" role="status" data-live={board.live} title={trial ? undefined : `版本 ${snapshot.revision}`}>
+            {trial ? (editing ? 'Click outside the note to finish editing' : 'Trial edits stay in this tab') : board.mock ? '展示模式 · 本機替代服務，不是正式 Hub' : board.live === 'retrying' ? '即時連線中斷，正在重連'
               : board.pendingWrites ? '儲存中…' : editing ? '點空白處儲存' : board.live === 'open' ? '即時同步中' : '連線中…'}
           </div>
           {board.conflict ? (
@@ -529,13 +536,13 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
             const p = api.toLocal(pending.at);
             const source = byId.get(pending.fromId);
             return (
-              <div className="float" role="dialog" aria-label="選擇連線種類" style={{ left: p.x + 8, top: p.y + 8 }} onPointerDown={(e) => e.stopPropagation()}
-                onKeyDown={(e) => { if (e.key === 'Escape') { setPending(null); board.setNotice('已取消連線。'); } }}>
-                <span className="label">連線類型</span>
+              <div className="float" role="dialog" aria-label={trial ? 'Choose connection type' : '選擇連線種類'} style={{ left: p.x + 8, top: p.y + 8 }} onPointerDown={(e) => e.stopPropagation()}
+                onKeyDown={(e) => { if (e.key === 'Escape') { setPending(null); board.setNotice(trial ? 'Connection canceled.' : '已取消連線。'); } }}>
+                <span className="label">{trial ? 'Connection type' : '連線類型'}</span>
                 {pending.choices.map((r, i) => (
-                  <button key={r} className={`btn btn-ghost ${r === 'blocks' ? 'pick-blocks' : ''}`} autoFocus={i === 0} onClick={() => source && void saveLink(source, pending.side, pending.target, r)}>{RELATION_LABEL[r]}</button>
+                  <button key={r} className={`btn btn-ghost ${r === 'blocks' ? 'pick-blocks' : ''}`} autoFocus={i === 0} onClick={() => source && void saveLink(source, pending.side, pending.target, r)}>{relationLabel[r]}</button>
                 ))}
-                <button className="btn btn-ghost" onClick={() => setPending(null)}>取消</button>
+                <button className="btn btn-ghost" onClick={() => setPending(null)}>{trial ? 'Cancel' : '取消'}</button>
               </div>
             );
           })()}
@@ -549,9 +556,9 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
             return (
               <div className="float" style={{ left: at.x, top: at.y + 18, transform: 'translateX(-50%)' }} onPointerDown={(e) => e.stopPropagation()}>
                 {choices.filter((r) => r !== selectedItem.relation).map((r) => (
-                  <button key={r} className="btn btn-ghost" onClick={() => void board.send('upsert', { item: itemFields({ ...selectedItem, relation: r, dashed: r === 'reference' }), expectedVersion: selectedItem.version }, '改連線類型')}>改成{RELATION_LABEL[r]}</button>
+                  <button key={r} className="btn btn-ghost" onClick={() => void board.send('upsert', { item: itemFields({ ...selectedItem, relation: r, dashed: r === 'reference' }), expectedVersion: selectedItem.version }, '改連線類型')}>{trial ? `Change to ${relationLabel[r].toLowerCase()}` : `改成${relationLabel[r]}`}</button>
                 ))}
-                <button className="btn btn-ghost" onClick={() => remove(selectedItem)}>刪除連線</button>
+                <button className="btn btn-ghost" onClick={() => remove(selectedItem)}>{trial ? 'Delete connection' : '刪除連線'}</button>
               </div>
             );
           })()}
@@ -559,9 +566,9 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
             const p = api.toLocal({ x: selRect.x + selRect.w / 2, y: selRect.y });
             return (
               <div className="float" style={{ left: p.x, top: p.y - 74, transform: 'translateX(-50%)' }} onPointerDown={(e) => e.stopPropagation()}>
-                <button className="btn btn-ghost" onClick={() => setEditing(selectedItem)}>{selectedItem.type === 'note' ? '編輯' : '改名稱'}</button>
+                <button className="btn btn-ghost" onClick={() => setEditing(selectedItem)}>{selectedItem.type === 'note' ? (trial ? 'Edit' : '編輯') : '改名稱'}</button>
                 {selectedItem.type === 'design' && <button className="btn btn-ghost" onClick={() => chooseDesign(selectedItem.id)}>加下一版…</button>}
-                {mayRemove(selectedItem) && <button className="btn btn-ghost" onClick={() => remove(selectedItem)}>刪除</button>}
+                {mayRemove(selectedItem) && <button className="btn btn-ghost" onClick={() => remove(selectedItem)}>{trial ? 'Delete' : '刪除'}</button>}
               </div>
             );
           })()}
@@ -569,7 +576,10 @@ export function BoardView({ board, asks, bg, onOpenItem, allowGitImport = false 
             onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void addDesign(f, designParent.current); }} />
           {board.notice && <div className="float toast" role="status">{board.notice}</div>}
           {cards.length === 0 && !layout && (
-            <div className="canvas-empty"><strong>在空白處按兩下，寫下第一張便利貼</strong>也可以用上方工具列新增。寫好後點空白處，組員就能看到。</div>
+            <div className="canvas-empty">
+              <strong>{trial ? 'Double-click the canvas to add a sticky note' : '在空白處按兩下，寫下第一張便利貼'}</strong>
+              {trial ? 'You can also use Add sticky note in the toolbar.' : '也可以用上方工具列新增。寫好後點空白處，組員就能看到。'}
+            </div>
           )}
         </>
       )}

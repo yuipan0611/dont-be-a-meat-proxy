@@ -13,4 +13,5 @@ const allowed = (path: string) => patterns.some((p) => (p.endsWith('/*') ? path.
 test('every web asset is reachable through the Caddy allowlist', () => {
   assert.ok(patterns.length > 0, 'caddy.routes has an @project_guide path line');
   assert.deepEqual([...assets.keys()].filter((path) => !allowed(path)), []);
+  assert.ok(allowed('/try'), 'the anonymous trial and authenticated save route reach Hub');
 });

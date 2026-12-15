@@ -2,11 +2,12 @@ import { randomBytes } from 'node:crypto';
 import { readForm } from '../auth/routes.ts';
 import { AccountError } from '../auth/store.ts';
 import { boardPage, chatInboxPage } from '../git-board-page.ts';
-import { createGitBoard } from '../../git-board/server.ts';
-import { agentCreatedPage, directoryPage, invitationCreatedPage, joinPage, settingsPage, teamPage } from './pages.ts';
+import { createGitBoard, jsonBody } from '../../git-board/server.ts';
+import { agentCreatedPage, agentSettingsPage, directoryPage, invitationCreatedPage, joinPage, membersPage, settingsPage, teamPage } from './pages.ts';
 import { tokenDigest, uuid, validInviteCode } from './store.ts';
 import { singleBoard, teamDestination } from './navigation.ts';
 import { createChatInboxRoutes } from '../chat-inbox/routes.ts';
+import { importedTrial } from './trial.ts';
 
 function redirect(res, path) {
   res.writeHead(303, { Location: path });
@@ -24,6 +25,8 @@ export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
     const path = url.pathname;
     const head = req.method === 'HEAD';
     const post = req.method === 'POST';
+    const memberView = url.searchParams.get('view') === 'members';
+    const embedded = memberView && url.searchParams.get('embed') === '1';
     if (post && (req.headers.origin !== origin || req.headers['sec-fetch-site'] === 'cross-site')) {
       fail(403, '請從這個網站送出操作。');
     }
@@ -59,6 +62,7 @@ export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
       return redirect(res, '/teams');
     }
     if (!account) {
+      if (embedded) fail(401, '登入已到期，請重新登入。');
       if (!post) {
         const target = teamDestination(path + url.search) || teamDestination(path);
         return redirect(res, target ? '/teams?returnTo=' + encodeURIComponent(target) : '/teams');
@@ -96,6 +100,14 @@ export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
     if (!uuid.test(id ?? '')) fail(404, '找不到這個小組。');
     const team = await teams.get(token, id);
     if (!team) fail(404, '找不到這個小組。');
+    const showMembers = async invitation => {
+      const [members, invites] = await Promise.all([
+        teams.members(token, id), team.role === 'owner' ? teams.invites(token, id) : [],
+      ]);
+      return membersPage(res, { account, team, members, invites, head, embedded, invitation });
+    };
+    const showAgents = async (status = 200, value = '', error = '') =>
+      agentSettingsPage(res, { account, team, agents: await teams.agents(token, id), head, status, value, error });
     if (action === 'board' && !inviteId && !post) {
       return boardPage(res, head, {
         team, viewScope: tokenDigest(team.id + ':' + team.member_id),
@@ -107,42 +119,56 @@ export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
       return chatInboxPage(res, head, { team });
     }
     if (!action && !post) {
-      const [members, invites, agents] = await Promise.all([
-        teams.members(token, id), team.role === 'owner' ? teams.invites(token, id) : [], teams.agents(token, id),
+      if (memberView) return showMembers(null);
+      const [members, invites] = await Promise.all([
+        teams.members(token, id), team.role === 'owner' ? teams.invites(token, id) : [],
       ]);
-      return settingsPage(res, { account, team, members, invites, agents, head, joined: url.searchParams.has('joined') });
+      return settingsPage(res, { account, team, members, invites, head, joined: url.searchParams.has('joined') });
     }
     if (action === 'invites' && post) {
       if (team.role !== 'owner') fail(403, '只有這一組的管理員可以管理邀請。');
       if (inviteId) {
         if (!uuid.test(inviteId) || !await teams.revoke(token, id, inviteId)) fail(404, '找不到這筆邀請。');
-        return redirect(res, '/teams/' + id);
+        return redirect(res, '/teams/' + id + (memberView ? '?view=members' + (embedded ? '&embed=1' : '') : ''));
       }
       const code = randomBytes(16).toString('base64url');
       const expiresAt = await teams.issue(token, id, code);
       if (!expiresAt) fail(403, '只有這一組的管理員可以管理邀請。');
-      return invitationCreatedPage(res, { account, team, url: origin + '/j/' + code, expiresAt });
+      const invitation = { url: origin + '/j/' + code, expiresAt };
+      if (memberView) return showMembers(invitation);
+      return invitationCreatedPage(res, { account, team, ...invitation });
     }
     if (action === 'members' && inviteId && post) {
       if (team.role !== 'owner') fail(403, '只有這一組的管理員可以移除組員。');
       if (!uuid.test(inviteId) || !await teams.removeMember(token, id, inviteId)) fail(404, '找不到可移除的組員。');
       return redirect(res, '/teams/' + id);
     }
+    if (action === 'agents' && !inviteId && !post) {
+      return showAgents();
+    }
     if (action === 'agents' && post) {
       if (inviteId) {
         if (!uuid.test(inviteId) || !await teams.revokeAgent(token, id, inviteId)) fail(404, '找不到可管理的 Agent。');
-        return redirect(res, '/teams/' + id);
+        return redirect(res, '/teams/' + id + '/agents');
       }
       const form = await readForm(req);
-      const name = form.get('name')?.trim();
-      if (!name || !/^[A-Za-z][A-Za-z0-9_-]{2,31}$/.test(name)) {
-        fail(400, 'Agent 名稱限 3 到 32 個英數字、連字號或底線，並以英文字母開頭。');
+      const name = form.get('name')?.trim() ?? '';
+      if (!/^[A-Za-z][A-Za-z0-9_-]{2,31}$/.test(name)) {
+        return showAgents(400, name.slice(0, 32), '請輸入 3–32 個字，並以英文字母開頭。');
       }
       if (['hubbot', 'hubclock', 'memorybridge', 'hubguide'].includes(name.toLowerCase())) {
-        fail(400, '這個名稱由系統保留。請換一個名稱。');
+        return showAgents(400, name, '這個名稱由系統保留，請換一個。');
       }
       const agentToken = 'paw_' + randomBytes(32).toString('base64url');
-      const expiresAt = await teams.registerAgent(token, id, name, agentToken);
+      let expiresAt;
+      try {
+        expiresAt = await teams.registerAgent(token, id, name, agentToken);
+      } catch (error) {
+        if (error.code === '23505' && error.constraint === 'pawprint_agents_active_name') {
+          return showAgents(409, name, '這個名稱已經有人使用，請換一個。');
+        }
+        throw error;
+      }
       if (!expiresAt) fail(403, '目前無法為這一組註冊 Agent。');
       return agentCreatedPage(res, {
         account, team, name, agentToken, expiresAt, endpoint: origin + '/api/teams/' + id + '/git-boards/main',
@@ -152,12 +178,42 @@ export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
   }
 
   return {
+    async saveTrial(req, res, send) {
+      if (req.headers.origin !== origin || req.headers['sec-fetch-site'] === 'cross-site') {
+        return send(res, 403, { error: 'Save your board from this site.' });
+      }
+      const token = auth.teamToken(req);
+      const account = await teams.session(token);
+      if (!account) return send(res, 401, { error: 'Sign in to save your board.' });
+      try {
+        const body = await jsonBody(req, 384 * 1024);
+        const name = typeof body?.name === 'string' ? body.name.trim() : '';
+        if (!name || Array.from(name).length > 80 || /[\x00-\x1f\x7f]/.test(name) ||
+            typeof body?.request !== 'string' || !uuid.test(body.request)) {
+          return send(res, 400, { error: 'Enter a team name between 1 and 80 characters.' });
+        }
+        const id = await teams.createFromTrial(token, name, body.request, actor => importedTrial(body.items, actor));
+        if (!id) return send(res, 401, { error: 'Your session expired. Please sign in again.' });
+        return send(res, 200, { href: '/teams/' + id + '/board' });
+      } catch (error) {
+        if (error.code === 'P4290') return send(res, 429, { error: 'You’ve reached the team creation limit. Try again later.' });
+        const status = error.status ?? 500;
+        const message = error instanceof AccountError ? error.message
+          : status === 413 ? 'This trial board is too large to save.'
+          : status === 400 || status === 415 ? 'The trial board couldn’t be read.'
+          : 'We couldn’t save the board. Please try again.';
+        return send(res, status, { error: message });
+      }
+    },
     async page(req, res, url) {
       try {
         return await publicRoute(req, res, url);
       } catch (error) {
         const status = error.code === 'P4290' ? 429 : error.code === '23505' && error.constraint === 'pawprint_agents_active_name' ? 409 : error instanceof AccountError ? error.status : 503;
         const message = status === 409 ? '這組已有同名 Agent。請換一個名稱。' : status === 429 ? '目前已達建立數量上限，請稍後再試。' : status === 503 ? '服務暫時無法使用，請稍後再試。' : error.message;
+        if (url.searchParams.get('view') === 'members' && url.searchParams.get('embed') === '1') {
+          return membersPage(res, { account: null, team: { id: '', name: '' }, error: message, embedded: true, status, head: req.method === 'HEAD' });
+        }
         return teamPage(res, message, '<a href="/teams?view=all">返回我的小組</a>', { status, head: req.method === 'HEAD' });
       }
     },

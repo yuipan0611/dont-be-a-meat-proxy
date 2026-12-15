@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { GitSnapshot } from '../types.ts';
 import { toGitSnapshot } from '../git/contract.ts';
 import { createHubClient, HubError, newOpId, type BoardRoute, type BoardSnapshot } from './hub.ts';
+import { createTrialClient } from './trial.ts';
 
 export interface Draft {
   opId: string;
@@ -36,7 +37,7 @@ function loadDrafts(key: string): Draft[] {
 }
 
 export function useHubBoard(route: BoardRoute) {
-  const client = useMemo(() => createHubClient(route), [route]);
+  const client = useMemo(() => route.localTrial ? createTrialClient() : createHubClient(route), [route]);
   const [phase, setPhase] = useState<BoardPhase>({ kind: 'loading' });
   const [snapshot, setSnapshot] = useState<BoardSnapshot | null>(null);
   const [git, setGit] = useState<GitSnapshot | null>(null);
