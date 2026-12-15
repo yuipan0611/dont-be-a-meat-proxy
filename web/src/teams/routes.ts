@@ -180,28 +180,28 @@ export function createTeamRoutes({ teams, auth, origin, chatInbox = null }) {
   return {
     async saveTrial(req, res, send) {
       if (req.headers.origin !== origin || req.headers['sec-fetch-site'] === 'cross-site') {
-        return send(res, 403, { error: '請從這個網站儲存白板。' });
+        return send(res, 403, { error: 'Save your board from this site.' });
       }
       const token = auth.teamToken(req);
       const account = await teams.session(token);
-      if (!account) return send(res, 401, { error: '請先登入，再儲存白板。' });
+      if (!account) return send(res, 401, { error: 'Sign in to save your board.' });
       try {
         const body = await jsonBody(req, 384 * 1024);
         const name = typeof body?.name === 'string' ? body.name.trim() : '';
         if (!name || Array.from(name).length > 80 || /[\x00-\x1f\x7f]/.test(name) ||
             typeof body?.request !== 'string' || !uuid.test(body.request)) {
-          return send(res, 400, { error: '請輸入 1 到 80 字的小組名稱。' });
+          return send(res, 400, { error: 'Enter a team name between 1 and 80 characters.' });
         }
         const id = await teams.createFromTrial(token, name, body.request, actor => importedTrial(body.items, actor));
-        if (!id) return send(res, 401, { error: '登入已到期，請重新登入。' });
+        if (!id) return send(res, 401, { error: 'Your session expired. Please sign in again.' });
         return send(res, 200, { href: '/teams/' + id + '/board' });
       } catch (error) {
-        if (error.code === 'P4290') return send(res, 429, { error: '目前已達小組建立上限，請稍後再試。' });
+        if (error.code === 'P4290') return send(res, 429, { error: 'You’ve reached the team creation limit. Try again later.' });
         const status = error.status ?? 500;
         const message = error instanceof AccountError ? error.message
-          : status === 413 ? '試用內容超過可儲存的大小。'
-          : status === 400 || status === 415 ? '讀不到試用內容。'
-          : '暫時無法儲存白板，請稍後再試。';
+          : status === 413 ? 'This trial board is too large to save.'
+          : status === 400 || status === 415 ? 'The trial board couldn’t be read.'
+          : 'We couldn’t save the board. Please try again.';
         return send(res, status, { error: message });
       }
     },

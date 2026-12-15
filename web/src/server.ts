@@ -10,7 +10,7 @@ import { serveDrawio } from './drawio-static.ts';
 import { createTeamRoutes } from './teams/routes.ts';
 import { boardAsset, boardPage, boardPath } from './git-board-page.ts';
 import { PRODUCT_HOME } from './onboarding-login.ts';
-import { featureGuidePage, onboardingProviderClass } from './onboarding-page.ts';
+import { featureGuidePage, onboardingProviderClass, trialSignInPage } from './onboarding-page.ts';
 
 export interface AppOptions {
   groupId: string;
@@ -83,13 +83,15 @@ export function createApp({ data, accounts, devices, map, pm, groupId, origin, p
       if (u.pathname === '/try') {
         if (req.method === 'POST') {
           return teamRoutes ? await teamRoutes.saveTrial(req, res, send)
-            : send(res, 503, { error: '團隊服務尚未啟用。' });
+            : send(res, 503, { error: 'Team boards are temporarily unavailable.' });
         }
         const save = u.searchParams.get('save') === '1';
-        if (save && !teamRoutes) return send(res, 503, { error: '團隊服務尚未啟用。' });
+        if (save && !teamRoutes) return send(res, 503, { error: 'Team boards are temporarily unavailable.' });
         if (save && !await teams.session(auth.teamToken(req))) {
-          res.writeHead(302, { Location: '/teams?returnTo=' + encodeURIComponent('/try?save=1') });
-          return res.end();
+          return trialSignInPage(res, {
+            controls: auth.teamLoginLinks(undefined, undefined, '/try?save=1', 'en'), head,
+            cancelled: u.searchParams.has('cancelled'), failed: u.searchParams.has('error'),
+          });
         }
         return boardPage(res, head, { trial: true, saveTrial: save });
       }

@@ -691,8 +691,9 @@ test('team login lands in My Teams, preserves explicit destinations and never en
   const chooser = await (await f.req('/teams', { headers: a })).text();
   for (const group of [first, second]) assert.ok(chooser.includes('href="' + group + '/board"'));
   for (const target of [first, board, board + '?layout=classic', board + '?layout=canvas', first + '/inbox', first + '/agents', first + '?view=members', '/try?save=1']) {
-    const login = (await f.req(target)).headers.get('location');
-    const html = await (await f.req(login)).text();
+    const response = await f.req(target);
+    const login = response.headers.get('location');
+    const html = login ? await (await f.req(login)).text() : await response.text();
     const href = '/auth/team-login/github?returnTo=' + encodeURIComponent(target);
     assert.ok(html.includes('href="' + href + '"'));
     assert.equal((await f.login(41, href)).target, target);
@@ -721,7 +722,9 @@ test('saving a trial requires sign-in and creates a new, private board exactly o
   const f = await fixture(t);
   const publicPage = await f.req('/try');
   assert.equal(publicPage.status, 200);
-  assert.match(await publicPage.text(), /data-trial="1"/);
+  const pageHtml = await publicPage.text();
+  assert.match(pageHtml, /<html lang="en">/);
+  assert.match(pageHtml, /data-trial="1"/);
   assert.equal(publicPage.headers.get('set-cookie'), null, 'opening the trial does not create a server session');
   const payload = {
     name: '我的試用白板', request: randomUUID(),
@@ -767,27 +770,29 @@ test('browser trial edits stay local until login and explicit save', {
   const writes: string[] = [];
   page.on('request', request => { if (request.method() === 'POST') writes.push(request.url()); });
   await page.goto(f.root + '/try');
-  await page.getByRole('button', { name: '新增便貼', exact: true }).click();
-  const editor = page.getByRole('textbox', { name: '便貼內容', exact: true });
-  await editor.fill('帶過登入的便條');
+  await page.getByRole('button', { name: 'Add sticky note', exact: true }).click();
+  const editor = page.getByRole('textbox', { name: 'Sticky note text', exact: true });
+  await editor.fill('A note from my trial');
   await editor.press('Control+Enter');
   await page.reload();
-  await page.getByText('帶過登入的便條', { exact: true }).waitFor();
+  await page.getByText('A note from my trial', { exact: true }).waitFor();
   await other.goto(f.root + '/try');
-  await other.getByText(/拖動這張便利貼/).waitFor();
-  assert.equal(await other.getByText('帶過登入的便條', { exact: true }).count(), 0);
+  await other.getByText(/Drag this sticky note/).waitFor();
+  assert.equal(await other.getByText('A note from my trial', { exact: true }).count(), 0);
   assert.equal((await context.cookies()).filter(cookie => cookie.name === 'pawprint_session').length, 0);
   assert.deepEqual(writes, []);
-  await page.getByRole('link', { name: '登入儲存白板' }).click();
-  await page.getByRole('link', { name: /GitHub/ }).click();
+  await page.getByRole('link', { name: 'Sign in to save' }).click();
+  await page.getByRole('heading', { name: 'Save your board', exact: true }).waitFor();
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
+  await page.getByRole('link', { name: 'Continue with GitHub' }).click();
   await page.waitForURL(f.root + '/try?save=1');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
-  await page.getByText('帶過登入的便條', { exact: true }).waitFor();
+  await page.getByText('A note from my trial', { exact: true }).waitFor();
   assert.deepEqual(writes, [], 'logging in alone never uploads trial notes');
-  await page.getByLabel('小組名稱').fill('第一次試用');
-  await page.getByRole('button', { name: '建立小組並儲存' }).click();
-  await page.getByRole('heading', { name: '第一次試用' }).waitFor();
-  await page.getByText('帶過登入的便條', { exact: true }).waitFor();
+  await page.getByLabel('Team name').fill('First trial');
+  await page.getByRole('button', { name: 'Create team and save' }).click();
+  await page.getByRole('heading', { name: 'First trial' }).waitFor();
+  await page.getByText('A note from my trial', { exact: true }).waitFor();
   assert.deepEqual(writes, [f.root + '/try']);
   await page.getByRole('button', { name: '成員與邀請' }).click();
   await page.frameLocator('iframe[title="小組成員與邀請"]').getByRole('button', { name: '建立邀請連結與 QR Code' }).waitFor();

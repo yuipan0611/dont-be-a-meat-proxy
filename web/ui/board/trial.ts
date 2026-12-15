@@ -2,8 +2,8 @@ import { applyBoardOperation, type BoardState } from '../../git-board/api/board-
 import { HubError, type BoardSnapshot, type HubClient } from './hub.ts';
 
 const storageKey = 'pawprint:trial:v1';
-const actor = { id: 'visitor', name: '試用者' };
-const unsupported = () => new HubError('invalid', null, '登入並儲存後即可使用這個功能。');
+const actor = { id: 'visitor', name: 'Guest' };
+const unsupported = () => new HubError('invalid', null, 'Sign in and save your board to use this feature.');
 
 interface Trial {
   key: string;
@@ -19,8 +19,8 @@ function welcome(): Trial {
     state: {
       boardId: 'trial', revision: 1, conflicts: [], git: null,
       items: [
-        { id: 'welcome-note', type: 'note', text: '拖動這張便利貼\n也可以雙擊修改文字。', x: 0, y: 0, w: 218, h: 127, version: 1, tags: [] },
-        { id: 'add-note', type: 'note', text: '放進你的想法\n按工具列的「新增便利貼」。', x: 302, y: 0, w: 218, h: 127, version: 1, tags: [] },
+        { id: 'welcome-note', type: 'note', text: 'Drag this sticky note\nDouble-click to edit its text.', x: 0, y: 0, w: 218, h: 127, version: 1, tags: [] },
+        { id: 'add-note', type: 'note', text: 'Add an idea\nUse Add sticky note in the toolbar.', x: 302, y: 0, w: 218, h: 127, version: 1, tags: [] },
         { id: 'reference-link', type: 'arrow', text: '', x: 0, y: 0, w: 0, h: 0, version: 1, tags: [],
           fromId: 'welcome-note', toId: 'add-note', fromSide: 'right', toSide: 'left', relation: 'reference' },
       ],
@@ -84,9 +84,9 @@ export function createTrialClient(): HubClient {
       try {
         status = applyBoardOperation(next, { ...fields, kind, baseRevision, opId }, actor, (owner, id) => JSON.stringify([owner, id]));
       } catch {
-        throw new HubError('invalid', null, '白板無法套用這次操作。');
+        throw new HubError('invalid', null, 'This change couldn’t be applied.');
       }
-      if (next.items.length > 100) throw new HubError('invalid', null, '試用白板最多可放 100 個物件。');
+      if (next.items.length > 100) throw new HubError('invalid', null, 'The trial board can hold up to 100 items.');
       store({ ...trial, state: next });
       return { status: status === 409 ? 409 : 200, snapshot: snapshot(next) };
     },

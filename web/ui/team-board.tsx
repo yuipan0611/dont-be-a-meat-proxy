@@ -24,34 +24,34 @@ function TrialBoard({ save }: { save: boolean }) {
       });
       const result = await response.json();
       if (response.status === 401) { location.assign('/try?save=1'); return; }
-      if (!response.ok) { setNotice(result.error || '暫時無法儲存白板。'); return; }
+      if (!response.ok) { setNotice(result.error || 'We couldn’t save the board.'); return; }
       clearTrial();
       location.assign(result.href);
     } catch {
-      setNotice('暫時無法儲存白板。試用內容仍在這個分頁。');
+      setNotice('We couldn’t save the board. Your trial edits are still in this tab.');
     } finally { setPending(false); }
   }
 
   return (
     <div className="shell team-canvas-shell">
       <header className="board-bar">
-        <a className="board-brand" href="/welcome" aria-label="Nekonode 官網">
+        <a className="board-brand" href="/welcome" aria-label="Nekonode home">
           <img width="36" height="36" src="/brand/nekonode-avatar.png" alt="" /><span>Nekonode</span>
         </a>
-        <h1>試用白板</h1>
+        <h1>Trial board</h1>
         {!save && <a className="members trial-sign-in" href="/try?save=1" onClick={event => {
           if (canKeepTrialThroughLogin()) return;
           event.preventDefault();
-          setNotice('這個分頁無法暫存資料。請允許網站儲存資料後再登入。');
-        }}>登入儲存白板</a>}
+          setNotice('Allow browser storage to keep your edits when you sign in.');
+        }}>Sign in to save</a>}
       </header>
-      {save && <section className="trial-save" aria-label="儲存試用白板">
+      {save && <section className="trial-save" aria-label="Save your trial board">
         <form onSubmit={saveBoard}>
-          <label>小組名稱 <input name="name" required maxLength={80} placeholder="例如：我的工作室" disabled={pending} /></label>
-          <button type="submit" disabled={pending}>{pending ? '儲存中…' : '建立小組並儲存'}</button>
-          <a href="/try">繼續試用</a>
+          <label>Team name <input name="name" required maxLength={80} placeholder="e.g. Studio Team" disabled={pending} /></label>
+          <button type="submit" disabled={pending}>{pending ? 'Saving…' : 'Create team and save'}</button>
+          <a href="/try">Keep trying the board</a>
         </form>
-        <p>儲存後可從白板右上角邀請隊友。</p>
+        <p>After saving, you can invite teammates from your board.</p>
       </section>}
       {notice && <p className="trial-notice" role="alert">{notice}</p>}
       <main className="main" inert={pending}><div className="workspace"><Board route={route} bg="paper" /></div></main>

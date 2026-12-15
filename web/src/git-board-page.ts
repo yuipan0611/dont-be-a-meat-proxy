@@ -11,15 +11,15 @@ export function boardPage(res, head, { team, viewScope, classic, chatInbox = fal
   res.setHeader('Content-Security-Policy', csp.replace("img-src 'self'", "img-src 'self' data:").replace("frame-ancestors 'none'", "frame-ancestors 'self'"));
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
   if ((team && !classic) || trial) {
-    const name = trial ? '試用白板' : team.name;
-    const metadata = trial ? (saveTrial ? 'data-trial="save" data-name="試用白板"' : 'data-trial="1" data-name="試用白板"') : `data-team="${escapeHtml(team.id)}" data-name="${escapeHtml(name)}" data-role="${team.role === 'owner' ? 'owner' : 'member'}"${chatInbox ? ' data-inbox="1"' : ''}`;
+    const name = trial ? 'Trial board' : team.name;
+    const metadata = trial ? `data-trial="${saveTrial ? 'save' : '1'}"` : `data-team="${escapeHtml(team.id)}" data-name="${escapeHtml(name)}" data-role="${team.role === 'owner' ? 'owner' : 'member'}"${chatInbox ? ' data-inbox="1"' : ''}`;
     return res.end(head ? undefined : `<!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="${trial ? 'en' : 'zh-Hant'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(name)} · Nekonode</title><link rel="icon" href="/brand/nekonode-avatar.png">
 <link rel="stylesheet" href="/pawprint-team-board.css"><script type="module" src="/pawprint-team-board.js"></script></head>
 <body><div id="pawprint-team-board" ${metadata}>
 <div class="shell team-canvas-shell"><header class="board-bar"><a class="board-brand" href="${trial ? '/welcome' : '/teams?view=all'}"><img width="36" height="36" src="/brand/nekonode-avatar.png" alt=""><span>Nekonode</span></a><h1>${escapeHtml(name)}</h1></header>
-<main class="board-starting"><p role="status">正在讀取白板…</p><noscript>請啟用 JavaScript 開啟共編白板。</noscript></main></div>
+<main class="board-starting"><p role="status">${trial ? 'Loading the board…' : '正在讀取白板…'}</p><noscript>${trial ? 'Enable JavaScript to try the board.' : '請啟用 JavaScript 開啟共編白板。'}</noscript></main></div>
 </div></body></html>`);
   }
   res.end(head ? undefined : `<!doctype html>

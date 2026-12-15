@@ -3,7 +3,7 @@ import { applyOp, type BoardState } from '../../git-board/api/operations.ts';
 import { AccountError } from '../auth/store.ts';
 
 export function importedTrial(items: unknown, actor: { id: string; name: string }): BoardState {
-  if (!Array.isArray(items) || items.length > 100) throw new AccountError(400, '試用白板最多可儲存 100 個物件。');
+  if (!Array.isArray(items) || items.length > 100) throw new AccountError(400, 'You can save up to 100 items from the trial board.');
   const state: BoardState = { boardId: 'main', revision: 0, items: [], conflicts: [], git: null };
   const seen = new Set<string>();
   try {
@@ -22,7 +22,7 @@ export function importedTrial(items: unknown, actor: { id: string; name: string 
       }
     }
   } catch {
-    throw new AccountError(400, '讀不到部分試用卡片或連線，請返回白板確認。');
+    throw new AccountError(400, 'Some notes or connections couldn’t be saved. Check them on the board and try again.');
   }
   state.revision = Math.max(1, state.revision);
   return state;

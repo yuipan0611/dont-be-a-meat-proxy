@@ -119,12 +119,16 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
     flows.delete(key);
     res.setHeader('Set-Cookie', cookie('hub_oauth', '', 0));
     if (params.has('error') && flow.teamReturnTo) {
+      if (flow.teamDestination === '/try?save=1') return redirect(res, '/try?save=1&cancelled=1');
       const back = flow.teamReturnTo.startsWith('/j/') ? flow.teamReturnTo : '/teams';
       return redirect(res, back + '?cancelled=1' + (flow.teamDestination ? '&returnTo=' + encodeURIComponent(flow.teamDestination) : ''));
     }
     if (params.has('error')) return redirect(res, flow.linkSession ? '/auth/settings?changed=cancelled' :
       '/login?login=cancelled' + (flow.returnTo ? '&returnTo=' + encodeURIComponent(flow.returnTo) : ''));
-    if (!code) throw new AccountError(400, '登入已失效，請重新登入。');
+    if (!code) {
+      if (flow.teamDestination === '/try?save=1') return redirect(res, '/try?save=1&error=1');
+      throw new AccountError(400, '登入已失效，請重新登入。');
+    }
 
     // Linking requires the exact browser session that initiated the operation.
     if (flow.linkSession && (sessionKey(req) !== flow.linkSession || !await session(req))) throw signIn();
@@ -134,6 +138,7 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
       const token = await adapter.exchange({ code, verifier: flow.verifier });
       identity = await adapter.identity(token, flow);
     } catch {
+      if (flow.teamDestination === '/try?save=1') return redirect(res, '/try?save=1&error=1');
       throw new AccountError(502, `${PROVIDER_NAMES[provider]} 身分無法確認，請稍後重試。`);
     }
     if (flow.teamLink) {
@@ -285,10 +290,10 @@ export function createAuth({ accounts, devices, groupId, origin, providerConfig,
   return {
     teamToken, clearTeamCookie,
     teamProviders: () => [...providers.keys()].map(provider => ({ provider, name: PROVIDER_NAMES[provider] })),
-    teamLoginLinks: (code, linkClass: (index: number) => string = () => 'pw-button pw-primary', returnTo = '') => {
+    teamLoginLinks: (code, linkClass: (index: number) => string = () => 'pw-button pw-primary', returnTo = '', language: 'zh-Hant' | 'en' = 'zh-Hant') => {
       const query = code ? '?join=' + encodeURIComponent(code) : returnTo ? '?returnTo=' + encodeURIComponent(returnTo) : '';
       return [...providers.keys()].map((provider, index) =>
-        `<a class="${linkClass(index)}" href="/auth/team-login/${provider}${query}">使用 ${PROVIDER_NAMES[provider]} 登入</a>`).join('');
+        `<a class="${linkClass(index)}" href="/auth/team-login/${provider}${query}">${language === 'en' ? `Continue with ${PROVIDER_NAMES[provider]}` : `使用 ${PROVIDER_NAMES[provider]} 登入`}</a>`).join('');
     },
     loginLinks: (returnTo, linkClass) => loginLinks(providers, boardPath(returnTo), linkClass), session, prune, rate,
     async handle(req, res, url) {
