@@ -132,3 +132,22 @@ test('同一人間隔很短的句子會合併；中文不加空白、英文加�
   assert.equal(formatTimestamp(3725), '1:02:05');
   assert.match(toMarkdown(merged), /- \*\*00:00 A\*\*：我們開始吧/);
 });
+
+test('簡體轉台灣繁體、重複幻覺只留一次、相鄰重複分段去掉', async () => {
+  const { cleanSegments, collapseRepeats } = await import('../src/postprocess.ts');
+  assert.equal(collapseRepeats('转到另外一个LAB去转到另外一个LAB去转到另外一个LAB去好'), '转到另外一个LAB去好');
+  const cleaned = cleanSegments([
+    { startSec: 0, endSec: 2, text: '我们看这个软件的饱和度' },
+    { startSec: 2, endSec: 4, text: '我们看这个软件的饱和度' },
+    { startSec: 4, endSec: 5, text: 'Next slide please' },
+  ]);
+  assert.deepEqual(cleaned.map((s) => s.text), ['我們看這個軟體的飽和度', 'Next slide please']);
+  assert.equal(cleanSegments([{ startSec: 0, endSec: 1, text: '软件' }], 'off')[0]!.text, '软件');
+});
+
+test('同一人講很久時每 30 秒換一行，不會整段擠成一行', () => {
+  const lines = Array.from({ length: 20 }, (_, i) => ({ speaker: '我', startSec: i * 5, endSec: i * 5 + 5, text: `第${i}句` }));
+  const merged = mergeLines(lines);
+  assert.ok(merged.length >= 4, `got ${merged.length}`);
+  assert.ok(merged.every((l) => l.endSec - l.startSec <= 30));
+});

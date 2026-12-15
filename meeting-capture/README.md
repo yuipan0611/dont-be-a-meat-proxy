@@ -58,6 +58,9 @@ cargo run --release             # 常駐偵測（watch）
 整場會議超過剩餘額度時一段都不送，錄音檔保留，隔天再轉或改用 `whisper-cpp`。用 `STT_DAILY_LIMIT_MIN` 調整（`unlimited` 取消），用量記在 `~/.config/meeting-capture/stt-usage.json`。
 Cloudflare 帳號維持 **Workers Free** 方案時，額度用完只會被拒絕，不會收費。
 
+**中文用字**：Whisper 常輸出簡體，預設會用 OpenCC 轉成台灣繁體（`STT_CHINESE_SCRIPT=off` 可關掉）。
+`STT_PROMPT` 可以放課名、人名等專有名詞，提升辨識。同一句連續重複三次以上（Whisper 的幻覺）只會留一次。
+
 要接新的模型：在 `stt/src/providers/` 實作 `SttProvider`（`stt/src/types.ts`），再到 `registry.ts` 加一個 case。
 
 單獨轉檔：

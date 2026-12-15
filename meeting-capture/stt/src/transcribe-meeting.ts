@@ -1,6 +1,7 @@
 // 把一場會議的多條音軌（通常是「我」＝麥克風、「其他人」＝系統音訊）轉成一份依時間排序的逐字稿。
 // 分軌錄音讓我們不用做說話者辨識，就能分出自己和別人。
 
+import { cleanSegments, type ChineseScript } from './postprocess.ts';
 import { DailyLimitError, DailyLimitedProvider } from './daily-limit.ts';
 import type { SttProvider, TranscribeOptions, TranscriptLine } from './types.ts';
 import { parseWav, rmsLevel, splitWav } from './wav.ts';
@@ -13,6 +14,8 @@ export interface Track {
 export interface MeetingOptions extends TranscribeOptions {
   /** 低於這個音量（RMS，0–1）的切片視為靜音，不送去 STT。預設 0.003（約 -50 dBFS）。 */
   silenceRms?: number;
+  /** 中文輸出用字，預設 traditional（簡體會轉成台灣繁體）。 */
+  chineseScript?: ChineseScript;
   /** 每完成一段就回報，方便 CLI 顯示進度。 */
   onProgress?: (done: number, total: number) => void;
 }
@@ -49,7 +52,7 @@ export async function transcribeMeeting(
   // 依序送出：免費額度有速率限制，期末專案也不需要並行加速。
   for (const job of jobs) {
     const result = await provider.transcribe(job.clip, options);
-    for (const s of result.segments) {
+    for (const s of cleanSegments(result.segments, options.chineseScript)) {
       lines.push({
         speaker: job.speaker,
         startSec: job.clip.offsetSec + s.startSec,
@@ -63,13 +66,21 @@ export async function transcribeMeeting(
   return mergeLines(lines);
 }
 
-/** 依開始時間排序；同一個人連續、間隔很短的句子併成一行，讀起來比較順。 */
-export function mergeLines(lines: TranscriptLine[], joinGapSec = 1.5): TranscriptLine[] {
+/**
+ * 依開始時間排序；同一個人連續、間隔很短的句子併成一行，讀起來比較順。
+ * 一行最長 maxLineSec 秒，避免一個人講很久時整段擠成一行、只剩一個時間戳。
+ */
+export function mergeLines(lines: TranscriptLine[], joinGapSec = 1.5, maxLineSec = 30): TranscriptLine[] {
   const sorted = [...lines].sort((a, b) => a.startSec - b.startSec || a.endSec - b.endSec);
   const out: TranscriptLine[] = [];
   for (const line of sorted) {
     const last = out[out.length - 1];
-    if (last && last.speaker === line.speaker && line.startSec - last.endSec <= joinGapSec) {
+    if (
+      last &&
+      last.speaker === line.speaker &&
+      line.startSec - last.endSec <= joinGapSec &&
+      line.endSec - last.startSec <= maxLineSec
+    ) {
       last.endSec = Math.max(last.endSec, line.endSec);
       last.text = joinText(last.text, line.text);
     } else {

@@ -32,8 +32,8 @@ export class WhisperCppProvider implements SttProvider {
     if (!config.modelPath) throw new Error('whisper.cpp 需要 WHISPER_CPP_MODEL（ggml 模型檔路徑）');
     this.config = config;
     this.name = `whisper-cpp:${config.modelPath.split('/').pop()}`;
-    // 本機沒有上傳大小限制，切長一點可以保留較多上下文。
-    this.maxClipSec = config.maxClipSec ?? 600;
+    // 本機沒有上傳大小限制，但太長的段落容易讓 Whisper 重複同一句（實測 3 分鐘課堂錄音就出現），切成 2 分鐘。
+    this.maxClipSec = config.maxClipSec ?? 120;
   }
 
   async transcribe(clip: AudioClip, options: TranscribeOptions = {}): Promise<ClipTranscript> {

@@ -2,9 +2,11 @@
 //   node src/cli.ts --track 我=mic.wav --track 其他人=system.wav [--language zh] [--prompt "專有名詞"]
 //                   [--out transcript.md] [--json transcript.json]
 // STT 模型由環境變數決定（見 registry.ts），預設 Cloudflare Workers AI whisper-large-v3-turbo。
+// 中文輸出預設轉成台灣繁體（STT_CHINESE_SCRIPT=simplified 或 off 可關掉）；STT_PROMPT 可放專有名詞。
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { parseArgs } from 'node:util';
+import type { ChineseScript } from './postprocess.ts';
 import { createProvider } from './registry.ts';
 import { toMarkdown, transcribeMeeting, type Track } from './transcribe-meeting.ts';
 
@@ -35,7 +37,8 @@ async function main(): Promise<void> {
   console.error(`[stt] 使用 ${provider.name}`);
   const lines = await transcribeMeeting(provider, tracks, {
     language: values.language,
-    prompt: values.prompt,
+    prompt: values.prompt ?? process.env.STT_PROMPT,
+    chineseScript: (process.env.STT_CHINESE_SCRIPT as ChineseScript | undefined) ?? 'traditional',
     onProgress: (done, total) => console.error(`[stt] ${done}/${total}`),
   });
 
