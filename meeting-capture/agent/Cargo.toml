@@ -1,0 +1,19 @@
+[package]
+name = "meeting-capture-agent"
+version = "0.1.0"
+edition = "2021"
+description = "macOS 常駐小工具：偵測語音會議、詢問是否記錄、錄下麥克風與系統音訊兩軌，交給 STT 轉文字"
+publish = false
+license = "MIT"
+
+[[bin]]
+name = "meeting-capture"
+path = "src/main.rs"
+
+[dependencies]
+hound = "3.5"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+cpal = "0.16"
+objc2-core-audio = "0.3.2"
+objc2-core-foundation = "0.3.2"
